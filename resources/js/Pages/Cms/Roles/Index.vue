@@ -4,6 +4,7 @@ import { ref, computed } from "vue";
 import { Head, Link, router } from "@inertiajs/vue3";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import { useI18n } from "@/Composables/useI18n";
+import IconComponent from "@/Components/IconComponent/IconComponent.vue";
 import {
     Button,
     Badge,
@@ -60,16 +61,22 @@ function deleteRole() {
 <template>
     <Head :title="t('role.title')" />
 
-    <div class="p-6 space-y-6">
-        <div class="flex items-center justify-between">
-            <h1 class="text-2xl font-bold tracking-tight">
-                {{ t("role.title") }}
-            </h1>
+    <div class="p-6 space-y-6 w-full">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+                    <IconComponent name="Shield" :size="24" class="text-red-500" />
+                    <span>{{ t("role.title") }}</span>
+                </h1>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                    Kelola daftar peran otorisasi pengguna pada sistem CMS.
+                </p>
+            </div>
             <Link href="/cms/roles/create">
-                <Button
-                    class="bg-red-600 hover:bg-red-700 text-white dark:bg-red-600 dark:hover:bg-red-700"
-                >
-                    {{ t("role.add_role") }}
+                <Button class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-9 px-4 shadow-sm inline-flex items-center gap-1.5">
+                    <IconComponent name="Plus" :size="16" />
+                    <span>{{ t("role.add_role") }}</span>
                 </Button>
             </Link>
         </div>
@@ -85,15 +92,21 @@ function deleteRole() {
                 <TableHeader>
                     <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
                         <TableHead class="w-12 text-center text-xs">#</TableHead>
-                        <TableHead>{{ t("role.name") }}</TableHead>
-                        <TableHead>{{ t("role.guard") }}</TableHead>
-                        <TableHead>Users</TableHead>
-                        <TableHead class="text-right">{{
-                            t("common.actions")
-                        }}</TableHead>
+                        <TableHead class="text-xs">{{ t("role.name") }}</TableHead>
+                        <TableHead class="w-32 text-xs">{{ t("role.guard") }}</TableHead>
+                        <TableHead class="w-28 text-center text-xs">Users</TableHead>
+                        <TableHead class="w-44 text-right text-xs">Aksi</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
+                    <TableRow v-if="roles.length === 0">
+                        <TableCell colspan="5" class="h-32 text-center text-xs text-muted-foreground">
+                            <div class="flex flex-col items-center justify-center gap-1.5">
+                                <IconComponent name="Shield" :size="24" class="text-muted-foreground/60" />
+                                <span>{{ t("common.no_data") }}</span>
+                            </div>
+                        </TableCell>
+                    </TableRow>
                     <TableRow
                         v-for="(role, idx) in paginatedRoles"
                         :key="role.id"
@@ -104,34 +117,44 @@ function deleteRole() {
                         </TableCell>
                         <TableCell>
                             <Badge
-                                class="bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300"
+                                :class="
+                                    role.name === 'super-admin'
+                                        ? 'bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300'
+                                        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'
+                                "
                             >
                                 <span class="line-clamp-2">{{ role.name }}</span>
                             </Badge>
                         </TableCell>
-                        <TableCell class="text-muted-foreground">
-                            <div class="line-clamp-2">{{ role.guard_name }}</div>
+                        <TableCell class="text-xs font-mono text-muted-foreground">
+                            {{ role.guard_name }}
                         </TableCell>
-                        <TableCell>{{ role.users_count }}</TableCell>
-                        <TableCell class="text-right space-x-2">
-                            <Link :href="`/cms/roles/${role.id}/edit`">
-                                <Button variant="outline" size="sm">{{
-                                    t("common.edit")
-                                }}</Button>
-                            </Link>
-                            <Button
-                                v-if="role.name !== 'super-admin'"
-                                variant="destructive"
-                                size="sm"
-                                @click="confirmDelete(role)"
-                            >
-                                {{ t("common.delete") }}
-                            </Button>
+                        <TableCell class="text-center text-xs font-mono">
+                            {{ role.users_count }}
                         </TableCell>
-                    </TableRow>
-                    <TableRow v-if="roles.length === 0">
-                        <TableCell colspan="5" class="text-center py-8 text-muted-foreground">
-                            {{ t("common.no_data") }}
+                        <TableCell class="text-right">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <Link :href="`/cms/roles/${role.id}/edit`">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
+                                    >
+                                        <IconComponent name="Edit" :size="14" class="mr-1" />
+                                        Edit
+                                    </Button>
+                                </Link>
+                                <Button
+                                    v-if="role.name !== 'super-admin'"
+                                    variant="outline"
+                                    size="sm"
+                                    class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
+                                    @click="confirmDelete(role)"
+                                >
+                                    <IconComponent name="Trash" :size="14" class="mr-1" />
+                                    Hapus
+                                </Button>
+                            </div>
                         </TableCell>
                     </TableRow>
                 </TableBody>
@@ -142,19 +165,11 @@ function deleteRole() {
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{{ t("common.delete") }}</DialogTitle>
-                    <DialogDescription>{{
-                        t("common.confirm_delete")
-                    }}</DialogDescription>
+                    <DialogDescription>{{ t("common.confirm_delete") }}</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
-                    <Button
-                        variant="outline"
-                        @click="showDeleteDialog = false"
-                        >{{ t("common.cancel") }}</Button
-                    >
-                    <Button variant="destructive" @click="deleteRole">{{
-                        t("common.delete")
-                    }}</Button>
+                    <Button variant="outline" @click="showDeleteDialog = false">{{ t("common.cancel") }}</Button>
+                    <Button variant="destructive" @click="deleteRole">{{ t("common.delete") }}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

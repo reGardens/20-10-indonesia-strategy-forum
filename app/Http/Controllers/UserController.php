@@ -78,6 +78,8 @@ class UserController extends Controller
             $name = $validated['email'];
         }
 
+        $defaultRoleFeatures = User::defaultFeaturesForRole($validated['role']);
+
         $user = User::create([
             'name' => $name,
             'first_name' => $validated['first_name'] ?? null,
@@ -85,6 +87,7 @@ class UserController extends Controller
             'whatsapp' => WhatsAppNumber::normalize($validated['whatsapp'] ?? null),
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
+            'allowed_features' => $validated['role'] === 'super-admin' ? null : $defaultRoleFeatures,
         ]);
 
         $user->assignRole($validated['role']);
