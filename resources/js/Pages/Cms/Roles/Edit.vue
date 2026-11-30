@@ -93,23 +93,6 @@ function submit() {
                     </div>
                 </CardContent>
             </Card>
-
-            <div class="flex items-center justify-end gap-3 pt-2">
-                <Link href="/cms/roles">
-                    <Button type="button" variant="outline" size="sm" class="h-9 text-xs">
-                        {{ t("common.cancel") }}
-                    </Button>
-                </Link>
-                <Button
-                    type="submit"
-                    :disabled="form.processing"
-                    class="h-9 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 shadow-sm inline-flex items-center gap-1.5"
-                >
-                    <IconComponent v-if="form.processing" name="Refresh" :size="14" class="animate-spin" />
-                    <IconComponent v-else name="Check" :size="14" />
-                    {{ t("common.save") }}
-                </Button>
-            </div>
         </form>
     </div>
 </template>

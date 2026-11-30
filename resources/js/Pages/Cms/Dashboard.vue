@@ -88,7 +88,7 @@ function formatDate(dateString) {
                 </div>
                 <div class="mt-4 pt-3 border-t border-border flex items-center justify-between">
                     <Link href="/cms/users" class="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline">
-                        Kelola Pengguna &rarr;
+                        Users &rarr;
                     </Link>
                     <span class="text-[11px] text-muted-foreground font-medium">{{ totalRoles }} Peran</span>
                 </div>

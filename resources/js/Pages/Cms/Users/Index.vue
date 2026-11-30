@@ -3,6 +3,7 @@ import { Head, Link, router } from "@inertiajs/vue3";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import { useI18n } from "@/Composables/useI18n";
 import { confirmDelete } from "@/Composables/useAlert";
+import IconComponent from "@/Components/IconComponent/IconComponent.vue";
 import {
     Button,
     Badge,
@@ -54,18 +55,24 @@ function formatDate(dateString) {
 </script>
 
 <template>
-    <Head :title="t('users.title')" />
+    <Head title="Users" />
 
-    <div class="p-6 space-y-6">
-        <div class="flex items-center justify-between">
-            <h1 class="text-2xl font-bold tracking-tight">
-                {{ t("users.title") }}
-            </h1>
+    <div class="p-6 space-y-6 w-full">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+                    <IconComponent name="Users" :size="24" class="text-red-500" />
+                    <span>Users</span>
+                </h1>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                    Kelola daftar akun pengguna, peran otorisasi, dan status verifikasi kontak.
+                </p>
+            </div>
             <Link href="/cms/users/create">
-                <Button
-                    class="bg-red-600 hover:bg-red-700 text-white dark:bg-red-600 dark:hover:bg-red-700"
-                >
-                    {{ t("users.add_user") }}
+                <Button class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-9 px-4 shadow-sm inline-flex items-center gap-1.5">
+                    <IconComponent name="Plus" :size="16" />
+                    <span>{{ t("users.add_user") }}</span>
                 </Button>
             </Link>
         </div>
@@ -82,17 +89,23 @@ function formatDate(dateString) {
                 <TableHeader>
                     <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
                         <TableHead class="w-12 text-center text-xs">#</TableHead>
-                        <TableHead>{{ t("users.name") }}</TableHead>
-                        <TableHead>{{ t("users.email") }}</TableHead>
-                        <TableHead>{{ t("users.role") }}</TableHead>
-                        <TableHead>WhatsApp</TableHead>
-                        <TableHead>{{ t("users.created_at") }}</TableHead>
-                        <TableHead class="text-right">{{
-                            t("common.actions")
-                        }}</TableHead>
+                        <TableHead class="text-xs">{{ t("users.name") }}</TableHead>
+                        <TableHead class="text-xs">{{ t("users.email") }}</TableHead>
+                        <TableHead class="text-xs">{{ t("users.role") }}</TableHead>
+                        <TableHead class="text-xs">WhatsApp</TableHead>
+                        <TableHead class="text-xs">{{ t("users.created_at") }}</TableHead>
+                        <TableHead class="w-44 text-right text-xs">Aksi</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
+                    <TableRow v-if="users.data.length === 0">
+                        <TableCell colspan="7" class="h-32 text-center text-xs text-muted-foreground">
+                            <div class="flex flex-col items-center justify-center gap-1.5">
+                                <IconComponent name="Users" :size="24" class="text-muted-foreground/60" />
+                                <span>{{ t("common.no_data") }}</span>
+                            </div>
+                        </TableCell>
+                    </TableRow>
                     <TableRow
                         v-for="(user, idx) in users.data"
                         :key="user.id"
@@ -101,14 +114,12 @@ function formatDate(dateString) {
                         <TableCell class="text-center text-xs font-mono text-muted-foreground">
                             {{ ((users.current_page || 1) - 1) * (users.per_page || 10) + idx + 1 }}
                         </TableCell>
-                        <TableCell class="font-medium">
+                        <TableCell class="font-medium text-xs">
                             <div class="line-clamp-2">{{ user.name }}</div>
                         </TableCell>
-                        <TableCell
-                            ><div class="line-clamp-2">
-                                {{ user.email }}
-                            </div></TableCell
-                        >
+                        <TableCell class="text-xs text-muted-foreground">
+                            <div class="line-clamp-2">{{ user.email }}</div>
+                        </TableCell>
                         <TableCell>
                             <div class="flex flex-wrap gap-1">
                                 <Badge
@@ -123,19 +134,13 @@ function formatDate(dateString) {
                                     {{ role.name }}
                                 </Badge>
                                 <span
-                                    v-if="
-                                        !user.roles || user.roles.length === 0
-                                    "
+                                    v-if="!user.roles || user.roles.length === 0"
                                     class="text-xs text-muted-foreground"
-                                    >-</span
-                                >
+                                >-</span>
                             </div>
                         </TableCell>
                         <TableCell>
-                            <span
-                                class="text-sm font-mono text-muted-foreground"
-                                >{{ user.whatsapp || "-" }}</span
-                            >
+                            <span class="text-xs font-mono text-muted-foreground">{{ user.whatsapp || "-" }}</span>
                             <span
                                 v-if="user.whatsapp && $page.props.auth?.user?.whatsapp_verification"
                                 :class="[
@@ -144,44 +149,42 @@ function formatDate(dateString) {
                                         ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'
                                         : 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200',
                                 ]"
-                                >{{ user.whatsapp_verified_at ? "Terverifikasi" : "Belum" }}</span
-                            >
+                            >{{ user.whatsapp_verified_at ? "Terverifikasi" : "Belum" }}</span>
                         </TableCell>
-                        <TableCell>{{ formatDate(user.created_at) }}</TableCell>
-                        <TableCell class="text-right space-x-2">
-                            <template
+                        <TableCell class="text-xs text-muted-foreground">{{ formatDate(user.created_at) }}</TableCell>
+                        <TableCell class="text-right">
+                            <div
                                 v-if="
                                     user.email !== 'superadmin@gmail.com' &&
-                                    !user.roles?.some(
-                                        (r) => r.name === 'super-admin',
-                                    )
+                                    !user.roles?.some((r) => r.name === 'super-admin')
                                 "
+                                class="flex items-center justify-end gap-1.5"
                             >
                                 <Link :href="`/cms/users/${user.id}/edit`">
-                                    <Button variant="outline" size="sm">{{
-                                        t("common.edit")
-                                    }}</Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
+                                    >
+                                        <IconComponent name="Edit" :size="14" class="mr-1" />
+                                        Edit
+                                    </Button>
                                 </Link>
                                 <Button
-                                    variant="destructive"
+                                    variant="outline"
                                     size="sm"
+                                    class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
                                     @click="handleDelete(user)"
-                                    >{{ t("common.delete") }}</Button
                                 >
-                            </template>
+                                    <IconComponent name="Trash" :size="14" class="mr-1" />
+                                    Hapus
+                                </Button>
+                            </div>
                             <span
                                 v-else
                                 class="text-xs text-muted-foreground italic px-3"
-                                >Protected</span
-                            >
+                            >Protected</span>
                         </TableCell>
-                    </TableRow>
-                    <TableRow v-if="users.data.length === 0">
-                        <TableCell
-                            colspan="7"
-                            class="text-center py-8 text-muted-foreground"
-                            >{{ t("common.no_data") }}</TableCell
-                        >
                     </TableRow>
                 </TableBody>
             </Table>

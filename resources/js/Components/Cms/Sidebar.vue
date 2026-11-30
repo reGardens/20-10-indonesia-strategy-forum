@@ -52,66 +52,21 @@ const isOnlyMember = computed(() => {
 });
 
 const menuGroups = computed(() => {
-    // Role Member murni: hanya tampil menu Artikel di CMS (Issue #92)
-    if (isOnlyMember.value) {
-        return [
-            {
-                key: "konten-member",
-                label: locale.value === "id" ? "Konten Member" : "Member Content",
-                collapsible: false,
-                items: [
-                    {
-                        label: "Artikel",
-                        href: "/cms/artikel",
-                        icon: "Article",
-                        visible: hasFeature("artikel"),
-                    },
-                ],
-            },
-            {
-                key: "aktifitas-monitoring",
-                label: locale.value === "id" ? "Aktifitas & Monitoring" : "Activity & Monitoring",
-                collapsible: false,
-                items: [
-                    {
-                        label: "Aktifitas",
-                        href: "/cms/aktifitas",
-                        icon: "Clock",
-                        visible: true,
-                    },
-                    {
-                        label: "Report",
-                        href: "/cms/laporan-member",
-                        icon: "AlertTriangle",
-                        visible: true,
-                    },
-                ],
-            },
-            {
-                key: "situs-publik",
-                label: locale.value === "id" ? "Situs Publik" : "Public Sites",
-                collapsible: false,
-                items: [
-                    {
-                        label: "Beranda ISF",
-                        href: "/",
-                        icon: "World",
-                        visible: true,
-                        external: true,
-                    },
-                    {
-                        label: "Dasbor Anggota",
-                        href: "/anggota",
-                        icon: "Shield",
-                        visible: true,
-                        external: true,
-                    },
-                ],
-            },
-        ];
-    }
-
     return [
+    // Role Member murni: pertahankan grup Konten Member (Artikel) sambil tetap mengizinkan modul ACL lain muncul dinamis
+    {
+        key: "konten-member",
+        label: locale.value === "id" ? "Konten Member" : "Member Content",
+        collapsible: false,
+        items: [
+            {
+                label: "Artikel",
+                href: "/cms/artikel",
+                icon: "Article",
+                visible: isOnlyMember.value && hasFeature("artikel"),
+            },
+        ],
+    },
     {
         key: "navigasi-utama",
         label: locale.value === "id" ? "Navigasi Utama" : "Main Navigation",
@@ -121,7 +76,7 @@ const menuGroups = computed(() => {
                 label: t("nav.dashboard") || "Dasbor",
                 href: "/cms/dashboard",
                 icon: "LayoutDashboard",
-                visible: true,
+                visible: !isOnlyMember.value,
             },
             {
                 label: "Footer",
@@ -141,7 +96,7 @@ const menuGroups = computed(() => {
                 label: "Artikel",
                 href: "/cms/artikel",
                 icon: "Article",
-                visible: hasFeature("artikel"),
+                visible: !isOnlyMember.value && hasFeature("artikel"),
             },
             {
                 label: "Kategori",
@@ -400,16 +355,16 @@ const menuGroups = computed(() => {
                 visible: hasRole("super-admin"),
             },
             {
-                label: locale.value === "id" ? "Kelola Pengguna" : "Manage Users",
+                label: "Users",
                 href: "/cms/users",
                 icon: "Users",
                 visible: hasRole("super-admin"),
             },
             {
-                label: locale.value === "id" ? "ACL Fitur User" : "User Feature ACL",
+                label: locale.value === "id" ? "ACL & Default Role" : "Role ACL & Defaults",
                 href: "/cms/acl",
                 icon: "Lock",
-                visible: hasRole("super-admin"),
+                visible: hasRole("super-admin") || hasRole("admin"),
             },
         ],
     },

@@ -93,12 +93,15 @@ Route::middleware(['auth', 'role:super-admin'])->group(function () {
         Route::put('/{user}', [\App\Http\Controllers\UserController::class, 'update'])->name('cms.users.update');
         Route::delete('/{user}', [\App\Http\Controllers\UserController::class, 'destroy'])->name('cms.users.destroy');
     });
+});
 
-    // ACL (Access Control List)
-    Route::prefix('cms/acl')->group(function () {
-        Route::get('/', [\App\Http\Controllers\AclController::class, 'index'])->name('cms.acl.index');
-        Route::post('/{user}/toggle', [\App\Http\Controllers\AclController::class, 'toggle'])->name('cms.acl.toggle');
-    });
+// ACL & Set Default ACL Role (Hanya super-admin dan admin; member diblokir 403)
+Route::middleware(['auth', 'role:super-admin|admin'])->prefix('cms/acl')->group(function () {
+    Route::get('/', [\App\Http\Controllers\AclController::class, 'index'])->name('cms.acl.index');
+    Route::post('/roles/{role}/toggle', [\App\Http\Controllers\AclController::class, 'toggleRole'])->name('cms.acl.roles.toggle');
+    Route::put('/roles/{role}/defaults', [\App\Http\Controllers\AclController::class, 'updateRoleDefaults'])->name('cms.acl.roles.defaults');
+    Route::post('/roles/{role}/reset', [\App\Http\Controllers\AclController::class, 'resetRole'])->name('cms.acl.roles.reset');
+    Route::post('/{user}/toggle', [\App\Http\Controllers\AclController::class, 'toggle'])->name('cms.acl.toggle');
 });
 
 // Authenticated General Routes (Accessible by all roles)

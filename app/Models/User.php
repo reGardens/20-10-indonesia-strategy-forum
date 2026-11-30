@@ -90,13 +90,98 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Features granted when allowed_features is NULL (NULL = all features).
+     * Features granted when no custom ACL is stored for a role/user.
+     * Member defaults to ['artikel'] to match the active CMS Member menu; staff roles default to all ISF_FEATURES.
      *
      * @return list<string>
      */
-    public static function defaultFeatures(): array
+    public static function defaultFeatures(?string $roleName = null): array
     {
+        if ($roleName === 'member') {
+            return ['artikel'];
+        }
+
         return self::ISF_FEATURES;
+    }
+
+    /**
+     * Decode a role's stored default_features JSON value into a valid feature list (or null if unset).
+     *
+     * @return list<string>|null
+     */
+    public static function decodeRoleFeatures(mixed $raw): ?array
+    {
+        if (is_null($raw)) {
+            return null;
+        }
+
+        $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
+        if (! is_array($decoded)) {
+            return null;
+        }
+
+        return array_values(array_intersect($decoded, self::ISF_FEATURES));
+    }
+
+    /**
+     * Return configured default features for a specific role name, or null if not customized.
+     *
+     * @return list<string>|null
+     */
+    public static function defaultFeaturesForRole(string $roleName): ?array
+    {
+        if ($roleName === 'super-admin') {
+            return self::ISF_FEATURES;
+        }
+
+        try {
+            $raw = \Spatie\Permission\Models\Role::query()
+                ->where('name', $roleName)
+                ->where('guard_name', 'web')
+                ->value('default_features');
+
+            return self::decodeRoleFeatures($raw);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Resolve inherited default features from this user's assigned roles.
+     *
+     * @return list<string>|null
+     */
+    public function resolveRoleDefaultFeatures(): ?array
+    {
+        try {
+            $roles = $this->relationLoaded('roles') ? $this->roles : $this->roles()->get();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $hasConfiguredRole = false;
+        $merged = [];
+        $roleNames = [];
+
+        foreach ($roles as $role) {
+            $roleNames[] = $role->name;
+            $roleFeatures = self::decodeRoleFeatures($role->active_features ?? null)
+                ?? self::decodeRoleFeatures($role->default_features ?? null);
+            if (is_array($roleFeatures)) {
+                $hasConfiguredRole = true;
+                $merged = array_merge($merged, $roleFeatures);
+            }
+        }
+
+        if ($hasConfiguredRole) {
+            return array_values(array_unique($merged));
+        }
+
+        if (in_array('member', $roleNames, true) && count($roleNames) === 1) {
+            return self::defaultFeatures('member');
+        }
+
+        return null;
     }
 
     /**
@@ -111,8 +196,11 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         $features = $this->allowed_features;
+        if (is_array($features)) {
+            return array_values($features);
+        }
 
-        return is_array($features) ? array_values($features) : self::defaultFeatures();
+        return $this->resolveRoleDefaultFeatures() ?? self::defaultFeatures();
     }
 
     /**
@@ -124,12 +212,7 @@ class User extends Authenticatable implements MustVerifyEmail
             return true;
         }
 
-        $features = $this->allowed_features;
-        if (!is_array($features)) {
-            $features = self::defaultFeatures();
-        }
-
-        return in_array($feature, $features);
+        return in_array($feature, $this->features(), true);
     }
 
     /**

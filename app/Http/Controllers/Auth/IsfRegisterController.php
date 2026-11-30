@@ -33,6 +33,8 @@ class IsfRegisterController extends Controller
             $fullName = trim($validated['first_name'] . ' ' . $validated['last_name']);
 
             $user = DB::transaction(function () use ($validated, $fullName) {
+                $defaultMemberFeatures = User::defaultFeaturesForRole('member');
+
                 $newUser = User::create([
                     'name' => $fullName,
                     'first_name' => $validated['first_name'],
@@ -41,6 +43,7 @@ class IsfRegisterController extends Controller
                     'age_verified' => true,
                     'email' => strtolower($validated['email']),
                     'password' => Hash::make($validated['password']),
+                    'allowed_features' => $defaultMemberFeatures,
                 ]);
 
                 // Assign standard 'member' role safely with cache reset
