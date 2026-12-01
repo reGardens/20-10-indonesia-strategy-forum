@@ -1,11 +1,39 @@
 <!DOCTYPE html>
 <html lang="id">
 
+@php
+    $seo = $seo ?? app(\App\Services\Isf\IsfSeoService::class)->forRequest(request());
+@endphp
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Indonesia Strategy Forum</title>
+    <title>{{ $seo['title'] }}</title>
+    <meta name="description" content="{{ $seo['description'] }}">
+    <meta name="keywords" content="{{ $seo['keywords'] }}">
+    <meta name="robots" content="{{ $seo['robots'] }}">
+    <link rel="canonical" href="{{ $seo['canonical'] }}">
+
+    <!-- Open Graph / Social Preview -->
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:type" content="{{ $seo['ogType'] }}">
+    <meta property="og:site_name" content="{{ $seo['siteName'] }}">
+    <meta property="og:title" content="{{ $seo['title'] }}">
+    <meta property="og:description" content="{{ $seo['description'] }}">
+    <meta property="og:url" content="{{ $seo['canonical'] }}">
+    <meta property="og:image" content="{{ $seo['image'] }}">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $seo['title'] }}">
+    <meta name="twitter:description" content="{{ $seo['description'] }}">
+    <meta name="twitter:image" content="{{ $seo['image'] }}">
+
+    @foreach ($seo['jsonLd'] ?? [] as $schema)
+        <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    @endforeach
+
     <link rel="icon" type="image/png" href="{{ asset('images/isf/ISF-Logo-2.png') }}?v=2">
     <link rel="apple-touch-icon" href="{{ asset('icons/icon-180x180.png') }}">
     <link rel="manifest" href="{{ asset('manifest.json') }}">

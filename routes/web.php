@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Cms\IsfPageController;
 use App\Http\Controllers\Isf\ArticlePageController;
 use App\Http\Controllers\Isf\BriefingPreviewController;
+use App\Http\Controllers\Isf\SeoController;
 use App\Support\IsfRubrik;
 use App\Http\Controllers\SpaController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,10 @@ use Illuminate\Support\Facades\Route;
 | Web Routes
 |--------------------------------------------------------------------------
 */
+
+// SEO endpoints (environment-aware robots.txt & sitemap.xml)
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('isf.robots');
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('isf.sitemap');
 
 // ISF (Indonesia Strategy Forum) public pages — Vue SPA, content from the public API (/api/isf/*)
 Route::redirect('/', '/beranda');
