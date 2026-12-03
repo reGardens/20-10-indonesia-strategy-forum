@@ -27,8 +27,9 @@ import {
   IsfLink,
   PolicyBriefCard,
   MonitoringKebijakan,
-  SimpleBarChart,
+  IsfInsightSlider,
   SectionHeading,
+  SectionHeadingSkeleton,
 } from '@/Components/Isf'
 import Pagination from '@/Components/UI/Pagination.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -97,6 +98,20 @@ const articles = computed(() => {
 const meta = computed(() => data.value?.meta || { currentPage: 1, lastPage: 1, total: 0, perPage: 12 })
 const policyBriefs = computed(() => data.value?.policyBriefs || [])
 const dataGrafik = computed(() => data.value?.dataGrafik || [])
+const insightSlides = computed(() =>
+  (dataGrafik.value || []).map((chart) => ({
+    id: chart.id,
+    title: chart.title,
+    description: chart.description,
+    data: chart.data || [],
+    unit: chart.unit || '',
+    sourceTitle: chart.source_title || 'Kemenkeu / BPS RI',
+    sourceUrl: chart.source_url || '',
+    author: chart.author_name
+      ? { name: chart.author_name, role: chart.author_role || '' }
+      : null,
+  }))
+)
 
 function navigateSubkategori(slug) {
   currentPage.value = 1
@@ -133,11 +148,11 @@ watch(
 
 <template>
   <div class="isf-content-layer min-h-screen bg-white text-neutral-900 pb-20">
-    <!-- ═══ 1. HEADER HERO RUBRIK (NAVY EDITORIAL) ═══════════════════════════ -->
-    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-8 sm:pt-12 pb-6 sm:pb-8">
+    <!-- ═══ 1. HEADER HERO RUBRIK (NAVY EDITORIAL RINGKAS) ═════════════════════ -->
+    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 lg:pt-8 pb-4 sm:pb-6">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
         <!-- Breadcrumb Nav -->
-        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-400 mb-4 select-none min-w-0">
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0">
           <RouterLink to="/beranda" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Beranda</RouterLink>
           <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
           <RouterLink
@@ -157,24 +172,24 @@ watch(
 
         <!-- Rubrik Title & Deskripsi + Filter Pills -->
         <div>
-          <div class="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1.5">
-            <span class="inline-block w-2.5 h-2.5 bg-isf-red rounded-xs"></span>
+          <div class="flex items-center gap-2 text-[10px] sm:text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1">
+            <span class="isf-dot-outline" aria-hidden="true"></span>
             <span>RUBRIK ANALISIS KEBIJAKAN & REGULASI PUBLIK</span>
           </div>
-          <h1 class="font-headline text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-none text-white">
+          <h1 class="font-headline text-xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-none text-white">
             KEBIJAKAN PUBLIK
           </h1>
-          <p class="text-xs sm:text-sm md:text-base text-neutral-300 mt-2 max-w-3xl leading-relaxed">
+          <p class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3">
             {{ rubrik.description }}
           </p>
 
           <!-- Filter Pills Kategori Kebijakan Publik (Di dalam hero header navy di bawah deskripsi) -->
-          <div class="mt-6 flex items-center gap-2 overflow-x-auto isf-no-scrollbar -mx-1 px-1 py-1" role="tablist" aria-label="Filter Subkategori Kebijakan Publik">
+          <div class="mt-3 sm:mt-4 flex items-center gap-1.5 sm:gap-2 overflow-x-auto isf-no-scrollbar -mx-1 px-1 py-0.5" role="tablist" aria-label="Filter Subkategori Kebijakan Publik">
             <button
               type="button"
               @click="navigateSubkategori(null)"
               :class="[
-                'px-4 py-2 rounded text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
+                'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
                 !currentSubkategori
                   ? 'bg-isf-red text-white'
                   : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60'
@@ -188,7 +203,7 @@ watch(
               type="button"
               @click="navigateSubkategori(sub.slug)"
               :class="[
-                'px-4 py-2 rounded text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
+                'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
                 currentSubkategori === sub.slug
                   ? 'bg-isf-red text-white'
                   : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60'
@@ -200,7 +215,7 @@ watch(
               type="button"
               @click="navigateSubkategori('policy-brief')"
               :class="[
-                'px-4 py-2 rounded text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer border',
+                'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer border',
                 currentSubkategori === 'policy-brief'
                   ? 'bg-isf-red text-white border-isf-red shadow-xs'
                   : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60'
@@ -212,7 +227,7 @@ watch(
               type="button"
               @click="navigateSubkategori('data-statistik')"
               :class="[
-                'px-4 py-2 rounded text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer border',
+                'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer border',
                 currentSubkategori === 'data-statistik' || currentSubkategori === 'isf-insight'
                   ? 'bg-isf-red text-white border-isf-red shadow-xs'
                   : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60'
@@ -224,7 +239,7 @@ watch(
               type="button"
               @click="navigateSubkategori('database-peraturan')"
               :class="[
-                'px-4 py-2 rounded text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer border',
+                'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer border',
                 currentSubkategori === 'database-peraturan'
                   ? 'bg-isf-red text-white border-isf-red shadow-xs'
                   : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60'
@@ -238,37 +253,29 @@ watch(
     </header>
 
     <!-- ═══ 2. SKELETON LOADER (Presisi mencerminkan isi konten di Desktop & Mobile) ═══ -->
-    <main v-if="status === 'loading' && !data" class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-8 sm:mt-12 space-y-8 sm:space-y-12 animate-pulse" aria-busy="true" aria-label="Memuat konten rubrik Kebijakan Publik">
-      <!-- Section 1 Skeleton: Grid 4 Kolom (4x3 Cards) -->
+    <main v-if="status === 'loading' && !data" class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-6 sm:mt-8 space-y-8 sm:space-y-12 animate-pulse" aria-busy="true" aria-label="Memuat konten rubrik Kebijakan Publik">
+      <!-- Section 1 Skeleton: Grid 2 Kolom Mobile / 4 Kolom Desktop -->
       <div class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden">
-        <div class="border-b border-neutral-200 px-4 py-3 sm:px-6 sm:py-4">
-          <div class="space-y-1.5">
-            <div class="h-3 w-32 bg-neutral-200 rounded"></div>
-            <div class="flex items-center gap-2">
-              <div class="w-2.5 h-2.5 bg-isf-red rounded-xs"></div>
-              <div class="h-5 sm:h-6 w-48 sm:w-56 bg-neutral-300 rounded"></div>
-            </div>
-          </div>
-        </div>
-        <div class="p-4 sm:p-6 lg:p-8">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <SectionHeadingSkeleton title-width="w-44 sm:w-56" eyebrow-width="w-24 sm:w-32" class="px-3 lg:px-4 xl:px-[30px]" />
+        <div class="p-3 sm:p-6 lg:p-8">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
             <div
               v-for="n in 4"
               :key="n"
               class="flex flex-col justify-between bg-white rounded-xl border border-neutral-200 overflow-hidden"
             >
               <div class="aspect-[4/3] bg-neutral-200"></div>
-              <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-                <div class="space-y-2">
-                  <div class="h-3 w-20 bg-neutral-200 rounded"></div>
-                  <div class="h-4.5 w-full bg-neutral-300 rounded"></div>
-                  <div class="h-4.5 w-4/5 bg-neutral-300 rounded"></div>
+              <div class="p-2.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3">
+                <div class="space-y-1.5 sm:space-y-2">
+                  <div class="h-2.5 sm:h-3 w-16 sm:w-20 bg-neutral-200 rounded"></div>
+                  <div class="h-4 w-full bg-neutral-300 rounded"></div>
+                  <div class="h-4 w-4/5 bg-neutral-300 rounded"></div>
                   <div class="h-3 w-full bg-neutral-200 rounded mt-1"></div>
                   <div class="h-3 w-3/4 bg-neutral-200 rounded"></div>
                 </div>
-                <div class="pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
-                  <div class="h-3 w-24 bg-neutral-200 rounded"></div>
-                  <div class="h-3 w-16 bg-neutral-200 rounded"></div>
+                <div class="pt-2 sm:pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
+                  <div class="h-2.5 sm:h-3 w-16 sm:w-24 bg-neutral-200 rounded"></div>
+                  <div class="h-2.5 sm:h-3 w-12 sm:w-16 bg-neutral-200 rounded"></div>
                 </div>
               </div>
             </div>
@@ -276,36 +283,26 @@ watch(
         </div>
       </div>
 
-      <!-- Section 2 Skeleton: Policy Brief -->
+      <!-- Section 2 Skeleton: Policy Brief Ringkas -->
       <div class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden">
-        <div class="border-b border-neutral-200 px-4 py-3 sm:px-6 sm:py-4">
-          <div class="h-4 w-44 bg-neutral-300 rounded"></div>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 sm:p-6">
-          <div v-for="n in 3" :key="n" class="bg-white rounded-xl border border-neutral-200 p-5 space-y-3">
-            <div class="h-5 w-24 bg-neutral-200 rounded-full"></div>
-            <div class="h-6 w-full bg-neutral-300 rounded"></div>
-            <div class="h-4 w-3/4 bg-neutral-200 rounded"></div>
-            <div class="h-16 w-full bg-neutral-100 rounded"></div>
-            <div class="h-9 w-full bg-neutral-200 rounded mt-4"></div>
+        <SectionHeadingSkeleton title-width="w-48 sm:w-64" eyebrow-width="w-28 sm:w-36" class="px-3 lg:px-4 xl:px-[30px]" />
+        <div class="divide-y divide-neutral-200 lg:divide-y-0 lg:grid lg:grid-cols-3 lg:gap-4 px-3 lg:px-4 xl:px-[30px] lg:py-5">
+          <div v-for="n in 3" :key="n" class="py-3 lg:p-4 lg:rounded-lg lg:border lg:border-neutral-200 space-y-2">
+            <div class="h-4 w-5/6 bg-neutral-300 rounded"></div>
+            <div class="h-3 w-2/3 bg-neutral-200 rounded"></div>
           </div>
         </div>
       </div>
 
-      <!-- Section 3 Skeleton: Monitoring Kebijakan / Statistik (Navy Frame konsisten) -->
-      <div class="bg-isf-navy rounded-lg border border-neutral-800 shadow-sm overflow-hidden p-4 sm:p-6 space-y-6">
-        <div class="border-b border-neutral-800 pb-4 flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <div class="w-3 h-3 bg-isf-red rounded-xs"></div>
-            <div class="h-4 w-48 bg-neutral-700 rounded"></div>
-          </div>
-          <div class="h-8 w-36 bg-neutral-800 rounded-lg border border-neutral-700"></div>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div v-for="n in 4" :key="n" class="bg-neutral-800/60 rounded-lg border border-neutral-700/60 p-4 space-y-3">
-            <div class="h-4 w-28 bg-neutral-700 rounded"></div>
-            <div class="h-5 w-full bg-neutral-600 rounded"></div>
-            <div class="h-2 w-full bg-neutral-700 rounded-full"></div>
+      <!-- Section 3 Skeleton: ISF Insight Carousel -->
+      <div class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden">
+        <SectionHeadingSkeleton title-width="w-40 sm:w-48" eyebrow-width="w-32 sm:w-44" class="px-3 lg:px-4 xl:px-[30px]" />
+        <div class="p-3 sm:p-5">
+          <div class="h-56 w-full bg-neutral-100 border border-neutral-200 rounded p-4 space-y-3">
+            <div class="h-4 w-2/3 bg-neutral-300 rounded"></div>
+            <div class="h-3 w-full bg-neutral-200 rounded"></div>
+            <div class="h-5 w-4/5 bg-neutral-200 rounded"></div>
+            <div class="h-5 w-3/5 bg-neutral-200 rounded"></div>
           </div>
         </div>
       </div>
@@ -321,7 +318,7 @@ watch(
     </div>
 
     <!-- ═══ 3. LOADED CONTENT VIEW ═════════════════════════════════════════ -->
-    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-8 sm:mt-12 space-y-8 sm:space-y-12">
+    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-6 sm:mt-8 space-y-8 sm:space-y-12">
       <!-- ═══ SECTION 1: SOROTAN KEBIJAKAN PUBLIK (GRID 12 CARDS 4x3 + PAGINATION) ═════════════════════ -->
       <section
         v-if="!currentSubkategori || ['ekonomi', 'kesehatan', 'pendidikan', 'pertahanan', 'lingkungan'].includes(currentSubkategori)"
@@ -336,7 +333,8 @@ watch(
             :class="sectionPad"
           >
             <template #eyebrow>
-              {{ meta.total }} Total Artikel{{ activeSubkategoriName ? ` (${activeSubkategoriName})` : '' }}
+              <span class="sm:hidden">({{ meta.total }})</span>
+              <span class="hidden sm:inline">{{ meta.total }} Total Artikel{{ activeSubkategoriName ? ` (${activeSubkategoriName})` : '' }}</span>
             </template>
           </SectionHeading>
         </div>
@@ -348,9 +346,9 @@ watch(
           </p>
         </div>
 
-        <!-- 4 Kolom Artikel (Grid 12 Cards 4x3 seperti Page Politik) -->
-        <div v-else class="p-4 sm:p-6 lg:p-8">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Grid 2 Kolom Mobile / 4 Kolom Desktop Artikel -->
+        <div v-else class="p-3 sm:p-6 lg:p-8">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
             <article
               v-for="(item, idx) in articles.slice(0, 12)"
               :key="item.slug || item.id || idx"
@@ -366,22 +364,22 @@ watch(
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
               </IsfLink>
-              <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
+              <div class="p-2.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3">
                 <div>
-                  <span class="isf-kicker text-isf-red block font-bold text-[11px] sm:text-xs">
-                    {{ item.category }}{{ item.subcategory ? ` · ${item.subcategory}` : '' }}
+                  <span v-if="item.subcategory" class="isf-kicker text-isf-red block font-bold text-[10px] sm:text-xs leading-tight">
+                    {{ item.subcategory }}
                   </span>
-                  <h3 class="isf-headline mt-1.5 text-[15px] sm:text-[16px] leading-[1.3] group-hover:text-isf-red transition-colors line-clamp-2">
+                  <h3 class="isf-headline mt-1 sm:mt-1.5 text-[13px] sm:text-[15px] lg:text-[16px] leading-[1.25] sm:leading-[1.3] group-hover:text-isf-red transition-colors line-clamp-2">
                     <IsfLink :to="item.to">
                       {{ item.title }}
                     </IsfLink>
                   </h3>
-                  <p v-if="item.summary" class="mt-1.5 font-serif text-[12px] sm:text-[13px] leading-[1.4] text-neutral-600 line-clamp-2">
+                  <p v-if="item.summary" class="mt-1 sm:mt-1.5 font-serif text-[11px] sm:text-[13px] leading-[1.35] sm:leading-[1.4] text-neutral-600 line-clamp-3">
                     {{ item.summary }}
                   </p>
                 </div>
-                <div class="isf-byline pt-3 border-t border-neutral-100 flex items-center justify-between text-[11px] sm:text-xs text-neutral-500 mt-auto">
-                  <span class="truncate font-medium text-neutral-700 max-w-[55%]">
+                <div class="isf-byline pt-2 sm:pt-3 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500 mt-auto">
+                  <span class="truncate font-medium text-neutral-700 max-w-full sm:max-w-[55%]">
                     {{ item.author || 'Tim Riset ISF' }}
                   </span>
                   <time v-if="item.publishedAt" :datetime="item.publishedAt" class="shrink-0 text-neutral-500">
@@ -394,7 +392,7 @@ watch(
         </div>
 
         <!-- Pagination -->
-        <div v-if="meta.total > 0" :class="['py-5 sm:py-6 flex justify-center border-t border-neutral-200', sectionPad]">
+        <div v-if="meta.total > 0" :class="['py-3 sm:py-5 flex justify-center border-t border-neutral-200', sectionPad]">
           <Pagination
             :current-page="meta.currentPage"
             :total-pages="Math.max(1, meta.lastPage)"
@@ -421,20 +419,21 @@ watch(
           </SectionHeading>
         </div>
 
-        <!-- Grid dengan items-start agar saat 1 kartu dibuka, kartu lain tidak ikut memanjang -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start" :class="[sectionPad, 'py-5 sm:py-7']">
+        <!-- Tampilan ringkas: daftar vertikal rapi di mobile & grid 3 kolom ringkas di desktop -->
+        <div class="divide-y divide-neutral-200 lg:divide-y-0 lg:grid lg:grid-cols-3 lg:gap-4" :class="[sectionPad, 'lg:py-5']">
           <PolicyBriefCard
             v-for="brief in policyBriefs"
             :key="brief.id || brief.slug"
             :brief="brief"
             :is-dark="false"
+            compact
           />
         </div>
       </section>
 
-      <!-- ═══ SECTION 3: ISF INSIGHT (GRAFIK) ═════════════ -->
+      <!-- ═══ SECTION 3: ISF INSIGHT (GRAFIK) CAROUSEL ═════════════ -->
       <section
-        v-if="dataGrafik && dataGrafik.length > 0 && (!currentSubkategori || currentSubkategori === 'data-statistik' || currentSubkategori === 'isf-insight')"
+        v-if="insightSlides.length > 0 && (!currentSubkategori || currentSubkategori === 'data-statistik' || currentSubkategori === 'isf-insight')"
         aria-labelledby="data-grafik-title"
         class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden"
       >
@@ -445,30 +444,15 @@ watch(
             size="lg"
             :class="sectionPad"
           >
-            <template #eyebrow>Data & Statistik Kebijakan Strategis</template>
+            <template #eyebrow>Data &amp; Statistik Kebijakan Strategis</template>
           </SectionHeading>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" :class="[sectionPad, 'py-5 sm:py-7']">
-          <div
-            v-for="chart in dataGrafik"
-            :key="chart.id"
-            class="flex flex-col justify-between p-4 rounded-xl border border-neutral-200/90 bg-white hover:border-neutral-300 shadow-2xs hover:shadow-xs transition"
-          >
-            <SimpleBarChart
-              :title="chart.title"
-              :description="chart.description"
-              :data="chart.data || []"
-              :unit="chart.unit || ''"
-              :source-title="chart.source_title || 'Kemenkeu / BPS RI'"
-              :source-url="chart.source_url || '#'"
-              :compact="true"
-            />
-            <div v-if="chart.author_name" class="mt-3 pt-2 border-t border-neutral-100 text-[11px] text-neutral-500 font-mono">
-              Analis: {{ chart.author_name }} {{ chart.author_role ? `(${chart.author_role})` : '' }}
-            </div>
-          </div>
-        </div>
+        <IsfInsightSlider
+          :insights="insightSlides"
+          :cell-pad="sectionPad"
+          :hide-title="true"
+        />
       </section>
 
 
@@ -496,7 +480,7 @@ watch(
               <span class="w-2 h-2 rounded-xs bg-isf-red"></span>
               <span>Tentang Database Peraturan & Risalah Kebijakan ISF</span>
             </h4>
-            <p class="text-xs sm:text-sm font-serif text-neutral-700 leading-relaxed max-w-4xl">
+            <p class="text-xs sm:text-sm font-serif text-neutral-700 leading-relaxed max-w-4xl line-clamp-3">
               Basis data peraturan dan rekomendasi kebijakan Indonesia Strategy Forum (ISF) menghimpun dokumen perundang-undangan, policy brief strategis, serta analisis dampak kebijakan publik. Repositori ini dirancang untuk memudahkan para pengambil kebijakan, akademisi, dan publik dalam mengakses rujukan hukum yang valid, akurat, dan terstruktur.
             </p>
           </div>
@@ -505,9 +489,9 @@ watch(
           <div class="rounded-xl p-4 sm:p-5 bg-amber-50/70 border border-amber-200/80 space-y-2">
             <div class="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-amber-900">
               <IconAlertCircle class="w-4 h-4 text-amber-700 shrink-0" />
-              <span>Disclaimer Resmi & Batasan Tanggung Jawab</span>
+              <span>Disclaimer Resmi &amp; Batasan Tanggung Jawab</span>
             </div>
-            <p class="text-xs text-amber-950 font-serif leading-relaxed">
+            <p class="text-xs text-amber-950 font-serif leading-relaxed line-clamp-3">
               Seluruh naskah peraturan perundang-undangan dan dokumen kebijakan publik dalam platform ini bersumber dari portal resmi JDIH Badan Pemeriksa Keuangan Republik Indonesia (<a href="https://peraturan.bpk.go.id" target="_blank" rel="noopener noreferrer" class="underline font-bold text-amber-900 hover:text-amber-700">peraturan.bpk.go.id</a>), JDIHN Nasional, serta kementerian/lembaga negara terkait. Data disediakan untuk keperluan riset, transparansi publik, dan analisis independen non-komersial. Naskah yang berkekuatan hukum tetap adalah dokumen autentik yang termuat dalam Lembaran Negara Republik Indonesia dan Berita Negara Republik Indonesia.
             </p>
           </div>

@@ -34,6 +34,23 @@ const topBars = computed(() => {
     return topBar.value?.announcement ? [topBar.value] : [];
 });
 const showTopBar = computed(() => topBars.value.length > 0);
+const marqueeUnit = computed(() => {
+    const items = topBars.value;
+    if (!items.length) return [];
+    const repeatCount = items.length >= 3 ? 1 : Math.ceil(3 / items.length);
+    const unit = [];
+    for (let i = 0; i < repeatCount; i++) {
+        unit.push(...items);
+    }
+    return unit;
+});
+const marqueeLoopItems = computed(() => [...marqueeUnit.value, ...marqueeUnit.value]);
+const marqueeDuration = computed(() => {
+    const totalChars = marqueeUnit.value.reduce((acc, it) => {
+        return acc + (it.badge?.length || 0) + (it.announcement?.length || 0) + (it.info?.length || 0) + 12;
+    }, 0);
+    return `${Math.max(10, Math.round(totalChars * 0.1))}s`;
+});
 const hero = computed(() => data.value?.hero);
 const factBlocks = computed(() => data.value?.factBlocks || []);
 const chart = computed(() => data.value?.chart);
@@ -231,12 +248,12 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                     class="relative flex items-center border-b border-neutral-300 py-2.5 overflow-hidden group select-none"
                 >
                     <div
-                        class="z-10 flex items-center bg-[#fbf9f4] pr-3 shrink-0"
+                        class="z-10 flex items-center bg-white pr-3 shrink-0"
                     >
                         <span
                             class="isf-label uppercase tracking-widest text-isf-red font-bold"
                         >
-                            {{ topBars[0]?.badge || "Sorotan" }}
+                            Sorotan
                         </span>
                         <span class="ml-3 h-3 w-px bg-neutral-300"></span>
                     </div>
@@ -245,11 +262,12 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                     <div class="overflow-hidden flex-1 relative">
                         <div
                             class="isf-marquee-track flex whitespace-nowrap gap-10 font-ui text-[13.5px] font-medium text-neutral-900"
+                            :style="{ animationDuration: marqueeDuration }"
                         >
                             <!-- Repeat items to form seamless scroll (Bisa diklik jika ada URL/link) -->
                             <component
                                 :is="item.url || item.to ? IsfLink : 'div'"
-                                v-for="(item, idx) in [...topBars, ...topBars]"
+                                v-for="(item, idx) in marqueeLoopItems"
                                 :key="idx"
                                 :to="item.url || item.to || undefined"
                                 :class="[
@@ -265,7 +283,7 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                                 <span
                                     v-if="
                                         item.badge &&
-                                        item.badge !== topBars[0]?.badge
+                                        item.badge.toLowerCase() !== 'sorotan'
                                     "
                                     class="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold bg-neutral-200 text-neutral-800 group-hover/item:bg-neutral-300 transition-colors"
                                 >

@@ -15,6 +15,7 @@ import {
 } from '@tabler/icons-vue'
 import {
   SectionHeading,
+  SectionHeadingSkeleton,
   SurveiCard,
   FilterSelect,
 } from '@/Components/Isf'
@@ -174,22 +175,22 @@ watch(
 <template>
   <div class="isf-theme font-space-grotesk min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- ═══ HEADER HERO RUBRIK SURVEI ═══ -->
-    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-8 sm:pt-12 pb-8">
+    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 lg:pt-8 pb-4 sm:pb-6">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
-        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-neutral-400 mb-4">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[11px] sm:text-xs text-neutral-400 mb-2 sm:mb-3">
           <RouterLink to="/beranda" class="hover:text-white transition-colors">Beranda</RouterLink>
-          <IconChevronRight class="w-3.5 h-3.5 opacity-60" />
+          <IconChevronRight class="w-3 h-3 opacity-60" />
           <span class="text-white font-bold">Survei</span>
         </nav>
 
-        <div class="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1.5">
-          <span class="inline-block w-2.5 h-2.5 bg-isf-red rounded-xs"></span>
+        <div class="flex items-center gap-2 text-[10px] sm:text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1">
+          <span class="isf-dot-outline" style="width: 0.5rem; height: 0.5rem" aria-hidden="true"></span>
           <span>SURVEI OPINI PUBLIK</span>
         </div>
-        <h1 class="font-headline text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-none text-white">
+        <h1 class="font-headline text-xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight text-white">
           SURVEI
         </h1>
-        <p class="text-sm sm:text-base text-neutral-300 mt-2 max-w-2xl leading-relaxed">
+        <p class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-2xl leading-relaxed line-clamp-3">
           Pilih survei yang tersedia di bawah ini untuk memberikan pendapat Anda.
         </p>
       </div>
@@ -198,11 +199,39 @@ watch(
     <!-- ═══ SKELETON LOADER ═══ -->
     <main
       v-if="loading && !data"
-      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-8 space-y-8 animate-pulse"
+      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-6 sm:mt-8 space-y-6 animate-pulse"
     >
-      <div class="h-36 rounded-lg bg-neutral-100 border border-neutral-200"></div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div v-for="n in 3" :key="n" class="h-56 rounded-lg bg-neutral-100 border border-neutral-200"></div>
+      <div class="border border-neutral-200 bg-neutral-50 p-4 sm:p-5 space-y-3">
+        <SectionHeadingSkeleton title-width="w-40" :with-eyebrow="false" size="sm" />
+        <div class="h-4 w-5/6 bg-neutral-200"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <div class="h-9 bg-neutral-200"></div>
+          <div class="h-9 bg-neutral-200"></div>
+        </div>
+      </div>
+      <div class="border border-neutral-200 bg-white">
+        <div class="border-b border-neutral-200 px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <SectionHeadingSkeleton title-width="w-36" :with-eyebrow="false" size="lg" />
+          <div class="flex flex-wrap gap-2">
+            <div class="h-9 w-full sm:w-56 bg-neutral-200"></div>
+            <div class="h-9 w-28 bg-neutral-200"></div>
+            <div class="h-9 w-28 bg-neutral-200"></div>
+          </div>
+        </div>
+        <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <div v-for="n in 3" :key="n" class="border border-neutral-200 bg-neutral-50 p-4 space-y-3">
+            <div class="flex justify-between gap-2">
+              <div class="h-4 w-20 bg-neutral-200"></div>
+              <div class="h-4 w-16 bg-neutral-200"></div>
+            </div>
+            <div class="h-5 w-11/12 bg-neutral-200"></div>
+            <div class="space-y-1.5">
+              <div class="h-3.5 w-full bg-neutral-200"></div>
+              <div class="h-3.5 w-4/5 bg-neutral-200"></div>
+            </div>
+            <div class="h-9 w-full bg-neutral-200 pt-2"></div>
+          </div>
+        </div>
       </div>
     </main>
 
@@ -217,7 +246,7 @@ watch(
     </div>
 
     <!-- ═══ KONTEN UTAMA ═══ -->
-    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-8 space-y-8">
+    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-6 sm:mt-8 space-y-6 sm:space-y-8">
       <!-- 1. WIDGET SURVEI MENUNGGU JAWABAN -->
       <section aria-label="Survei Menunggu Jawaban Anda">
         <MemberSurveyWidget v-if="isLoggedIn" />
@@ -259,7 +288,12 @@ watch(
           <SectionHeading
             title="Daftar Survei"
             size="lg"
-          />
+          >
+            <template #eyebrow>
+              <span class="sm:hidden">({{ meta.total }})</span>
+              <span class="hidden sm:inline">{{ meta.total }} Survei</span>
+            </template>
+          </SectionHeading>
 
           <!-- Filter Topik & Pencarian -->
           <div class="flex flex-wrap items-center gap-2.5 text-xs">
@@ -384,7 +418,7 @@ watch(
         </div>
 
         <!-- Pagination -->
-        <div v-if="meta.lastPage > 1" class="py-4 px-5 flex justify-center border-t border-neutral-200">
+        <div v-if="meta.lastPage > 1" class="py-3 px-3 sm:py-4 sm:px-5 flex justify-center border-t border-neutral-200">
           <Pagination
             :current-page="meta.currentPage"
             :total-pages="meta.lastPage"

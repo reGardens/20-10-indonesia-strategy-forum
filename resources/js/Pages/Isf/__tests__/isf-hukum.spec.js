@@ -186,6 +186,7 @@ describe("TimelineKasus.vue", () => {
         expect(root.textContent).toContain("MK Mengabulkan Sebagian Permohonan Ambang Batas 4%");
         expect(root.textContent).toContain("Pembacaan Putusan");
         expect(root.textContent).toContain("29 Februari 2024");
+        expect(root.querySelector(".isf-dot-round")).not.toBeNull();
     });
 });
 
@@ -225,5 +226,11 @@ describe("HukumView.vue", () => {
         expect(root.textContent).toContain("Timeline Kasus Hukum Besar");
         expect(root.textContent).toContain("Glosarium Hukum Nasional");
         expect(root.textContent).toContain("Uji Artikel Putusan MK");
+        expect(root.querySelector('section[aria-labelledby="headline-hukum"] .grid.grid-cols-2')).not.toBeNull();
+        const hukumKickers = Array.from(root.querySelectorAll('section[aria-labelledby="headline-hukum"] .isf-kicker')).map((n) => n.textContent.trim());
+        expect(hukumKickers).toContain("putusan");
+        expect(hukumKickers.some((k) => k.includes("Hukum ·"))).toBe(false);
+        expect(root.querySelector('section[aria-labelledby="headline-hukum"] .isf-byline')?.textContent).toContain("(2)");
+        expect(root.querySelector('nav[aria-label="pagination"] button')?.className).toContain("h-7");
     });
 });

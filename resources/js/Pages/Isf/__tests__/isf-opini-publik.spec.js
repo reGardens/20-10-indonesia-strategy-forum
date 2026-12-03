@@ -210,5 +210,35 @@ describe("Rubrik Opini Publik ISF", () => {
         const opiniRedirect = routes.find((r) => r.path === "/artikel/opini");
         expect(opiniRedirect).toBeDefined();
     });
+
+    it("OpiniPublikView menampilkan sorotan 2-kolom dan artikel terbaru sebagai list", async () => {
+        vi.spyOn(isfPublicService, "getOpiniPublik").mockResolvedValue(mockOpiniData);
+
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: appRouter.options.routes,
+        });
+        await router.push("/opini-publik");
+        await router.isReady();
+
+        const el = document.createElement("div");
+        document.body.appendChild(el);
+        root = el;
+
+        app = createApp({
+            render: () => h(OpiniPublikView),
+        });
+        app.use(router);
+        app.mount(el);
+
+        for (let i = 0; i < 5; i++) {
+            await nextTick();
+            await new Promise((r) => setTimeout(r, 20));
+        }
+
+        expect(el.textContent).toContain("OPINI PUBLIK");
+        expect(el.querySelector('section[aria-labelledby="headline-opini"] .grid.grid-cols-2')).not.toBeNull();
+        expect(el.querySelector('section[aria-labelledby="daftar-artikel-opini"] .divide-y')).not.toBeNull();
+    });
 });
 

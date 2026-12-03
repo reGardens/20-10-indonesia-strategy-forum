@@ -36,6 +36,7 @@ import {
     IsfLink,
     PetaKursiParlemen,
     SectionHeading,
+    SectionHeadingSkeleton,
 } from "@/Components/Isf";
 import Pagination from "@/Components/UI/Pagination.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
@@ -319,15 +320,15 @@ watch(
     <div
         class="isf-theme font-space-grotesk min-h-screen bg-white text-neutral-900 antialiased pb-20"
     >
-        <!-- ═══ 1. HEADER HERO RUBRIK POLITIK (Gaya Editorial Navy) ═══ -->
+        <!-- ═══ 1. HEADER HERO RUBRIK POLITIK (Gaya Editorial Navy Ringkas) ═══ -->
         <header
-            class="bg-isf-navy text-white border-b border-neutral-800 pt-8 sm:pt-12 pb-8 sm:pb-10"
+            class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 lg:pt-8 pb-4 sm:pb-6"
         >
             <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
                 <!-- Breadcrumb Nav -->
                 <nav
                     aria-label="Breadcrumb"
-                    class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-400 mb-4 select-none min-w-0"
+                    class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0"
                 >
                     <router-link
                         to="/beranda"
@@ -360,27 +361,25 @@ watch(
                 <!-- Rubrik Title & Deskripsi + Filter Pills -->
                 <div>
                     <div
-                        class="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1.5"
+                        class="flex items-center gap-2 text-[10px] sm:text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1"
                     >
-                        <span
-                            class="inline-block w-2.5 h-2.5 bg-isf-red rounded-xs"
-                        ></span>
+                        <span class="isf-dot-outline" aria-hidden="true"></span>
                         <span>RUBRIK DINAMIKA POLITIK & PARLEMEN</span>
                     </div>
                     <h1
-                        class="font-headline text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-none text-white"
+                        class="font-headline text-xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-none text-white"
                     >
                         POLITIK
                     </h1>
                     <p
-                        class="text-xs sm:text-sm md:text-base text-neutral-300 mt-2 max-w-3xl leading-relaxed"
+                        class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3"
                     >
                         {{ rubrik.description }}
                     </p>
 
                     <!-- Filter Pills Kategori Politik (Di dalam hero header navy di bawah deskripsi) -->
                     <div
-                        class="mt-6 flex items-center gap-2 overflow-x-auto isf-no-scrollbar -mx-1 px-1 py-1"
+                        class="mt-3 sm:mt-4 flex items-center gap-1.5 sm:gap-2 overflow-x-auto isf-no-scrollbar -mx-1 px-1 py-0.5"
                         role="tablist"
                         aria-label="Filter Subkategori Politik"
                     >
@@ -390,7 +389,7 @@ watch(
                             type="button"
                             @click="navigateSubkategori(tab.slug)"
                             :class="[
-                                'px-4 py-2 rounded text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
+                                'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
                                 isTabActive(tab.slug)
                                     ? 'bg-isf-red text-white'
                                     : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60',
@@ -480,18 +479,10 @@ watch(
             <!-- Kasus A Skeleton: Khusus Subkategori 'Sorotan' (Navy Investigatif Skeleton) -->
             <div
                 v-if="currentSubkategori === 'sorotan'"
-                class="bg-isf-navy rounded-lg border border-neutral-800 shadow-sm overflow-hidden p-4 sm:p-6 space-y-6"
+                class="bg-isf-navy rounded-lg border border-neutral-800 shadow-sm overflow-hidden"
             >
-                <div
-                    class="border-b border-neutral-800 pb-4 flex items-center justify-between"
-                >
-                    <div class="flex items-center gap-2">
-                        <div class="w-3 h-3 bg-isf-red rounded-xs"></div>
-                        <div class="h-4 w-48 bg-neutral-700 rounded"></div>
-                    </div>
-                    <div class="h-3 w-32 bg-neutral-800 rounded"></div>
-                </div>
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <SectionHeadingSkeleton :is-dark="true" title-width="w-44 sm:w-56" eyebrow-width="w-24 sm:w-32" class="px-3 lg:px-4 xl:px-[30px]" />
+                <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <div class="lg:col-span-8 aspect-video bg-neutral-800 rounded-md"></div>
                     <div class="lg:col-span-4 space-y-3">
                         <div v-for="n in 3" :key="n" class="flex gap-3">
@@ -505,23 +496,15 @@ watch(
                 </div>
             </div>
 
-            <!-- Kasus B Skeleton: Grid 4 Kolom (4x3 Cards) -->
+            <!-- Kasus B Skeleton: Grid 2 Kolom Mobile / 4 Kolom Desktop -->
             <div
                 v-else
                 class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden"
             >
-                <div class="border-b border-neutral-200 px-4 py-3 sm:px-6 sm:py-4">
-                    <div class="space-y-1.5">
-                        <div class="h-3 w-32 bg-neutral-200 rounded"></div>
-                        <div class="flex items-center gap-2">
-                            <div class="w-2.5 h-2.5 bg-isf-red rounded-xs"></div>
-                            <div class="h-5 sm:h-6 w-48 sm:w-56 bg-neutral-300 rounded"></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="p-4 sm:p-6 lg:p-8">
+                <SectionHeadingSkeleton title-width="w-40 sm:w-56" eyebrow-width="w-24 sm:w-32" class="px-3 lg:px-4 xl:px-[30px]" />
+                <div class="p-3 sm:p-6 lg:p-8">
                     <div
-                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+                        class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6"
                     >
                         <div
                             v-for="n in 4"
@@ -529,17 +512,17 @@ watch(
                             class="flex flex-col justify-between bg-white rounded-xl border border-neutral-200 overflow-hidden"
                         >
                             <div class="aspect-[4/3] bg-neutral-200"></div>
-                            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-                                <div class="space-y-2">
-                                    <div class="h-3 w-20 bg-neutral-200 rounded"></div>
-                                    <div class="h-4.5 w-full bg-neutral-300 rounded"></div>
-                                    <div class="h-4.5 w-4/5 bg-neutral-300 rounded"></div>
+                            <div class="p-2.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3">
+                                <div class="space-y-1.5 sm:space-y-2">
+                                    <div class="h-2.5 sm:h-3 w-16 sm:w-20 bg-neutral-200 rounded"></div>
+                                    <div class="h-4 w-full bg-neutral-300 rounded"></div>
+                                    <div class="h-4 w-4/5 bg-neutral-300 rounded"></div>
                                     <div class="h-3 w-full bg-neutral-200 rounded mt-1"></div>
                                     <div class="h-3 w-3/4 bg-neutral-200 rounded"></div>
                                 </div>
-                                <div class="pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
-                                    <div class="h-3 w-24 bg-neutral-200 rounded"></div>
-                                    <div class="h-3 w-16 bg-neutral-200 rounded"></div>
+                                <div class="pt-2 sm:pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
+                                    <div class="h-2.5 sm:h-3 w-16 sm:w-24 bg-neutral-200 rounded"></div>
+                                    <div class="h-2.5 sm:h-3 w-12 sm:w-16 bg-neutral-200 rounded"></div>
                                 </div>
                             </div>
                         </div>
@@ -549,18 +532,12 @@ watch(
 
             <!-- Skeleton Widget Navy Peta Kursi -->
             <div
-                class="bg-isf-navy rounded-lg border border-neutral-800 shadow-sm overflow-hidden p-4 sm:p-6 space-y-6"
+                class="bg-isf-navy rounded-lg border border-neutral-800 shadow-sm overflow-hidden"
             >
-                <div
-                    class="border-b border-neutral-800 pb-4 flex items-center justify-between"
-                >
-                    <div class="flex items-center gap-2">
-                        <div class="w-3 h-3 bg-isf-red rounded-xs"></div>
-                        <div class="h-4 w-44 bg-neutral-700 rounded"></div>
-                    </div>
-                    <div class="h-3 w-32 bg-neutral-800 rounded"></div>
+                <SectionHeadingSkeleton :is-dark="true" title-width="w-40 sm:w-48" eyebrow-width="w-24 sm:w-32" class="px-3 lg:px-4 xl:px-[30px]" />
+                <div class="p-4 sm:p-6">
+                    <div class="h-36 w-full bg-neutral-800/60 rounded"></div>
                 </div>
-                <div class="h-36 w-full bg-neutral-800/60 rounded"></div>
             </div>
         </main>
 
@@ -663,7 +640,6 @@ watch(
                             <span
                                 class="isf-kicker text-isf-red mt-3.5 block font-bold text-xs uppercase tracking-wider"
                             >
-                                {{ allListArticles[0].category }} ·
                                 {{
                                     allListArticles[0].subcategory ||
                                     "Investigasi"
@@ -783,11 +759,12 @@ watch(
                         :class="sectionPad"
                     >
                         <template #eyebrow>
-                            {{ meta.total }} Total Artikel{{
+                            <span class="sm:hidden">({{ meta.total }})</span>
+                            <span class="hidden sm:inline">{{ meta.total }} Total Artikel{{
                                 activeSubkategoriName
                                     ? ` (${activeSubkategoriName})`
                                     : ""
-                            }}
+                            }}</span>
                         </template>
                     </SectionHeading>
                 </div>
@@ -811,10 +788,10 @@ watch(
                     </button>
                 </div>
 
-                <!-- 4 Kolom Artikel (Grid 12 Cards 4x3) -->
-                <div v-else class="p-4 sm:p-6 lg:p-8">
+                <!-- Grid 2 Kolom Mobile / 4 Kolom Desktop Artikel -->
+                <div v-else class="p-3 sm:p-6 lg:p-8">
                     <div
-                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+                        class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6"
                     >
                         <article
                             v-for="(item, idx) in allListArticles"
@@ -835,21 +812,17 @@ watch(
                                 />
                             </IsfLink>
                             <div
-                                class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3"
+                                class="p-2.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3"
                             >
                                 <div>
                                     <span
-                                        class="isf-kicker text-isf-red block font-bold text-[11px] sm:text-xs"
+                                        v-if="item.subcategory"
+                                        class="isf-kicker text-isf-red block font-bold text-[10px] sm:text-xs leading-tight"
                                     >
-                                        {{ item.category
-                                        }}{{
-                                            item.subcategory
-                                                ? ` · ${item.subcategory}`
-                                                : ""
-                                        }}
+                                        {{ item.subcategory }}
                                     </span>
                                     <h3
-                                        class="isf-headline mt-1.5 text-[15px] sm:text-[16px] leading-[1.3] group-hover:text-isf-red transition-colors line-clamp-2"
+                                        class="isf-headline mt-1 sm:mt-1.5 text-[13px] sm:text-[15px] lg:text-[16px] leading-[1.25] sm:leading-[1.3] group-hover:text-isf-red transition-colors line-clamp-2"
                                     >
                                         <IsfLink :to="item.to">
                                             {{ item.title }}
@@ -857,16 +830,16 @@ watch(
                                     </h3>
                                     <p
                                         v-if="item.summary"
-                                        class="mt-1.5 font-serif text-[12px] sm:text-[13px] leading-[1.4] text-neutral-600 line-clamp-2"
+                                        class="mt-1 sm:mt-1.5 font-serif text-[11px] sm:text-[13px] leading-[1.35] sm:leading-[1.4] text-neutral-600 line-clamp-3"
                                     >
                                         {{ item.summary }}
                                     </p>
                                 </div>
                                 <div
-                                    class="isf-byline pt-3 border-t border-neutral-100 flex items-center justify-between text-[11px] sm:text-xs text-neutral-500 mt-auto"
+                                    class="isf-byline pt-2 sm:pt-3 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500 mt-auto"
                                 >
                                     <span
-                                        class="truncate font-medium text-neutral-700 max-w-[55%]"
+                                        class="truncate font-medium text-neutral-700 max-w-full sm:max-w-[55%]"
                                     >
                                         {{ item.author || "Tim Redaksi ISF" }}
                                     </span>
@@ -885,15 +858,15 @@ watch(
 
                 <!-- Pagination -->
                 <div
-                    v-if="meta.lastPage > 1"
+                    v-if="meta.total > 0"
                     :class="[
-                        'py-5 sm:py-6 flex justify-center border-t border-neutral-200',
+                        'py-3 sm:py-5 flex justify-center border-t border-neutral-200',
                         sectionPad,
                     ]"
                 >
                     <Pagination
                         :current-page="meta.currentPage"
-                        :total-pages="meta.lastPage"
+                        :total-pages="Math.max(1, meta.lastPage)"
                         @update:current-page="onPageChange"
                     />
                 </div>
@@ -1006,7 +979,7 @@ watch(
 
                             <p
                                 v-if="tokoh.teaser"
-                                class="text-xs font-serif text-neutral-600 line-clamp-2 sm:line-clamp-3 leading-relaxed"
+                                class="text-xs font-serif text-neutral-600 line-clamp-3 leading-relaxed"
                             >
                                 {{ tokoh.teaser }}
                             </p>

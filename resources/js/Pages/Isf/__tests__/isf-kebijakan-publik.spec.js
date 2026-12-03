@@ -240,6 +240,8 @@ describe("KebijakanPublikView.vue", () => {
         expect(root.textContent).toContain("Data & Statistik Kebijakan Strategis");
         expect(root.textContent).toContain("Database Peraturan & Rekomendasi Kebijakan");
         expect(root.textContent).toContain("Uji Artikel Transformasi Kesehatan Nasional");
+        expect(root.querySelector('section[aria-labelledby="headline-kebijakan"] .grid.grid-cols-2')).not.toBeNull();
+        expect(root.querySelector('[data-testid="insight-chart"]')).not.toBeNull();
     });
 });
 

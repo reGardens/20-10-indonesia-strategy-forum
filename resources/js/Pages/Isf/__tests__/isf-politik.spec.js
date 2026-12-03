@@ -14,12 +14,29 @@ const mockPolitikData = {
         key: "politik",
         title: "Politik",
         label: "Politik",
-        description: "Dinamika politik nasional, parlemen, partai, pemilu, dan lembaga negara.",
+        description:
+            "Dinamika politik nasional, parlemen, partai, pemilu, dan lembaga negara.",
         subkategori: [
-            { name: "Pemilu & Pilkada", slug: "pemilu", description: "Isu pemilu" },
-            { name: "DPR/DPD/MPR", slug: "parlemen", description: "Isu parlemen" },
-            { name: "Eksekutif", slug: "pemerintahan", description: "Isu eksekutif" },
-            { name: "Dinamika Partai", slug: "partai", description: "Isu partai" },
+            {
+                name: "Pemilu & Pilkada",
+                slug: "pemilu",
+                description: "Isu pemilu",
+            },
+            {
+                name: "DPR/DPD/MPR",
+                slug: "parlemen",
+                description: "Isu parlemen",
+            },
+            {
+                name: "Eksekutif",
+                slug: "pemerintahan",
+                description: "Isu eksekutif",
+            },
+            {
+                name: "Dinamika Partai",
+                slug: "partai",
+                description: "Isu partai",
+            },
         ],
         activeSubkategori: null,
     },
@@ -69,9 +86,33 @@ const mockPolitikData = {
         lembaga: "DPR",
         totalKursi: 580,
         items: [
-            { id: 1, partai: "PDI Perjuangan", singkatan: "PDIP", jumlah_kursi: 110, persentase: 18.97, warna_partai: "#D62828", urutan: 1 },
-            { id: 2, partai: "Partai Golkar", singkatan: "Golkar", jumlah_kursi: 102, persentase: 17.59, warna_partai: "#F9BC02", urutan: 2 },
-            { id: 3, partai: "Partai Gerindra", singkatan: "Gerindra", jumlah_kursi: 86, persentase: 14.83, warna_partai: "#D97706", urutan: 3 },
+            {
+                id: 1,
+                partai: "PDI Perjuangan",
+                singkatan: "PDIP",
+                jumlah_kursi: 110,
+                persentase: 18.97,
+                warna_partai: "#D62828",
+                urutan: 1,
+            },
+            {
+                id: 2,
+                partai: "Partai Golkar",
+                singkatan: "Golkar",
+                jumlah_kursi: 102,
+                persentase: 17.59,
+                warna_partai: "#F9BC02",
+                urutan: 2,
+            },
+            {
+                id: 3,
+                partai: "Partai Gerindra",
+                singkatan: "Gerindra",
+                jumlah_kursi: 86,
+                persentase: 14.83,
+                warna_partai: "#D97706",
+                urutan: 3,
+            },
         ],
     },
     tokohPolitik: [
@@ -91,7 +132,10 @@ const mockPolitikData = {
 
 beforeEach(() => {
     document.body.innerHTML = "";
-    if (typeof HTMLCanvasElement !== "undefined" && !HTMLCanvasElement.prototype.getContext) {
+    if (
+        typeof HTMLCanvasElement !== "undefined" &&
+        !HTMLCanvasElement.prototype.getContext
+    ) {
         HTMLCanvasElement.prototype.getContext = () => ({
             measureText: () => ({ width: 10, height: 10 }),
             fillRect: () => {},
@@ -117,7 +161,9 @@ beforeEach(() => {
         });
     }
     vi.spyOn(isfPublicService, "getPolitik").mockResolvedValue(mockPolitikData);
-    vi.spyOn(isfPublicService, "getPetaKursi").mockResolvedValue(mockPolitikData.petaKursi);
+    vi.spyOn(isfPublicService, "getPetaKursi").mockResolvedValue(
+        mockPolitikData.petaKursi,
+    );
 });
 
 afterEach(() => {
@@ -133,11 +179,12 @@ describe("PetaKursiParlemen.vue", () => {
         document.body.appendChild(root);
 
         app = createApp({
-            render: () => h(PetaKursiParlemen, {
-                initialData: mockPolitikData.petaKursi,
-                periode: "2024-2029",
-                lembaga: "DPR",
-            }),
+            render: () =>
+                h(PetaKursiParlemen, {
+                    initialData: mockPolitikData.petaKursi,
+                    periode: "2024-2029",
+                    lembaga: "DPR",
+                }),
         });
         app.mount(root);
         await nextTick();
@@ -147,7 +194,7 @@ describe("PetaKursiParlemen.vue", () => {
         expect(root.textContent).toContain("580");
 
         // 2. Check Apache ECharts container rendered
-        const chartEl = root.querySelector('.echarts-parliament-chart');
+        const chartEl = root.querySelector(".echarts-parliament-chart");
         expect(chartEl).not.toBeNull();
 
         // 3. Check party names in legend
@@ -156,7 +203,7 @@ describe("PetaKursiParlemen.vue", () => {
         expect(root.textContent).toContain("Gerindra");
 
         // 4. Check accessible table toggle
-        const toggleBtn = root.querySelector('button[aria-expanded]');
+        const toggleBtn = root.querySelector("button[aria-expanded]");
         expect(toggleBtn).not.toBeNull();
         expect(toggleBtn.textContent).toContain("Tampilkan Tabel Alternatif");
 
@@ -216,8 +263,22 @@ describe("PolitikView.vue", () => {
         expect(root.textContent).toContain("Profil Tokoh Politik");
         expect(root.textContent).toContain("Budi Santoso");
 
-        // Article list
+        // Article list (2-col mobile grid, 4-col desktop) & centered section heading count + pagination
         expect(root.textContent).toContain("Uji Artikel Politik Pertama");
         expect(root.textContent).toContain("Uji Artikel Politik Kedua");
+        const politikGrid = root.querySelector(
+            'section[aria-labelledby="daftar-artikel-politik-heading"] .grid.grid-cols-2',
+        );
+        expect(politikGrid).not.toBeNull();
+        expect(
+            root.querySelector(
+                'section[aria-labelledby="daftar-artikel-politik-heading"] .isf-col-head .items-center',
+            ),
+        ).not.toBeNull();
+        expect(
+            root.querySelector(
+                'section[aria-labelledby="daftar-artikel-politik-heading"] nav[aria-label="pagination"]',
+            ),
+        ).not.toBeNull();
     });
 });

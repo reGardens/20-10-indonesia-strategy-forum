@@ -505,6 +505,19 @@ html, body {
     content: "";
 }
 
+/* Lingkaran merah berlubang & titik bulat agar tidak ter-reset menjadi kotak oleh :where(.rounded-full). */
+.isf-theme .isf-dot-outline {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex: 0 0 auto;
+    border: 2px solid #e10600;
+    border-radius: 9999px;
+}
+
+.isf-theme .isf-dot-round {
+    border-radius: 9999px;
+}
+
 /* Red category kicker above headlines ("HUKUM", like Politico's "EXCLUSIVE"). */
 .isf-theme .isf-kicker {
     display: inline-block;
@@ -1035,7 +1048,7 @@ html, body {
     max-width: none !important;
     white-space: nowrap !important;
     will-change: transform;
-    animation: isf-marquee 35s linear infinite;
+    animation: isf-marquee 18s linear infinite;
 }
 
 .isf-marquee-track > * {

@@ -85,7 +85,7 @@ function closeImage() {
                 Infografik Regulasi & Kebijakan
             </h1>
             <p
-                class="mt-2 text-base sm:text-lg font-serif text-neutral-600 leading-relaxed"
+                class="mt-2 text-sm sm:text-base font-serif text-neutral-600 leading-relaxed line-clamp-3"
             >
                 Visualisasi data komprehensif, peta regulasi nasional, dan
                 intisari kebijakan strategis yang disajikan secara terstruktur

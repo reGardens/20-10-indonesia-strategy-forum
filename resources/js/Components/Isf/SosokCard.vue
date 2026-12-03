@@ -65,48 +65,48 @@ const categoryBadgeColor = computed(() => {
       </div>
 
       <!-- Top Badges Overlay -->
-      <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-        <span :class="['px-2.5 py-1 rounded-md text-[11px] font-bold font-mono uppercase tracking-wider border shadow-xs', categoryBadgeColor]">
+      <div class="absolute top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 flex items-center justify-between gap-1.5 pointer-events-none">
+        <span :class="['px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-[9px] sm:text-[11px] font-bold font-mono uppercase tracking-wider border shadow-xs truncate max-w-[55%]', categoryBadgeColor]">
           {{ tokoh.role_category_label || tokoh.role_category || 'Tokoh' }}
         </span>
 
         <span
-          class="px-2.5 py-1 rounded-md bg-[#0B1220]/90 backdrop-blur-xs text-white text-[11px] font-mono font-bold flex items-center gap-1 shadow-xs border border-white/10"
+          class="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-[#0B1220]/90 backdrop-blur-xs text-white text-[9px] sm:text-[11px] font-mono font-bold flex items-center gap-0.5 sm:gap-1 shadow-xs border border-white/10 shrink-0"
         >
           <span class="text-amber-400">★</span>
-          <span>Rating {{ ratingDisplay }}/5</span>
+          <span><span class="hidden sm:inline">Rating </span>{{ ratingDisplay }}/5</span>
         </span>
       </div>
 
       <div
         v-if="tokoh.is_featured || tokoh.is_influential_weekly"
-        class="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded bg-isf-red text-white text-[10px] font-mono font-bold tracking-wider uppercase shadow-xs"
+        class="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-isf-red text-white text-[9px] sm:text-[10px] font-mono font-bold tracking-wider uppercase shadow-xs"
       >
         Sosok Pekan Ini
       </div>
     </div>
 
     <!-- Content Area -->
-    <div class="p-5 flex-1 flex flex-col justify-between">
+    <div class="p-2.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between">
       <div>
-        <h3 class="font-headline text-lg sm:text-xl font-bold text-neutral-950 dark:text-white group-hover:text-isf-red transition-colors line-clamp-2 leading-snug min-h-[3rem]">
+        <h3 class="font-headline text-sm sm:text-lg lg:text-xl font-bold text-neutral-950 dark:text-white group-hover:text-isf-red transition-colors line-clamp-2 leading-snug sm:min-h-[3rem]">
           <router-link :to="targetUrl">
             {{ tokoh.name }}
           </router-link>
         </h3>
-        <!-- 1 baris deskripsi: Jabatan & Ringkasan Analisis ISF -->
-        <p class="text-xs text-neutral-600 dark:text-neutral-400 font-space-grotesk mt-1.5 line-clamp-2 leading-relaxed min-h-[2.5rem]">
+        <!-- Ringkasan: Jabatan & Ringkasan Analisis ISF (maks 3 baris) -->
+        <p class="text-[11px] sm:text-xs text-neutral-600 dark:text-neutral-400 font-space-grotesk mt-1 sm:mt-1.5 line-clamp-3 leading-snug sm:leading-relaxed">
           <span v-if="tokoh.position" class="font-medium text-neutral-900 dark:text-neutral-200">{{ tokoh.position }}</span>
-          <span v-if="tokoh.position && (tokoh.summary_analysis || tokoh.teaser)" class="text-neutral-400 mx-1.5">•</span>
+          <span v-if="tokoh.position && (tokoh.summary_analysis || tokoh.teaser)" class="text-neutral-400 mx-1">•</span>
           <span v-if="tokoh.summary_analysis || tokoh.teaser" class="text-neutral-500">{{ tokoh.summary_analysis || tokoh.teaser }}</span>
         </p>
 
         <!-- Issues Tags -->
-        <div v-if="tokoh.issues && tokoh.issues.length" class="flex flex-wrap gap-1.5 mt-3.5">
+        <div v-if="tokoh.issues && tokoh.issues.length" class="flex flex-wrap gap-1 sm:gap-1.5 mt-2 sm:mt-3.5">
           <span
-            v-for="isu in tokoh.issues"
+            v-for="isu in tokoh.issues.slice(0, 3)"
             :key="isu"
-            class="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-[10px] font-mono text-neutral-600 dark:text-neutral-400 capitalize"
+            class="px-1.5 sm:px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-[9px] sm:text-[10px] font-mono text-neutral-600 dark:text-neutral-400 capitalize"
           >
             #{{ isu }}
           </span>
@@ -114,16 +114,16 @@ const categoryBadgeColor = computed(() => {
       </div>
 
       <!-- Footer Action -->
-      <div class="pt-4 mt-4 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
-        <span class="text-[11px] text-neutral-400 font-mono">
-          Rekam Jejak & Ulasan
+      <div class="pt-2.5 mt-2.5 sm:pt-4 sm:mt-4 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between gap-2">
+        <span class="hidden sm:inline text-[11px] text-neutral-400 font-mono truncate">
+          Rekam Jejak &amp; Ulasan
         </span>
         <router-link
           :to="targetUrl"
-          class="inline-flex items-center gap-1 text-xs font-bold text-isf-red hover:text-red-700 transition-colors font-space-grotesk"
+          class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-isf-red hover:text-red-700 transition-colors font-space-grotesk"
         >
           <span>Eksplorasi Profil</span>
-          <IconArrowRight class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+          <IconArrowRight class="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:translate-x-0.5 transition-transform" />
         </router-link>
       </div>
     </div>

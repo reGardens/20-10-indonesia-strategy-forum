@@ -91,7 +91,7 @@ const targetRoute = computed(() => {
       </h3>
 
       <!-- Ringkasan Singkat -->
-      <p class="text-sm text-neutral-600 line-clamp-2 leading-relaxed">
+      <p class="text-sm text-neutral-600 line-clamp-3 leading-relaxed">
         {{ survey.editorial_intro || survey.summary }}
       </p>
 

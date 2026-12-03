@@ -2,6 +2,7 @@ export { default as FactBlock } from './FactBlock.vue';
 export { default as CategoryLabel } from './CategoryLabel.vue';
 export { default as PriorityBadge } from './PriorityBadge.vue';
 export { default as SectionHeading } from './SectionHeading.vue';
+export { default as SectionHeadingSkeleton } from './SectionHeadingSkeleton.vue';
 export { default as SimpleBarChart } from './SimpleBarChart.vue';
 export { default as MonthCalendar } from './MonthCalendar.vue';
 export { default as ImagePlaceholder } from './ImagePlaceholder.vue';
