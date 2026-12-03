@@ -33,6 +33,9 @@ const props = defineProps({
     },
 });
 
+const fourColCardClass =
+    "group flex flex-row items-start gap-3 min-w-0 px-3 py-3 lg:flex-col lg:gap-0 lg:border-r lg:border-neutral-300 lg:px-4 lg:py-5 lg:last:border-r-0 xl:px-[30px]";
+
 // ─── Formatters ─────────────────────────────────────────────────────────────
 function formatDate(dateStr) {
     if (!dateStr) return "";
@@ -52,7 +55,8 @@ function formatDate(dateStr) {
 function getAuthorName(item) {
     if (!item) return "Redaksi ISF";
     if (typeof item.author === "string") return item.author;
-    if (item.author && typeof item.author === "object") return item.author.name || "Redaksi ISF";
+    if (item.author && typeof item.author === "object")
+        return item.author.name || "Redaksi ISF";
     return item.penulis || item.author_name || "Redaksi ISF";
 }
 
@@ -184,8 +188,10 @@ const defaultKebijakanCards = [
         title: "Kebijakan Fiskal Hijau: Skema Insentif Pajak & Transisi Energi Bersih 2026",
         kicker: "ANALISIS FISKAL",
         category: "Kebijakan",
-        summary: "Pemerintah mematangkan peta jalan insentif perpajakan bagi industri pelopor energi baru terbarukan sembari mempersiapkan pemberlakuan tarif pajak karbon secara bertahap.",
-        imageUrl: "https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?q=80&w=600&auto=format&fit=crop",
+        summary:
+            "Pemerintah mematangkan peta jalan insentif perpajakan bagi industri pelopor energi baru terbarukan sembari mempersiapkan pemberlakuan tarif pajak karbon secara bertahap.",
+        imageUrl:
+            "https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?q=80&w=600&auto=format&fit=crop",
         publishedAt: new Date().toISOString(),
         author: { name: "Dr. Hendra Wijaya", role: "Dewan Pakar Fiskal ISF" },
         to: "/beranda",
@@ -194,8 +200,10 @@ const defaultKebijakanCards = [
         title: "Pemetaan Dampak Regulasi Moneter & Suku Bunga Sektoral",
         kicker: "DAMPAK REGULASI",
         category: "Kebijakan",
-        summary: "Ketahanan rasio kecukupan modal perbankan dan efisiensi beban pinjaman modal kerja industri berorientasi ekspor.",
-        imageUrl: "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?q=80&w=600&auto=format&fit=crop",
+        summary:
+            "Ketahanan rasio kecukupan modal perbankan dan efisiensi beban pinjaman modal kerja industri berorientasi ekspor.",
+        imageUrl:
+            "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?q=80&w=600&auto=format&fit=crop",
         publishedAt: new Date(Date.now() - 86400000).toISOString(),
         author: { name: "Tim Riset Kebijakan", role: "Analis Makroekonomi" },
         to: "/beranda",
@@ -204,18 +212,25 @@ const defaultKebijakanCards = [
         title: "Rekomendasi Kebijakan: Akselerasi Deregulasi Perizinan Berbasis Risiko",
         kicker: "POLICY BRIEF",
         category: "Kebijakan",
-        summary: "Kepastian regulasi dan simplifikasi birokrasi digital adalah pilar fundamental untuk mendongkrak daya saing investasi Indonesia.",
-        imageUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=600&auto=format&fit=crop",
+        summary:
+            "Kepastian regulasi dan simplifikasi birokrasi digital adalah pilar fundamental untuk mendongkrak daya saing investasi Indonesia.",
+        imageUrl:
+            "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=600&auto=format&fit=crop",
         publishedAt: new Date(Date.now() - 172800000).toISOString(),
-        author: { name: "Prof. Siti Rahmawati", role: "Ketua Tim Kajian Deregulasi ISF" },
+        author: {
+            name: "Prof. Siti Rahmawati",
+            role: "Ketua Tim Kajian Deregulasi ISF",
+        },
         to: "/beranda",
     },
     {
         title: "Harmonisasi Belanja Pusat & Transfer Daerah: Penguatan Fiskal 2026",
         kicker: "KEBIJAKAN FISKAL",
         category: "Kebijakan",
-        summary: "Pemerintah mempercepat konsolidasi transfer ke daerah guna menjaga sinkronisasi target pembangunan nasional dan stabilitas moneter.",
-        imageUrl: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=600&auto=format&fit=crop",
+        summary:
+            "Pemerintah mempercepat konsolidasi transfer ke daerah guna menjaga sinkronisasi target pembangunan nasional dan stabilitas moneter.",
+        imageUrl:
+            "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=600&auto=format&fit=crop",
         publishedAt: new Date(Date.now() - 259200000).toISOString(),
         author: { name: "Analis Kebijakan Publik", role: "Dewan Riset ISF" },
         to: "/beranda",
@@ -295,7 +310,11 @@ const videoData = computed(() => {
                   summary:
                       props.mediaSorotan[0].summary ||
                       "Kajian mendalam pakar regulator dan praktisi terkait kepatuhan tata kelola.",
-                  category: props.mediaSorotan[0].badge || props.mediaSorotan[0].label || props.mediaSorotan[0].category || "Diskusi Panel",
+                  category:
+                      props.mediaSorotan[0].badge ||
+                      props.mediaSorotan[0].label ||
+                      props.mediaSorotan[0].category ||
+                      "Diskusi Panel",
                   duration: props.mediaSorotan[0].duration || "18:45",
                   author: props.mediaSorotan[0].author || "Dewan Pakar ISF",
                   publishedAt:
@@ -305,7 +324,11 @@ const videoData = computed(() => {
                   imageUrl:
                       props.mediaSorotan[0].imageUrl ||
                       "https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=1200&auto=format&fit=crop",
-                  to: props.mediaSorotan[0].url || props.mediaSorotan[0].link || props.mediaSorotan[0].to || `/media/${props.mediaSorotan[0].id}`,
+                  to:
+                      props.mediaSorotan[0].url ||
+                      props.mediaSorotan[0].link ||
+                      props.mediaSorotan[0].to ||
+                      `/media/${props.mediaSorotan[0].id}`,
               }
             : {
                   id: 1,
@@ -328,9 +351,12 @@ const videoData = computed(() => {
                 id: m.id,
                 title: m.title,
                 category: m.badge || m.label || m.category || "Video Analisis",
-                duration: m.duration || (idx === 0 ? "08:20" : idx === 1 ? "12:15" : "05:40"),
+                duration:
+                    m.duration ||
+                    (idx === 0 ? "08:20" : idx === 1 ? "12:15" : "05:40"),
                 author: m.author || "Redaksi ISF",
-                publishedAt: m.publishedAt || m.published_at || new Date().toISOString(),
+                publishedAt:
+                    m.publishedAt || m.published_at || new Date().toISOString(),
                 imageUrl:
                     m.imageUrl ||
                     "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=600&auto=format&fit=crop",
@@ -404,38 +430,47 @@ const videoData = computed(() => {
                 </template>
             </SectionHeading>
 
-            <!-- Layout 4 kolom bergaris (pola Infografik lama): berita utama + 3 berita -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            <!-- Mobile: list seperti tab Latest | Desktop: Layout 4 kolom bergaris -->
+            <div
+                class="divide-y divide-neutral-300 lg:divide-y-0 lg:grid lg:grid-cols-4"
+            >
                 <IsfLink
                     v-for="(item, idx) in politikCards"
                     :key="item.id || item.title || idx"
                     :to="item.to || '#'"
-                    :class="[
-                        linkClass,
-                        'group flex flex-col min-w-0 border-b border-neutral-300 py-4 last:border-b-0 px-3 lg:border-b-0 lg:border-r lg:px-4 lg:py-5 lg:last:border-r-0 xl:px-[30px]',
-                    ]"
-                    ><ImagePlaceholder
-                        :label="item.title"
-                        :src="item.imageUrl || ''"
-                        aspect="photo"
-                        bare
-                        :priority="idx === 0"
-                    />
-                    <span class="isf-kicker mt-3">{{
-                        item.kicker || item.category
-                    }}</span>
-                    <h3
-                        class="isf-headline mt-1 text-[17px] leading-[1.2] group-hover:text-isf-red xl:text-[19px]"
+                    :class="[linkClass, fourColCardClass]"
+                    ><div
+                        class="w-28 shrink-0 overflow-hidden bg-neutral-100 lg:w-full"
                     >
-                        {{ item.title }}
-                    </h3>
-                    <div class="isf-byline mt-auto pt-3 flex items-center justify-between text-[11px] sm:text-xs text-neutral-500">
-                        <span class="truncate font-medium text-neutral-700 max-w-[55%]">
-                            {{ getAuthorName(item) }}
-                        </span>
-                        <time :datetime="item.publishedAt" class="shrink-0">
-                            {{ formatDate(item.publishedAt) }}
-                        </time>
+                        <ImagePlaceholder
+                            :label="item.title"
+                            :src="item.imageUrl || ''"
+                            aspect="photo"
+                            bare
+                            :priority="idx === 0"
+                        />
+                    </div>
+                    <div class="min-w-0 flex-1 flex flex-col lg:w-full">
+                        <span class="isf-kicker block leading-none lg:mt-3">{{
+                            item.kicker || item.category
+                        }}</span>
+                        <h3
+                            class="isf-headline mt-0.5 line-clamp-3 text-[15px] leading-[1.2] group-hover:text-isf-red lg:mt-1 lg:line-clamp-none lg:text-[17px] lg:leading-[1.2] xl:text-[19px]"
+                        >
+                            {{ item.title }}
+                        </h3>
+                        <div
+                            class="isf-byline mt-1 lg:mt-auto lg:pt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500"
+                        >
+                            <span
+                                class="truncate font-medium text-neutral-700 max-w-full sm:max-w-[55%]"
+                            >
+                                {{ getAuthorName(item) }}
+                            </span>
+                            <time :datetime="item.publishedAt" class="shrink-0">
+                                {{ formatDate(item.publishedAt) }}
+                            </time>
+                        </div>
                     </div>
                 </IsfLink>
             </div>
@@ -444,7 +479,10 @@ const videoData = computed(() => {
         <!-- =================================================================== -->
         <!-- PILAR 2: HUKUM (3 kolom 23/54/23, urut terbaru: kiri 2 → tengah 1 → kanan 4) -->
         <!-- =================================================================== -->
-        <section aria-labelledby="section-hukum" class="isf-full-layer-section isf-full-layer-section--navy">
+        <section
+            aria-labelledby="section-hukum"
+            class="isf-full-layer-section isf-full-layer-section--navy"
+        >
             <SectionHeading
                 id="section-hukum"
                 title="Hukum"
@@ -506,183 +544,239 @@ const videoData = computed(() => {
                                 }}</time>
                             </p>
                             <h3
-                                class="isf-headline mt-1.5 text-[22px] leading-[1.15] !text-white sm:text-[28px] xl:text-[32px]"
+                                class="isf-headline mt-1 lg:mt-1.5 text-[22px] leading-[1.15] !text-white sm:text-[28px] xl:text-[32px]"
                             >
                                 {{ hukumLead.title }}
                             </h3>
                             <p
                                 v-if="hukumLead.summary"
-                                class="mt-2 font-serif text-[15px] leading-[1.45] text-neutral-200 line-clamp-3 xl:text-[16px]"
+                                class="mt-1 lg:mt-2 font-serif text-[14px] leading-[1.38] text-neutral-200 line-clamp-3 lg:text-[15px] lg:leading-[1.45] xl:text-[16px]"
                             >
                                 {{ hukumLead.summary }}
                             </p>
                         </div></IsfLink
                     >
                     <template v-else>
-                    <span class="isf-kicker text-isf-red">{{
-                        hukumLead.kicker
-                    }}</span>
-                    <h3
-                        class="isf-headline mt-1 text-[24px] leading-[1.15] sm:text-[28px] xl:text-[32px]"
-                    >
-                        <IsfLink
-                            :to="hukumLead.to || '#'"
-                            :class="[linkClass, 'hover:text-isf-red']"
+                        <span class="isf-kicker block leading-none text-isf-red">{{
+                            hukumLead.kicker
+                        }}</span>
+                        <h3
+                            class="isf-headline mt-1 text-[24px] leading-[1.15] sm:text-[28px] xl:text-[32px]"
                         >
-                            {{ hukumLead.title }}
-                        </IsfLink>
-                    </h3>
-                    <p
-                        v-if="hukumLead.summary"
-                        class="mt-3 font-serif text-[16px] leading-[1.5] text-neutral-600 xl:text-[17px]"
-                    >
-                        {{ hukumLead.summary }}
-                    </p>
-                    <time
-                        :datetime="hukumLead.publishedAt"
-                        class="isf-byline mt-3 block border-t border-neutral-200 pt-2"
-                    >
-                        {{ formatDate(hukumLead.publishedAt) }}
-                    </time>
+                            <IsfLink
+                                :to="hukumLead.to || '#'"
+                                :class="[linkClass, 'hover:text-isf-red']"
+                            >
+                                {{ hukumLead.title }}
+                            </IsfLink>
+                        </h3>
+                        <p
+                            v-if="hukumLead.summary"
+                            class="mt-1.5 lg:mt-3 font-serif text-[15px] leading-[1.42] text-neutral-600 line-clamp-3 lg:line-clamp-none lg:text-[16px] lg:leading-[1.5] xl:text-[17px]"
+                        >
+                            {{ hukumLead.summary }}
+                        </p>
+                        <time
+                            :datetime="hukumLead.publishedAt"
+                            class="isf-byline mt-2 lg:mt-3 block border-t border-neutral-200 pt-1.5 lg:pt-2"
+                        >
+                            {{ formatDate(hukumLead.publishedAt) }}
+                        </time>
                     </template>
                 </article>
 
-                <!-- KANAN: 4 baris -->
+                <!-- KANAN: 4 baris (2 kolom di mobile, 1 kolom di desktop) -->
                 <div
                     v-if="hukumRight.length"
-                    class="order-2 min-w-0 border-t border-neutral-300 lg:order-3 lg:border-t-0"
+                    class="order-2 grid grid-cols-2 lg:grid-cols-1 min-w-0 border-t border-neutral-300 lg:order-3 lg:border-t-0"
                 >
                     <article
                         v-for="(item, idx) in hukumRight"
                         :key="item.id || idx"
                         :class="[
-                            'border-b border-neutral-300 px-3 py-4 last:border-b-0 lg:py-5',
+                            'border-b border-neutral-300 px-3 py-3 [&:nth-child(odd)]:border-r [&:nth-last-child(-n+2)]:border-b-0 lg:border-b lg:border-r-0 lg:last:border-b-0 lg:py-5',
                             cellPad,
                         ]"
                     >
                         <div
                             :class="
                                 item.imageUrl
-                                    ? 'grid grid-cols-[minmax(0,1fr)_4.5rem] items-start gap-3'
-                                    : ''
+                                    ? 'flex flex-col-reverse gap-1.5 lg:grid lg:grid-cols-[minmax(0,1fr)_4.5rem] lg:items-start lg:gap-3'
+                                    : 'flex flex-col-reverse gap-1.5 lg:block'
                             "
                         >
                             <div class="min-w-0">
-                                <span class="isf-kicker text-isf-red">{{
+                                <span class="isf-kicker block leading-none text-isf-red">{{
                                     item.kicker
                                 }}</span>
                                 <h3
-                                    class="isf-headline mt-1 text-[16px] leading-[1.25] xl:text-[17px]"
+                                    class="isf-headline mt-0.5 lg:mt-1 line-clamp-3 text-[14px] leading-[1.18] sm:text-[16px] sm:leading-[1.25] lg:line-clamp-none xl:text-[17px]"
                                 >
                                     <IsfLink
                                         :to="item.to || '#'"
-                                        :class="[linkClass, 'hover:text-isf-red']"
+                                        :class="[
+                                            linkClass,
+                                            'hover:text-isf-red',
+                                        ]"
                                     >
                                         {{ item.title }}
                                     </IsfLink>
                                 </h3>
                                 <time
                                     :datetime="item.publishedAt"
-                                    class="isf-byline mt-1.5 block"
+                                    class="isf-byline mt-1 lg:mt-1.5 block text-[10px] sm:text-[11px]"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
                             </div>
                             <div
-                                v-if="item.imageUrl"
-                                class="overflow-hidden bg-neutral-100"
+                                :class="[
+                                    'w-full overflow-hidden bg-neutral-100 lg:w-auto',
+                                    !item.imageUrl ? 'lg:hidden' : '',
+                                ]"
                             >
                                 <ImagePlaceholder
                                     :label="item.title"
-                                    :src="item.imageUrl"
+                                    :src="item.imageUrl || ''"
                                     aspect="square"
                                     bare
+                                    class="[&_img]:max-lg:aspect-[16/10] [&>div]:max-lg:aspect-[16/10]"
                                 />
                             </div>
                         </div>
                     </article>
                 </div>
 
-                <!-- KIRI: 2 baris (gambar 4:3 agar teks di dalam gambar tidak terpotong) -->
+                <!-- KIRI: 2 baris (Mobile: 2 kolom seragam teks di luar gambar, height gambar sejajar 16:10; Desktop: overlay) -->
                 <div
                     v-if="hukumLeft.length"
-                    class="order-3 min-w-0 border-t border-neutral-300 lg:order-1 lg:border-t-0"
+                    class="order-3 grid grid-cols-2 lg:grid-cols-1 min-w-0 border-t border-neutral-300 lg:order-1 lg:border-t-0"
                 >
                     <article
                         v-for="(item, idx) in hukumLeft"
                         :key="item.id || idx"
                         :class="[
-                            'border-b border-neutral-300 px-3 py-4 last:border-b-0 lg:py-5',
+                            'border-neutral-300 px-3 py-3 [&:nth-child(odd)]:border-r lg:border-b lg:border-r-0 lg:last:border-b-0 lg:py-5',
                             cellPad,
                         ]"
                     >
-                        <!-- Teks di dalam gambar (= kartu Infografik Terbaru) -->
-                        <IsfLink
-                            v-if="item.imageUrl"
-                            :to="item.to || '#'"
-                            :class="[
-                                linkClass,
-                                'group relative block min-w-0 overflow-hidden bg-isf-navy',
-                            ]"
-                            ><ImagePlaceholder
-                                :label="item.title"
-                                :src="item.imageUrl"
-                                aspect="card"
-                                bare
-                                class="transition-transform duration-500 group-hover:scale-[1.03]"
-                            />
-                            <div
-                                class="pointer-events-none absolute inset-0 flex flex-col justify-end overflow-hidden bg-gradient-to-t from-black/90 via-black/55 to-transparent p-3 sm:p-4 lg:p-3 xl:p-4"
+                        <!-- Mobile (< lg): seragam dengan hukumRight — gambar 16:10 di atas, deskripsi di luar gambar -->
+                        <div class="flex flex-col gap-1.5 lg:hidden">
+                            <IsfLink
+                                :to="item.to || '#'"
+                                :class="[
+                                    linkClass,
+                                    'block w-full overflow-hidden bg-neutral-100',
+                                ]"
                             >
-                                <p class="isf-byline !text-neutral-200">
-                                    <span class="isf-kicker !text-[#f87171]">{{
-                                        item.kicker
-                                    }}</span>
-                                    /
-                                    <time :datetime="item.publishedAt">{{
-                                        formatDate(item.publishedAt)
-                                    }}</time>
-                                </p>
+                                <ImagePlaceholder
+                                    :label="item.title"
+                                    :src="item.imageUrl || ''"
+                                    aspect="news"
+                                    bare
+                                />
+                            </IsfLink>
+                            <div class="min-w-0">
+                                <span class="isf-kicker block leading-none text-isf-red">{{
+                                    item.kicker
+                                }}</span>
                                 <h3
-                                    class="isf-headline mt-1 text-[16px] leading-[1.2] !text-white line-clamp-3 xl:text-[18px]"
+                                    class="isf-headline mt-0.5 line-clamp-3 text-[14px] leading-[1.18] sm:text-[16px]"
                                 >
-                                    {{ item.title }}
+                                    <IsfLink
+                                        :to="item.to || '#'"
+                                        :class="[
+                                            linkClass,
+                                            'hover:text-isf-red',
+                                        ]"
+                                    >
+                                        {{ item.title }}
+                                    </IsfLink>
+                                </h3>
+                                <time
+                                    :datetime="item.publishedAt"
+                                    class="isf-byline mt-1 block text-[10px] sm:text-[11px]"
+                                >
+                                    {{ formatDate(item.publishedAt) }}
+                                </time>
+                            </div>
+                        </div>
+
+                        <!-- Desktop (lg+): Teks di dalam gambar (= kartu Infografik Terbaru) -->
+                        <div class="hidden lg:block">
+                            <IsfLink
+                                v-if="item.imageUrl"
+                                :to="item.to || '#'"
+                                :class="[
+                                    linkClass,
+                                    'group relative block min-w-0 overflow-hidden bg-isf-navy',
+                                ]"
+                                ><ImagePlaceholder
+                                    :label="item.title"
+                                    :src="item.imageUrl"
+                                    aspect="card"
+                                    bare
+                                    class="transition-transform duration-500 group-hover:scale-[1.03]"
+                                />
+                                <div
+                                    class="pointer-events-none absolute inset-0 flex flex-col justify-end overflow-hidden bg-gradient-to-t from-black/90 via-black/55 to-transparent p-3 xl:p-4"
+                                >
+                                    <p
+                                        class="isf-byline text-[11px] !text-neutral-200"
+                                    >
+                                        <span
+                                            class="isf-kicker !text-[#f87171]"
+                                            >{{ item.kicker }}</span
+                                        >
+                                        /
+                                        <time :datetime="item.publishedAt">{{
+                                            formatDate(item.publishedAt)
+                                        }}</time>
+                                    </p>
+                                    <h3
+                                        class="isf-headline mt-1 text-[16px] leading-[1.2] !text-white line-clamp-3 xl:text-[18px]"
+                                    >
+                                        {{ item.title }}
+                                    </h3>
+                                    <p
+                                        v-if="item.summary"
+                                        class="mt-1.5 font-serif text-[13px] leading-[1.4] text-neutral-200 line-clamp-2"
+                                    >
+                                        {{ item.summary }}
+                                    </p>
+                                </div></IsfLink
+                            >
+                            <template v-else>
+                                <span class="isf-kicker text-isf-red">{{
+                                    item.kicker
+                                }}</span>
+                                <h3
+                                    class="isf-headline mt-1 text-[17px] leading-[1.2] xl:text-[19px]"
+                                >
+                                    <IsfLink
+                                        :to="item.to || '#'"
+                                        :class="[
+                                            linkClass,
+                                            'hover:text-isf-red',
+                                        ]"
+                                    >
+                                        {{ item.title }}
+                                    </IsfLink>
                                 </h3>
                                 <p
                                     v-if="item.summary"
-                                    class="mt-1.5 font-serif text-[13px] leading-[1.4] text-neutral-200 line-clamp-2"
+                                    class="mt-2 font-serif text-[14px] leading-[1.45] text-neutral-600 line-clamp-3"
                                 >
                                     {{ item.summary }}
                                 </p>
-                            </div></IsfLink
-                        >
-                        <template v-else>
-                        <span class="isf-kicker text-isf-red">{{
-                            item.kicker
-                        }}</span>
-                        <h3
-                            class="isf-headline mt-1 text-[17px] leading-[1.2] xl:text-[19px]"
-                        >
-                            <IsfLink
-                                :to="item.to || '#'"
-                                :class="[linkClass, 'hover:text-isf-red']"
-                            >
-                                {{ item.title }}
-                            </IsfLink>
-                        </h3>
-                        <p
-                            v-if="item.summary"
-                            class="mt-2 font-serif text-[14px] leading-[1.45] text-neutral-600 line-clamp-3"
-                        >
-                            {{ item.summary }}
-                        </p>
-                        <time
-                            :datetime="item.publishedAt"
-                            class="isf-byline mt-3 block border-t border-neutral-200 pt-2"
-                        >
-                            {{ formatDate(item.publishedAt) }}
-                        </time>
-                        </template>
+                                <time
+                                    :datetime="item.publishedAt"
+                                    class="isf-byline mt-3 block border-t border-neutral-200 pt-2 text-[11px]"
+                                >
+                                    {{ formatDate(item.publishedAt) }}
+                                </time>
+                            </template>
+                        </div>
                     </article>
                 </div>
             </div>
@@ -714,45 +808,54 @@ const videoData = computed(() => {
                 </template>
             </SectionHeading>
 
-            <!-- Layout 4 kolom bergaris (4 kartu artikel Kebijakan Publik) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            <!-- Mobile: list seperti tab Latest | Desktop: Layout 4 kolom bergaris -->
+            <div
+                class="divide-y divide-neutral-300 lg:divide-y-0 lg:grid lg:grid-cols-4"
+            >
                 <IsfLink
                     v-for="(item, idx) in kebijakanCards"
                     :key="item.id || item.title || idx"
                     :to="item.to || '#'"
-                    :class="[
-                        linkClass,
-                        'group flex flex-col min-w-0 border-b border-neutral-300 py-4 last:border-b-0 px-3 lg:border-b-0 lg:border-r lg:px-4 lg:py-5 lg:last:border-r-0 xl:px-[30px]',
-                    ]"
+                    :class="[linkClass, fourColCardClass]"
                 >
-                    <ImagePlaceholder
-                        :label="item.title"
-                        :src="item.imageUrl || ''"
-                        aspect="photo"
-                        bare
-                        :priority="idx === 0"
-                    />
-                    <span class="isf-kicker mt-3 text-isf-red">{{
-                        item.kicker || item.category || 'Kebijakan'
-                    }}</span>
-                    <h3
-                        class="isf-headline mt-1 text-[17px] leading-[1.2] group-hover:text-isf-red xl:text-[19px]"
+                    <div
+                        class="w-28 shrink-0 overflow-hidden bg-neutral-100 lg:w-full"
                     >
-                        {{ item.title }}
-                    </h3>
-                    <p
-                        v-if="item.summary"
-                        class="mt-2 font-serif text-[13px] leading-[1.4] text-neutral-600 line-clamp-2"
-                    >
-                        {{ item.summary }}
-                    </p>
-                    <div class="isf-byline mt-auto pt-3 flex items-center justify-between text-[11px] sm:text-xs text-neutral-500">
-                        <span class="truncate font-medium text-neutral-700 max-w-[55%]">
-                            {{ getAuthorName(item) }}
-                        </span>
-                        <time :datetime="item.publishedAt" class="shrink-0">
-                            {{ formatDate(item.publishedAt) }}
-                        </time>
+                        <ImagePlaceholder
+                            :label="item.title"
+                            :src="item.imageUrl || ''"
+                            aspect="photo"
+                            bare
+                            :priority="idx === 0"
+                        />
+                    </div>
+                    <div class="min-w-0 flex-1 flex flex-col lg:w-full">
+                        <span class="isf-kicker block leading-none lg:mt-3 text-isf-red">{{
+                            item.kicker || item.category || "Kebijakan"
+                        }}</span>
+                        <h3
+                            class="isf-headline mt-0.5 line-clamp-3 text-[15px] leading-[1.2] group-hover:text-isf-red lg:mt-1 lg:line-clamp-none lg:text-[17px] lg:leading-[1.2] xl:text-[19px]"
+                        >
+                            {{ item.title }}
+                        </h3>
+                        <p
+                            v-if="item.summary"
+                            class="mt-0.5 font-serif text-[12px] leading-[1.35] text-neutral-600 line-clamp-2 lg:mt-2 lg:leading-[1.4] lg:text-[13px]"
+                        >
+                            {{ item.summary }}
+                        </p>
+                        <div
+                            class="isf-byline mt-1 lg:mt-auto lg:pt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500"
+                        >
+                            <span
+                                class="truncate font-medium text-neutral-700 max-w-full sm:max-w-[55%]"
+                            >
+                                {{ getAuthorName(item) }}
+                            </span>
+                            <time :datetime="item.publishedAt" class="shrink-0">
+                                {{ formatDate(item.publishedAt) }}
+                            </time>
+                        </div>
                     </div>
                 </IsfLink>
             </div>
@@ -772,10 +875,7 @@ const videoData = computed(() => {
                 ]"
             >
                 <div class="flex min-w-0 items-center">
-                    <h2
-                        id="section-video"
-                        class="isf-label isf-label--section"
-                    >
+                    <h2 id="section-video" class="isf-label isf-label--section">
                         Multimedia &amp; Video Investigatif
                     </h2>
                 </div>
@@ -837,19 +937,19 @@ const videoData = computed(() => {
                         </div>
 
                         <h3
-                            class="font-headline mt-3.5 text-[20px] sm:text-[24px] leading-tight text-white group-hover:text-red-400 transition-colors"
+                            class="font-headline mt-2.5 lg:mt-3.5 text-[20px] sm:text-[24px] leading-tight text-white group-hover:text-red-400 transition-colors"
                         >
                             {{ videoData.featured.title }}
                         </h3>
 
                         <p
-                            class="mt-2 font-serif text-[14px] text-neutral-300 leading-relaxed line-clamp-2"
+                            class="mt-1 lg:mt-2 font-serif text-[14px] text-neutral-300 leading-snug lg:leading-relaxed line-clamp-2"
                         >
                             {{ videoData.featured.summary }}
                         </p>
 
                         <div
-                            class="mt-3.5 flex items-center justify-between text-xs text-neutral-400 font-ui"
+                            class="mt-2 lg:mt-3.5 flex items-center justify-between text-xs text-neutral-400 font-ui"
                         >
                             <span>{{
                                 videoData.featured.author || "Dewan Pakar ISF"
@@ -900,7 +1000,7 @@ const videoData = computed(() => {
                             </div>
                             <div class="min-w-0 flex-1">
                                 <span
-                                    class="text-[10px] font-bold uppercase tracking-wider text-red-400 font-ui block"
+                                    class="text-[10px] font-bold uppercase tracking-wider text-red-400 font-ui block leading-none"
                                 >
                                     {{ item.category }}
                                 </span>
@@ -911,7 +1011,7 @@ const videoData = computed(() => {
                                 </h4>
                                 <time
                                     :datetime="item.publishedAt"
-                                    class="text-[10px] text-neutral-400 font-ui mt-1 block"
+                                    class="text-[10px] text-neutral-400 font-ui mt-0.5 lg:mt-1 block"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>

@@ -501,6 +501,7 @@ html, body {
     flex: 0 0 auto;
     border: 2px solid #e10600;
     border-radius: 9999px;
+    transform: translateY(-0.05em);
     content: "";
 }
 
@@ -642,6 +643,7 @@ html, body {
 .isf-theme .isf-label.isf-label--section::before {
     width: 0.75rem;
     height: 0.75rem;
+    transform: translateY(-0.17em);
 }
 
 @media (min-width: 640px) {

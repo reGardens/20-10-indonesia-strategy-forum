@@ -170,8 +170,8 @@ function handleTouchEnd(e) {
                 <span>TOP ARTIKEL</span>
             </p>
 
-            <!-- Controls (Prev / Next & Counter) selaras ISF Insight -->
-            <div v-if="canSlide" class="flex items-center gap-1.5 text-neutral-500">
+            <!-- Controls (Prev / Next & Counter) selaras ISF Insight (Desktop carousel) -->
+            <div v-if="canSlide" class="hidden lg:flex items-center gap-1.5 text-neutral-500">
                 <span class="font-ui text-[11px] font-medium text-neutral-600 mr-1">
                     {{ activeIndex + 1 }}/{{ totalSlides }}
                 </span>
@@ -198,8 +198,67 @@ function handleTouchEnd(e) {
             </div>
         </div>
 
-        <!-- Main Card: Konten menyatu di dalam bagian bawah image (Rasio 4x3 sewajarnya card) -->
-        <div :class="['py-4', cellPad]">
+        <!-- Mobile: daftar list Top Artikel seperti tab Latest -->
+        <div :class="cellPad">
+            <ol class="divide-y divide-neutral-300 lg:hidden">
+                <li
+                    v-for="item in slides"
+                    :key="`mob-top-${item.rank}-${item.title}`"
+                    class="py-2.5"
+                >
+                    <IsfLink
+                        :to="item.to"
+                        class="group flex items-start gap-3"
+                    >
+                        <div class="relative w-28 shrink-0 overflow-hidden bg-neutral-100 aspect-video">
+                            <img
+                                v-if="item.imageUrl"
+                                :src="item.imageUrl"
+                                :alt="item.title"
+                                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                loading="lazy"
+                            />
+                            <div
+                                v-else
+                                class="flex h-full w-full items-center justify-center bg-neutral-800 text-[10px] font-ui text-neutral-400"
+                            >
+                                ISF
+                            </div>
+                            <span
+                                :class="[
+                                    'pointer-events-none absolute bottom-1 left-1 rounded px-1.5 py-0.5 font-space-grotesk text-[9px] font-bold uppercase tracking-wider shadow-xs',
+                                    item.rank === 1
+                                        ? 'bg-amber-400 text-neutral-950'
+                                        : item.rank === 2
+                                            ? 'bg-isf-red text-white'
+                                            : 'bg-neutral-200 text-neutral-800',
+                                ]"
+                            >
+                                ★ TOP {{ item.rank }}
+                            </span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <span class="isf-kicker block leading-none text-isf-red truncate">
+                                {{ item.author }}
+                            </span>
+                            <h3 class="isf-headline mt-0.5 line-clamp-3 text-[15px] leading-[1.2] transition-colors group-hover:text-isf-red">
+                                {{ item.title }}
+                            </h3>
+                            <time
+                                v-if="item.publishedAt"
+                                :datetime="item.publishedAt"
+                                class="isf-byline mt-0.5 block text-neutral-500"
+                            >
+                                {{ formatDate(item.publishedAt) }}
+                            </time>
+                        </div>
+                    </IsfLink>
+                </li>
+            </ol>
+        </div>
+
+        <!-- Desktop Main Card: Konten menyatu di dalam bagian bawah image (Rasio 4x3 sewajarnya card) -->
+        <div :class="['hidden lg:block py-4', cellPad]">
             <div
                 v-if="currentSlide"
                 class="relative w-full aspect-[4/3] overflow-hidden rounded-[4px] border border-neutral-300 bg-neutral-900 shadow-xs"
