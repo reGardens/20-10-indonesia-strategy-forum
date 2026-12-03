@@ -202,4 +202,33 @@ describe("IsfFullLayerSections", () => {
         expect(hrefs).toContain("/media/10");
         expect(hrefs).toContain("/media/11");
     });
+
+    it("uses mobile list for politik and kebijakan publik, and unified 2-column grid for hukum", async () => {
+        const { root } = await renderSections({
+            sections: {
+                hukum: {
+                    items: [
+                        { id: 1, title: "H1", kicker: "K1", summary: "S1", to: "/beranda" },
+                        { id: 2, title: "H2", kicker: "K2", summary: "S2", to: "/beranda" },
+                        { id: 3, title: "H3", kicker: "K3", summary: "S3", to: "/beranda" },
+                        { id: 4, title: "H4", kicker: "K4", summary: "S4", to: "/beranda" },
+                    ],
+                },
+            },
+            mediaSorotan: [],
+        });
+
+        const politikList = root.querySelector('section[aria-labelledby="section-politik"] > div:not(.isf-col-head)');
+        expect(politikList?.className).toContain("divide-y");
+        expect(politikList?.className).toContain("lg:grid-cols-4");
+        expect(politikList?.className).not.toContain("grid-cols-2");
+
+        const kebijakanList = root.querySelector('section[aria-labelledby="section-kebijakan"] > div:not(.isf-col-head)');
+        expect(kebijakanList?.className).toContain("divide-y");
+        expect(kebijakanList?.className).toContain("lg:grid-cols-4");
+        expect(kebijakanList?.className).not.toContain("grid-cols-2");
+
+        const hukumGrids = root.querySelectorAll('section[aria-labelledby="section-hukum"] .grid-cols-2');
+        expect(hukumGrids.length).toBeGreaterThanOrEqual(2);
+    });
 });

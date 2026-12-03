@@ -312,62 +312,73 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                             </div>
                             <div :class="['pb-6 pt-5', cellPad]">
                                 <div
-                                    class="flex flex-wrap items-center gap-x-3 gap-y-1"
+                                    class="relative flex min-h-[320px] flex-col justify-end overflow-hidden bg-isf-navy sm:min-h-[360px] lg:block lg:min-h-0 lg:overflow-visible lg:bg-transparent"
                                 >
-                                    <CategoryLabel
-                                        :category="hero.category"
-                                    /><time
-                                        :datetime="hero.publishedAt"
-                                        class="isf-byline"
-                                        >{{
-                                            formatDate(hero.publishedAt)
-                                        }}</time
-                                    >
+                                    <div class="relative z-10 p-4 sm:p-5 lg:p-0">
+                                        <div
+                                            class="flex flex-wrap items-center gap-x-3 gap-y-1"
+                                        >
+                                            <CategoryLabel
+                                                :category="hero.category"
+                                                class="!text-[#f87171] lg:!text-isf-red"
+                                            /><time
+                                                :datetime="hero.publishedAt"
+                                                class="isf-byline !text-neutral-200 lg:!text-[#737373]"
+                                                >{{
+                                                    formatDate(hero.publishedAt)
+                                                }}</time
+                                            >
+                                        </div>
+                                        <h1
+                                            id="hero-title"
+                                            class="isf-headline mt-1 text-[24px] leading-[1.15] !text-white sm:text-[32px] lg:mt-2 lg:text-[36px] lg:!text-[#0a0a0a] xl:text-[40px]"
+                                        >
+                                            <IsfLink
+                                                v-if="hero.to"
+                                                :to="hero.to"
+                                                :class="[
+                                                    linkClass,
+                                                    'hover:text-red-300 lg:hover:text-isf-red',
+                                                ]"
+                                                >{{ hero.title }}</IsfLink
+                                            ><template v-else>{{
+                                                hero.title
+                                            }}</template>
+                                        </h1>
+                                        <p
+                                            class="mt-1.5 sm:mt-2 font-serif text-[14px] leading-[1.4] !text-neutral-200 line-clamp-3 sm:text-[17px] lg:mt-3 lg:line-clamp-none lg:!text-neutral-600 lg:leading-[1.5] xl:text-[19px]"
+                                        >
+                                            {{ hero.summary }}
+                                        </p>
+                                        <p
+                                            v-if="
+                                                hero.author?.name || hero.readingMinutes
+                                            "
+                                            class="isf-byline mt-1.5 sm:mt-2 !text-neutral-300 [&_strong]:!text-white lg:mt-3 lg:!text-[#737373] lg:[&_strong]:!text-[#404040]"
+                                        >
+                                            <template v-if="hero.author?.name"
+                                                >Oleh
+                                                <strong>{{ hero.author.name }}</strong
+                                                ><template v-if="hero.author?.role"
+                                                    >, {{ hero.author.role }}</template
+                                                ></template
+                                            ><template v-if="hero.readingMinutes">
+                                                · {{ hero.readingMinutes }} menit
+                                                baca</template
+                                            >
+                                        </p>
+                                    </div>
+                                    <div
+                                        aria-hidden="true"
+                                        class="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/90 via-black/55 to-black/15 lg:hidden"
+                                    ></div>
+                                    <ImagePlaceholder
+                                        :label="hero.infographicAlt"
+                                        :src="hero.imageUrl || ''"
+                                        aspect="photo"
+                                        class="mt-0 max-lg:absolute max-lg:inset-0 max-lg:z-0 max-lg:h-full max-lg:w-full [&_img]:max-lg:h-full [&_img]:max-lg:aspect-auto [&>div]:max-lg:h-full [&>div]:max-lg:aspect-auto lg:mt-4"
+                                    />
                                 </div>
-                                <h1
-                                    id="hero-title"
-                                    class="isf-headline mt-2 text-[30px] leading-[1.1] sm:text-[36px] xl:text-[40px]"
-                                >
-                                    <IsfLink
-                                        v-if="hero.to"
-                                        :to="hero.to"
-                                        :class="[
-                                            linkClass,
-                                            'hover:text-isf-red',
-                                        ]"
-                                        >{{ hero.title }}</IsfLink
-                                    ><template v-else>{{
-                                        hero.title
-                                    }}</template>
-                                </h1>
-                                <p
-                                    class="mt-3 font-serif text-[17px] leading-[1.5] text-neutral-600 xl:text-[19px]"
-                                >
-                                    {{ hero.summary }}
-                                </p>
-                                <p
-                                    v-if="
-                                        hero.author?.name || hero.readingMinutes
-                                    "
-                                    class="isf-byline mt-3"
-                                >
-                                    <template v-if="hero.author?.name"
-                                        >Oleh
-                                        <strong>{{ hero.author.name }}</strong
-                                        ><template v-if="hero.author?.role"
-                                            >, {{ hero.author.role }}</template
-                                        ></template
-                                    ><template v-if="hero.readingMinutes">
-                                        · {{ hero.readingMinutes }} menit
-                                        baca</template
-                                    >
-                                </p>
-                                <ImagePlaceholder
-                                    :label="hero.infographicAlt"
-                                    :src="hero.imageUrl || ''"
-                                    aspect="photo"
-                                    class="mt-4"
-                                />
                                 <div
                                     v-if="factBlocks.length"
                                     class="mt-6 grid grid-cols-1 border-t border-neutral-300 sm:grid-cols-2"
@@ -438,15 +449,17 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                                         :key="item.id || item.title"
                                         :class="
                                             activeMediaTab === 'latest'
-                                                ? 'py-3'
-                                                : 'py-4 lg:py-5'
+                                                ? 'py-2.5 lg:py-3'
+                                                : 'py-2.5 lg:py-5'
                                         "
                                     >
-                                        <!-- LATEST: baris kecil (= Daftar Putar Terkait di section Multimedia & Video) -->
+                                        <!-- LATEST & mobile POPULAR: baris list kompak -->
                                         <IsfLink
-                                            v-if="activeMediaTab === 'latest'"
                                             :to="getMediaLink(item)"
-                                            class="group flex items-start gap-3"
+                                            :class="[
+                                                'group flex items-start gap-3',
+                                                activeMediaTab === 'latest' ? '' : 'lg:hidden',
+                                            ]"
                                         >
                                             <div
                                                 class="relative w-28 shrink-0 overflow-hidden bg-neutral-100 lg:w-20 xl:w-24"
@@ -467,26 +480,26 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                                             </div>
                                             <div class="min-w-0 flex-1">
                                                 <span
-                                                    class="isf-kicker block text-isf-red"
+                                                    class="isf-kicker block leading-none text-isf-red"
                                                 >
                                                     {{ item.badge || item.label || item.category || (isVerticalMedia(item.category) ? 'TikTok' : 'YouTube') }}
                                                 </span>
                                                 <h3
-                                                    class="isf-headline mt-0.5 line-clamp-3 text-[15px] leading-[1.25] transition-colors group-hover:text-isf-red"
+                                                    class="isf-headline mt-0.5 line-clamp-3 text-[15px] leading-[1.2] transition-colors group-hover:text-isf-red lg:leading-[1.25]"
                                                 >
                                                     {{ item.title }}
                                                 </h3>
                                                 <time
                                                     v-if="item.publishedAt || item.published_at"
                                                     :datetime="item.publishedAt || item.published_at"
-                                                    class="isf-byline mt-1 block text-neutral-500"
+                                                    class="isf-byline mt-0.5 block text-neutral-500 lg:mt-1"
                                                 >
                                                     {{ formatDate(item.publishedAt || item.published_at) }}
                                                 </time>
                                             </div>
                                         </IsfLink>
-                                        <template v-else>
-                                        <!-- POPULAR: Thumbnail with Platform category badge & Link to Detail Embed Page (/media/:id) atau Custom URL -->
+                                        <!-- Desktop POPULAR: Thumbnail besar horizontal/vertikal -->
+                                        <div v-if="activeMediaTab !== 'latest'" class="hidden lg:block">
                                         <IsfLink
                                             :to="getMediaLink(item)"
                                             :class="[
@@ -537,7 +550,7 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                                                 }}
                                             </time>
                                         </div>
-                                        </template>
+                                        </div>
                                     </li>
                                 </ol>
                                 <p
@@ -595,10 +608,43 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                                 ></template
                             ></SectionHeading
                         >
-                        <!-- Baris 1: 2 kartu utama, teks di atas gambar -->
+                        <!-- Mobile: semua infografik seragam grid 2 kolom, teks di luar card -->
+                        <div
+                            v-if="infografik.length"
+                            :class="[
+                                'grid grid-cols-2 gap-3 py-4 sm:gap-4 lg:hidden',
+                                sectionPad,
+                            ]"
+                        >
+                            <IsfLink
+                                v-for="item in infografik"
+                                :key="`mob-${item.title}`"
+                                :to="item.to || '#'"
+                                :class="[linkClass, 'group block min-w-0']"
+                                ><ImagePlaceholder
+                                    :label="item.alt"
+                                    :src="item.imageUrl || ''"
+                                    aspect="photo"
+                                    bare
+                                />
+                                <p class="isf-byline mt-1.5 text-[10px] leading-tight">
+                                    <CategoryLabel :category="item.category" />
+                                    /
+                                    <time :datetime="item.publishedAt">{{
+                                        formatDate(item.publishedAt)
+                                    }}</time>
+                                </p>
+                                <h3
+                                    class="isf-headline mt-0.5 line-clamp-3 text-[14px] leading-[1.18] group-hover:text-isf-red"
+                                >
+                                    {{ item.title }}
+                                </h3></IsfLink
+                            >
+                        </div>
+                        <!-- Desktop Baris 1: 2 kartu utama, teks di atas gambar -->
                         <div
                             :class="[
-                                'grid grid-cols-1 gap-4 pt-4 sm:grid-cols-2 lg:gap-5 lg:pt-5',
+                                'hidden lg:grid lg:grid-cols-2 lg:gap-5 lg:pt-5',
                                 sectionPad,
                             ]"
                         >
@@ -618,9 +664,9 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                                     class="transition-transform duration-500 group-hover:scale-[1.03]"
                                 />
                                 <div
-                                    class="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/85 via-black/35 to-transparent p-4 sm:p-5"
+                                    class="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/85 via-black/35 to-transparent p-5"
                                 >
-                                    <p class="isf-byline !text-neutral-200">
+                                    <p class="isf-byline text-[11px] !text-neutral-200">
                                         <CategoryLabel
                                             :category="item.category"
                                             class="!text-[#f87171]"
@@ -631,18 +677,18 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                                         }}</time>
                                     </p>
                                     <h3
-                                        class="isf-headline mt-1.5 text-[20px] leading-[1.15] !text-white sm:text-[24px] xl:text-[28px]"
+                                        class="isf-headline mt-1.5 text-[24px] leading-[1.15] !text-white xl:text-[28px]"
                                     >
                                         {{ item.title }}
                                     </h3>
                                 </div></IsfLink
                             >
                         </div>
-                        <!-- Baris 2: kartu kecil, gambar di atas, teks di bawah -->
+                        <!-- Desktop Baris 2: kartu kecil, gambar di atas, teks di bawah -->
                         <div
                             v-if="infografik.length > 2"
                             :class="[
-                                'grid grid-cols-1 gap-4 py-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5 lg:py-5',
+                                'hidden lg:grid lg:grid-cols-4 lg:gap-5 lg:py-5',
                                 sectionPad,
                             ]"
                         >
@@ -657,7 +703,7 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                                     aspect="photo"
                                     bare
                                 />
-                                <p class="isf-byline mt-3">
+                                <p class="isf-byline mt-3 text-[11px]">
                                     <CategoryLabel :category="item.category" />
                                     /
                                     <time :datetime="item.publishedAt">{{
@@ -673,7 +719,7 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                         </div>
                         <div
                             v-else-if="infografik.length"
-                            class="pb-4 lg:pb-5"
+                            class="hidden lg:block lg:pb-5"
                         ></div>
                         <p
                             v-if="infografik.length === 0"
@@ -704,7 +750,7 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                             id="pekan-ini"
                             title="Pekan Ini"
                             size="lg"
-                            :class="cellPad"
+                            class="px-3 md:px-4 xl:px-[30px]"
                             ><template
                                 v-if="pekanIni.dateStart && pekanIni.dateEnd"
                                 #eyebrow
@@ -721,11 +767,11 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                             <article
                                 v-for="item in pekanIni.items"
                                 :key="item.to"
-                                class="border-b border-neutral-300 py-5 last:border-b-0 md:border-b-0 md:px-4 md:[&:first-child]:border-r xl:px-[30px]"
+                                class="border-b border-neutral-300 px-3 py-4 last:border-b-0 md:border-b-0 md:px-4 md:py-5 md:[&:first-child]:border-r xl:px-[30px]"
                             >
-                                <p class="isf-kicker">{{ item.typeLabel }}</p>
+                                <p class="isf-kicker block leading-none">{{ item.typeLabel }}</p>
                                 <h3
-                                    class="isf-headline mt-1.5 text-[22px] leading-[1.15] xl:text-[26px]"
+                                    class="isf-headline mt-1 md:mt-1.5 text-[22px] leading-[1.15] xl:text-[26px]"
                                 >
                                     <IsfLink
                                         :to="item.to"
@@ -737,7 +783,7 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                                     >
                                 </h3>
                                 <p
-                                    class="mt-2 font-serif text-[15px] leading-[1.5] text-neutral-600"
+                                    class="mt-1.5 md:mt-2 font-serif text-[15px] leading-[1.42] md:leading-[1.5] text-neutral-600 line-clamp-3 lg:line-clamp-none"
                                 >
                                     {{ item.summary }}
                                 </p>
