@@ -209,19 +209,19 @@ watch(
     </header>
 
     <!-- ═══ 2. SKELETON LOADER (Presisi mencerminkan isi konten di Desktop & Mobile) ═══ -->
-    <main v-if="status === 'loading' && !data" class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-6 sm:mt-8 space-y-8 sm:space-y-12 animate-pulse" aria-busy="true" aria-label="Memuat konten rubrik Hukum">
+    <main v-if="status === 'loading' && !data" class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12 animate-pulse" aria-busy="true" aria-label="Memuat konten rubrik Hukum">
       <!-- Section 1 Skeleton: Grid 2 Kolom Mobile / 4 Kolom Desktop -->
-      <div class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden">
-        <SectionHeadingSkeleton title-width="w-40 sm:w-52" eyebrow-width="w-24 sm:w-32" class="px-3 lg:px-4 xl:px-[30px]" />
+      <div class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden">
+        <SectionHeadingSkeleton title-width="w-40 sm:w-52" eyebrow-width="w-24 sm:w-32" :class="sectionPad" />
         <div class="p-3 sm:p-6 lg:p-8">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6">
             <div
               v-for="i in 4"
               :key="i"
-              class="flex flex-col justify-between bg-white rounded-xl border border-neutral-200 overflow-hidden"
+              class="flex flex-col justify-between bg-white rounded-lg sm:rounded-xl border border-neutral-200/90 overflow-hidden"
             >
               <div class="aspect-[4/3] bg-neutral-200"></div>
-              <div class="p-2.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3">
+              <div class="p-2 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-1.5 sm:space-y-3">
                 <div class="space-y-1.5 sm:space-y-2">
                   <div class="h-2.5 sm:h-3 w-16 sm:w-20 bg-neutral-200 rounded"></div>
                   <div class="h-4 w-full bg-neutral-300 rounded"></div>
@@ -229,7 +229,7 @@ watch(
                   <div class="h-3 w-full bg-neutral-200 rounded mt-1"></div>
                   <div class="h-3 w-3/4 bg-neutral-200 rounded"></div>
                 </div>
-                <div class="pt-2 sm:pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
+                <div class="pt-1.5 sm:pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
                   <div class="h-2.5 sm:h-3 w-16 sm:w-24 bg-neutral-200 rounded"></div>
                   <div class="h-2.5 sm:h-3 w-12 sm:w-16 bg-neutral-200 rounded"></div>
                 </div>
@@ -240,8 +240,8 @@ watch(
       </div>
 
       <!-- Section 2 Skeleton: Timeline Kasus Navy -->
-      <div class="bg-isf-navy rounded-lg border border-neutral-800 shadow-sm overflow-hidden">
-        <SectionHeadingSkeleton :is-dark="true" title-width="w-48 sm:w-56" eyebrow-width="w-28 sm:w-36" class="px-3 lg:px-4 xl:px-[30px]" />
+      <div class="bg-isf-navy rounded-lg border border-neutral-800 border-t-2 sm:border-t-4 border-t-isf-red shadow-sm overflow-hidden">
+        <SectionHeadingSkeleton :is-dark="true" title-width="w-48 sm:w-56" eyebrow-width="w-28 sm:w-36" :class="sectionPad" />
         <div class="p-4 sm:p-6 space-y-4">
           <div class="h-5 w-64 bg-neutral-700 rounded"></div>
           <div class="h-20 w-full bg-neutral-800/60 rounded"></div>
@@ -250,8 +250,8 @@ watch(
       </div>
 
       <!-- Section 3 Skeleton: Opini Pakar -->
-      <div class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden">
-        <SectionHeadingSkeleton title-width="w-44 sm:w-56" eyebrow-width="w-28 sm:w-36" class="px-3 lg:px-4 xl:px-[30px]" />
+      <div class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden">
+        <SectionHeadingSkeleton title-width="w-44 sm:w-56" eyebrow-width="w-28 sm:w-36" :class="sectionPad" />
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4">
           <div v-for="i in 4" :key="i" class="space-y-3 p-3 bg-white/60 rounded border border-neutral-200">
             <div class="h-12 w-12 isf-dot-round bg-neutral-300"></div>
@@ -273,12 +273,12 @@ watch(
     </div>
 
     <!-- ═══ 3. LOADED CONTENT VIEW ═════════════════════════════════════════ -->
-    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-6 sm:mt-8 space-y-8 sm:space-y-12">
+    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12">
       <!-- ═══ SECTION 1: SOROTAN HUKUM (GRID 12 CARDS 4x3 + PAGINATION) ═════════════════════ -->
       <section
         v-if="!currentSubkategori || ['regulasi', 'putusan', 'kasus'].includes(currentSubkategori)"
         aria-labelledby="headline-hukum"
-        class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading
@@ -303,11 +303,11 @@ watch(
 
         <!-- Grid 2 Kolom Mobile / 4 Kolom Desktop Artikel -->
         <div v-else class="p-3 sm:p-6 lg:p-8">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6">
             <article
               v-for="(item, idx) in articles.slice(0, 12)"
               :key="item.slug || item.id || idx"
-              class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 rounded-xl border border-neutral-200 overflow-hidden transition-all duration-300 hover:shadow-md hover:border-isf-red/40"
+              class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 rounded-lg sm:rounded-xl border border-neutral-200/90 overflow-hidden transition-all duration-300 sm:hover:shadow-md hover:border-isf-red/40"
             >
               <IsfLink :to="item.to" class="block relative aspect-[4/3] overflow-hidden bg-neutral-200">
                 <ImagePlaceholder
@@ -319,7 +319,7 @@ watch(
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
               </IsfLink>
-              <div class="p-2.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3">
+              <div class="p-2 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-1.5 sm:space-y-3">
                 <div>
                   <span v-if="item.subcategory" class="isf-kicker text-isf-red block font-bold text-[10px] sm:text-xs leading-tight">
                     {{ item.subcategory }}
@@ -360,7 +360,7 @@ watch(
       <section
         v-if="timelineKasus && timelineKasus.length > 0 && (!currentSubkategori || currentSubkategori === 'kasus')"
         aria-labelledby="timeline-kasus-title"
-        class="isf-full-layer-section isf-full-layer-section--navy text-white rounded-lg border border-neutral-800 shadow-sm overflow-hidden"
+        class="isf-full-layer-section isf-full-layer-section--navy isf-full-layer-section--accent text-white rounded-lg border border-neutral-800 shadow-sm overflow-hidden"
       >
         <SectionHeading
           id="timeline-kasus-title"
@@ -380,7 +380,7 @@ watch(
       <section
         v-if="opiniPakar && opiniPakar.length > 0 && !currentSubkategori"
         aria-labelledby="opini-pakar-title"
-        class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden"
+        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading
@@ -457,7 +457,7 @@ watch(
         id="isf-glosarium-hukum-section"
         v-if="!currentSubkategori || currentSubkategori === 'glosarium'"
         aria-labelledby="glosarium-title"
-        class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden"
+        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading

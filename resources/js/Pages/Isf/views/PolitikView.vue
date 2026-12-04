@@ -402,48 +402,16 @@ watch(
             </div>
         </header>
 
-        <!-- ═══ 2. FILTER & SEARCH BAR (SEMUA KONTROL DI SEBELAH KANAN TANPA DIVIDER) ═══ -->
-        <div class="bg-white py-3 sm:py-4">
+        <!-- ═══ 2. FILTER & SEARCH BAR (RINGKAS SATU BARIS DI MOBILE) ═══ -->
+        <div class="bg-white py-2 sm:py-3.5 border-b border-neutral-200/70 sm:border-b-0">
             <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
                 <div
-                    class="flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-end gap-2.5 sm:gap-3"
+                    class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3"
                 >
-                    <!-- Date Filter and Reset Button -->
-                    <div class="flex items-center justify-end gap-2 order-2 sm:order-1">
-                        <div
-                            class="flex items-center gap-1.5 text-xs text-neutral-600 bg-neutral-50 px-2.5 py-1.5 rounded-lg border border-neutral-200"
-                        >
-                            <IconCalendar
-                                class="w-3.5 h-3.5 text-neutral-500 shrink-0"
-                            />
-                            <span
-                                class="font-medium text-[11px] text-neutral-500 hidden sm:inline"
-                                >Tanggal:</span
-                            >
-                            <input
-                                v-model="selectedDate"
-                                type="date"
-                                aria-label="Filter tanggal publikasi"
-                                @change="onDateChange"
-                                class="bg-transparent text-xs font-space-grotesk text-neutral-800 outline-none cursor-pointer"
-                            />
-                        </div>
-
-                        <!-- Reset Button -->
-                        <button
-                            v-if="searchQuery || selectedDate"
-                            type="button"
-                            @click="resetFilters"
-                            class="text-xs text-isf-red hover:underline font-medium px-2 py-1 cursor-pointer"
-                        >
-                            Reset
-                        </button>
-                    </div>
-
-                    <!-- Search Input (Full width di mobile, rapi di kanan di desktop) -->
-                    <div class="relative w-full sm:w-64 md:w-72 order-1 sm:order-2">
+                    <!-- Search Input -->
+                    <div class="relative flex-1 min-w-[140px] sm:flex-none sm:w-64 md:w-72">
                         <IconSearch
-                            class="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                            class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                         />
                         <input
                             :value="searchQuery"
@@ -466,6 +434,38 @@ watch(
                             <IconX class="w-3.5 h-3.5" />
                         </button>
                     </div>
+
+                    <!-- Date Filter and Reset Button -->
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <div
+                            class="flex items-center gap-1.5 text-xs text-neutral-600 bg-neutral-50 h-8 px-2 sm:px-2.5 rounded-lg border border-neutral-200"
+                        >
+                            <IconCalendar
+                                class="w-3.5 h-3.5 text-neutral-500 shrink-0"
+                            />
+                            <span
+                                class="font-medium text-[11px] text-neutral-500 hidden sm:inline"
+                                >Tanggal:</span
+                            >
+                            <input
+                                v-model="selectedDate"
+                                type="date"
+                                aria-label="Filter tanggal publikasi"
+                                @change="onDateChange"
+                                class="w-[108px] sm:w-auto bg-transparent text-[11px] sm:text-xs font-space-grotesk text-neutral-800 outline-none cursor-pointer"
+                            />
+                        </div>
+
+                        <!-- Reset Button -->
+                        <button
+                            v-if="searchQuery || selectedDate"
+                            type="button"
+                            @click="resetFilters"
+                            class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
+                        >
+                            Reset
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -473,15 +473,15 @@ watch(
         <!-- ═══ 3. SKELETON LOADER ═══ -->
         <main
             v-if="loading && accumulatedArticles.length === 0"
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-0 space-y-8 sm:space-y-12 animate-pulse"
+            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
             aria-busy="true"
         >
             <!-- Kasus A Skeleton: Khusus Subkategori 'Sorotan' (Navy Investigatif Skeleton) -->
             <div
                 v-if="currentSubkategori === 'sorotan'"
-                class="bg-isf-navy rounded-lg border border-neutral-800 shadow-sm overflow-hidden"
+                class="bg-isf-navy rounded-lg border border-neutral-800 border-t-2 sm:border-t-4 border-t-isf-red shadow-sm overflow-hidden"
             >
-                <SectionHeadingSkeleton :is-dark="true" title-width="w-44 sm:w-56" eyebrow-width="w-24 sm:w-32" class="px-3 lg:px-4 xl:px-[30px]" />
+                <SectionHeadingSkeleton :is-dark="true" title-width="w-44 sm:w-56" eyebrow-width="w-24 sm:w-32" :class="sectionPad" />
                 <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <div class="lg:col-span-8 aspect-video bg-neutral-800 rounded-md"></div>
                     <div class="lg:col-span-4 space-y-3">
@@ -499,20 +499,20 @@ watch(
             <!-- Kasus B Skeleton: Grid 2 Kolom Mobile / 4 Kolom Desktop -->
             <div
                 v-else
-                class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+                class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
             >
-                <SectionHeadingSkeleton title-width="w-40 sm:w-56" eyebrow-width="w-24 sm:w-32" class="px-3 lg:px-4 xl:px-[30px]" />
+                <SectionHeadingSkeleton title-width="w-40 sm:w-56" eyebrow-width="w-24 sm:w-32" :class="sectionPad" />
                 <div class="p-3 sm:p-6 lg:p-8">
                     <div
-                        class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6"
+                        class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6"
                     >
                         <div
                             v-for="n in 4"
                             :key="n"
-                            class="flex flex-col justify-between bg-white rounded-xl border border-neutral-200 overflow-hidden"
+                            class="flex flex-col justify-between bg-white rounded-lg sm:rounded-xl border border-neutral-200/90 overflow-hidden"
                         >
                             <div class="aspect-[4/3] bg-neutral-200"></div>
-                            <div class="p-2.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3">
+                            <div class="p-2 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-1.5 sm:space-y-3">
                                 <div class="space-y-1.5 sm:space-y-2">
                                     <div class="h-2.5 sm:h-3 w-16 sm:w-20 bg-neutral-200 rounded"></div>
                                     <div class="h-4 w-full bg-neutral-300 rounded"></div>
@@ -520,7 +520,7 @@ watch(
                                     <div class="h-3 w-full bg-neutral-200 rounded mt-1"></div>
                                     <div class="h-3 w-3/4 bg-neutral-200 rounded"></div>
                                 </div>
-                                <div class="pt-2 sm:pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
+                                <div class="pt-1.5 sm:pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
                                     <div class="h-2.5 sm:h-3 w-16 sm:w-24 bg-neutral-200 rounded"></div>
                                     <div class="h-2.5 sm:h-3 w-12 sm:w-16 bg-neutral-200 rounded"></div>
                                 </div>
@@ -532,9 +532,9 @@ watch(
 
             <!-- Skeleton Widget Navy Peta Kursi -->
             <div
-                class="bg-isf-navy rounded-lg border border-neutral-800 shadow-sm overflow-hidden"
+                class="bg-isf-navy rounded-lg border border-neutral-800 border-t-2 sm:border-t-4 border-t-isf-red shadow-sm overflow-hidden"
             >
-                <SectionHeadingSkeleton :is-dark="true" title-width="w-40 sm:w-48" eyebrow-width="w-24 sm:w-32" class="px-3 lg:px-4 xl:px-[30px]" />
+                <SectionHeadingSkeleton :is-dark="true" title-width="w-40 sm:w-48" eyebrow-width="w-24 sm:w-32" :class="sectionPad" />
                 <div class="p-4 sm:p-6">
                     <div class="h-36 w-full bg-neutral-800/60 rounded"></div>
                 </div>
@@ -556,13 +556,13 @@ watch(
         <!-- ═══ 4. CONTENT SECTIONS ═══ -->
         <main
             v-else
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-0 space-y-8 sm:space-y-12"
+            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12"
         >
             <!-- ═══ KASUS A: LAYOUT MULTIMEDIA & VIDEO INVESTIGATIF (UNTUK FILTER 'SOROTAN') ═══ -->
             <section
                 v-if="currentSubkategori === 'sorotan'"
                 aria-labelledby="sorotan-investigatif-heading"
-                class="bg-isf-navy text-white rounded-lg border border-neutral-800 shadow-sm overflow-hidden"
+                class="bg-isf-navy text-white rounded-lg border border-neutral-800 border-t-2 sm:border-t-4 border-t-isf-red shadow-sm overflow-hidden"
             >
                 <!-- Section Header -->
                 <div
@@ -745,7 +745,7 @@ watch(
             <!-- ═══ SECTION: DAFTAR ARTIKEL POLITIK (GRID 12 CARDS 4x3 + PAGINATION) ═══ -->
             <section
                 aria-labelledby="daftar-artikel-politik-heading"
-                class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+                class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
             >
                 <div class="border-b border-neutral-200">
                     <SectionHeading
@@ -791,12 +791,12 @@ watch(
                 <!-- Grid 2 Kolom Mobile / 4 Kolom Desktop Artikel -->
                 <div v-else class="p-3 sm:p-6 lg:p-8">
                     <div
-                        class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6"
+                        class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6"
                     >
                         <article
                             v-for="(item, idx) in allListArticles"
                             :key="item.slug || item.id || idx"
-                            class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 rounded-xl border border-neutral-200 overflow-hidden transition-all duration-300 hover:shadow-md hover:border-isf-red/40"
+                            class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 rounded-lg sm:rounded-xl border border-neutral-200/90 overflow-hidden transition-all duration-300 sm:hover:shadow-md hover:border-isf-red/40"
                         >
                             <IsfLink
                                 :to="item.to"
@@ -812,7 +812,7 @@ watch(
                                 />
                             </IsfLink>
                             <div
-                                class="p-2.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3"
+                                class="p-2 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-1.5 sm:space-y-3"
                             >
                                 <div>
                                     <span
@@ -876,7 +876,7 @@ watch(
             <section
                 v-if="petaKursi?.items?.length"
                 aria-labelledby="peta-kursi-parlemen-title"
-                class="bg-isf-navy text-white rounded-lg border border-neutral-800 shadow-sm overflow-hidden"
+                class="bg-isf-navy text-white rounded-lg border border-neutral-800 border-t-2 sm:border-t-4 border-t-isf-red shadow-sm overflow-hidden"
             >
                 <div
                     class="border-b border-neutral-800 px-4 py-3 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-2"
@@ -912,7 +912,7 @@ watch(
             <section
                 v-if="tokohPolitik.length > 0"
                 aria-labelledby="tokoh-politik-title"
-                class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden"
+                class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
             >
                 <div class="border-b border-neutral-200">
                     <SectionHeading

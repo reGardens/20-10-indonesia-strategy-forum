@@ -481,7 +481,7 @@ const videoData = computed(() => {
         <!-- =================================================================== -->
         <section
             aria-labelledby="section-hukum"
-            class="isf-full-layer-section isf-full-layer-section--navy"
+            class="isf-full-layer-section isf-full-layer-section--navy isf-full-layer-section--accent"
         >
             <SectionHeading
                 id="section-hukum"
@@ -866,7 +866,7 @@ const videoData = computed(() => {
         <!-- =================================================================== -->
         <section
             aria-labelledby="section-video"
-            class="isf-full-layer-section isf-full-layer-section--video text-white"
+            class="isf-full-layer-section isf-full-layer-section--video isf-full-layer-section--accent text-white"
         >
             <div
                 :class="[
@@ -892,7 +892,7 @@ const videoData = computed(() => {
             >
                 <!-- Sisi Kiri: Featured Video Showcase (7 cols di lg, 8 cols di xl) -->
                 <article
-                    class="lg:col-span-7 xl:col-span-8 py-5 lg:py-6 flex flex-col justify-between"
+                    class="lg:col-span-7 xl:col-span-8 py-4 lg:py-6 flex flex-col justify-between"
                     :class="cellPad"
                 >
                     <IsfLink

@@ -199,9 +199,9 @@ watch(
     <!-- ═══ SKELETON LOADER ═══ -->
     <main
       v-if="loading && !data"
-      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-6 sm:mt-8 space-y-6 animate-pulse"
+      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-8 space-y-5 animate-pulse"
     >
-      <div class="border border-neutral-200 bg-neutral-50 p-4 sm:p-5 space-y-3">
+      <div class="border border-neutral-200 border-t-2 sm:border-t-4 border-t-isf-red bg-neutral-50 px-4 py-3.5 sm:p-5 space-y-3">
         <SectionHeadingSkeleton title-width="w-40" :with-eyebrow="false" size="sm" />
         <div class="h-4 w-5/6 bg-neutral-200"></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -209,8 +209,8 @@ watch(
           <div class="h-9 bg-neutral-200"></div>
         </div>
       </div>
-      <div class="border border-neutral-200 bg-white">
-        <div class="border-b border-neutral-200 px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="border border-neutral-200 border-t-2 sm:border-t-4 border-t-isf-red bg-white">
+        <div class="border-b border-neutral-200 px-4 py-3 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
           <SectionHeadingSkeleton title-width="w-36" :with-eyebrow="false" size="lg" />
           <div class="flex flex-wrap gap-2">
             <div class="h-9 w-full sm:w-56 bg-neutral-200"></div>
@@ -218,7 +218,7 @@ watch(
             <div class="h-9 w-28 bg-neutral-200"></div>
           </div>
         </div>
-        <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div class="p-3 sm:p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
           <div v-for="n in 3" :key="n" class="border border-neutral-200 bg-neutral-50 p-4 space-y-3">
             <div class="flex justify-between gap-2">
               <div class="h-4 w-20 bg-neutral-200"></div>
@@ -246,14 +246,14 @@ watch(
     </div>
 
     <!-- ═══ KONTEN UTAMA ═══ -->
-    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-6 sm:mt-8 space-y-6 sm:space-y-8">
+    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-8 space-y-5 sm:space-y-8">
       <!-- 1. WIDGET SURVEI MENUNGGU JAWABAN -->
       <section aria-label="Survei Menunggu Jawaban Anda">
         <MemberSurveyWidget v-if="isLoggedIn" />
 
         <div
           v-else
-          class="rounded-lg border border-neutral-300 bg-white p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          class="rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red bg-white px-4 py-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
         >
           <div class="space-y-1">
             <h2 class="font-headline text-lg sm:text-xl font-bold text-neutral-900 flex items-center gap-2">
@@ -283,8 +283,8 @@ watch(
       </section>
 
       <!-- 2. DAFTAR SURVEI AKTIF -->
-      <section class="rounded-lg border border-neutral-300 bg-white shadow-xs overflow-hidden">
-        <div class="border-b border-neutral-200 px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <section class="rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red bg-white shadow-xs overflow-hidden">
+        <div class="border-b border-neutral-200 px-4 py-3 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
           <SectionHeading
             title="Daftar Survei"
             size="lg"
@@ -393,8 +393,8 @@ watch(
         </div>
 
         <!-- Grid Kartu Survei -->
-        <div v-if="filteredSurveys && filteredSurveys.length > 0" class="p-5 sm:p-6">
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div v-if="filteredSurveys && filteredSurveys.length > 0" class="p-3 sm:p-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
             <SurveiCard
               v-for="survey in filteredSurveys"
               :key="survey.id"

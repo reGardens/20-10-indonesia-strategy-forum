@@ -589,11 +589,11 @@ watch(
     <!-- ═══ 2. SKELETON LOADER (Presisi mencerminkan struktur detail konten) ═══ -->
     <main
       v-if="status === 'loading' && !data"
-      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-8 sm:mt-12 space-y-8 sm:space-y-12 animate-pulse"
+      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-8 space-y-5 sm:space-y-12 animate-pulse"
       aria-busy="true"
       aria-label="Memuat data profil tokoh"
     >
-      <div class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red p-6 sm:p-8 space-y-4">
+      <div class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red p-4 sm:p-8 space-y-4">
         <div class="h-4 w-40 bg-neutral-200 rounded"></div>
         <div class="h-10 w-3/4 bg-neutral-300 rounded"></div>
         <div class="h-4 w-1/2 bg-neutral-200 rounded"></div>
@@ -611,13 +611,13 @@ watch(
     </div>
 
     <!-- ═══ 3. LOADED CONTENT VIEW (STANDAR POLITIS KONSISTEN) ═══════════════ -->
-    <main v-else-if="tokoh" class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-8 sm:mt-12 space-y-8 sm:space-y-12">
+    <main v-else-if="tokoh" class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-8 space-y-5 sm:space-y-12">
       <!-- ── TAB 1: PROFIL & REKAM JEJAK ───────────────────────────────── -->
-      <div v-if="activeTab === 'profil'" class="space-y-8 sm:space-y-12">
+      <div v-if="activeTab === 'profil'" class="space-y-5 sm:space-y-12">
         <!-- 1.1 Narasi Biografi: Bergaya Card Editorial dengan BORDER-T-4 ISF-RED -->
         <section
           aria-labelledby="biografi-tokoh-title"
-          class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+          class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
         >
           <div class="border-b border-neutral-200">
             <SectionHeading
@@ -639,7 +639,7 @@ watch(
         <!-- 1.2 Linimasa Karier & Pengabdian Strategis: BORDER-T-4 ISF-RED -->
         <section
           aria-labelledby="karier-jabatan-title"
-          class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+          class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
         >
           <div class="border-b border-neutral-200">
             <SectionHeading
@@ -700,11 +700,11 @@ watch(
       </div>
 
       <!-- ── TAB 2: ANALISIS ISF & RATING (#41) ────────────────────────── -->
-      <div v-else-if="activeTab === 'analisis'" class="space-y-8 sm:space-y-12">
+      <div v-else-if="activeTab === 'analisis'" class="space-y-5 sm:space-y-12">
         <!-- 2.1 INDEKS TOKOH: RATING & ULASAN PUBLIK (#41): BORDER-T-4 ISF-RED -->
         <section
           aria-labelledby="indeks-tokoh-heading"
-          class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+          class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
         >
           <div class="border-b border-neutral-200">
             <SectionHeading
@@ -1048,10 +1048,10 @@ watch(
       </div>
 
       <!-- ── TAB 3: BERITA & AKTIVITAS (2 KOLOM ARTIKEL BERGARIS PERSIS POLITIK) ─ -->
-      <div v-else-if="activeTab === 'berita'" class="space-y-8 sm:space-y-12">
+      <div v-else-if="activeTab === 'berita'" class="space-y-5 sm:space-y-12">
         <section
           aria-labelledby="berita-aktivitas-title"
-          class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+          class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
         >
           <div class="border-b border-neutral-200">
             <SectionHeading
@@ -1081,7 +1081,7 @@ watch(
               :to="item.to || `/artikel/${item.slug}`"
               :class="[
                 linkClass,
-                'group grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[10rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-200 px-3 py-3.5 sm:px-4 sm:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r last:border-b-0 lg:last:border-b'
+                'group grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[10rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-200 px-4 py-3.5 sm:px-4 sm:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r last:border-b-0 lg:last:border-b'
               ]"
             >
               <ImagePlaceholder
@@ -1116,7 +1116,7 @@ watch(
       <section
         v-if="tokohEksekutif.length"
         aria-labelledby="tokoh-eksekutif-title"
-        class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading
@@ -1183,7 +1183,7 @@ watch(
       <section
         v-if="tokohLegislatif.length"
         aria-labelledby="tokoh-legislatif-title"
-        class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-navy shadow-xs overflow-hidden"
+        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading

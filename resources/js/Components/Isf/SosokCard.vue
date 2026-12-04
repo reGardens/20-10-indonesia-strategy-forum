@@ -47,7 +47,7 @@ const categoryBadgeColor = computed(() => {
 <template>
   <div
     :class="[
-      'group rounded-xl border border-neutral-300 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden flex flex-col transition-all duration-300 hover:shadow-lg hover:border-neutral-400 dark:hover:border-neutral-700',
+      'group rounded-lg sm:rounded-xl border border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden flex flex-col transition-all duration-300 sm:hover:shadow-lg hover:border-neutral-400 dark:hover:border-neutral-700',
       featured ? 'md:flex-row' : ''
     ]"
   >
@@ -87,7 +87,7 @@ const categoryBadgeColor = computed(() => {
     </div>
 
     <!-- Content Area -->
-    <div class="p-2.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between">
+    <div class="p-2 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between">
       <div>
         <h3 class="font-headline text-sm sm:text-lg lg:text-xl font-bold text-neutral-950 dark:text-white group-hover:text-isf-red transition-colors line-clamp-2 leading-snug sm:min-h-[3rem]">
           <router-link :to="targetUrl">

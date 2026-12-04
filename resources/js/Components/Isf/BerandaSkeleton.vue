@@ -128,7 +128,7 @@
                 </aside>
             </div>
 
-            <section class="border-t border-neutral-300">
+            <section class="isf-accent-top border-t border-neutral-300">
                 <div
                     class="flex h-[3.75rem] items-center justify-between border-b border-neutral-300 px-3 lg:px-4 xl:px-[30px]"
                 >
@@ -152,7 +152,7 @@
                 </div>
             </section>
 
-            <section class="border-t border-neutral-300">
+            <section class="isf-accent-top border-t border-neutral-300">
                 <div class="flex h-[3.75rem] items-center gap-2.5 border-b border-neutral-300 px-3 lg:px-4 xl:px-[30px]">
                     <div class="isf-dot-outline" aria-hidden="true"></div>
                     <div class="h-5 w-28 rounded bg-neutral-300"></div>
