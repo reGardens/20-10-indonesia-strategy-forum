@@ -311,11 +311,11 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                     :slides="bannerSlides"
                     :hot-news="hotNews"
                     label="Banner sorotan"
-                    class="mt-4"
+                    class="mt-2.5 lg:mt-4"
                 />
 
                 <!-- 3-column ruled module (23 / 54 / 23) -->
-                <div class="mt-6 lg:border lg:border-neutral-300">
+                <div class="mt-4 lg:mt-6 lg:border lg:border-neutral-300">
                     <div
                         class="grid grid-cols-1 lg:grid-cols-[minmax(0,23fr)_minmax(0,54fr)_minmax(0,23fr)]"
                     >
@@ -328,9 +328,9 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                             <div :class="['isf-col-head', cellPad]">
                                 <p class="isf-label">Top News</p>
                             </div>
-                            <div :class="['pb-6 pt-5', cellPad]">
+                            <div :class="['pb-3 pt-2.5 lg:pb-6 lg:pt-5', cellPad]">
                                 <div
-                                    class="relative flex min-h-[320px] flex-col justify-end overflow-hidden bg-isf-navy sm:min-h-[360px] lg:block lg:min-h-0 lg:overflow-visible lg:bg-transparent"
+                                    class="relative flex min-h-[260px] flex-col justify-end overflow-hidden bg-isf-navy sm:min-h-[340px] lg:block lg:min-h-0 lg:overflow-visible lg:bg-transparent"
                                 >
                                     <div class="relative z-10 p-4 sm:p-5 lg:p-0">
                                         <div
@@ -608,7 +608,7 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                      seperti full-layer sections supaya border-nya terpisah dari modul di atas. -->
                 <section
                     aria-labelledby="infografik-terbaru"
-                    class="isf-full-layer-section isf-full-layer-section--cream mt-12"
+                    class="isf-full-layer-section isf-full-layer-section--cream isf-full-layer-section--accent mt-5 lg:mt-12"
                 >
                         <SectionHeading
                             id="infografik-terbaru"
@@ -751,7 +751,7 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                 <!-- Below the fold: Full-Layer Sections (Politik, Hukum, Kebijakan, Video) ala EU Reporter.
                      Dirender di luar bingkai modul di atas supaya border tiap section benar-benar terpisah. -->
                 <IsfFullLayerSections
-                    class="mt-12"
+                    class="mt-5 lg:mt-12"
                     :sections="sections"
                     :media-sorotan="mediaSorotan"
                     :cell-pad="sectionPad"
@@ -761,7 +761,7 @@ const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
                 <!-- Below the fold: Pekan Ini (2-up ruled row), dengan bingkai sendiri -->
                 <div
                     v-if="pekanIni.items.length"
-                    class="isf-full-layer-section isf-full-layer-section--cream mt-12"
+                    class="isf-full-layer-section isf-full-layer-section--cream isf-full-layer-section--accent mt-5 lg:mt-12"
                 >
                     <section aria-labelledby="pekan-ini">
                         <SectionHeading

@@ -533,7 +533,7 @@ watch(
 
       <!-- 2. FALLBACK LAPORAN RISET (Jika bukan kuisioner partisipatif) -->
       <div v-else class="space-y-8 sm:space-y-12">
-        <section class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden">
+        <section class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden">
           <div class="border-b border-neutral-200">
             <SectionHeading title="Temuan Utama Survei" size="lg" :class="sectionPad" />
           </div>

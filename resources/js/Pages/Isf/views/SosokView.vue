@@ -285,13 +285,13 @@ watch(
       </div>
     </header>
 
-    <!-- ═══ FILTER BAR (SEARCH, ISU, ABJAD DI SEBELAH KANAN TANPA DIVIDER) ═══ -->
-    <div class="bg-white py-3 sm:py-4">
+    <!-- ═══ FILTER BAR (SEARCH, ISU, ABJAD RINGKAS DI MOBILE) ═══ -->
+    <div class="bg-white py-2 sm:py-4 border-b border-neutral-200/70 sm:border-b-0">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
-        <!-- Row: Semua Filter (Isu, Abjad, Search, Reset) Diposisikan di Sebelah Kanan -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-end gap-2.5 sm:gap-3 text-xs">
+        <!-- Row: Semua Filter (Isu, Abjad, Search, Reset) -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-end gap-2 sm:gap-3 text-xs">
           <!-- Dropdown Filters & Reset Row -->
-          <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3 order-2 sm:order-1">
+          <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3 order-2 sm:order-1">
             <!-- Filter Isu Dropdown (FilterSelect) -->
             <div class="flex items-center gap-1.5 text-xs text-neutral-600">
               <span class="text-neutral-500 font-medium whitespace-nowrap">Isu:</span>
@@ -323,7 +323,7 @@ watch(
               v-if="hasActiveFilter"
               type="button"
               @click="resetAllFilters"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-isf-red bg-red-50 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-isf-red bg-red-50 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer"
               title="Reset semua filter pencarian"
             >
               <IconX class="w-3.5 h-3.5" />
@@ -358,30 +358,30 @@ watch(
     <!-- ═══ 2. SKELETON LOADER (Presisi mencerminkan struktur konten di Desktop & Mobile) ═══ -->
     <main
       v-if="status === 'loading' && !data"
-      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-0 space-y-8 sm:space-y-12 animate-pulse"
+      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
       aria-busy="true"
       aria-label="Memuat direktori tokoh"
     >
       <!-- Grid Cards Skeleton (Presisi mencerminkan struktur kartu Sosok) -->
-      <div class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden">
+      <div class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden">
         <SectionHeadingSkeleton title-width="w-48 sm:w-56" eyebrow-width="w-24 sm:w-32" :class="sectionPad" />
         <div class="p-3 sm:p-6 lg:p-8">
-          <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+          <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6">
             <div
               v-for="n in 4"
               :key="n"
-              class="flex flex-col justify-between bg-white rounded-xl border border-neutral-200 overflow-hidden"
+              class="flex flex-col justify-between bg-white rounded-lg sm:rounded-xl border border-neutral-200/90 overflow-hidden"
             >
               <div class="aspect-[4/3] bg-neutral-200"></div>
-              <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-                <div class="space-y-2">
+              <div class="p-2.5 sm:p-5 flex-1 flex flex-col justify-between space-y-2">
+                <div class="space-y-1.5 sm:space-y-2">
                   <div class="h-3 w-20 bg-neutral-200 rounded-full"></div>
-                  <div class="h-5 w-3/4 bg-neutral-300 rounded"></div>
+                  <div class="h-4 sm:h-5 w-3/4 bg-neutral-300 rounded"></div>
                   <div class="h-3.5 w-1/2 bg-neutral-200 rounded"></div>
                 </div>
-                <div class="pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
-                  <div class="h-3 w-24 bg-neutral-200 rounded"></div>
-                  <div class="h-3 w-12 bg-neutral-200 rounded"></div>
+                <div class="pt-2 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
+                  <div class="h-3 w-20 bg-neutral-200 rounded"></div>
+                  <div class="h-3 w-10 bg-neutral-200 rounded"></div>
                 </div>
               </div>
             </div>
@@ -401,12 +401,12 @@ watch(
     </div>
 
     <!-- ═══ 3. LOADED CONTENT VIEW ═════════════════════════════════════════ -->
-    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-0 space-y-8 sm:space-y-12">
+    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12">
 
       <!-- ═══ DIREKTORI PROFIL TOKOH (GRID KARTU) ═════════════════ -->
       <section
         aria-labelledby="direktori-tokoh-title"
-        class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading
@@ -448,7 +448,7 @@ watch(
 
         <!-- Cards Grid -->
         <div v-else class="p-3 sm:p-6 lg:p-8">
-          <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+          <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6">
             <SosokCard
               v-for="tokoh in items"
               :key="tokoh.id"
