@@ -49,64 +49,56 @@ const avatarUrl = computed(() => {
 <template>
   <div
     :class="[
-      'relative flex flex-col justify-between rounded-xl border p-5 transition-all duration-300 hover:shadow-lg',
+      'relative flex flex-col justify-between rounded-lg border p-3.5 sm:p-4 transition-all duration-200',
       theme === 'dark'
         ? 'bg-neutral-900/90 border-neutral-800 hover:border-neutral-700 text-neutral-100'
         : 'bg-white border-neutral-200 hover:border-neutral-300 text-neutral-900 shadow-xs'
     ]"
   >
     <!-- Top Row: Badge & Issue Tag -->
-    <div class="flex items-center justify-between gap-2 mb-3">
+    <div class="flex items-center justify-between gap-2 mb-2">
       <!-- Author Type Badge -->
       <span
         v-if="isTokoh"
-        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase font-space-grotesk bg-amber-500/10 text-amber-400 border border-amber-500/20"
+        class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide uppercase font-space-grotesk bg-amber-500/10 text-amber-600 border border-amber-500/25"
       >
-        <IconUserCheck class="w-3.5 h-3.5 shrink-0" />
+        <IconUserCheck class="w-3 h-3 shrink-0" />
         Tokoh Publik
       </span>
       <span
         v-else
-        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase font-space-grotesk bg-sky-500/10 text-sky-400 border border-sky-500/20"
+        class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide uppercase font-space-grotesk bg-sky-500/10 text-sky-600 border border-sky-500/25"
       >
-        <IconMessageCircle2 class="w-3.5 h-3.5 shrink-0" />
+        <IconMessageCircle2 class="w-3 h-3 shrink-0" />
         Suara Netizen
       </span>
 
       <!-- Topic Pill -->
       <span
         v-if="quote.isu_terkait"
-        class="text-[11px] font-mono text-neutral-400 truncate max-w-[140px] sm:max-w-[180px]"
+        class="text-[10px] sm:text-[11px] font-mono text-neutral-500 truncate max-w-[130px] sm:max-w-[170px]"
         :title="quote.isu_terkait"
       >
         #{{ quote.isu_terkait }}
       </span>
     </div>
 
-    <!-- Quote Body with Decorative Icon -->
-    <div class="relative my-2">
-      <IconQuote
-        :class="[
-          'w-8 h-8 opacity-20 absolute -top-3 -left-2 rotate-180 pointer-events-none',
-          theme === 'dark' ? 'text-isf-red' : 'text-isf-red'
-        ]"
-      />
-      <blockquote
-        class="relative font-newsreader italic text-base sm:text-lg leading-relaxed pl-4 pr-1 text-neutral-200 line-clamp-5"
-        :class="{ 'text-neutral-800': theme === 'light' }"
-      >
-        "{{ quote.kutipan }}"
-      </blockquote>
-    </div>
+    <!-- Quote Body (ringkas dengan garis aksen kiri) -->
+    <blockquote
+      class="font-newsreader italic text-[13px] sm:text-[15px] leading-snug sm:leading-relaxed border-l-2 border-isf-red/70 pl-3 line-clamp-3"
+      :class="theme === 'dark' ? 'text-neutral-200' : 'text-neutral-800'"
+    >
+      "{{ quote.kutipan }}"
+    </blockquote>
 
     <!-- Footer: Author Info & Source Link -->
     <div
       :class="[
-        'mt-4 pt-4 border-t flex items-center justify-between gap-3',
+        'mt-3 pt-2.5 border-t flex items-center justify-between gap-2.5',
         theme === 'dark' ? 'border-neutral-800/80' : 'border-neutral-100'
       ]"
     >
-      <div class="flex items-center gap-3 min-w-0">
+      <div class="flex items-center gap-2.5 min-w-0">
         <!-- Author Avatar or Placeholder -->
         <component
           :is="tokohSlug ? RouterLink : 'div'"
@@ -117,15 +109,15 @@ const avatarUrl = computed(() => {
             v-if="avatarUrl"
             :src="avatarUrl"
             :alt="quote.tokoh_nama"
-            class="w-10 h-10 rounded-full object-cover border border-neutral-700 group-hover/avatar:border-isf-red transition-colors"
+            class="w-8 h-8 isf-dot-round object-cover border border-neutral-300 group-hover/avatar:border-isf-red transition-colors"
           />
           <div
             v-else
             :class="[
-              'w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs font-space-grotesk border',
+              'w-8 h-8 isf-dot-round flex items-center justify-center font-bold text-[10px] font-space-grotesk border',
               isTokoh
-                ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                : 'bg-sky-500/20 text-sky-300 border-sky-500/30'
+                ? 'bg-amber-500/15 text-amber-700 border-amber-500/30'
+                : 'bg-sky-500/15 text-sky-700 border-sky-500/30'
             ]"
           >
             {{ (quote.tokoh_nama || '?').substring(0, 2).toUpperCase() }}
@@ -138,7 +130,7 @@ const avatarUrl = computed(() => {
             :is="tokohSlug ? RouterLink : 'div'"
             :to="tokohSlug ? `/tokoh/${tokohSlug}` : undefined"
             :class="[
-              'block font-space-grotesk font-bold text-xs sm:text-sm truncate',
+              'block font-space-grotesk font-bold text-xs truncate',
               tokohSlug
                 ? 'hover:text-isf-red transition-colors underline-offset-2 hover:underline'
                 : '',
@@ -147,7 +139,7 @@ const avatarUrl = computed(() => {
           >
             {{ quote.tokoh_nama }}
           </component>
-          <p class="text-[11px] text-neutral-400 font-space-grotesk truncate">
+          <p class="text-[10px] sm:text-[11px] text-neutral-500 font-space-grotesk truncate">
             {{ quote.tokoh_jabatan || (isTokoh ? 'Tokoh Publik' : 'Warga / Netizen') }}
           </p>
         </div>

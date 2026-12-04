@@ -31,9 +31,10 @@
                     class="order-1 min-w-0 lg:order-2 lg:border-x lg:border-neutral-300"
                 >
                     <div
-                        class="h-11 border-b border-neutral-300 px-4 xl:px-[30px]"
+                        class="flex h-11 items-center gap-2.5 border-b border-neutral-300 px-4 xl:px-[30px]"
                     >
-                        <div class="mt-4 h-3 w-20 rounded bg-neutral-300"></div>
+                        <div class="isf-dot-outline" aria-hidden="true"></div>
+                        <div class="h-3 w-20 rounded bg-neutral-300"></div>
                     </div>
                     <div class="space-y-4 px-4 pb-6 pt-5 xl:px-[30px]">
                         <div class="h-3 w-28 rounded bg-neutral-200"></div>
@@ -103,7 +104,10 @@
                         <div
                             class="h-11 border-b border-neutral-300 px-4 xl:px-[30px] flex items-center justify-between"
                         >
-                            <div class="h-3 w-20 rounded bg-neutral-300"></div>
+                            <div class="flex items-center gap-2.5">
+                                <div class="isf-dot-outline" aria-hidden="true"></div>
+                                <div class="h-3 w-20 rounded bg-neutral-300"></div>
+                            </div>
                             <div class="h-3 w-10 rounded bg-neutral-200"></div>
                         </div>
                         <div class="p-4 xl:px-[30px]">
@@ -126,9 +130,12 @@
 
             <section class="border-t border-neutral-300">
                 <div
-                    class="flex h-11 items-center justify-between border-b border-neutral-300 px-4 xl:px-[30px]"
+                    class="flex h-[3.75rem] items-center justify-between border-b border-neutral-300 px-3 lg:px-4 xl:px-[30px]"
                 >
-                    <div class="h-3 w-32 rounded bg-neutral-300"></div>
+                    <div class="flex items-center gap-2.5">
+                        <div class="isf-dot-outline" aria-hidden="true"></div>
+                        <div class="h-5 w-36 rounded bg-neutral-300"></div>
+                    </div>
                     <div class="h-3 w-16 rounded bg-neutral-200"></div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
@@ -146,8 +153,10 @@
             </section>
 
             <section class="border-t border-neutral-300">
-                <div class="h-11 border-b border-neutral-300 px-4 xl:px-[30px]">
-                    <div class="mt-4 h-3 w-20 rounded bg-neutral-300"></div>
+                <div class="flex h-[3.75rem] items-center gap-2.5 border-b border-neutral-300 px-3 lg:px-4 xl:px-[30px]">
+                    <div class="isf-dot-outline" aria-hidden="true"></div>
+                    <div class="h-5 w-28 rounded bg-neutral-300"></div>
+                    <div class="h-3 w-24 rounded bg-neutral-200"></div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2">
                     <div

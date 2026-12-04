@@ -142,7 +142,7 @@ watch(
                     {{ rubrik.title }}
                 </h1>
                 <p
-                    class="mt-2 max-w-3xl font-serif text-[17px] leading-[1.5] text-neutral-600 sm:text-[19px]"
+                    class="mt-2 max-w-3xl font-serif text-[16px] leading-[1.5] text-neutral-600 sm:text-[18px] line-clamp-3"
                 >
                     {{ rubrik.description }}
                 </p>
@@ -190,7 +190,7 @@ watch(
                             >
                             <span
                                 v-if="lead.summary"
-                                class="mt-3 block font-serif text-[16px] leading-[1.55] text-neutral-600 line-clamp-5"
+                                class="mt-3 block font-serif text-[16px] leading-[1.55] text-neutral-600 line-clamp-3"
                                 >{{ lead.summary }}</span
                             >
                             <span

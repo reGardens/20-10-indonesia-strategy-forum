@@ -150,5 +150,29 @@ describe("BerandaView - Section Sorotan & Link Management", () => {
         const fallbackLink = root.querySelector('a[href="/media/103"]');
         expect(fallbackLink).not.toBeNull();
     });
+
+    it("menjaga label kiri tetap Sorotan dan mengatur durasi marquee dinamis meski badge item pertama berbeda", async () => {
+        vi.spyOn(isfPublicService, "getBeranda").mockResolvedValue({
+            ...mockBerandaData,
+            topBars: [
+                {
+                    badge: "HMM",
+                    announcement: "test notifikasi artikel 1",
+                    info: "25 Nov 2026",
+                    status: "terbit",
+                },
+            ],
+        });
+
+        await mountBeranda();
+
+        const sorotanLine = root.querySelector('[data-testid="sorotan-line"]');
+        expect(sorotanLine).not.toBeNull();
+        expect(sorotanLine.querySelector(".isf-label")?.textContent?.trim()).toBe("Sorotan");
+        const track = sorotanLine.querySelector(".isf-marquee-track");
+        expect(track).not.toBeNull();
+        expect(track.textContent).toContain("HMM");
+        expect(track.style.animationDuration).toMatch(/^\d+s$/);
+    });
 });
 

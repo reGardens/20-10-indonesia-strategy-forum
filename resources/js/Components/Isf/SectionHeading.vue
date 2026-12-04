@@ -54,11 +54,13 @@ const titleClasses = computed(() =>
 
 <template>
     <div :class="classes">
-        <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-1">
             <component :is="tag" :id="id" :class="titleClasses">{{
                 title
             }}</component>
-            <span v-if="eyebrow || $slots.eyebrow" class="isf-byline"
+            <span
+                v-if="eyebrow || $slots.eyebrow"
+                class="isf-byline inline-flex items-center leading-none"
                 ><slot name="eyebrow">{{ eyebrow }}</slot></span
             >
         </div>

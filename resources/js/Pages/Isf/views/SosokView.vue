@@ -26,6 +26,7 @@ import {
 } from '@tabler/icons-vue'
 import {
   SectionHeading,
+  SectionHeadingSkeleton,
   SosokCard,
 } from '@/Components/Isf'
 import Button from '@/Components/UI/Button.vue'
@@ -226,13 +227,13 @@ watch(
 
 <template>
   <div class="isf-theme font-space-grotesk min-h-screen bg-white text-neutral-900 antialiased pb-20">
-    <!-- ═══ 1. HEADER HERO RUBRIK SOSOK (Gaya Editorial Navy identik dengan Politik) ═══ -->
-    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-8 sm:pt-12 pb-8">
+    <!-- ═══ 1. HEADER HERO RUBRIK SOSOK (Gaya Editorial Navy Ringkas) ═══ -->
+    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 lg:pt-8 pb-4 sm:pb-6">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
         <!-- Breadcrumb Nav -->
-        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-400 mb-4 select-none min-w-0">
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0">
           <RouterLink to="/beranda" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Beranda</RouterLink>
-          <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
+          <IconChevronRight class="w-3 h-3 opacity-60 shrink-0" />
           <RouterLink
             to="/sosok"
             :class="[
@@ -243,7 +244,7 @@ watch(
             Sosok
           </RouterLink>
           <template v-if="currentKategori !== 'semua'">
-            <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
+            <IconChevronRight class="w-3 h-3 opacity-60 shrink-0" />
             <span class="text-white font-bold whitespace-nowrap shrink-0 capitalize">
               {{ rubrik.kategoriOptions?.find(o => o.slug === currentKategori)?.name || currentKategori }}
             </span>
@@ -252,26 +253,26 @@ watch(
 
         <!-- Rubrik Title & Deskripsi -->
         <div>
-          <div class="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1.5">
-            <span class="inline-block w-2.5 h-2.5 bg-isf-red rounded-xs"></span>
-            <span>DIREKTORI TOKOH & AKTOR STRATEGIS</span>
+          <div class="flex items-center gap-2 text-[10px] sm:text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1">
+            <span class="isf-dot-outline" style="width: 0.5rem; height: 0.5rem" aria-hidden="true"></span>
+            <span>DIREKTORI TOKOH &amp; AKTOR STRATEGIS</span>
           </div>
-          <h1 class="font-headline text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-none text-white">
+          <h1 class="font-headline text-xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight text-white">
             SOSOK
           </h1>
-          <p class="text-xs sm:text-sm md:text-base text-neutral-300 mt-2 max-w-3xl leading-relaxed">
+          <p class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-relaxed line-clamp-3">
             {{ rubrik.description }}
           </p>
 
-          <!-- FILTER KATEGORI TOKOH (GAMBAR 5: TETAP DI BAWAH DESKRIPSI JUDUL DI TEMPAT SEBELUMNYA) -->
-          <div class="mt-6 flex items-center gap-2 overflow-x-auto isf-no-scrollbar -mx-1 px-1 py-1" role="tablist" aria-label="Filter Kategori Sosok">
+          <!-- FILTER KATEGORI TOKOH -->
+          <div class="mt-3 sm:mt-4 flex items-center gap-1.5 sm:gap-2 overflow-x-auto isf-no-scrollbar -mx-1 px-1 py-0.5" role="tablist" aria-label="Filter Kategori Sosok">
             <button
               v-for="cat in rubrik.kategoriOptions"
               :key="cat.slug"
               type="button"
               @click="selectKategori(cat.slug)"
               :class="[
-                'px-4 py-2 rounded text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
+                'px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
                 currentKategori === cat.slug
                   ? 'bg-isf-red text-white'
                   : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60'
@@ -363,17 +364,9 @@ watch(
     >
       <!-- Grid Cards Skeleton (Presisi mencerminkan struktur kartu Sosok) -->
       <div class="bg-white rounded-lg border border-neutral-300 border-t-4 border-t-isf-red shadow-xs overflow-hidden">
-        <div class="border-b border-neutral-200 px-4 py-3 sm:px-6 sm:py-4">
-          <div class="space-y-1.5">
-            <div class="h-3 w-32 bg-neutral-200 rounded"></div>
-            <div class="flex items-center gap-2">
-              <div class="w-2.5 h-2.5 bg-isf-red rounded-xs"></div>
-              <div class="h-5 sm:h-6 w-48 sm:w-56 bg-neutral-300 rounded"></div>
-            </div>
-          </div>
-        </div>
-        <div class="p-4 sm:p-6 lg:p-8">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <SectionHeadingSkeleton title-width="w-48 sm:w-56" eyebrow-width="w-24 sm:w-32" :class="sectionPad" />
+        <div class="p-3 sm:p-6 lg:p-8">
+          <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
             <div
               v-for="n in 4"
               :key="n"
@@ -423,7 +416,8 @@ watch(
             :class="sectionPad"
           >
             <template #eyebrow>
-              Menampilkan {{ meta.total }} Profil Tokoh{{ currentIsu !== 'semua' ? ` (Isu: ${currentIsu.toUpperCase()})` : '' }}
+              <span class="sm:hidden">({{ meta.total }})</span>
+              <span class="hidden sm:inline">Menampilkan {{ meta.total }} Profil Tokoh{{ currentIsu !== 'semua' ? ` (Isu: ${currentIsu.toUpperCase()})` : '' }}</span>
             </template>
           </SectionHeading>
         </div>
@@ -453,8 +447,8 @@ watch(
         </div>
 
         <!-- Cards Grid -->
-        <div v-else class="p-4 sm:p-6 lg:p-8">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div v-else class="p-3 sm:p-6 lg:p-8">
+          <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
             <SosokCard
               v-for="tokoh in items"
               :key="tokoh.id"
@@ -464,7 +458,7 @@ watch(
         </div>
 
         <!-- Pagination -->
-        <div v-if="meta.lastPage > 1" :class="['py-5 sm:py-6 flex justify-center border-t border-neutral-200', sectionPad]">
+        <div v-if="meta.lastPage > 1" :class="['py-3 sm:py-5 flex justify-center border-t border-neutral-200', sectionPad]">
           <Pagination
             :current-page="meta.currentPage"
             :total-pages="meta.lastPage"

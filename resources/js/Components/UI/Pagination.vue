@@ -59,10 +59,10 @@ function goToPage(page) {
         aria-label="pagination"
         :class="cn('mx-auto flex w-full justify-center', props.class)"
     >
-        <ul class="flex flex-row items-center gap-1">
+        <ul class="flex flex-row flex-wrap items-center justify-center gap-0.5 sm:gap-1">
             <li>
                 <button
-                    class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 gap-1 pl-2.5"
+                    class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-[11px] sm:text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-7 px-2 py-1 gap-0.5 sm:h-9 sm:px-3.5 sm:py-2 sm:gap-1 sm:pl-2.5"
                     :disabled="currentPage <= 1"
                     @click="goToPage(currentPage - 1)"
                 >
@@ -76,23 +76,24 @@ function goToPage(page) {
                         stroke-width="2"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        class="h-4 w-4"
+                        class="h-3.5 w-3.5 sm:h-4 sm:w-4"
                     >
                         <path d="m15 18-6-6 6-6" />
                     </svg>
-                    <span>Previous</span>
+                    <span class="hidden sm:inline">Previous</span>
+                    <span class="sm:hidden">Prev</span>
                 </button>
             </li>
             <li v-for="(page, index) in pages" :key="index">
                 <span
                     v-if="page === '...'"
-                    class="flex h-9 w-9 items-center justify-center"
+                    class="flex h-7 w-5 sm:h-9 sm:w-9 items-center justify-center text-[11px] sm:text-sm"
                 >
                     &#8230;
                 </span>
                 <button
                     v-else
-                    class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-10 w-10"
+                    class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-[11px] sm:text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-7 w-7 sm:h-9 sm:w-9"
                     :class="
                         page === currentPage
                             ? 'border border-input bg-background hover:bg-accent hover:text-accent-foreground'
@@ -106,7 +107,7 @@ function goToPage(page) {
             </li>
             <li>
                 <button
-                    class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 gap-1 pr-2.5"
+                    class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-[11px] sm:text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-7 px-2 py-1 gap-0.5 sm:h-9 sm:px-3.5 sm:py-2 sm:gap-1 sm:pr-2.5"
                     :disabled="currentPage >= totalPages"
                     @click="goToPage(currentPage + 1)"
                 >
@@ -121,7 +122,7 @@ function goToPage(page) {
                         stroke-width="2"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        class="h-4 w-4"
+                        class="h-3.5 w-3.5 sm:h-4 sm:w-4"
                     >
                         <path d="m9 18 6-6-6-6" />
                     </svg>

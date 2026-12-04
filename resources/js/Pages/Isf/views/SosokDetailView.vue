@@ -1061,7 +1061,8 @@ watch(
               :class="sectionPad"
             >
               <template #eyebrow>
-                {{ tabsData.berita?.articles?.length || 0 }} Artikel Terhubung dengan {{ tokoh.name }}
+                <span class="sm:hidden">({{ tabsData.berita?.articles?.length || 0 }})</span>
+                <span class="hidden sm:inline">{{ tabsData.berita?.articles?.length || 0 }} Artikel Terhubung dengan {{ tokoh.name }}</span>
               </template>
             </SectionHeading>
           </div>

@@ -24,6 +24,10 @@ const props = defineProps({
         type: String,
         default: "",
     },
+    hideTitle: {
+        type: Boolean,
+        default: false,
+    },
     class: {
         type: String,
         default: "",
@@ -113,10 +117,19 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
         @mouseleave="isHovered = false"
     >
         <!-- Single Column Header: Red Circle + ISF Insight + Slide Nav Controls -->
-        <div :class="['isf-col-head flex items-center justify-between', cellPad]">
-            <p id="insight-title" class="isf-label">
+        <div
+            v-if="!hideTitle || canSlide"
+            :class="[
+                hideTitle ? 'flex items-center justify-between pt-3' : 'isf-col-head flex items-center justify-between',
+                cellPad,
+            ]"
+        >
+            <p v-if="!hideTitle" id="insight-title" class="isf-label">
                 <span><span class="text-isf-red">ISF</span><span class="ml-1 text-neutral-900">INSIGHT</span></span>
             </p>
+            <span v-else class="font-ui text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
+                Grafik Interaktif
+            </span>
 
             <!-- Controls (Prev / Next & Counter) jika ada > 1 slide -->
             <div v-if="canSlide" class="flex items-center gap-1.5 text-neutral-500">
@@ -161,19 +174,19 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
                     </h3>
 
                     <!-- Description + Inline "Baca selengkapnya" link -->
-                    <p
+                    <div
                         v-if="currentInsight.description"
                         class="mt-2 font-body text-[13px] leading-relaxed text-neutral-700"
                     >
-                        {{ currentInsight.description }}
+                        <p class="line-clamp-3">{{ currentInsight.description }}</p>
                         <IsfLink
                             v-if="currentInsight.readMoreUrl"
                             :to="currentInsight.readMoreUrl"
-                            class="ml-1 inline font-semibold text-isf-red hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-isf-red"
+                            class="mt-0.5 inline-block font-semibold text-isf-red hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-isf-red"
                         >
                             Baca selengkapnya.
                         </IsfLink>
-                    </p>
+                    </div>
                 </figcaption>
 
             <!-- Author / Analyst Byline Box (seperti pada Politico Poll) -->
@@ -185,12 +198,12 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
                     v-if="currentInsight.author.avatar"
                     :src="currentInsight.author.avatar"
                     :alt="currentInsight.author.name"
-                    class="h-9 w-9 rounded-full object-cover border border-neutral-300 shadow-xs shrink-0"
+                    class="h-9 w-9 isf-dot-round object-cover border border-neutral-300 shadow-xs shrink-0"
                     loading="lazy"
                 />
                 <div
                     v-else
-                    class="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-200 text-neutral-700 font-ui font-bold text-[12px] shrink-0"
+                    class="flex h-9 w-9 items-center justify-center isf-dot-round bg-neutral-200 text-neutral-700 font-ui font-bold text-[12px] shrink-0"
                 >
                     {{ (currentInsight.author.name || "ISF").slice(0, 2).toUpperCase() }}
                 </div>
@@ -316,7 +329,7 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
                 role="tab"
                 :aria-selected="idx === activeIndex"
                 :aria-label="`Buka slide insight ${idx + 1}`"
-                class="h-1.5 transition-all duration-300 rounded-full"
+                class="h-1.5 transition-all duration-300 isf-dot-round cursor-pointer"
                 :class="
                     idx === activeIndex
                         ? 'w-6 bg-isf-red'
