@@ -7,6 +7,7 @@ import { confirmDelete, alertSuccess, alertError } from '@/Composables/useAlert'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import { sanitizeHtml, safeHref } from '@/Utils/sanitizeHtml'
 import {
   Button,
   Badge,
@@ -67,10 +68,10 @@ async function handleDelete() {
 const renderedBody = computed(() => {
   const content = item.value?.body || ''
   if (!content) return ''
-  if (/<[a-z][\s\S]*>/i.test(content)) {
-    return content
-  }
-  return content.replace(/\n/g, '<br>')
+  const normalized = /<[a-z][\s\S]*>/i.test(content)
+    ? content
+    : content.replace(/\n/g, '<br>')
+  return sanitizeHtml(normalized)
 })
 
 function formatDate(val) {
@@ -280,7 +281,7 @@ onMounted(fetchArticle)
           <!-- Link Url -->
           <div v-if="item.link_url" class="text-xs text-muted-foreground">
             <span class="font-medium text-foreground">Tautan Eksternal:</span>
-            <a :href="item.link_url" target="_blank" rel="noopener noreferrer" class="ml-1 text-red-500 hover:underline">
+            <a :href="safeHref(item.link_url)" target="_blank" rel="noopener noreferrer" class="ml-1 text-red-500 hover:underline">
               {{ item.link_url }}
             </a>
           </div>

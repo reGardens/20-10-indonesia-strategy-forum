@@ -133,16 +133,22 @@ Route::middleware(['web'])->prefix('isf')->group(function () {
     Route::post('/register', [IsfRegisterController::class, 'store'])
         ->middleware('throttle:6,1')
         ->name('api.isf.register');
-    Route::post('/media/upload', [\App\Http\Controllers\Api\Isf\Cms\MediaUploadController::class, 'upload'])
-        ->name('api.isf.media.upload');
 
     // Web Push Notifications
     Route::prefix('push')->group(function () {
         Route::get('/vapid-key', [PushNotificationController::class, 'vapidKey'])->name('api.isf.push.vapid-key');
-        Route::post('/subscribe', [PushNotificationController::class, 'subscribe'])->name('api.isf.push.subscribe');
-        Route::post('/unsubscribe', [PushNotificationController::class, 'unsubscribe'])->name('api.isf.push.unsubscribe');
-        Route::match(['GET', 'POST'], '/test', [PushNotificationController::class, 'sendTest'])->name('api.isf.push.test');
-        Route::get('/status', [PushNotificationController::class, 'status'])->name('api.isf.push.status');
+        Route::post('/subscribe', [PushNotificationController::class, 'subscribe'])
+            ->middleware('throttle:30,1')
+            ->name('api.isf.push.subscribe');
+        Route::post('/unsubscribe', [PushNotificationController::class, 'unsubscribe'])
+            ->middleware('throttle:30,1')
+            ->name('api.isf.push.unsubscribe');
+        Route::middleware(['auth', 'role:super-admin|admin'])->group(function () {
+            Route::post('/test', [PushNotificationController::class, 'sendTest'])
+                ->middleware('throttle:10,1')
+                ->name('api.isf.push.test');
+            Route::get('/status', [PushNotificationController::class, 'status'])->name('api.isf.push.status');
+        });
         Route::get('/notifications', [PushNotificationController::class, 'notifications'])->name('api.isf.push.notifications');
         Route::post('/notifications/read', [PushNotificationController::class, 'markRead'])->name('api.isf.push.notifications.read');
     });
@@ -275,7 +281,9 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
     });
 
     // Media image upload for CMS modules
-    Route::post('/media/upload', [MediaUploadController::class, 'upload'])->name('media.upload');
+    Route::post('/media/upload', [MediaUploadController::class, 'upload'])
+        ->middleware('throttle:30,1')
+        ->name('media.upload');
 
     // Aktifitas Pengguna (Role-scoped: member=own, admin=own+members, super-admin=all)
     Route::get('/aktifitas', [ActivityController::class, 'index'])->name('cms.aktifitas.index');

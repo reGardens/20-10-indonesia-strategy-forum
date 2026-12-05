@@ -8,6 +8,7 @@ use App\Models\Isf\Article;
 use App\Models\Isf\Letter;
 use App\Models\User;
 use App\Services\IsfPushNotificationService;
+use App\Support\SafeRedirect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -58,12 +59,24 @@ class PushNotificationController extends Controller
 
     /**
      * Unsubscribe endpoint.
+     * Authenticated user-owned subscriptions can only be removed by their owner.
      */
     public function unsubscribe(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'endpoint' => ['required', 'string'],
+            'endpoint' => ['required', 'string', 'url'],
         ]);
+
+        $subscription = \NotificationChannels\WebPush\PushSubscription::where('endpoint', $validated['endpoint'])->first();
+        if ($subscription && $subscription->subscribable_id !== null) {
+            $user = $request->user();
+            if (! $user || (int) $subscription->subscribable_id !== (int) $user->id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak untuk menghentikan langganan perangkat milik pengguna lain.',
+                ], 403);
+            }
+        }
 
         $this->pushService->unsubscribe($validated['endpoint']);
 
@@ -74,14 +87,22 @@ class PushNotificationController extends Controller
     }
 
     /**
-     * Test notification (accessible via GET or POST for quick manual verification).
+     * Test notification (POST only, protected by admin/super-admin + CSRF + SafeRedirect URL).
      */
     public function sendTest(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'title' => ['nullable', 'string', 'max:120'],
+            'body' => ['nullable', 'string', 'max:500'],
+            'url' => ['nullable', 'string', 'max:500'],
+        ]);
+
         $user = $request->user();
-        $title = $request->input('title', 'Indonesia Strategy Forum');
-        $body = $request->input('body', 'Uji coba notifikasi web push berhasil terhubung!');
-        $url = $request->input('url', url('/'));
+        $title = trim((string) ($validated['title'] ?? '')) ?: 'Indonesia Strategy Forum';
+        $body = trim((string) ($validated['body'] ?? '')) ?: 'Uji coba notifikasi web push berhasil terhubung!';
+        $rawUrl = trim((string) ($validated['url'] ?? '/'));
+        $safePath = SafeRedirect::path($rawUrl) ?? ($rawUrl === '/' ? '/' : null);
+        $url = $safePath ? url($safePath) : url('/');
 
         $totalInDb = \NotificationChannels\WebPush\PushSubscription::count();
         if ($user && $user->pushSubscriptions()->exists()) {

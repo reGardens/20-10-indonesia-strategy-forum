@@ -20,6 +20,7 @@ import {
 } from '@/Components/Isf'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import { formatDate } from '@/Utils/formatters'
+import { sanitizeHtml } from '@/Utils/sanitizeHtml'
 import { getMediaDetail } from '@/api/services/isfPublicService'
 import { useIsfContent } from '@/Composables/useIsfContent'
 
@@ -435,7 +436,7 @@ function shareWhatsApp() {
           <div
             v-if="media.content"
             class="prose prose-neutral max-w-none prose-p:text-neutral-800 prose-p:leading-relaxed prose-p:font-serif prose-headings:font-serif prose-headings:font-bold prose-headings:text-neutral-900 prose-blockquote:border-isf-red prose-blockquote:bg-neutral-50/70"
-            v-html="media.content"
+            v-html="sanitizeHtml(media.content)"
           ></div>
 
           <!-- Fallback summary if no HTML content -->

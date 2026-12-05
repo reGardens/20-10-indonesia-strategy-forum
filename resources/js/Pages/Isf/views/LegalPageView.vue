@@ -25,6 +25,7 @@ import {
   IconClock,
 } from '@tabler/icons-vue'
 import IsfLink from '@/Components/Isf/IsfLink.vue'
+import { sanitizeHtml } from '@/Utils/sanitizeHtml'
 
 const route = useRoute()
 const loading = ref(true)
@@ -251,7 +252,7 @@ const pageInfo = computed(() => {
         <article
           v-else
           class="cms-content prose max-w-none text-neutral-800 text-xs lg:text-sm leading-relaxed"
-          v-html="pageInfo.body"
+          v-html="sanitizeHtml(pageInfo.body)"
         />
 
         <!-- Back Link -->

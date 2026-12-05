@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Isf;
 
+use App\Http\Requests\Isf\Concerns\IsfRules;
+use App\Support\HtmlSanitizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Cache;
 
 class LetterSubmissionRequest extends FormRequest
 {
+    use IsfRules;
     public function authorize(): bool
     {
         return true;
@@ -46,15 +49,42 @@ class LetterSubmissionRequest extends FormRequest
             'subcategory' => ['nullable', 'string', 'max:100'],
             'summary' => ['nullable', 'string', 'max:1000'],
             'body' => ['required', 'string', 'min:20', 'max:20000'],
-            'author_avatar' => ['nullable', 'string', 'max:500'],
-            'image_url' => ['nullable', 'string', 'max:500'],
+            'author_avatar' => [
+                'nullable',
+                'string',
+                'max:500000',
+                fn (string $attr, mixed $val, \Closure $fail) => ($val === '' || HtmlSanitizer::isSafeImageUrl((string) $val))
+                    || $fail('Format URL foto penulis tidak valid atau tidak aman.'),
+            ],
+            'image_url' => [
+                'nullable',
+                'string',
+                'max:500000',
+                fn (string $attr, mixed $val, \Closure $fail) => ($val === '' || HtmlSanitizer::isSafeImageUrl((string) $val))
+                    || $fail('Format URL gambar sampul tidak valid atau tidak aman.'),
+            ],
             'image_alt' => ['nullable', 'string', 'max:255'],
             'reading_minutes' => ['nullable', 'integer', 'min:1', 'max:120'],
-            'link_url' => ['nullable', 'string', 'max:500'],
+            'link_url' => $this->linkRules(false),
             'fact_blocks' => ['nullable'],
             'captcha_key' => ['nullable', 'string'],
             'captcha_answer' => ['nullable', 'string'],
         ];
+    }
+
+    public function validated($key = null, $default = null): mixed
+    {
+        $validated = parent::validated($key, $default);
+
+        if ($key === 'body') {
+            return HtmlSanitizer::clean(is_string($validated) ? $validated : null);
+        }
+
+        if ($key === null && is_array($validated) && array_key_exists('body', $validated)) {
+            $validated['body'] = HtmlSanitizer::clean(is_string($validated['body']) ? $validated['body'] : null);
+        }
+
+        return $validated;
     }
 
     public function withValidator($validator): void
