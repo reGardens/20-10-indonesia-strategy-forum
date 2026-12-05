@@ -376,7 +376,7 @@ async function handleImageUpload(event) {
             editor.value.chain().focus().setImage({ src: data.url }).run();
         } else {
             alert(
-                "Gagal upload gambar. Pastikan format JPG/PNG/WebP/GIF/SVG dan ukuran max 5MB.",
+                "Gagal upload gambar. Pastikan format JPG/PNG/WebP/GIF dan ukuran max 5MB.",
             );
         }
     } catch (error) {

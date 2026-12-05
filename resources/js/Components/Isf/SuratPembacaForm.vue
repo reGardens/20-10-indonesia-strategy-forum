@@ -172,42 +172,60 @@ function removeFactBlock(idx) {
   form.fact_blocks.splice(idx, 1)
 }
 
+function isValidRasterImage(file, maxMb, errorRef) {
+  if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+    errorRef.value = 'File harus berupa gambar (JPG, PNG, WebP, GIF).'
+    return false
+  }
+  if (file.size > maxMb * 1024 * 1024) {
+    errorRef.value = `Ukuran gambar maksimal ${maxMb} MB.`
+    return false
+  }
+  return true
+}
+
+function readImageAsDataUrl(file, onLoaded) {
+  const reader = new FileReader()
+  reader.onload = (e) => onLoaded(e.target.result)
+  reader.readAsDataURL(file)
+}
+
+async function uploadMemberImage(file, { maxMb, errorRef, loadingRef, onLoaded }) {
+  if (!file) return
+  errorRef.value = ''
+  if (!isValidRasterImage(file, maxMb, errorRef)) return
+
+  loadingRef.value = true
+  try {
+    if (isLoggedIn.value) {
+      const formData = new FormData()
+      formData.append('image', file)
+      const res = await http.post('/cms/media/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      if (res.data?.url) {
+        onLoaded(res.data.url)
+        return
+      }
+    }
+    readImageAsDataUrl(file, onLoaded)
+  } catch {
+    readImageAsDataUrl(file, onLoaded)
+  } finally {
+    loadingRef.value = false
+  }
+}
+
 // 1:1 Avatar Process File (shared between click upload and drag-and-drop)
 async function processAvatarFile(file) {
-  if (!file) return
-  avatarError.value = ''
-
-  if (!file.type.startsWith('image/')) {
-    avatarError.value = 'File harus berupa gambar (JPG, PNG, WebP).'
-    return
-  }
-  if (file.size > 3 * 1024 * 1024) {
-    avatarError.value = 'Ukuran gambar maksimal 3 MB.'
-    return
-  }
-
-  uploadingAvatar.value = true
-  try {
-    const formData = new FormData()
-    formData.append('image', file)
-    const res = await http.post('/isf/media/upload', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-    if (res.data?.url) {
-      form.author_avatar = res.data.url
-    } else {
-      avatarError.value = 'Gagal mengunggah gambar.'
-    }
-  } catch (err) {
-    // Local data URL fallback
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      form.author_avatar = e.target.result
-    }
-    reader.readAsDataURL(file)
-  } finally {
-    uploadingAvatar.value = false
-  }
+  await uploadMemberImage(file, {
+    maxMb: 3,
+    errorRef: avatarError,
+    loadingRef: uploadingAvatar,
+    onLoaded: (url) => {
+      form.author_avatar = url
+    },
+  })
 }
 
 function handleAvatarUpload(event) {
@@ -228,39 +246,14 @@ function handleDropAvatar(event) {
 
 // 16:9 Cover Process File (shared between click upload and drag-and-drop)
 async function processCoverFile(file) {
-  if (!file) return
-  coverError.value = ''
-
-  if (!file.type.startsWith('image/')) {
-    coverError.value = 'File harus berupa gambar (JPG, PNG, WebP).'
-    return
-  }
-  if (file.size > 5 * 1024 * 1024) {
-    coverError.value = 'Ukuran gambar maksimal 5 MB.'
-    return
-  }
-
-  uploadingCover.value = true
-  try {
-    const formData = new FormData()
-    formData.append('image', file)
-    const res = await http.post('/isf/media/upload', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-    if (res.data?.url) {
-      form.image_url = res.data.url
-    } else {
-      coverError.value = 'Gagal mengunggah gambar sampul.'
-    }
-  } catch (err) {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      form.image_url = e.target.result
-    }
-    reader.readAsDataURL(file)
-  } finally {
-    uploadingCover.value = false
-  }
+  await uploadMemberImage(file, {
+    maxMb: 5,
+    errorRef: coverError,
+    loadingRef: uploadingCover,
+    onLoaded: (url) => {
+      form.image_url = url
+    },
+  })
 }
 
 function handleCoverUpload(event) {

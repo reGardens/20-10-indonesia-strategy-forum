@@ -27,6 +27,7 @@ import {
 } from "@/Components/Isf";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
+import { sanitizeHtml } from "@/Utils/sanitizeHtml";
 import { getArtikel } from "@/api/services/isfPublicService";
 import { useIsfContent } from "@/Composables/useIsfContent";
 
@@ -248,7 +249,7 @@ watch(
                                 v-if="hasBody"
                                 class="isf-article-body max-w-[46rem]"
                                 data-testid="artikel-body"
-                                v-html="article.body"
+                                v-html="sanitizeHtml(article.body)"
                             ></div>
                             <p
                                 v-else

@@ -46,8 +46,8 @@ function onFileChange(e) {
 
 async function processFile(file) {
   uploadError.value = ''
-  if (!file.type.startsWith('image/')) {
-    uploadError.value = 'File harus berupa gambar (JPG, PNG, WebP, GIF, SVG).'
+  if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+    uploadError.value = 'File harus berupa gambar (JPG, PNG, WebP, GIF).'
     return
   }
   if (file.size > 5 * 1024 * 1024) {
@@ -86,7 +86,7 @@ async function processFile(file) {
     <input
       ref="fileInput"
       type="file"
-      accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+      accept="image/jpeg,image/png,image/webp,image/gif"
       class="sr-only"
       @change="onFileChange"
     />

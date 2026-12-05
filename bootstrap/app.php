@@ -21,7 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->validateCsrfTokens(except: [
-            'api/isf/push/*',
+            'api/isf/push/subscribe',
+            'api/isf/push/unsubscribe',
         ]);
 
         $middleware->alias([
