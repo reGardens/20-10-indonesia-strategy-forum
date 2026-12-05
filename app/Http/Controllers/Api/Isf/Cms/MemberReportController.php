@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class MemberReportController extends Controller
@@ -95,12 +96,29 @@ class MemberReportController extends Controller
             ])],
             'subject' => ['required', 'string', 'max:255'],
             'message' => ['required', 'string'],
-            'attachment' => ['nullable', 'file', 'max:5120'], // Max 5MB
+            'attachment' => [
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,webp,pdf',
+                'mimetypes:image/jpeg,image/png,image/webp,application/pdf',
+                'max:5120',
+            ], // Max 5MB, whitelist gambar raster & PDF (blokir SVG/HTML/skrip)
         ]);
 
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('reports', 'public');
+            $file = $request->file('attachment');
+            $guessed = strtolower((string) $file->guessExtension());
+            $extMap = [
+                'jpeg' => 'jpg',
+                'jpg' => 'jpg',
+                'png' => 'png',
+                'webp' => 'webp',
+                'pdf' => 'pdf',
+            ];
+            $ext = $extMap[$guessed] ?? 'jpg';
+            $filename = time() . '_' . Str::random(12) . '.' . $ext;
+            $attachmentPath = $file->storeAs('reports', $filename, 'public');
         }
 
         $report = MemberReport::create([

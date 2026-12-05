@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\IsfRegisterRequest;
 use App\Mail\MemberEmailVerificationMail;
 use App\Models\User;
+use App\Support\SafeRedirect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -64,8 +65,8 @@ class IsfRegisterController extends Controller
                     'id' => $user->id,
                     'hash' => sha1($user->getEmailForVerification()),
                 ];
-                if ($request->filled('redirect')) {
-                    $routeParams['redirect'] = $request->input('redirect');
+                if ($safeRedirect = SafeRedirect::path($request->input('redirect'))) {
+                    $routeParams['redirect'] = $safeRedirect;
                 }
 
                 $verificationUrl = URL::temporarySignedRoute(

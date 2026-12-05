@@ -1,15 +1,12 @@
 <script setup>
 /**
- * IsfSlidePuzzleCaptcha — Interactive Slide Puzzle CAPTCHA (ISF Brand Identity).
+ * IsfSlidePuzzleCaptcha — Interactive Server-Verified Slide Puzzle CAPTCHA (ISF Brand Identity).
  *
- * Powered by vue3-puzzle-vcode library for seamless interactive puzzle verification.
- * - Auto-responsive dynamic canvas scaling for 100% mobile & desktop fit with zero overflow.
- * - Secure server-side validation with session token verification.
- * - Styled to match ISF brand identity (ISF Red accent, clean typography, smooth feedback).
+ * - Gambar latar berlubang & kepingan puzzle dipotong langsung di server (/api/isf/captcha/puzzle).
+ * - Koordinat target tidak pernah dikirim ke klien; verifikasi dilakukan via offset geseran di server.
+ * - Responsif untuk desktop maupun mobile dengan proporsi skala persis terhadap koordinat server.
  */
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
-import Vcode from "vue3-puzzle-vcode";
-import "vue3-puzzle-vcode/css";
 import http from "@/api/http";
 
 const props = defineProps({
@@ -25,36 +22,45 @@ const props = defineProps({
 
 const emit = defineEmits(["update:modelValue", "verified", "reset", "error"]);
 
-// Challenge state from server
 const loading = ref(false);
 const key = ref("");
-const token = ref("");
 const bgImage = ref("");
+const pieceImage = ref("");
+const puzzleY = ref(54);
+const serverWidth = ref(320);
+const serverHeight = ref(160);
+const pieceWidth = ref(52);
+const pieceHeight = ref(52);
+const maxOffset = ref(268);
+
 const status = ref("idle"); // 'idle' | 'verifying' | 'success' | 'error'
+const feedbackText = ref("");
 const containerRef = ref(null);
-const vcodeRef = ref(null);
+const sliderBoxRef = ref(null);
 
-// Responsive canvas dimensions (fits mobile viewports cleanly without overflow)
+// Drag state (0 .. 1 ratio along track)
+const isDragging = ref(false);
+const progressRatio = ref(0);
+const dragStartClientX = ref(0);
+const dragStartRatio = ref(0);
+
 const canvasWidth = ref(300);
-const canvasHeight = computed(() => Math.round(canvasWidth.value * 0.52));
-
 const isValid = computed(() => status.value === "success");
 
-// Custom clean image array for Vcode
-const vcodeImgs = computed(() => {
-    if (bgImage.value) {
-        return [bgImage.value];
-    }
-    return null;
-});
+const sliderMaxTravelPx = computed(() => Math.max(1, canvasWidth.value - 40));
+
+const pieceStyle = computed(() => ({
+    top: `${(puzzleY.value / serverHeight.value) * 100}%`,
+    left: `${progressRatio.value * (maxOffset.value / serverWidth.value) * 100}%`,
+    width: `${(pieceWidth.value / serverWidth.value) * 100}%`,
+    height: `${(pieceHeight.value / serverHeight.value) * 100}%`,
+}));
 
 function updateDimensions() {
     if (!containerRef.value) return;
     const clientWidth = containerRef.value.clientWidth;
-    // Available width inside container padding (p-2.5 = 10px * 2 = 20px + 2px border)
     const available = clientWidth - 22;
     if (available > 100) {
-        // Clamp between 240px and 310px to perfectly fit mobile & desktop screens
         const targetWidth = Math.min(310, Math.max(240, Math.floor(available)));
         if (Math.abs(canvasWidth.value - targetWidth) >= 4) {
             canvasWidth.value = targetWidth;
@@ -64,7 +70,6 @@ function updateDimensions() {
 
 let resizeObserver = null;
 
-// Fetch a fresh puzzle challenge from backend
 async function fetchChallenge() {
     loading.value = true;
     resetState();
@@ -74,13 +79,20 @@ async function fetchChallenge() {
         const data = response.data || {};
 
         key.value = data.key || "";
-        token.value = data.token || "";
         bgImage.value = data.bg_image || "";
+        pieceImage.value = data.piece_image || "";
+        puzzleY.value = Number(data.puzzle_y ?? 54);
+        serverWidth.value = Number(data.width ?? 320);
+        serverHeight.value = Number(data.height ?? 160);
+        pieceWidth.value = Number(data.piece_width ?? 52);
+        pieceHeight.value = Number(data.piece_height ?? 52);
+        maxOffset.value = Number(data.max_offset ?? serverWidth.value - pieceWidth.value);
 
         status.value = "idle";
     } catch (err) {
         console.error("Gagal memuat puzzle captcha:", err);
         status.value = "error";
+        feedbackText.value = "Gagal memuat puzzle captcha.";
         emit("error", "Gagal memuat puzzle captcha.");
     } finally {
         loading.value = false;
@@ -88,37 +100,61 @@ async function fetchChallenge() {
 }
 
 function resetState() {
+    isDragging.value = false;
+    progressRatio.value = 0;
     status.value = "idle";
+    feedbackText.value = "";
     emit("update:modelValue", "");
     emit("reset");
-    if (vcodeRef.value?.reset) {
-        vcodeRef.value.reset();
-    }
 }
 
-// -------------------------------------------------------------
-// vue3-puzzle-vcode Event Handlers
-// -------------------------------------------------------------
-async function onVcodeSuccess(deviation, info) {
+function extractClientX(event) {
+    if (typeof event.clientX === "number") return event.clientX;
+    if (event.touches?.[0]) return event.touches[0].clientX;
+    if (event.changedTouches?.[0]) return event.changedTouches[0].clientX;
+    return 0;
+}
+
+function onDragStart(event) {
+    if (props.disabled || loading.value || status.value === "verifying" || status.value === "success") {
+        return;
+    }
+    isDragging.value = true;
+    dragStartClientX.value = extractClientX(event);
+    dragStartRatio.value = progressRatio.value;
+}
+
+function onDragMove(event) {
+    if (!isDragging.value) return;
+    if (event.cancelable) event.preventDefault();
+    const trackWidth = sliderBoxRef.value ? Math.max(1, sliderBoxRef.value.clientWidth - 40) : sliderMaxTravelPx.value;
+    const deltaX = extractClientX(event) - dragStartClientX.value;
+    const nextRatio = Math.min(1, Math.max(0, dragStartRatio.value + deltaX / trackWidth));
+    progressRatio.value = nextRatio;
+}
+
+async function onDragEnd() {
+    if (!isDragging.value) return;
+    isDragging.value = false;
+
+    const offsetServer = Math.round(progressRatio.value * maxOffset.value);
+    await submitOffset(offsetServer);
+}
+
+async function submitOffset(offsetServer) {
+    if (!key.value) return;
     status.value = "verifying";
 
     try {
-        const payload = {
+        const response = await http.post("/isf/captcha/puzzle/verify", {
             key: key.value,
-        };
-
-        if (token.value) {
-            payload.token = token.value;
-        }
-        if (info && typeof info.offsetX === "number") {
-            payload.offset = Math.round(info.offsetX);
-        }
-
-        const response = await http.post("/isf/captcha/puzzle/verify", payload);
+            offset: offsetServer,
+        });
 
         if (response.data?.success) {
-            const verifiedAnswer = String(response.data?.offset ?? payload.offset ?? "100");
+            const verifiedAnswer = String(response.data?.offset ?? offsetServer);
             status.value = "success";
+            feedbackText.value = "✓ Verifikasi Berhasil!";
 
             emit("update:modelValue", verifiedAnswer);
             emit("verified", {
@@ -127,34 +163,29 @@ async function onVcodeSuccess(deviation, info) {
                 answer: verifiedAnswer,
             });
         } else {
-            handleVerificationFailure();
+            handleVerificationFailure(response.data?.message);
         }
     } catch (err) {
         if (err?.response?.data?.expired) {
             await fetchChallenge();
             return;
         }
-        handleVerificationFailure();
+        handleVerificationFailure(err?.response?.data?.message);
     }
 }
 
-function onVcodeFail() {
-    handleVerificationFailure();
-}
-
-function onVcodeReset() {
-    fetchChallenge();
-}
-
-function handleVerificationFailure() {
+function handleVerificationFailure(msg) {
     status.value = "error";
+    feedbackText.value = msg || "✕ Posisi belum tepat, silakan coba lagi.";
     emit("error", "Posisi belum tepat, silakan coba lagi.");
 
     setTimeout(() => {
         if (status.value === "error") {
+            progressRatio.value = 0;
             status.value = "idle";
+            feedbackText.value = "";
         }
-    }, 1500);
+    }, 1000);
 }
 
 onMounted(() => {
@@ -166,6 +197,10 @@ onMounted(() => {
         resizeObserver.observe(containerRef.value);
     }
     window.addEventListener("resize", updateDimensions);
+    window.addEventListener("mousemove", onDragMove);
+    window.addEventListener("mouseup", onDragEnd);
+    window.addEventListener("touchmove", onDragMove, { passive: false });
+    window.addEventListener("touchend", onDragEnd);
     fetchChallenge();
 });
 
@@ -175,9 +210,12 @@ onBeforeUnmount(() => {
         resizeObserver = null;
     }
     window.removeEventListener("resize", updateDimensions);
+    window.removeEventListener("mousemove", onDragMove);
+    window.removeEventListener("mouseup", onDragEnd);
+    window.removeEventListener("touchmove", onDragMove);
+    window.removeEventListener("touchend", onDragEnd);
 });
 
-// Expose methods for parent components (e.g. RegisterView.vue)
 defineExpose({
     refresh: fetchChallenge,
     reset: resetState,
@@ -239,111 +277,72 @@ defineExpose({
                 <span class="text-xs font-medium">Menyiapkan puzzle...</span>
             </div>
 
-            <!-- Vcode component with dynamic responsive width -->
-            <Vcode
-                v-else
-                :key="`vcode-${canvasWidth}`"
-                ref="vcodeRef"
-                type="inside"
-                :show="true"
-                :canvas-width="canvasWidth"
-                :canvas-height="canvasHeight"
-                :slider-size="40"
-                :range="10"
-                :imgs="vcodeImgs"
-                success-text="✓ Verifikasi Berhasil!"
-                fail-text="✕ Posisi belum tepat, silakan coba lagi."
-                slider-text="Geser slider untuk melengkapi puzzle"
-                @success="onVcodeSuccess"
-                @fail="onVcodeFail"
-                @reset="onVcodeReset"
-            />
+            <!-- Interactive Server-Cutout Puzzle -->
+            <div v-else class="vue-puzzle-vcode inside_">
+                <div class="vue-auth-box_ w-full flex flex-col items-center">
+                    <div class="auth-body_ relative w-full overflow-hidden rounded-lg bg-neutral-900 shadow-xs aspect-[2/1]">
+                        <img
+                            v-if="bgImage"
+                            :src="bgImage"
+                            alt="Latar puzzle verifikasi"
+                            draggable="false"
+                            class="block h-full w-full object-fill pointer-events-none select-none"
+                        />
+                        <img
+                            v-if="pieceImage"
+                            :src="pieceImage"
+                            alt="Kepingan puzzle"
+                            draggable="false"
+                            :style="pieceStyle"
+                            class="absolute z-10 pointer-events-none select-none shadow-md"
+                        />
+                        <div
+                            v-if="status === 'success' || status === 'error'"
+                            :class="[
+                                'info-box_ absolute inset-x-0 bottom-0 z-20 px-3 py-1.5 text-center text-xs font-semibold text-white',
+                                status === 'success' ? 'show bg-emerald-600' : 'fail bg-red-600',
+                            ]"
+                        >
+                            {{ feedbackText }}
+                        </div>
+                    </div>
+
+                    <div class="auth-control_ w-full pt-2.5 pb-0.5">
+                        <div
+                            ref="sliderBoxRef"
+                            class="range-box relative flex h-10 w-full items-center rounded-full border border-slate-200 bg-slate-50 overflow-hidden"
+                        >
+                            <span
+                                v-if="progressRatio < 0.08 && status !== 'success'"
+                                class="range-text pointer-events-none w-full text-center text-[11px] font-semibold text-slate-500 px-11"
+                            >
+                                Geser slider untuk melengkapi puzzle
+                            </span>
+                            <div
+                                class="range-slider absolute inset-y-0 left-0 rounded-full"
+                                :style="{
+                                    width: `calc(${progressRatio * 100}% + ${40 - progressRatio * 40}px)`,
+                                    backgroundColor: status === 'success' ? 'rgba(5, 150, 105, 0.2)' : 'rgba(185, 28, 28, 0.16)',
+                                }"
+                            >
+                                <button
+                                    type="button"
+                                    aria-label="Geser slider puzzle"
+                                    :disabled="loading || status === 'verifying' || status === 'success'"
+                                    class="range-btn absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white shadow-xs transition-colors"
+                                    :class="isDragging ? 'cursor-grabbing' : 'cursor-grab'"
+                                    @mousedown.prevent="onDragStart"
+                                    @touchstart.prevent="onDragStart"
+                                >
+                                    <span class="text-xs font-bold text-red-800">
+                                        {{ status === 'success' ? '✓' : '→' }}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </template>
-
-<style scoped>
-:deep(.vue-puzzle-vcode.inside_) {
-    position: relative !important;
-    background-color: transparent !important;
-    width: 100% !important;
-    display: flex;
-    justify-content: center;
-}
-:deep(.vue-puzzle-vcode.inside_ .vue-auth-box_) {
-    position: relative !important;
-    top: 0 !important;
-    left: 0 !important;
-    transform: none !important;
-    border-radius: 8px;
-    background: transparent !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    width: 100% !important;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-:deep(.vue-puzzle-vcode.inside_ .auth-body_) {
-    border-radius: 8px;
-    overflow: hidden;
-    max-width: 100% !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-}
-:deep(.vue-puzzle-vcode.inside_ .auth-control_) {
-    width: 100% !important;
-    padding: 10px 0 2px !important;
-    display: flex;
-    justify-content: center;
-}
-:deep(.vue-puzzle-vcode.inside_ .range-box) {
-    margin-top: 0 !important;
-    border-radius: 9999px !important;
-    background-color: #f8fafc !important;
-    border: 1px solid #e2e8f0 !important;
-    overflow: hidden;
-    height: 40px !important;
-    max-width: 100% !important;
-}
-:deep(.vue-puzzle-vcode.inside_ .range-box .range-text) {
-    font-size: 11px !important;
-    font-weight: 600 !important;
-    color: #64748b !important;
-    padding: 0 44px !important;
-}
-:deep(.vue-puzzle-vcode.inside_ .range-box .range-slider) {
-    background-color: rgba(185, 28, 28, 0.16) !important;
-    border-radius: 9999px !important;
-}
-:deep(.vue-puzzle-vcode.inside_ .range-box .range-slider .range-btn) {
-    background-color: #ffffff !important;
-    border: 1px solid #cbd5e1 !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
-    border-radius: 9999px !important;
-    cursor: grab;
-}
-:deep(.vue-puzzle-vcode.inside_ .range-box .range-slider .range-btn:active) {
-    cursor: grabbing;
-}
-:deep(.vue-puzzle-vcode.inside_ .range-box .range-slider .range-btn > div) {
-    border-color: #991b1b !important;
-}
-:deep(.vue-puzzle-vcode.inside_ .info-box_.show) {
-    background-color: #059669 !important;
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    border-bottom-left-radius: 8px;
-    border-bottom-right-radius: 8px;
-}
-:deep(.vue-puzzle-vcode.inside_ .info-box_.fail) {
-    background-color: #dc2626 !important;
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    border-bottom-left-radius: 8px;
-    border-bottom-right-radius: 8px;
-}
-/* Hide duplicate internal reload button since we have the branded ISF header button */
-:deep(.vue-puzzle-vcode .reset_) {
-    display: none !important;
-}
-</style>

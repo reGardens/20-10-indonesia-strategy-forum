@@ -69,9 +69,7 @@ class AclController extends Controller
      */
     public function toggleRole(Request $request, Role $role)
     {
-        if ($role->name === 'super-admin') {
-            abort(403, 'Hak akses super-admin tidak dapat diubah.');
-        }
+        $this->authorizeRoleMutation($request, $role);
 
         $request->validate([
             'feature' => ['required', 'string', Rule::in(User::ISF_FEATURES)],
@@ -101,9 +99,7 @@ class AclController extends Controller
      */
     public function updateRoleDefaults(Request $request, Role $role)
     {
-        if ($role->name === 'super-admin') {
-            abort(403, 'Hak akses super-admin tidak dapat diubah.');
-        }
+        $this->authorizeRoleMutation($request, $role);
 
         $validated = $request->validate([
             'features' => ['present', 'array'],
@@ -123,11 +119,9 @@ class AclController extends Controller
     /**
      * Reset a Role's active ACL back to its configured Default ACL Role (and sync users of that role).
      */
-    public function resetRole(Role $role)
+    public function resetRole(Request $request, Role $role)
     {
-        if ($role->name === 'super-admin') {
-            abort(403, 'Hak akses super-admin tidak dapat diubah.');
-        }
+        $this->authorizeRoleMutation($request, $role);
 
         $defaultFeatures = User::decodeRoleFeatures($role->default_features ?? null);
         $targetFeatures = $defaultFeatures ?? User::defaultFeatures($role->name);
@@ -151,6 +145,14 @@ class AclController extends Controller
      */
     public function toggle(Request $request, User $user)
     {
+        $actor = $request->user();
+        if ($user->hasRole('super-admin')) {
+            abort(403, 'Hak akses super-admin tidak dapat diubah.');
+        }
+        if (! $actor || (! $actor->hasRole('super-admin') && ($user->hasRole('admin') || (int) $user->id === (int) $actor->id))) {
+            abort(403, 'Hanya Super Admin yang berwenang mengubah ACL akun Admin atau akun sendiri.');
+        }
+
         $request->validate([
             'feature' => ['required', 'string', Rule::in(User::ISF_FEATURES)],
         ]);
@@ -188,5 +190,19 @@ class AclController extends Controller
                 $u->update(['allowed_features' => $features]);
             }
         });
+    }
+
+    /**
+     * Cegah non-super-admin (termasuk role admin) mengubah ACL role super-admin atau admin.
+     */
+    private function authorizeRoleMutation(Request $request, Role $role): void
+    {
+        if ($role->name === 'super-admin') {
+            abort(403, 'Hak akses super-admin tidak dapat diubah.');
+        }
+
+        if ($role->name === 'admin' && ! $request->user()?->hasRole('super-admin')) {
+            abort(403, 'Hanya Super Admin yang berwenang mengubah ACL role Admin.');
+        }
     }
 }

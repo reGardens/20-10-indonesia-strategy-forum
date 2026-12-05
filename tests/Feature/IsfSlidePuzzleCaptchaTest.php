@@ -78,29 +78,23 @@ class IsfSlidePuzzleCaptchaTest extends TestCase
     }
 
     /**
-     * Test puzzle verify endpoint approves token-based verification from vue3-puzzle-vcode.
+     * Test puzzle generate does not leak target/token and verify rejects token bypass without valid offset.
      */
-    public function test_puzzle_verify_endpoint_approves_token_verification(): void
+    public function test_puzzle_verify_endpoint_does_not_leak_token_and_rejects_bypass(): void
     {
         $res = $this->getJson('/api/isf/captcha/puzzle')->assertOk();
+        $res->assertJsonMissingPath('token');
         $key = $res->json('key');
-        $token = $res->json('token');
-        $targetX = Cache::get('puzzle:' . $key);
-
-        $this->assertNotEmpty($token);
 
         $verifyRes = $this->postJson('/api/isf/captcha/puzzle/verify', [
             'key' => $key,
-            'token' => $token,
+            'token' => encrypt(['key' => $key, 'target' => 150]),
         ]);
 
-        $verifyRes->assertStatus(200)
-            ->assertJson([
-                'success' => true,
-                'offset' => (float) $targetX,
-            ]);
+        $verifyRes->assertStatus(422)
+            ->assertJson(['success' => false]);
 
-        $this->assertEquals((float) $targetX, (float) Cache::get('puzzle_verified:' . $key));
+        $this->assertNull(Cache::get('puzzle_verified:' . $key));
     }
 
     /**

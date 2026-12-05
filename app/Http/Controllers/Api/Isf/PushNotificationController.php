@@ -188,6 +188,7 @@ class PushNotificationController extends Controller
     {
         $user = $request->user();
         $isMember = $user && $user->hasRole('member') && ! $user->hasAnyRole(['admin', 'super-admin', 'editor']);
+        $isStaff = $user && $user->hasAnyRole(['super-admin', 'admin', 'editor']);
 
         $readIds = $this->getReadNotificationIds($user, $request);
         $allReadAt = $this->getAllReadAt($user, $request);
@@ -265,7 +266,7 @@ class PushNotificationController extends Controller
                     }
                 }
             } catch (\Throwable) {}
-        } else {
+        } elseif ($isStaff) {
             // Redaksi / Admin / Super Admin
             // 0. Pending member reports (HANYA untuk super-admin & admin)
             if ($user && $user->hasAnyRole(['super-admin', 'admin'])) {
@@ -345,6 +346,27 @@ class PushNotificationController extends Controller
                         'title' => 'Artikel Terbit',
                         'message' => Str::limit($article->title, 55),
                         'url' => '/cms/artikel/' . $article->id . '/edit',
+                        'created_at' => $article->created_at?->diffForHumans() ?? 'Baru saja',
+                        'timestamp' => $article->created_at?->timestamp ?? time(),
+                    ];
+                }
+            } catch (\Throwable) {}
+        } else {
+            // Pengunjung anonim / non-staf: hanya tampilkan artikel terbit publik (tanpa data moderasi/CMS).
+            try {
+                $publicArticles = Article::where('status', 'terbit')
+                    ->orderByDesc('published_at')
+                    ->orderByDesc('id')
+                    ->take(5)
+                    ->get();
+
+                foreach ($publicArticles as $article) {
+                    $notifications[] = [
+                        'id' => 'public-article-' . $article->id,
+                        'type' => 'article',
+                        'title' => 'Artikel Terbit',
+                        'message' => Str::limit($article->title, 55),
+                        'url' => $article->publicUrl(),
                         'created_at' => $article->created_at?->diffForHumans() ?? 'Baru saja',
                         'timestamp' => $article->created_at?->timestamp ?? time(),
                     ];
