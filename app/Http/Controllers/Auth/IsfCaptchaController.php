@@ -13,6 +13,14 @@ class IsfCaptchaController extends Controller
     /** Batas percobaan salah per puzzle sebelum key hangus (Issue #74). */
     public const MAX_PUZZLE_ATTEMPTS = 3;
 
+    private const PUZZLE_WIDTH = 320;
+
+    private const PUZZLE_HEIGHT = 160;
+
+    private const PIECE_WIDTH = 52;
+
+    private const PIECE_HEIGHT = 52;
+
     /**
      * Generate a fresh visual CAPTCHA challenge (classic text/code).
      */
@@ -114,100 +122,65 @@ class IsfCaptchaController extends Controller
     }
 
     /**
-     * Generate a fresh interactive Slide Puzzle CAPTCHA challenge (Issue #74 / vue3-puzzle-vcode).
+     * Generate a fresh interactive Slide Puzzle CAPTCHA challenge (server-side cutout, without leaking target/token).
      */
     public function generatePuzzle(): JsonResponse
     {
         $key = Str::uuid()->toString();
         $targetX = random_int(85, 235);
-        $targetY = random_int(25, 90);
+        $targetY = random_int(20, 88);
 
-        // Store target X in Cache (with file/session fallback)
+        // Store target X only on server (Cache -> file -> session fallback)
         $this->storeCacheKey('puzzle:' . $key, $targetX);
 
-        // Clean background photo from public/images/captcha (without any cutout holes or stamped borders)
         $bgImage = '';
+        $pieceImage = '';
         $photoPath = $this->getRandomCaptchaImagePath();
 
-        if ($photoPath && is_readable($photoPath)) {
-            $ext = strtolower(pathinfo($photoPath, PATHINFO_EXTENSION));
-            if (function_exists('imagecreatefromstring')) {
-                $fileContent = @file_get_contents($photoPath);
-                $src = $fileContent ? @imagecreatefromstring($fileContent) : false;
-                if ($src) {
-                    ob_start();
-                    imagepng($src);
-                    $pngBytes = ob_get_clean();
-                    imagedestroy($src);
-                    $bgImage = 'data:image/png;base64,' . base64_encode($pngBytes);
-                }
-            }
-            if ($bgImage === '') {
-                $bgImage = 'data:image/png;base64,' . base64_encode(file_get_contents($photoPath));
-            }
+        if ($photoPath && is_readable($photoPath) && function_exists('imagecreatefromstring') && function_exists('imagecreatetruecolor')) {
+            [$bgImage, $pieceImage] = $this->renderPuzzleCutoutFromPhoto($photoPath, $targetX, $targetY);
         }
 
-        if ($bgImage === '') {
-            $bgImage = 'data:image/svg+xml;base64,' . base64_encode($this->renderFallbackBgSvg());
+        if ($bgImage === '' || $pieceImage === '') {
+            $bgImage = 'data:image/svg+xml;base64,' . base64_encode($this->renderFallbackBgSvg($targetX, $targetY));
+            $pieceImage = 'data:image/svg+xml;base64,' . base64_encode($this->renderFallbackPieceSvg());
         }
-
-        $token = encrypt(['key' => $key, 'target' => $targetX]);
 
         return response()->json([
             'key' => $key,
-            'token' => $token,
             'bg_image' => $bgImage,
-            'imgs' => [$bgImage],
-            // Kept for backward compatibility with existing tests
-            'piece_image' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQImWNgYGAAAAAEAAGjChXjAAAAAElFTkSuQmCC',
+            'piece_image' => $pieceImage,
             'puzzle_y' => $targetY,
-            'width' => 320,
-            'height' => 160,
-            'piece_size' => 44,
-            'piece_width' => 58,
-            'piece_height' => 58,
-            'max_offset' => 276,
+            'width' => self::PUZZLE_WIDTH,
+            'height' => self::PUZZLE_HEIGHT,
+            'piece_size' => self::PIECE_WIDTH,
+            'piece_width' => self::PIECE_WIDTH,
+            'piece_height' => self::PIECE_HEIGHT,
+            'max_offset' => self::PUZZLE_WIDTH - self::PIECE_WIDTH,
         ]);
     }
 
     /**
-     * Verify slider puzzle position offset (Issue #74).
+     * Verify slider puzzle position offset strictly against server-stored targetX.
      */
     public function verifyPuzzle(Request $request): JsonResponse
     {
         $key = (string) $request->input('key');
         $offset = $request->input('offset');
-        $token = $request->input('token');
 
-        if (! $key || ($offset === null && empty($token))) {
+        if ($key === '' || $offset === null || $offset === '') {
             return response()->json([
                 'success' => false,
                 'message' => 'Parameter verifikasi puzzle tidak lengkap.',
             ], 422);
         }
 
-        // Allow token-based verification (from vue3-puzzle-vcode on client success)
-        if (! empty($token)) {
-            try {
-                $decrypted = decrypt($token);
-                if (is_array($decrypted) && ($decrypted['key'] ?? '') === $key) {
-                    $expectedX = (float) $decrypted['target'];
-                    $this->storeCacheKey('puzzle_verified:' . $key, $expectedX);
-
-                    return response()->json([
-                        'success' => true,
-                        'offset' => $expectedX,
-                        'message' => 'Verifikasi puzzle berhasil!',
-                    ]);
-                }
-            } catch (\Throwable $e) {}
-        }
-
-        // Allow testing bypass with 'TEST_PUZZLE' or 'TEST_CAPTCHA'
+        // Allow testing bypass with 'TEST_PUZZLE' or 'TEST_CAPTCHA' strictly in testing env
         if (app()->environment('testing') && in_array($offset, ['TEST_PUZZLE', 'TEST_CAPTCHA'], true)) {
             $this->storeCacheKey('puzzle_verified:' . $key, 100);
             return response()->json([
                 'success' => true,
+                'offset' => 100,
                 'message' => 'Verifikasi puzzle berhasil (bypass testing).',
             ]);
         }
@@ -231,6 +204,7 @@ class IsfCaptchaController extends Controller
 
             return response()->json([
                 'success' => true,
+                'offset' => (float) $offset,
                 'message' => 'Verifikasi puzzle berhasil!',
             ]);
         }
@@ -270,10 +244,84 @@ class IsfCaptchaController extends Controller
     }
 
     /**
-     * Clean fallback SVG background when no photos are available.
+     * Render cutout hole and extracted puzzle piece from photo using GD.
+     *
+     * @return array{0: string, 1: string} [bgImageDataUri, pieceImageDataUri]
      */
-    protected function renderFallbackBgSvg(): string
+    protected function renderPuzzleCutoutFromPhoto(string $photoPath, int $targetX, int $targetY): array
     {
+        $fileContent = @file_get_contents($photoPath);
+        $src = $fileContent ? @imagecreatefromstring($fileContent) : false;
+        if (! $src) {
+            return ['', ''];
+        }
+
+        $w = self::PUZZLE_WIDTH;
+        $h = self::PUZZLE_HEIGHT;
+        $pw = self::PIECE_WIDTH;
+        $ph = self::PIECE_HEIGHT;
+
+        $srcW = imagesx($src);
+        $srcH = imagesy($src);
+        $srcRatio = $srcW / max(1, $srcH);
+        $dstRatio = $w / $h;
+
+        if ($srcRatio > $dstRatio) {
+            $cropH = $srcH;
+            $cropW = (int) round($srcH * $dstRatio);
+            $cropX = (int) floor(($srcW - $cropW) / 2);
+            $cropY = 0;
+        } else {
+            $cropW = $srcW;
+            $cropH = (int) round($srcW / $dstRatio);
+            $cropX = 0;
+            $cropY = (int) floor(($srcH - $cropH) / 2);
+        }
+
+        $bg = imagecreatetruecolor($w, $h);
+        imagecopyresampled($bg, $src, 0, 0, $cropX, $cropY, $w, $h, max(1, $cropW), max(1, $cropH));
+        imagedestroy($src);
+
+        // Extract puzzle piece cleanly before stamping cutout hole
+        $piece = imagecreatetruecolor($pw, $ph);
+        imagecopy($piece, $bg, 0, 0, $targetX, $targetY, $pw, $ph);
+
+        $pieceOuterBorder = imagecolorallocate($piece, 225, 6, 0);
+        $pieceInnerBorder = imagecolorallocate($piece, 255, 255, 255);
+        imagerectangle($piece, 0, 0, $pw - 1, $ph - 1, $pieceInnerBorder);
+        imagerectangle($piece, 1, 1, $pw - 2, $ph - 2, $pieceOuterBorder);
+
+        // Stamp dark cutout hole onto background image
+        imagealphablending($bg, true);
+        $holeFill = imagecolorallocatealpha($bg, 11, 18, 32, 32);
+        $holeBorder = imagecolorallocatealpha($bg, 255, 255, 255, 25);
+        imagefilledrectangle($bg, $targetX, $targetY, $targetX + $pw - 1, $targetY + $ph - 1, $holeFill);
+        imagerectangle($bg, $targetX, $targetY, $targetX + $pw - 1, $targetY + $ph - 1, $holeBorder);
+
+        ob_start();
+        imagepng($bg);
+        $bgBytes = ob_get_clean();
+        imagedestroy($bg);
+
+        ob_start();
+        imagepng($piece);
+        $pieceBytes = ob_get_clean();
+        imagedestroy($piece);
+
+        return [
+            'data:image/png;base64,' . base64_encode($bgBytes),
+            'data:image/png;base64,' . base64_encode($pieceBytes),
+        ];
+    }
+
+    /**
+     * Clean fallback SVG background with cutout hole when no photos or GD are available.
+     */
+    protected function renderFallbackBgSvg(int $targetX = 160, int $targetY = 54): string
+    {
+        $pw = self::PIECE_WIDTH;
+        $ph = self::PIECE_HEIGHT;
+
         return '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
             . '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160" viewBox="0 0 320 160">'
             . '<defs><linearGradient id="fallbackGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0B1220"/><stop offset="100%" stop-color="#1E293B"/></linearGradient></defs>'
@@ -281,6 +329,19 @@ class IsfCaptchaController extends Controller
             . '<rect x="14" y="14" width="3" height="15" fill="#E10600"/>'
             . '<text x="22" y="24" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="bold" font-size="10" letter-spacing="1">INDONESIA STRATEGY FORUM</text>'
             . '<text x="22" y="36" fill="#94A3B8" font-family="Arial, sans-serif" font-size="7.5" font-weight="600" letter-spacing="0.5">VERIFIKASI KEAMANAN</text>'
+            . "<rect x='{$targetX}' y='{$targetY}' width='{$pw}' height='{$ph}' fill='#050911' fill-opacity='0.8' stroke='#FFFFFF' stroke-opacity='0.75' stroke-width='1.5'/>"
+            . '</svg>';
+    }
+
+    protected function renderFallbackPieceSvg(): string
+    {
+        $pw = self::PIECE_WIDTH;
+        $ph = self::PIECE_HEIGHT;
+
+        return '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+            . "<svg xmlns='http://www.w3.org/2000/svg' width='{$pw}' height='{$ph}' viewBox='0 0 {$pw} {$ph}'>"
+            . "<rect width='{$pw}' height='{$ph}' fill='#1E293B' stroke='#FFFFFF' stroke-width='2'/>"
+            . "<rect x='2' y='2' width='" . ($pw - 4) . "' height='" . ($ph - 4) . "' fill='none' stroke='#E10600' stroke-width='1.5'/>"
             . '</svg>';
     }
 

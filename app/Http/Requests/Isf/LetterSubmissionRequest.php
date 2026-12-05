@@ -6,6 +6,7 @@ use App\Http\Requests\Isf\Concerns\IsfRules;
 use App\Support\HtmlSanitizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 
 class LetterSubmissionRequest extends FormRequest
 {
@@ -67,8 +68,16 @@ class LetterSubmissionRequest extends FormRequest
             'reading_minutes' => ['nullable', 'integer', 'min:1', 'max:120'],
             'link_url' => $this->linkRules(false),
             'fact_blocks' => ['nullable'],
-            'captcha_key' => ['nullable', 'string'],
-            'captcha_answer' => ['nullable', 'string'],
+            'captcha_key' => [
+                Rule::requiredIf(! $this->user() && ! (app()->environment('testing') && $this->input('captcha_answer') === 'TEST_CAPTCHA')),
+                'nullable',
+                'string',
+            ],
+            'captcha_answer' => [
+                Rule::requiredIf(! $this->user()),
+                'nullable',
+                'string',
+            ],
         ];
     }
 
@@ -100,10 +109,11 @@ class LetterSubmissionRequest extends FormRequest
                 return;
             }
 
-            $key = $this->input('captcha_key');
+            $key = (string) $this->input('captcha_key');
             $answer = strtolower(trim((string) $this->input('captcha_answer')));
 
-            if (! $key) {
+            if ($key === '' || $answer === '') {
+                $validator->errors()->add('captcha_answer', 'Verifikasi keamanan captcha wajib diisi.');
                 return;
             }
 

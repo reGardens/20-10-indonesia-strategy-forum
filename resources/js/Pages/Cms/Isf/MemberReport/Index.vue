@@ -70,7 +70,9 @@ function handleFileChange(e) {
     return
   }
   attachmentFile.value = file
-  attachmentPreview.value = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''
+  attachmentPreview.value = (file.type.startsWith('image/') && file.type !== 'image/svg+xml')
+    ? URL.createObjectURL(file)
+    : ''
 }
 
 async function handleSubmitReport() {
@@ -277,7 +279,7 @@ function getStatusBadge(status) {
           <input
             id="member-report-file"
             type="file"
-            accept="image/*,.pdf,.doc,.docx"
+            accept=".jpg,.jpeg,.png,.webp,.pdf"
             @change="handleFileChange"
             class="block w-full text-xs text-muted-foreground file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100"
           />

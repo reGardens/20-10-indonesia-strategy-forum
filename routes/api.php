@@ -121,7 +121,6 @@ Route::middleware(['web'])->prefix('isf')->group(function () {
     Route::get('/infografik', [PublicContentController::class, 'infografik'])->name('api.isf.infografik');
     Route::get('/infografik/{slug}', [PublicContentController::class, 'infografikDetail'])->name('api.isf.infografik.show');
     Route::get('/anggota', [PublicContentController::class, 'anggota'])->name('api.isf.anggota');
-    Route::get('/cache-heal', [PublicContentController::class, 'cacheHeal'])->name('api.isf.cache-heal');
     Route::get('/captcha', [IsfCaptchaController::class, 'generate'])->name('api.isf.captcha');
     Route::get('/captcha/puzzle', [IsfCaptchaController::class, 'generatePuzzle'])->name('api.isf.captcha.puzzle');
     Route::post('/captcha/puzzle/verify', [IsfCaptchaController::class, 'verifyPuzzle'])
@@ -298,4 +297,9 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
 
     // Category options for dropdown pickers across CMS modules
     Route::get('/options/categories', [CategoryController::class, 'options'])->name('options.categories');
+
+    // Diagnostic cache heal restricted to authenticated super-admin
+    Route::post('/cache-heal', [PublicContentController::class, 'cacheHeal'])
+        ->middleware(['role:super-admin', 'throttle:5,1'])
+        ->name('cache-heal');
 });

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Mail\MemberEmailVerificationMail;
 use App\Models\User;
+use App\Support\SafeRedirect;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -43,8 +44,7 @@ class IsfEmailVerificationController extends Controller
             return redirect('/anggota?verified=invalid');
         }
 
-        $redirectUrl = $request->query('redirect');
-        $safeRedirect = ($redirectUrl && str_starts_with($redirectUrl, '/')) ? $redirectUrl : null;
+        $safeRedirect = SafeRedirect::path($request->query('redirect'));
 
         // 4. Handle already verified accounts
         if ($user->hasVerifiedEmail()) {
