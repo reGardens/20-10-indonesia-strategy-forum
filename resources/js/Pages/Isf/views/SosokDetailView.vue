@@ -14,7 +14,7 @@
  *   - Tab 4: Berita & Aktivitas (/berita)
  *   - Tab 5: Kutipan & Kontroversi (/kontroversi)
  * - Penyelarasan visual identik dengan rubrik Politik:
- *   - Setiap seksi memiliki garis aksen merah khas ISF di atas border (`border-t-4 border-t-isf-red`).
+ *   - Setiap seksi memiliki garis aksen merah khas ISF di atas border (`border-t-2 border-t-isf-red`).
  *   - Kartu berstruktur `rounded-lg border border-neutral-300 shadow-xs overflow-hidden`.
  *   - Header tiap seksi menggunakan SectionHeading dengan slot eyebrow di dalam `border-b border-neutral-200`.
  *   - Seksi Tokoh Terkait bergaris 4-kolom divide-neutral-200 dengan latar cream #FBF9F4 (persis Politik).
@@ -399,7 +399,7 @@ watch(
 </script>
 
 <template>
-  <div class="isf-theme font-space-grotesk min-h-screen bg-white text-neutral-900 antialiased pb-20">
+  <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- ═══ 1. HEADER HERO RUBRIK SOSOK (GAYA EDITORIAL NAVY KONSISTEN) ═════ -->
     <header class="bg-isf-navy text-white border-b border-neutral-800 pt-8 sm:pt-10 pb-0">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
@@ -422,7 +422,7 @@ watch(
 
         <!-- Kicker Badge & Tokoh Header -->
         <div v-if="tokoh" class="pb-8">
-          <div class="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-3">
+          <div class="flex items-center gap-2 text-xs font-ui tabular-nums font-bold tracking-widest text-isf-red uppercase mb-3">
             <span class="inline-block w-2.5 h-2.5 bg-isf-red rounded-xs"></span>
             <span>DIREKTORI TOKOH & AKTOR STRATEGIS</span>
           </div>
@@ -431,7 +431,7 @@ watch(
           <div class="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-start">
             <!-- Left: Foto Tokoh Portrait -->
             <div class="md:col-span-4 lg:col-span-3">
-              <div class="relative aspect-[3/4] rounded-xl overflow-hidden border border-neutral-700/80 shadow-md bg-neutral-900">
+ <div class="relative aspect-[3/4] overflow-hidden border border-neutral-700/80 shadow-md bg-neutral-900">
                 <img
                   v-if="tokoh.photo_url"
                   :src="tokoh.photo_url"
@@ -444,7 +444,7 @@ watch(
 
                 <div
                   v-if="tokoh.is_influential_weekly"
-                  class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded bg-isf-red text-white text-[10px] font-mono font-bold tracking-wider uppercase shadow-xs"
+                  class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded bg-isf-red text-white text-[10px] font-ui tabular-nums font-bold tracking-wider uppercase shadow-xs"
                 >
                   Tokoh Pekan Ini
                 </div>
@@ -456,14 +456,14 @@ watch(
               <div>
                 <!-- Badges & Skor -->
                 <div class="flex flex-wrap items-center gap-2 mb-2.5">
-                  <span class="px-2.5 py-0.5 rounded bg-isf-red text-white text-xs font-mono font-bold uppercase tracking-wider">
+                  <span class="px-2.5 py-0.5 rounded bg-isf-red text-white text-xs font-ui tabular-nums font-bold uppercase tracking-wider">
                     {{ tokoh.role_category_label || tokoh.role_category }}
                   </span>
 
                   <button
                     type="button"
                     @click="switchTab('analisis')"
-                    class="px-2.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white text-xs font-mono font-bold flex items-center gap-1.5 border border-white/20 shadow-2xs transition-colors cursor-pointer"
+                    class="px-2.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white text-xs font-ui tabular-nums font-bold flex items-center gap-1.5 border border-white/20 shadow-2xs transition-colors cursor-pointer"
                     title="Lihat Rating Pembaca"
                   >
                     <span class="text-amber-400">★</span>
@@ -473,7 +473,7 @@ watch(
                   <span
                     v-for="isu in tokoh.issues"
                     :key="isu"
-                    class="px-2 py-0.5 rounded bg-white/10 text-neutral-300 text-[11px] font-mono capitalize border border-white/10"
+                    class="px-2 py-0.5 rounded bg-white/10 text-neutral-300 text-[10px] font-ui tabular-nums capitalize border border-white/10"
                   >
                     #{{ isu }}
                   </span>
@@ -483,13 +483,13 @@ watch(
                 <h1 class="font-headline text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-tight text-white mb-2">
                   {{ tokoh.name }}
                 </h1>
-                <p class="text-sm sm:text-base md:text-lg text-neutral-300 font-space-grotesk font-medium mb-4">
+                <p class="text-sm sm:text-base md:text-lg text-neutral-300 font-ui font-medium mb-4">
                   {{ tokoh.position }}
                 </p>
 
                 <!-- Ringkasan Profil Singkat (Editorial Dark Box) -->
-                <div class="p-4 sm:p-5 rounded-xl bg-white/5 border border-white/10 mb-6 backdrop-blur-2xs">
-                  <div class="text-[10px] font-mono font-bold uppercase tracking-wider text-isf-red mb-1">
+ <div class="p-4 sm:p-5 bg-white/5 border border-white/10 mb-6 backdrop-blur-2xs">
+                  <div class="text-[10px] font-ui tabular-nums font-bold uppercase tracking-wider text-isf-red mb-1">
                     Profil Singkat
                   </div>
                   <p class="text-xs sm:text-sm md:text-[15px] text-neutral-200 font-serif italic leading-relaxed">
@@ -504,7 +504,7 @@ watch(
                   type="button"
                   @click="toggleFollow"
                   :class="[
-                    'inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-bold font-space-grotesk transition-all cursor-pointer shadow-xs',
+                    'inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-bold font-ui transition-all cursor-pointer shadow-xs',
                     isFollowing
                       ? 'bg-neutral-800 text-white border border-neutral-700'
                       : 'bg-isf-red text-white hover:bg-red-700'
@@ -519,7 +519,7 @@ watch(
                 <button
                   type="button"
                   @click="shareUrl"
-                  class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-neutral-700 bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold font-space-grotesk cursor-pointer transition-colors"
+                  class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-neutral-700 bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold font-ui cursor-pointer transition-colors"
                 >
                   <IconShare class="w-4 h-4 text-neutral-300" />
                   <span>Bagikan Profil</span>
@@ -540,7 +540,7 @@ watch(
             type="button"
             @click="switchTab('profil')"
             :class="[
-              'flex items-center gap-2 py-3.5 px-4 text-xs sm:text-sm font-bold font-space-grotesk border-b-2 whitespace-nowrap cursor-pointer transition-all shrink-0',
+              'flex items-center gap-2 py-3.5 px-4 text-xs sm:text-sm font-bold font-ui border-b-2 whitespace-nowrap cursor-pointer transition-all shrink-0',
               activeTab === 'profil'
                 ? 'border-isf-red text-white bg-white/5'
                 : 'border-transparent text-neutral-400 hover:text-white hover:bg-white/5'
@@ -555,7 +555,7 @@ watch(
             type="button"
             @click="switchTab('analisis')"
             :class="[
-              'flex items-center gap-2 py-3.5 px-4 text-xs sm:text-sm font-bold font-space-grotesk border-b-2 whitespace-nowrap cursor-pointer transition-all shrink-0',
+              'flex items-center gap-2 py-3.5 px-4 text-xs sm:text-sm font-bold font-ui border-b-2 whitespace-nowrap cursor-pointer transition-all shrink-0',
               activeTab === 'analisis'
                 ? 'border-isf-red text-white bg-white/5'
                 : 'border-transparent text-neutral-400 hover:text-white hover:bg-white/5'
@@ -563,7 +563,7 @@ watch(
           >
             <IconChartBar class="w-4 h-4" />
             <span>Rating Pembaca</span>
-            <span v-if="summary.total" class="px-1.5 py-0.2 rounded-full bg-isf-red text-[10px] text-white font-mono font-bold">
+            <span v-if="summary.total" class="px-1.5 py-0.2 rounded-full bg-isf-red text-[10px] text-white font-ui tabular-nums font-bold">
               {{ summary.total }}
             </span>
           </button>
@@ -573,7 +573,7 @@ watch(
             type="button"
             @click="switchTab('berita')"
             :class="[
-              'flex items-center gap-2 py-3.5 px-4 text-xs sm:text-sm font-bold font-space-grotesk border-b-2 whitespace-nowrap cursor-pointer transition-all shrink-0',
+              'flex items-center gap-2 py-3.5 px-4 text-xs sm:text-sm font-bold font-ui border-b-2 whitespace-nowrap cursor-pointer transition-all shrink-0',
               activeTab === 'berita'
                 ? 'border-isf-red text-white bg-white/5'
                 : 'border-transparent text-neutral-400 hover:text-white hover:bg-white/5'
@@ -593,10 +593,10 @@ watch(
       aria-busy="true"
       aria-label="Memuat data profil tokoh"
     >
-      <div class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red p-4 sm:p-8 space-y-4">
-        <div class="h-4 w-40 bg-neutral-200 rounded"></div>
-        <div class="h-10 w-3/4 bg-neutral-300 rounded"></div>
-        <div class="h-4 w-1/2 bg-neutral-200 rounded"></div>
+ <div class="bg-white border border-neutral-300 border-t border-t-isf-red p-4 sm:p-8 space-y-4">
+ <div class="h-4 w-40 bg-neutral-200"></div>
+ <div class="h-10 w-3/4 bg-neutral-300"></div>
+ <div class="h-4 w-1/2 bg-neutral-200"></div>
       </div>
     </main>
 
@@ -617,7 +617,7 @@ watch(
         <!-- 1.1 Narasi Biografi: Bergaya Card Editorial dengan BORDER-T-4 ISF-RED -->
         <section
           aria-labelledby="biografi-tokoh-title"
-          class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
         >
           <div class="border-b border-neutral-200">
             <SectionHeading
@@ -639,7 +639,7 @@ watch(
         <!-- 1.2 Linimasa Karier & Pengabdian Strategis: BORDER-T-4 ISF-RED -->
         <section
           aria-labelledby="karier-jabatan-title"
-          class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
         >
           <div class="border-b border-neutral-200">
             <SectionHeading
@@ -661,16 +661,16 @@ watch(
                   <span>Linimasa Jabatan & Peran</span>
                 </h4>
 
-                <div v-if="!tabsData.profil?.career_timeline?.length" class="py-8 text-center text-xs text-neutral-400 font-space-grotesk">
+                <div v-if="!tabsData.profil?.career_timeline?.length" class="py-8 text-center text-xs text-neutral-400 font-ui">
                   Belum ada linimasa karier terdaftar.
                 </div>
 
                 <div v-else class="relative border-l-2 border-neutral-200 ml-3 space-y-6 pb-2">
                   <div v-for="(item, idx) in tabsData.profil.career_timeline" :key="idx" class="relative pl-6">
                     <div class="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-isf-red border-4 border-white shadow-2xs"></div>
-                    <span class="text-xs font-mono font-bold text-isf-red">{{ item.year }}</span>
+                    <span class="text-xs font-ui tabular-nums font-bold text-isf-red">{{ item.year }}</span>
                     <h5 class="text-sm font-bold text-neutral-900 mt-0.5">{{ item.title }}</h5>
-                    <p class="text-xs text-neutral-600 font-space-grotesk mt-1 leading-relaxed">{{ item.description }}</p>
+                    <p class="text-xs text-neutral-600 font-ui mt-1 leading-relaxed">{{ item.description }}</p>
                   </div>
                 </div>
               </div>
@@ -685,12 +685,12 @@ watch(
                   Belum ada catatan pendidikan formal.
                 </div>
                 <div v-else class="space-y-2.5">
-                  <div v-for="(edu, idx) in tabsData.profil.education" :key="idx" class="flex items-start justify-between p-3 rounded-lg bg-neutral-50 border border-neutral-200">
+ <div v-for="(edu, idx) in tabsData.profil.education":key="idx"class="flex items-start justify-between p-3 bg-neutral-50 border border-neutral-200">
                     <div>
                       <div class="text-xs font-bold text-neutral-900">{{ edu.degree }}</div>
-                      <div class="text-[11px] text-neutral-600 font-space-grotesk">{{ edu.institution }}</div>
+                      <div class="text-[10px] text-neutral-600 font-ui">{{ edu.institution }}</div>
                     </div>
-                    <span class="text-[11px] font-mono font-bold text-isf-red">{{ edu.year }}</span>
+                    <span class="text-[10px] font-ui tabular-nums font-bold text-isf-red">{{ edu.year }}</span>
                   </div>
                 </div>
               </div>
@@ -704,7 +704,7 @@ watch(
         <!-- 2.1 INDEKS TOKOH: RATING & ULASAN PUBLIK (#41): BORDER-T-4 ISF-RED -->
         <section
           aria-labelledby="indeks-tokoh-heading"
-          class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
         >
           <div class="border-b border-neutral-200">
             <SectionHeading
@@ -724,12 +724,12 @@ watch(
                 <h4 class="font-headline text-lg sm:text-xl font-bold text-neutral-950">
                   Tingkat Kepuasan & Jejak Kebijakan
                 </h4>
-                <p class="text-xs text-neutral-500 font-space-grotesk mt-0.5">
+                <p class="text-xs text-neutral-500 font-ui mt-0.5">
                   Partisipasi anggota terverifikasi dalam mengevaluasi kepemimpinan, integritas, dan capaian kebijakan tokoh.
                 </p>
               </div>
 
-              <div class="flex items-center gap-2 text-xs font-mono font-bold px-3 py-1.5 rounded-lg bg-[#0B1220] text-white shrink-0 shadow-2xs">
+              <div class="flex items-center gap-2 text-xs font-ui tabular-nums font-bold px-3 py-1.5 rounded-lg bg-[#0B1220] text-white shrink-0 shadow-2xs">
                 <span class="text-amber-400">★</span>
                 <span>Rerata {{ Number(summary.average || 0).toFixed(1) }} ({{ summary.total }} ulasan)</span>
               </div>
@@ -771,14 +771,14 @@ watch(
                 <h4 id="jejak-kebijakan" class="font-headline text-base font-bold text-neutral-900">
                   Jejak Kebijakan (Policy Matrix)
                 </h4>
-                <span class="text-xs text-neutral-500 font-mono">{{ karyaCount }} instrumen kebijakan</span>
+                <span class="text-xs text-neutral-500 font-ui tabular-nums">{{ karyaCount }} instrumen kebijakan</span>
               </div>
 
-              <div v-if="!karyaCount" class="py-8 text-center text-xs text-neutral-400 font-space-grotesk">
+              <div v-if="!karyaCount" class="py-8 text-center text-xs text-neutral-400 font-ui">
                 Belum ada data jejak kebijakan (policy matrix) yang dicatat untuk tokoh ini.
               </div>
 
-              <div v-else class="overflow-x-auto rounded-lg border border-neutral-200">
+ <div v-else class="overflow-x-auto border border-neutral-200">
                 <Table class="min-w-[44rem]">
                   <caption class="sr-only">
                     Keterlibatan {{ tokoh.name }} per kebijakan/RUU dan tahap
@@ -796,7 +796,7 @@ watch(
                       </TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody class="divide-y divide-neutral-200 text-xs">
+                  <TableBody class="text-xs">
                     <TableRow
                       v-for="(row, rIdx) in (tabsData.analisis?.policyMatrix?.rows ?? tokoh.policyMatrix?.rows ?? [])"
                       :key="rIdx"
@@ -804,7 +804,7 @@ watch(
                       <TableHead scope="row" class="p-3 font-semibold text-neutral-900">
                         {{ row.kebijakan }}
                       </TableHead>
-                      <TableCell class="p-3 text-neutral-600 font-mono">{{ row.tahap }}</TableCell>
+                      <TableCell class="p-3 text-neutral-600 font-ui tabular-nums">{{ row.tahap }}</TableCell>
                       <TableCell
                         v-for="(inv, iIdx) in row.involvement"
                         :key="iIdx"
@@ -827,7 +827,7 @@ watch(
               data-testid="ulasan-list"
               class="space-y-4 pt-2"
             >
-              <div v-if="ulasanStatus === 'loading'" class="py-8 text-center text-sm text-neutral-500 font-space-grotesk">
+              <div v-if="ulasanStatus === 'loading'" class="py-8 text-center text-sm text-neutral-500 font-ui">
                 Memuat ulasan pembaca…
               </div>
 
@@ -842,7 +842,7 @@ watch(
                 </button>
               </div>
 
-              <div v-else-if="!reviews.length" class="py-8 text-center text-sm text-neutral-500 font-space-grotesk">
+              <div v-else-if="!reviews.length" class="py-8 text-center text-sm text-neutral-500 font-ui">
                 {{
                   reviewFilterTab === 'suka'
                     ? 'Belum ada ulasan positif (bintang 4–5).'
@@ -889,7 +889,7 @@ watch(
             <!-- ── FORM BERI ULASAN / KARTU ULASAN SAYA ────────────────────── -->
             <section
               aria-labelledby="beri-ulasan"
-              class="space-y-4 border border-neutral-300 rounded-xl bg-neutral-50/60 p-5 sm:p-6 mt-6"
+ class="space-y-4 border border-neutral-300 bg-neutral-50/60 p-5 sm:p-6 mt-6"
             >
               <h4 id="beri-ulasan" class="font-headline text-base font-bold text-neutral-900">
                 {{
@@ -930,16 +930,16 @@ watch(
               <!-- KONDISI 2: Belum Login (Guest Callout) -->
               <div
                 v-if="!viewer.authenticated"
-                class="flex flex-wrap items-center gap-3 p-4 rounded-lg bg-white border border-neutral-200"
+ class="flex flex-wrap items-center gap-3 p-4 bg-white border border-neutral-200"
                 data-testid="ulasan-login"
               >
                 <IconLock class="h-5 w-5 text-neutral-500 shrink-0" aria-hidden="true" />
-                <p class="text-xs sm:text-sm text-neutral-700 font-space-grotesk flex-1">
+                <p class="text-xs sm:text-sm text-neutral-700 font-ui flex-1">
                   Login dengan akun ISF untuk memberi rating dan ulasan pada profil tokoh publik ini.
                 </p>
                 <a
                   :href="loginHref"
-                  class="inline-flex items-center rounded-lg bg-isf-red px-4 py-2 font-space-grotesk text-xs font-bold uppercase tracking-wider text-white hover:bg-red-700 transition-colors shadow-2xs"
+                  class="inline-flex items-center rounded-lg bg-isf-red px-4 py-2 font-ui text-xs font-bold uppercase tracking-wider text-white hover:bg-red-700 transition-colors shadow-2xs"
                 >
                   Login untuk memberi ulasan
                 </a>
@@ -958,7 +958,7 @@ watch(
               >
                 <!-- Rating Bintang -->
                 <div class="space-y-1">
-                  <p id="ulasan-rating-label" class="text-xs font-bold text-neutral-900 uppercase font-space-grotesk">
+                  <p id="ulasan-rating-label" class="text-xs font-bold text-neutral-900 uppercase font-ui">
                     Rating Bintang (1–5)
                   </p>
                   <StarRating
@@ -975,7 +975,7 @@ watch(
 
                 <!-- Textarea Ulasan -->
                 <div class="space-y-1">
-                  <Label for="ulasan-body" class="text-xs font-bold text-neutral-900 uppercase font-space-grotesk">
+                  <Label for="ulasan-body" class="text-xs font-bold text-neutral-900 uppercase font-ui">
                     Ulasan & Catatan Kinerja
                   </Label>
                   <textarea
@@ -986,12 +986,12 @@ watch(
                     placeholder="Tulis ulasan konstruktif mengenai rekam jejak, integritas, dan capaian kebijakan tokoh ini…"
                     :aria-invalid="formErrors.body ? 'true' : 'false'"
                     :aria-describedby="formErrors.body ? 'ulasan-body-error' : 'ulasan-body-count'"
-                    class="w-full rounded-lg border border-neutral-300 bg-white p-3 font-serif text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-isf-red focus:outline-none focus:ring-1 focus:ring-isf-red"
+ class="w-full border border-neutral-300 bg-white p-3 font-serif text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-isf-red focus:outline-none focus:ring-1 focus:ring-isf-red"
                   ></textarea>
                   <p v-if="formErrors.body" id="ulasan-body-error" class="text-xs text-isf-red font-medium">
                     {{ formErrors.body }}
                   </p>
-                  <p v-else id="ulasan-body-count" class="text-xs text-neutral-500 font-mono">
+                  <p v-else id="ulasan-body-count" class="text-xs text-neutral-500 font-ui tabular-nums">
                     {{ form.body.length }}/2000 karakter
                   </p>
                 </div>
@@ -1006,7 +1006,7 @@ watch(
                   />
                   <span>
                     <span class="font-bold">Kirim sebagai Anonim</span>
-                    <span class="block text-[11px] text-neutral-500">
+                    <span class="block text-[10px] text-neutral-500">
                       Nama Anda tidak akan ditampilkan pada kartu ulasan publik.
                     </span>
                   </span>
@@ -1051,7 +1051,7 @@ watch(
       <div v-else-if="activeTab === 'berita'" class="space-y-5 sm:space-y-12">
         <section
           aria-labelledby="berita-aktivitas-title"
-          class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
         >
           <div class="border-b border-neutral-200">
             <SectionHeading
@@ -1068,7 +1068,7 @@ watch(
           </div>
 
           <div v-if="!tabsData.berita?.articles?.length" :class="[sectionPad, 'py-16 text-center']">
-            <p class="text-neutral-500 text-sm font-space-grotesk">
+            <p class="text-neutral-500 text-sm font-ui">
               Belum ada artikel berita yang menyebut nama tokoh ini secara langsung.
             </p>
           </div>
@@ -1081,7 +1081,7 @@ watch(
               :to="item.to || `/artikel/${item.slug}`"
               :class="[
                 linkClass,
-                'group grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[10rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-200 px-4 py-3.5 sm:px-4 sm:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r last:border-b-0 lg:last:border-b'
+                'group grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[10rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-200 px-4 py-3.5 sm:px-4 sm:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0'
               ]"
             >
               <ImagePlaceholder
@@ -1091,16 +1091,16 @@ watch(
                 bare
               />
               <div class="min-w-0">
-                <span class="isf-kicker text-isf-red text-[11px] sm:text-xs">
+                <span class="isf-kicker text-isf-red text-[10px] sm:text-xs">
                   {{ item.category }}{{ item.subcategory ? ` · ${item.subcategory}` : '' }}
                 </span>
-                <span class="isf-headline mt-1 block text-[15px] sm:text-[17px] leading-[1.25] group-hover:text-isf-red xl:text-[19px] transition-colors line-clamp-2">
+                <span class="isf-headline mt-1 block text-[17px] sm:text-[19px] leading-[1.22] group-hover:text-isf-red xl:text-[22px] transition-colors line-clamp-2">
                   {{ item.title }}
                 </span>
                 <p v-if="item.summary" class="mt-1.5 block font-serif text-[13px] sm:text-[14px] leading-[1.45] text-neutral-600 line-clamp-2">
                   {{ item.summary }}
                 </p>
-                <div class="isf-byline mt-2 sm:mt-3 flex items-center gap-2 text-[11px] sm:text-xs">
+                <div class="isf-byline mt-2 sm:mt-3 flex items-center gap-2 text-[10px] sm:text-xs">
                   <time v-if="item.publishedAt" :datetime="item.publishedAt">
                     {{ formatDate(item.publishedAt) }}
                   </time>
@@ -1116,7 +1116,7 @@ watch(
       <section
         v-if="tokohEksekutif.length"
         aria-labelledby="tokoh-eksekutif-title"
-        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading
@@ -1138,7 +1138,7 @@ watch(
           >
             <div>
               <div class="flex items-start gap-3 sm:block mb-2 sm:mb-3">
-                <div class="w-16 h-16 sm:w-full sm:h-auto sm:aspect-square rounded-md overflow-hidden bg-neutral-200 shrink-0 border border-neutral-200 shadow-2xs group-hover:shadow-md transition-shadow">
+ <div class="w-16 h-16 sm:w-full sm:h-auto sm:aspect-square overflow-hidden bg-neutral-200 shrink-0 border border-neutral-200 shadow-2xs group-hover:shadow-md transition-shadow">
                   <img
                     v-if="rel.photo_url || rel.photoUrl"
                     :src="rel.photo_url || rel.photoUrl"
@@ -1152,10 +1152,10 @@ watch(
                 </div>
 
                 <div class="min-w-0 flex-1 sm:mt-2">
-                  <span class="text-[10px] font-space-grotesk font-bold uppercase tracking-wider text-isf-red block">
+                  <span class="text-[10px] font-ui font-bold uppercase tracking-wider text-isf-red block">
                     Eksekutif
                   </span>
-                  <h3 class="font-space-grotesk font-bold text-sm sm:text-base text-neutral-900 mt-0.5 line-clamp-1 group-hover:text-isf-red transition-colors">
+                  <h3 class="font-ui font-bold text-[15px] sm:text-[17px] text-neutral-900 mt-0.5 line-clamp-1 group-hover:text-isf-red transition-colors">
                     {{ rel.name }}
                   </h3>
                   <p class="text-xs text-neutral-500 font-medium line-clamp-1 mt-0.5">
@@ -1164,13 +1164,13 @@ watch(
                 </div>
               </div>
 
-              <p v-if="rel.summary_analysis || rel.teaser || rel.bio" class="text-xs font-serif text-neutral-600 line-clamp-2 sm:line-clamp-3 leading-relaxed">
+              <p v-if="rel.summary_analysis || rel.teaser || rel.bio" class="text-xs font-serif text-neutral-600 line-clamp-2 leading-relaxed">
                 {{ rel.summary_analysis || rel.teaser || rel.bio }}
               </p>
             </div>
 
             <div class="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-neutral-200">
-              <div class="inline-flex items-center gap-1.5 text-xs font-space-grotesk font-bold text-isf-red group-hover:text-isf-red-dark transition-colors">
+              <div class="inline-flex items-center gap-1.5 text-xs font-ui font-bold text-isf-red group-hover:text-isf-red-dark transition-colors">
                 <span>Lihat Profil Sosok</span>
                 <IconArrowRight class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
@@ -1183,7 +1183,7 @@ watch(
       <section
         v-if="tokohLegislatif.length"
         aria-labelledby="tokoh-legislatif-title"
-        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading
@@ -1205,7 +1205,7 @@ watch(
           >
             <div>
               <div class="flex items-start gap-3 sm:block mb-2 sm:mb-3">
-                <div class="w-16 h-16 sm:w-full sm:h-auto sm:aspect-square rounded-md overflow-hidden bg-neutral-200 shrink-0 border border-neutral-200 shadow-2xs group-hover:shadow-md transition-shadow">
+ <div class="w-16 h-16 sm:w-full sm:h-auto sm:aspect-square overflow-hidden bg-neutral-200 shrink-0 border border-neutral-200 shadow-2xs group-hover:shadow-md transition-shadow">
                   <img
                     v-if="rel.photo_url || rel.photoUrl"
                     :src="rel.photo_url || rel.photoUrl"
@@ -1219,10 +1219,10 @@ watch(
                 </div>
 
                 <div class="min-w-0 flex-1 sm:mt-2">
-                  <span class="text-[10px] font-space-grotesk font-bold uppercase tracking-wider text-isf-red block">
+                  <span class="text-[10px] font-ui font-bold uppercase tracking-wider text-isf-red block">
                     Legislatif
                   </span>
-                  <h3 class="font-space-grotesk font-bold text-sm sm:text-base text-neutral-900 mt-0.5 line-clamp-1 group-hover:text-isf-red transition-colors">
+                  <h3 class="font-ui font-bold text-[15px] sm:text-[17px] text-neutral-900 mt-0.5 line-clamp-1 group-hover:text-isf-red transition-colors">
                     {{ rel.name }}
                   </h3>
                   <p class="text-xs text-neutral-500 font-medium line-clamp-1 mt-0.5">
@@ -1231,13 +1231,13 @@ watch(
                 </div>
               </div>
 
-              <p v-if="rel.summary_analysis || rel.teaser || rel.bio" class="text-xs font-serif text-neutral-600 line-clamp-2 sm:line-clamp-3 leading-relaxed">
+              <p v-if="rel.summary_analysis || rel.teaser || rel.bio" class="text-xs font-serif text-neutral-600 line-clamp-2 leading-relaxed">
                 {{ rel.summary_analysis || rel.teaser || rel.bio }}
               </p>
             </div>
 
             <div class="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-neutral-200">
-              <div class="inline-flex items-center gap-1.5 text-xs font-space-grotesk font-bold text-isf-red group-hover:text-isf-red-dark transition-colors">
+              <div class="inline-flex items-center gap-1.5 text-xs font-ui font-bold text-isf-red group-hover:text-isf-red-dark transition-colors">
                 <span>Lihat Profil Sosok</span>
                 <IconArrowRight class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>

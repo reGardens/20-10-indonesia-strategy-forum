@@ -231,4 +231,112 @@ describe("IsfFullLayerSections", () => {
         const hukumGrids = root.querySelectorAll('section[aria-labelledby="section-hukum"] .grid-cols-2');
         expect(hukumGrids.length).toBeGreaterThanOrEqual(2);
     });
+
+    it("hides card kickers that duplicate the enclosing section heading", async () => {
+        const { root } = await renderSections({
+            sections: {
+                politik: {
+                    lead: {
+                        id: 1,
+                        title: "Lead Politik",
+                        kicker: "POLITIK",
+                        category: "Politik",
+                        to: "/beranda",
+                    },
+                    items: [
+                        {
+                            id: 2,
+                            title: "Sub Politik",
+                            kicker: "KOMISI II",
+                            to: "/beranda",
+                        },
+                    ],
+                },
+                hukum: {
+                    items: [
+                        {
+                            id: 10,
+                            title: "Hukum Kiri 1",
+                            kicker: "HUKUM",
+                            publishedAt: "2026-12-07",
+                            imageUrl: "https://example.com/h1.jpg",
+                            to: "/beranda",
+                        },
+                        {
+                            id: 11,
+                            title: "Hukum Kiri 2",
+                            kicker: "YURISPRUDENSI",
+                            publishedAt: "2026-12-07",
+                            to: "/beranda",
+                        },
+                        {
+                            id: 12,
+                            title: "Hukum Tengah",
+                            kicker: "HUKUM",
+                            publishedAt: "2026-12-07",
+                            imageUrl: "https://example.com/h3.jpg",
+                            to: "/beranda",
+                        },
+                        {
+                            id: 13,
+                            title: "Hukum Kanan",
+                            kicker: "HUKUM",
+                            publishedAt: "2026-12-07",
+                            to: "/beranda",
+                        },
+                    ],
+                },
+                kebijakan: {
+                    items: [
+                        {
+                            id: 20,
+                            title: "Kebijakan 1",
+                            kicker: "KEBIJAKAN PUBLIK",
+                            category: "Kebijakan",
+                            to: "/beranda",
+                        },
+                        {
+                            id: 21,
+                            title: "Kebijakan 2",
+                            kicker: "",
+                            category: "Kebijakan",
+                            to: "/beranda",
+                        },
+                        {
+                            id: 22,
+                            title: "Kebijakan 3",
+                            kicker: "POLICY BRIEF",
+                            to: "/beranda",
+                        },
+                    ],
+                },
+            },
+            mediaSorotan: [],
+        });
+
+        const politikKickers = Array.from(
+            root.querySelectorAll('section[aria-labelledby="section-politik"] .isf-kicker'),
+        ).map((el) => el.textContent.trim());
+        expect(politikKickers).not.toContain("POLITIK");
+        expect(politikKickers).toContain("KOMISI II");
+
+        const hukumSection = root.querySelector('section[aria-labelledby="section-hukum"]');
+        const hukumKickers = Array.from(hukumSection.querySelectorAll(".isf-kicker")).map(
+            (el) => el.textContent.trim(),
+        );
+        expect(hukumKickers).not.toContain("HUKUM");
+        expect(hukumKickers).toContain("YURISPRUDENSI");
+        // Pastikan tidak ada tanda "/" menggantung tanpa kicker pada overlay Hukum
+        const overlayMeta = Array.from(hukumSection.querySelectorAll("p.isf-byline")).map((el) =>
+            el.textContent.trim(),
+        );
+        expect(overlayMeta.some((text) => text.startsWith("/"))).toBe(false);
+
+        const kebijakanKickers = Array.from(
+            root.querySelectorAll('section[aria-labelledby="section-kebijakan"] .isf-kicker'),
+        ).map((el) => el.textContent.trim());
+        expect(kebijakanKickers).not.toContain("KEBIJAKAN PUBLIK");
+        expect(kebijakanKickers).not.toContain("Kebijakan");
+        expect(kebijakanKickers).toContain("POLICY BRIEF");
+    });
 });

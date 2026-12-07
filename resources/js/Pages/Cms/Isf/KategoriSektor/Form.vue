@@ -172,7 +172,7 @@ onMounted(() => {
                 id="nama"
                 v-model="form.nama"
                 @blur="autoSlug"
-                placeholder="Contoh: Ekonomi & Fiskal"
+                placeholder="Contoh: Politik"
                 required
                 class="text-xs"
               />

@@ -186,7 +186,7 @@ const pageInfo = computed(() => {
           {{ pageInfo.subtitle }}
         </p>
 
-        <div class="flex items-center gap-3 text-[11px] text-neutral-400 mt-4 pt-3 border-t border-neutral-800/80">
+        <div class="flex items-center gap-3 text-[10px] text-neutral-400 mt-4 pt-3 border-t border-neutral-800/80">
           <span class="flex items-center gap-1">
             <IconClock class="h-3.5 w-3.5 text-neutral-500" />
             Diperbarui: Edisi Tahun {{ currentYear }}
@@ -199,12 +199,12 @@ const pageInfo = computed(() => {
 
     <!-- Main Content Body -->
     <main class="isf-mobile-gutter mx-auto max-w-[1100px] px-4 py-8 lg:px-6">
-      <div class="bg-white rounded-xl border border-neutral-200/80 p-6 lg:p-10 shadow-xs space-y-6">
+ <div class="bg-white border border-neutral-200/80 p-6 lg:p-10 shadow-xs space-y-6">
         <!-- If Kontak Page: render contact cards -->
         <div v-if="pageInfo.isContactPage" class="space-y-8">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="p-5 rounded-lg border border-neutral-200 bg-neutral-50/50 space-y-2">
-              <div class="h-10 w-10 rounded-lg bg-red-100 flex items-center justify-center text-isf-red">
+ <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-2">
+ <div class="h-10 w-10 bg-red-100 flex items-center justify-center text-isf-red">
                 <IconMail class="h-5 w-5" />
               </div>
               <h2 class="text-sm font-bold text-neutral-900">Email Redaksi</h2>
@@ -217,8 +217,8 @@ const pageInfo = computed(() => {
               </a>
             </div>
 
-            <div class="p-5 rounded-lg border border-neutral-200 bg-neutral-50/50 space-y-2">
-              <div class="h-10 w-10 rounded-lg bg-red-100 flex items-center justify-center text-isf-red">
+ <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-2">
+ <div class="h-10 w-10 bg-red-100 flex items-center justify-center text-isf-red">
                 <IconPhone class="h-5 w-5" />
               </div>
               <h2 class="text-sm font-bold text-neutral-900">Telepon Kantor</h2>
@@ -228,8 +228,8 @@ const pageInfo = computed(() => {
               </p>
             </div>
 
-            <div class="p-5 rounded-lg border border-neutral-200 bg-neutral-50/50 space-y-2">
-              <div class="h-10 w-10 rounded-lg bg-red-100 flex items-center justify-center text-isf-red">
+ <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-2">
+ <div class="h-10 w-10 bg-red-100 flex items-center justify-center text-isf-red">
                 <IconMapPin class="h-5 w-5" />
               </div>
               <h2 class="text-sm font-bold text-neutral-900">Alamat Kantor</h2>
@@ -264,7 +264,7 @@ const pageInfo = computed(() => {
             <IconArrowLeft class="h-4 w-4" />
             <span>Kembali ke Beranda</span>
           </IsfLink>
-          <span class="text-[11px] text-neutral-400">
+          <span class="text-[10px] text-neutral-400">
             © {{ currentYear }} Indonesia Strategy Forum
           </span>
         </div>

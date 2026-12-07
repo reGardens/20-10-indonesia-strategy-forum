@@ -50,13 +50,24 @@ const saving = ref(false)
 const loadError = ref('')
 const errors = ref({})
 
-const sectorOptions = [
-  { value: 'ekonomi', label: 'Ekonomi & Fiskal' },
-  { value: 'kesehatan', label: 'Kesehatan Masyarakat' },
-  { value: 'pendidikan', label: 'Pendidikan & Riset' },
-  { value: 'pertahanan', label: 'Pertahanan & Keamanan' },
-  { value: 'lingkungan', label: 'Lingkungan & Energi' },
-]
+const sectorOptions = ref([
+  { value: 'politik', label: 'Politik' },
+  { value: 'hukum', label: 'Hukum' },
+  { value: 'korupsi', label: 'Korupsi' },
+  { value: 'ekonomi', label: 'Ekonomi' },
+  { value: 'pemilu', label: 'Pemilu' },
+  { value: 'pendidikan', label: 'Pendidikan' },
+])
+
+async function loadSectors() {
+  try {
+    const res = await cmsResources.kategoriSektor.list({ per_page: 100 })
+    const list = Array.isArray(res) ? res : (res?.data || [])
+    if (list.length > 0) {
+      sectorOptions.value = list.map((s) => ({ value: s.slug, label: s.nama }))
+    }
+  } catch {}
+}
 
 const statusLabelOptions = [
   { value: 'tercapai', label: 'Tercapai (Memenuhi / Melampaui Target)' },
@@ -134,6 +145,7 @@ async function handleSubmit() {
 }
 
 onMounted(() => {
+  loadSectors()
   loadData()
 })
 </script>

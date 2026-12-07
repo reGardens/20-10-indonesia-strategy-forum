@@ -799,7 +799,7 @@ watch(
                                 <!-- /login adalah halaman Inertia (bukan rute SPA) → <a href> biasa -->
                                 <a
                                     :href="loginHref"
-                                    class="inline-flex items-center rounded-md bg-isf-red px-4 py-2 font-space-grotesk text-xs font-bold uppercase tracking-[0.1em] text-white hover:bg-isf-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2"
+                                    class="inline-flex items-center rounded-md bg-isf-red px-4 py-2 font-ui text-xs font-bold uppercase tracking-[0.1em] text-white hover:bg-isf-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2"
                                     >Login untuk memberi ulasan</a
                                 >
                                 <p

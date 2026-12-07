@@ -55,11 +55,12 @@ const loadError = ref('')
 const errors = ref({})
 
 const sectorOptions = ref([
-  { value: 'ekonomi', label: 'Ekonomi & Fiskal' },
-  { value: 'kesehatan', label: 'Kesehatan Masyarakat' },
-  { value: 'pendidikan', label: 'Pendidikan & Riset' },
-  { value: 'pertahanan', label: 'Pertahanan & Keamanan' },
-  { value: 'lingkungan', label: 'Lingkungan & Energi' },
+  { value: 'politik', label: 'Politik' },
+  { value: 'hukum', label: 'Hukum' },
+  { value: 'korupsi', label: 'Korupsi' },
+  { value: 'ekonomi', label: 'Ekonomi' },
+  { value: 'pemilu', label: 'Pemilu' },
+  { value: 'pendidikan', label: 'Pendidikan' },
 ])
 
 async function loadSectors() {

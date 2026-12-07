@@ -85,6 +85,104 @@
     font-display: block;
 }
 
+/* Gaya Politico Headline (padanan Jubilat Slab-Serif dari Google Fonts: Zilla Slab) */
+@font-face {
+    font-family: "Zilla Slab";
+    src: url("/fonts/zilla-slab-400-latin.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "Zilla Slab";
+    src: url("/fonts/zilla-slab-500-latin.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "Zilla Slab";
+    src: url("/fonts/zilla-slab-600-latin.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "Zilla Slab";
+    src: url("/fonts/zilla-slab-700-latin.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "Zilla Slab";
+    src: url("/fonts/zilla-slab-700-italic-latin.woff2") format("woff2");
+    font-weight: 700;
+    font-style: italic;
+    font-display: block;
+}
+
+/* Padanan open-source langsung DIN 2014 Politico (DINish - SIL OFL 1.1) */
+@font-face {
+    font-family: "DINish";
+    src: url("/fonts/dinish-400.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "DINish";
+    src: url("/fonts/dinish-400-italic.woff2") format("woff2");
+    font-weight: 400;
+    font-style: italic;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "DINish";
+    src: url("/fonts/dinish-500.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "DINish";
+    src: url("/fonts/dinish-600.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "DINish";
+    src: url("/fonts/dinish-700.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "DINish";
+    src: url("/fonts/dinish-800.woff2") format("woff2");
+    font-weight: 800;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "DINish";
+    src: url("/fonts/dinish-900.woff2") format("woff2");
+    font-weight: 900;
+    font-style: normal;
+    font-display: block;
+}
+
 /* ── 2. Tampilan loading (skeleton halaman) ────────────────────────────────── */
 html {
     scrollbar-gutter: stable;
@@ -100,7 +198,7 @@ body {
     width: 100%;
     background-color: #fff;
     color: #171717;
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    font-family: "DINish", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 .isf-initial-shell,
@@ -160,7 +258,7 @@ body {
 
 .isf-skel-el {
     background-color: #e5e7eb;
-    border-radius: 4px;
+    border-radius: 0;
 }
 
 /* Subgrid skeleton: ikut satu kolom di mobile, sama seperti tampilan Vue (<640px). */
@@ -183,10 +281,10 @@ body {
 /* Tokoh: = .isf-full-layer-section (accent / cream) + SectionHeading size="lg"; jarak antar section 48px. */
 .isf-skel-tokoh { gap: 48px; align-items: start; }
 .isf-skel-stack { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 48px; }
-.isf-skel-frame { border: 1px solid #d4d4d4; background: #fff; }
-.isf-skel-frame--accent { border-top: 3px solid #e10600; }
+.isf-skel-frame { border: 1px solid rgb(0 0 0 / 0.05); background: #fff; }
+.isf-skel-frame--accent { border-top: 1px solid #e10600; }
 .isf-skel-frame--cream { background: #fbf9f4; }
-.isf-skel-sechead { display: flex; align-items: center; min-height: 3.75rem; border-bottom: 1px solid #d4d4d4; padding: 0 0.75rem; }
+.isf-skel-sechead { display: flex; align-items: center; min-height: 3.75rem; border-bottom: 1px solid rgb(0 0 0 / 0.05); padding: 0 0.75rem; }
 .isf-skel-framebody { padding: 20px 0.75rem; }
 @media (min-width: 1024px) {
     .isf-skel-sechead, .isf-skel-framebody { padding-left: 1rem; padding-right: 1rem; }
@@ -279,16 +377,16 @@ body {
 .isf-skel-member-nav {
     width: 14rem;
     flex-shrink: 0;
-    border-right: 1px solid #d1d5db;
+    border-right: 1px solid rgb(0 0 0 / 0.05);
     padding-right: 1rem;
 }
 
 .isf-skel-rule {
-    border: 1px solid #d1d5db;
+    border: 1px solid rgb(0 0 0 / 0.05);
 }
 
 .isf-skel-card {
-    border: 1px solid #d1d5db;
+    border: 1px solid rgb(0 0 0 / 0.05);
     padding: 1rem;
 }
 
@@ -321,7 +419,7 @@ body {
     .isf-skel-member-nav {
         width: auto;
         border-right: 0;
-        border-bottom: 1px solid #d1d5db;
+        border-bottom: 1px solid rgb(0 0 0 / 0.05);
         padding: 0 0 1rem;
         display: flex;
         gap: .5rem;
@@ -407,17 +505,16 @@ html, body {
     --accent-foreground: 0 0% 10%;
     --destructive: 2 100% 44%;
     --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 78%;
+    --border: 0 0% 93%;
     --input: 0 0% 72%;
     --ring: 2 100% 44%;
     --radius: 0;
     color: hsl(var(--foreground));
     background-color: hsl(var(--background));
     font-family:
-        "Inter",
-        -apple-system,
-        BlinkMacSystemFont,
+        "DINish",
         "Helvetica Neue",
+        Helvetica,
         Arial,
         sans-serif;
     width: 100%;
@@ -440,35 +537,37 @@ html, body {
     box-sizing: border-box;
 }
 
-/* Deck/summary and editorial serif (Monocle Antiqua / Plantin style). */
+/* Deck/summary and body editorial serif (Politico Georgia style, Newsreader fallback on mobile/Linux). */
 .isf-theme :where(.font-serif) {
-    font-family: "Newsreader", "Plantin", "Source Serif 4", Georgia, serif;
+    font-family: Georgia, "Newsreader", Times, "Times New Roman", serif;
 }
 
-/* Clean sans for nav, labels, kickers and bylines (Helvetica Neue / Inter style). */
+/* Clean industrial sans for nav, labels, kickers and bylines (Politico din-2014 / DINish style). */
 .isf-theme :where(.font-ui) {
     font-family:
-        "Inter",
-        -apple-system,
-        BlinkMacSystemFont,
+        "DINish",
         "Helvetica Neue",
+        Helvetica,
         Arial,
         sans-serif;
 }
 
-/* Bold Antiqua serif for headlines (Monocle / Plantin style). */
+/* Bold DIN-style sans for card/list headlines (matching live Politico din-2014 / Helvetica Neue stack). */
 .isf-theme :where(.font-headline) {
-    font-family: "Newsreader", "Plantin", Georgia, serif;
-    font-optical-sizing: auto;
-    letter-spacing: -0.015em;
+    font-family:
+        "DINish",
+        "Helvetica Neue",
+        Helvetica,
+        Arial,
+        sans-serif;
+    letter-spacing: -0.01em;
 }
 
 .isf-theme :where(.font-body) {
     font-family:
-        "Inter",
-        -apple-system,
-        BlinkMacSystemFont,
+        "DINish",
         "Helvetica Neue",
+        Helvetica,
         Arial,
         sans-serif;
 }
@@ -481,10 +580,9 @@ html, body {
     align-items: center;
     gap: 0.625rem;
     font-family:
-        "Inter",
-        -apple-system,
-        BlinkMacSystemFont,
+        "DINish",
         "Helvetica Neue",
+        Helvetica,
         Arial,
         sans-serif;
     font-size: 0.75rem;
@@ -501,7 +599,8 @@ html, body {
     flex: 0 0 auto;
     border: 2px solid #e10600;
     border-radius: 9999px;
-    transform: translateY(-0.05em);
+    /* Kompensasi metrik DINish (asc 1050, desc -248, cap 707) agar sejajar optik huruf kapital. */
+    transform: translateY(0.04em);
     content: "";
 }
 
@@ -522,40 +621,38 @@ html, body {
 .isf-theme .isf-kicker {
     display: inline-block;
     font-family:
-        "Inter",
-        -apple-system,
-        BlinkMacSystemFont,
+        "DINish",
         "Helvetica Neue",
+        Helvetica,
         Arial,
         sans-serif;
-    font-size: 0.6875rem;
+    font-size: 0.625rem;
     font-weight: 700;
-    letter-spacing: 0.1em;
-    line-height: 1.2;
+    letter-spacing: 0.09em;
+    line-height: 1.15;
     text-transform: uppercase;
     color: #e10600;
 }
 
-/* Tiny gray uppercase byline: "OLEH <strong>NAMA</strong>". */
+/* Tiny gray uppercase byline: "OLEH NAMA" (uniform light/medium Politico wire style). */
 .isf-theme .isf-byline {
     font-family:
-        "Inter",
-        -apple-system,
-        BlinkMacSystemFont,
+        "DINish",
         "Helvetica Neue",
+        Helvetica,
         Arial,
         sans-serif;
-    font-size: 0.6875rem;
+    font-size: 0.625rem;
     font-weight: 500;
-    letter-spacing: 0.1em;
-    line-height: 1.35;
+    letter-spacing: 0.08em;
+    line-height: 1.25;
     text-transform: uppercase;
-    color: #737373;
+    color: #525252;
 }
 
 .isf-theme .isf-byline strong {
-    font-weight: 700;
-    color: #404040;
+    font-weight: 500;
+    color: #525252;
 }
 
 /* Column-header row cell with a hairline beneath. */
@@ -564,7 +661,12 @@ html, body {
     align-items: center;
     gap: 0.75rem;
     min-height: 2.75rem;
-    border-bottom: 1px solid #d4d4d4;
+    border-bottom: 1px solid rgb(0 0 0 / 0.05);
+}
+
+/* SectionHeading (.isf-col-head) sudah punya garis bawah 1px; hindari border ganda saat dibungkus .border-b. */
+.isf-theme :where(.border-b) > .isf-col-head {
+    border-bottom: 0;
 }
 
 .isf-no-scrollbar,
@@ -579,19 +681,131 @@ html, body {
 }
 
 .isf-theme .isf-hairline {
-    border-color: #d4d4d4;
+    border-color: rgb(0 0 0 / 0.05);
 }
 
 .isf-theme .isf-hairline-top {
-    border-top: 1px solid #d4d4d4;
+    border-top: 1px solid rgb(0 0 0 / 0.05);
 }
 
 .isf-theme .isf-hairline-bottom {
-    border-bottom: 1px solid #d4d4d4;
+    border-bottom: 1px solid rgb(0 0 0 / 0.05);
+}
+
+/* Haluskan garis tepi abu-abu di semua halaman publik (.isf-theme, termasuk Beranda) dengan warna transparan tipis.
+   Pakai :is(...) (spesifisitas 0,2,0) agar menang atas utilitas responsif Tailwind (@media lg:/md:/sm:/xl:) di akhir bundle. */
+.isf-theme
+    :is(
+        .border-neutral-300,
+        .sm\:border-neutral-300,
+        .md\:border-neutral-300,
+        .lg\:border-neutral-300,
+        .xl\:border-neutral-300,
+        .border-neutral-300\/60,
+        .border-slate-300
+    ) {
+    border-color: rgb(0 0 0 / 0.05);
+}
+
+.isf-theme :is(.divide-neutral-300) > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgb(0 0 0 / 0.05);
+}
+
+.isf-theme
+    :is(
+        .border-neutral-200,
+        .sm\:border-neutral-200,
+        .md\:border-neutral-200,
+        .lg\:border-neutral-200,
+        .xl\:border-neutral-200,
+        .border-neutral-200\/90,
+        .lg\:border-neutral-200\/90,
+        .border-neutral-200\/80,
+        .border-neutral-200\/70,
+        .border-neutral-200\/60,
+        .border-slate-200
+    ) {
+    border-color: rgb(0 0 0 / 0.045);
+}
+
+.isf-theme :is(.divide-neutral-200) > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgb(0 0 0 / 0.045);
+}
+
+.isf-theme :is(.border-neutral-100) {
+    border-color: rgb(0 0 0 / 0.035);
+}
+
+/* Pertahankan aksen border atas & sisi berwarna agar tidak tertimpa border abu-abu. */
+.isf-theme :is(.border-t-isf-red) {
+    border-top-color: #e10600;
+}
+
+.isf-theme :is(.border-t-\[\#E10600\]) {
+    border-top-color: #e10600;
+}
+
+.isf-theme :is(.border-t-\[\#0B1220\]) {
+    border-top-color: #0b1220;
+}
+
+.isf-theme :is(.border-t-amber-600) {
+    border-top-color: #d97706;
+}
+
+.isf-theme :is(.border-t-slate-700) {
+    border-top-color: #334155;
+}
+
+.isf-theme :is(.border-t-neutral-700) {
+    border-top-color: #404040;
+}
+
+.isf-theme :is(.border-t-white) {
+    border-top-color: #fff;
+}
+
+.isf-theme :is(.border-isf-red) {
+    border-color: #e10600;
+}
+
+.isf-theme :is(.border-isf-red\/20) {
+    border-color: rgb(225 6 0 / 0.2);
+}
+
+.isf-theme :is(.border-isf-red\/30) {
+    border-color: rgb(225 6 0 / 0.3);
+}
+
+.isf-theme :is(.border-isf-red\/50) {
+    border-color: rgb(225 6 0 / 0.5);
+}
+
+.isf-theme :is(.border-isf-red\/70) {
+    border-color: rgb(225 6 0 / 0.7);
+}
+
+.isf-theme :is(.border-l-4.border-isf-red.border-neutral-200) {
+    border-color: rgb(0 0 0 / 0.045);
+    border-left-color: #e10600;
+}
+
+/* Kontrol form tetap cukup terbaca batasnya di atas latar terang, tanpa menghalangi focus:border-isf-red. */
+.isf-theme :where(input, select, textarea):is(.border-neutral-300) {
+    border-color: rgb(0 0 0 / 0.14);
+}
+
+/* Elemen UI non-card (tabel, tab, panel border-border) memakai garis abu-abu transparan seragam. */
+.isf-theme :is(.border-border) {
+    border-color: rgb(0 0 0 / 0.05);
+}
+
+.isf-theme :where(table, thead, tbody, tr, th, td):is(.border, .border-t, .border-b, .border-l, .border-r):where(:not(.border-neutral-800, .border-neutral-700, .border-white\/10)) {
+    border-color: rgb(0 0 0 / 0.05);
 }
 
 .isf-theme .isf-editorial-card {
-    border: 1px solid #d4d4d4;
+    border: 1px solid rgb(0 0 0 / 0.05);
     border-radius: 0;
     box-shadow: none;
 }
@@ -604,9 +818,9 @@ html, body {
 /* Framed full-layer modules remain distinct without doubling the page frame. */
 .isf-theme .isf-full-layer-section {
     overflow: hidden;
-    border: 1px solid #d4d4d4;
+    border: 1px solid rgb(0 0 0 / 0.05);
     background-color: #fff;
-    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    box-shadow: none;
 }
 
 /*
@@ -634,15 +848,9 @@ html, body {
 
 /* ---- Varian warna identitas per section (60% putih/krem, 30% navy, 10% merah) ---- */
 
-/* Aksen merah 2px (mobile) / 3px (sm+) di sisi atas elemen (inset, tidak menambah tinggi / menumpuk border). */
+/* Aksen merah 1px (seragam dengan ketebalan border abu-abu, mobile & desktop) di sisi atas elemen. */
 .isf-theme .isf-accent-top {
-    box-shadow: inset 0 2px 0 0 #e10600;
-}
-
-@media (min-width: 640px) {
-    .isf-theme .isf-accent-top {
-        box-shadow: inset 0 3px 0 0 #e10600;
-    }
+    box-shadow: inset 0 1px 0 0 #e10600;
 }
 
 /*
@@ -665,7 +873,12 @@ html, body {
 
 .isf-theme .isf-label.isf-label--section {
     gap: 0.625rem;
-    font-family: "Newsreader", "Plantin", Georgia, serif;
+    font-family:
+        "DINish",
+        "Helvetica Neue",
+        Helvetica,
+        Arial,
+        sans-serif;
     font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.01em;
@@ -676,7 +889,8 @@ html, body {
 .isf-theme .isf-label.isf-label--section::before {
     width: 0.75rem;
     height: 0.75rem;
-    transform: translateY(-0.17em);
+    /* DINish Title Case: titik tengah kap & x-height berada ~0.05em di bawah tengah line-box. */
+    transform: translateY(0.05em);
 }
 
 @media (min-width: 640px) {
@@ -698,7 +912,12 @@ html, body {
 
 /* Angka utama di blok Insight. */
 .isf-theme .isf-stat-value {
-    font-family: "Newsreader", "Plantin", Georgia, serif;
+    font-family:
+        "DINish",
+        "Helvetica Neue",
+        Helvetica,
+        Arial,
+        sans-serif;
     font-size: 2.25rem;
     font-weight: 700;
     line-height: 1;
@@ -719,15 +938,9 @@ html, body {
     color: #fff;
 }
 
-/* Pita aksen merah di sisi atas kotak section (diletakkan setelah --cream/--navy/--video agar selalu menang). */
+/* Pita aksen merah 1px (seragam dengan border abu-abu, mobile & desktop) di sisi atas kotak section. */
 .isf-theme .isf-full-layer-section--accent {
-    border-top: 2px solid #e10600;
-}
-
-@media (min-width: 640px) {
-    .isf-theme .isf-full-layer-section--accent {
-        border-top: 3px solid #e10600;
-    }
+    border-top: 1px solid #e10600;
 }
 
 .isf-theme .isf-full-layer-section--navy .isf-label,
@@ -738,9 +951,11 @@ html, body {
 .isf-theme .isf-full-layer-section--navy .isf-col-head,
 .isf-theme .isf-full-layer-section--navy .border-neutral-200,
 .isf-theme .isf-full-layer-section--navy .border-neutral-300,
+.isf-theme .isf-full-layer-section--navy .divide-neutral-200 > :not([hidden]) ~ :not([hidden]),
+.isf-theme .isf-full-layer-section--navy .divide-neutral-300 > :not([hidden]) ~ :not([hidden]),
 /* Garis vertikal desktop (lg:border-neutral-300) = warna garis horizontal, agar tidak tampak lebih tebal. */
 .isf-theme .isf-full-layer-section--navy .lg\:border-neutral-300 {
-    border-color: rgb(255 255 255 / 0.1);
+    border-color: rgb(255 255 255 / 0.08);
 }
 
 .isf-theme .isf-full-layer-section--navy .text-neutral-600 {
@@ -772,7 +987,7 @@ html, body {
  * Plugin typography Tailwind tidak terpasang, jadi gaya ditulis di sini (dipakai ulang lewat class).
  */
 .isf-theme .isf-article-body {
-    font-family: "Newsreader", "Plantin", Georgia, serif;
+    font-family: Georgia, "Newsreader", Times, "Times New Roman", serif;
     font-size: 1.125rem;
     line-height: 1.7;
     color: #262626;
@@ -784,7 +999,12 @@ html, body {
 }
 
 .isf-theme .isf-article-body :where(h1, h2, h3, h4) {
-    font-family: "Newsreader", "Plantin", Georgia, serif;
+    font-family:
+        "DINish",
+        "Helvetica Neue",
+        Helvetica,
+        Arial,
+        sans-serif;
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.01em;
@@ -853,7 +1073,7 @@ html, body {
 }
 
 .isf-theme .isf-article-body :where(th, td) {
-    border: 1px solid #d4d4d4;
+    border: 1px solid rgb(0 0 0 / 0.05);
     padding: 0.4em 0.6em;
 }
 
@@ -863,16 +1083,29 @@ html, body {
 }
 
 .isf-theme .isf-editorial-columns > * + * {
-    border-color: #d4d4d4;
+    border-color: rgb(0 0 0 / 0.05);
 }
 
 .isf-theme .isf-headline {
-    font-family: "Newsreader", "Plantin", Georgia, serif;
+    font-family:
+        "DINish",
+        "Helvetica Neue",
+        Helvetica,
+        Arial,
+        sans-serif;
     font-weight: 700;
-    letter-spacing: -0.015em;
-    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
     color: #0a0a0a;
     text-transform: none;
+}
+
+/* Display / artikel utama headline slab-serif (padanan Jubilat Politico -> Zilla Slab SemiBold). */
+.isf-theme .font-zilla-slab {
+    font-family: "Zilla Slab", Georgia, Times, serif;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.08;
 }
 
 /* Latin Newspaper Masthead Wordmark */
@@ -900,7 +1133,7 @@ html, body {
 }
 
 .isf-theme .isf-editorial-rule {
-    border-top: 3px solid #e10600;
+    border-top: 1px solid #e10600;
 }
 
 /* Editorial blocks use rules and square corners rather than floating panels. */
@@ -1000,7 +1233,7 @@ html, body {
     }
 
     .isf-theme .isf-stack-table tbody tr {
-        border: 1px solid #c7c3bd;
+        border: 1px solid rgb(0 0 0 / 0.05);
         border-radius: 0;
         background-color: #fff;
         padding: 0.75rem 1rem;
@@ -1022,7 +1255,7 @@ html, body {
         content: attr(data-label);
         display: block;
         margin-bottom: 0.125rem;
-        font-family: "Barlow", Arial, sans-serif;
+        font-family: "DINish", "Helvetica Neue", Helvetica, Arial, sans-serif;
         font-size: 0.75rem;
         font-weight: 700;
         letter-spacing: 0.08em;
@@ -1055,7 +1288,7 @@ html, body {
     }
 
     .isf-theme .isf-kicker {
-        font-size: 0.6875rem;
+        font-size: 0.625rem;
         letter-spacing: 0.1em;
     }
 }
@@ -1102,8 +1335,11 @@ html, body {
 
 /* ── Typography Emulator SSR initial styles ─────────── */
 html[data-isf-font="montserrat"] .isf-initial-shell header,
-html[data-isf-font="montserrat"] .isf-initial-shell header * {
-    font-family: 'Montserrat', sans-serif !important;
+html[data-isf-font="montserrat"] .isf-initial-shell header :where(*:not(.isf-wordmark):not(.isf-wordmark *)) {
+    font-family: "DINish", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+}
+html[data-isf-font="montserrat"] .isf-initial-shell header :where(.isf-wordmark, .isf-wordmark *) {
+    font-family: "DINish", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
 }
 html[data-isf-font="arial"] .isf-initial-shell header,
 html[data-isf-font="arial"] .isf-initial-shell header * {

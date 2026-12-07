@@ -473,13 +473,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="relative bg-neutral-900 border border-neutral-800 rounded-2xl text-neutral-100 shadow-2xl max-w-4xl mx-auto flex flex-col h-[90vh] max-h-[90vh] overflow-hidden">
+ <div class="relative bg-neutral-900 border border-neutral-800 text-neutral-100 shadow-2xl max-w-4xl mx-auto flex flex-col h-[90vh] max-h-[90vh] overflow-hidden">
     <!-- Close button for modal -->
     <button
       v-if="isModal"
       type="button"
       @click="emit('close')"
-      class="absolute top-4 right-4 z-30 text-neutral-400 hover:text-white transition-colors p-1.5 rounded-lg bg-neutral-800/80 hover:bg-neutral-800 border border-neutral-700/60 cursor-pointer"
+ class="absolute top-4 right-4 z-30 text-neutral-400 hover:text-white transition-colors p-1.5 bg-neutral-800/80 hover:bg-neutral-800 border border-neutral-700/60 cursor-pointer"
       aria-label="Tutup form"
     >
       <IconX class="w-5 h-5" />
@@ -487,11 +487,11 @@ onMounted(() => {
 
     <!-- HEADER (Pinned at Top) -->
     <div class="shrink-0 p-5 sm:p-6 border-b border-neutral-800 bg-neutral-900/95 backdrop-blur-xs relative z-10">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold font-space-grotesk tracking-wide bg-isf-red/10 text-isf-red border border-isf-red/20 mb-2">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold font-ui tracking-wide bg-isf-red/10 text-isf-red border border-isf-red/20 mb-2">
         <IconFileText class="w-4 h-4 shrink-0" />
         <span>Artikel by Member</span>
       </div>
-      <h3 class="text-xl sm:text-2xl font-bold font-space-grotesk text-white">
+      <h3 class="text-xl sm:text-2xl font-bold font-ui text-white">
         Buat Artikel
       </h3>
       <p class="text-xs sm:text-sm text-neutral-400 mt-1 leading-relaxed max-w-2xl">
@@ -505,7 +505,7 @@ onMounted(() => {
         <IconCheck class="w-9 h-9" />
       </div>
       <div>
-        <h4 class="text-xl sm:text-2xl font-bold font-space-grotesk text-white">Artikel Anda Berhasil Terkirim!</h4>
+        <h4 class="text-xl sm:text-2xl font-bold font-ui text-white">Artikel Anda Berhasil Terkirim!</h4>
         <p class="text-xs sm:text-sm text-neutral-300 mt-2 max-w-lg mx-auto leading-relaxed">
           {{ successMessage }}
         </p>
@@ -514,7 +514,7 @@ onMounted(() => {
         <button
           type="button"
           @click="resetForm"
-          class="px-4 py-2.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs sm:text-sm font-semibold font-space-grotesk text-white transition-colors cursor-pointer"
+ class="px-4 py-2.5 bg-neutral-800 hover:bg-neutral-700 text-xs sm:text-sm font-semibold font-ui text-white transition-colors cursor-pointer"
         >
           Kirim Artikel Lain
         </button>
@@ -522,7 +522,7 @@ onMounted(() => {
           v-if="isModal"
           type="button"
           @click="emit('close')"
-          class="px-5 py-2.5 rounded-lg bg-isf-red hover:bg-red-700 text-xs sm:text-sm font-semibold font-space-grotesk text-white transition-colors cursor-pointer"
+          class="px-5 py-2.5 rounded-lg bg-isf-red hover:bg-red-700 text-xs sm:text-sm font-semibold font-ui text-white transition-colors cursor-pointer"
         >
           Selesai
         </button>
@@ -534,22 +534,22 @@ onMounted(() => {
       <!-- General Error Alert -->
       <div
         v-if="errors.general"
-        class="p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-start gap-2"
+ class="p-3.5 bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-start gap-2"
       >
         <IconAlertCircle class="w-4 h-4 shrink-0 mt-0.5" />
         <span>{{ errors.general[0] }}</span>
       </div>
 
       <!-- SECTION 1: INFORMASI UTAMA ARTIKEL -->
-      <div class="space-y-4 p-4 sm:p-5 rounded-xl bg-neutral-950/70 border border-neutral-800">
-        <div class="flex items-center gap-2 text-xs font-bold font-space-grotesk text-white uppercase tracking-wider pb-2 border-b border-neutral-800/80">
+ <div class="space-y-4 p-4 sm:p-5 bg-neutral-950/70 border border-neutral-800">
+        <div class="flex items-center gap-2 text-xs font-bold font-ui text-white uppercase tracking-wider pb-2 border-b border-neutral-800/80">
           <span class="w-2 h-2 rounded-xs bg-isf-red"></span>
           <span>1. Informasi Utama Artikel</span>
         </div>
 
         <!-- Judul Artikel -->
         <div>
-          <label for="sp_judul" class="block text-xs font-semibold font-space-grotesk text-neutral-300 mb-1">
+          <label for="sp_judul" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
             Judul Artikel <span class="text-isf-red">*</span>
           </label>
           <input
@@ -560,11 +560,11 @@ onMounted(() => {
             maxlength="300"
             @input="onTitleInput"
             :class="[
-              'w-full px-3.5 py-2.5 rounded-lg bg-neutral-900 border text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all',
+'w-full px-3.5 py-2.5 bg-neutral-900 border text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all',
               errors.title ? 'border-red-500' : 'border-neutral-700 hover:border-neutral-600'
             ]"
           />
-          <p v-if="errors.title" class="mt-1 text-[11px] text-red-400">
+          <p v-if="errors.title" class="mt-1 text-[10px] text-red-400">
             {{ errors.title[0] }}
           </p>
         </div>
@@ -573,7 +573,7 @@ onMounted(() => {
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           <!-- Slug URL -->
           <div class="sm:col-span-2 md:col-span-1">
-            <label for="f_slug" class="block text-xs font-semibold font-space-grotesk text-neutral-300 mb-1">
+            <label for="f_slug" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
               Slug URL
             </label>
             <input
@@ -583,13 +583,13 @@ onMounted(() => {
               placeholder="Dibuat otomatis dari judul..."
               maxlength="255"
               @input="onSlugInput"
-              class="w-full px-3 py-2.5 rounded-lg bg-neutral-900 border border-neutral-700 text-xs font-mono text-neutral-300 placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-isf-red"
+ class="w-full px-3 py-2.5 bg-neutral-900 border border-neutral-700 text-xs font-ui tabular-nums text-neutral-300 placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-isf-red"
             />
           </div>
 
           <!-- Kategori (Komponen UI Select sama persis dengan CMS) -->
           <div>
-            <label for="sp_cat" class="block text-xs font-semibold font-space-grotesk text-neutral-300 mb-1">
+            <label for="sp_cat" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
               Kategori <span class="text-isf-red">*</span>
             </label>
             <Select v-model="form.category">
@@ -611,7 +611,7 @@ onMounted(() => {
 
           <!-- Sub-Kategori (Komponen UI Select sama persis dengan CMS) -->
           <div>
-            <label for="sp_subcat" class="block text-xs font-semibold font-space-grotesk text-neutral-300 mb-1">
+            <label for="sp_subcat" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
               Sub-Kategori
             </label>
             <Select v-model="subcategoryValue">
@@ -637,7 +637,7 @@ onMounted(() => {
 
         <!-- Ringkasan Eksekutif (Summary) — Placeholder sama persis dengan CMS Artikel -->
         <div>
-          <label for="f_summary" class="block text-xs font-semibold font-space-grotesk text-neutral-300 mb-1">
+          <label for="f_summary" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
             Ringkasan Eksekutif (Summary)
           </label>
           <textarea
@@ -646,14 +646,14 @@ onMounted(() => {
             rows="2"
             placeholder="Ringkasan singkat artikel (tampil di kartu Beranda / hero)..."
             maxlength="1000"
-            class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-900 border border-neutral-700 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all leading-relaxed"
+ class="w-full px-3.5 py-2.5 bg-neutral-900 border border-neutral-700 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all leading-relaxed"
           ></textarea>
         </div>
       </div>
 
       <!-- SECTION 2: IDENTITAS PENULIS & FOTO 1:1 -->
-      <div class="space-y-4 p-4 sm:p-5 rounded-xl bg-neutral-950/70 border border-neutral-800">
-        <div class="flex items-center gap-2 text-xs font-bold font-space-grotesk text-white uppercase tracking-wider pb-2 border-b border-neutral-800/80">
+ <div class="space-y-4 p-4 sm:p-5 bg-neutral-950/70 border border-neutral-800">
+        <div class="flex items-center gap-2 text-xs font-bold font-ui text-white uppercase tracking-wider pb-2 border-b border-neutral-800/80">
           <span class="w-2 h-2 rounded-xs bg-isf-red"></span>
           <span>2. Identitas Penulis & Foto Profil (Ukuran 1:1)</span>
         </div>
@@ -661,7 +661,7 @@ onMounted(() => {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <!-- Nama Lengkap Penulis -->
           <div>
-            <label for="sp_nama" class="block text-xs font-semibold font-space-grotesk text-neutral-300 mb-1">
+            <label for="sp_nama" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
               Nama Lengkap Penulis <span class="text-isf-red">*</span>
             </label>
             <input
@@ -672,18 +672,18 @@ onMounted(() => {
               maxlength="150"
               @input="clearError('author_name')"
               :class="[
-                'w-full px-3.5 py-2.5 rounded-lg bg-neutral-900 border text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all',
+'w-full px-3.5 py-2.5 bg-neutral-900 border text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all',
                 errors.author_name ? 'border-red-500' : 'border-neutral-700'
               ]"
             />
-            <p v-if="errors.author_name" class="mt-1 text-[11px] text-red-400">
+            <p v-if="errors.author_name" class="mt-1 text-[10px] text-red-400">
               {{ errors.author_name[0] }}
             </p>
           </div>
 
           <!-- Jabatan / Keahlian / Asal Lembaga -->
           <div>
-            <label for="f_role" class="block text-xs font-semibold font-space-grotesk text-neutral-300 mb-1">
+            <label for="f_role" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
               Jabatan / Keahlian / Afiliasi
             </label>
             <input
@@ -692,13 +692,13 @@ onMounted(() => {
               type="text"
               placeholder="Contoh: Analis Kebijakan Fiskal / Peneliti Independen"
               maxlength="150"
-              class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-900 border border-neutral-700 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all"
+ class="w-full px-3.5 py-2.5 bg-neutral-900 border border-neutral-700 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all"
             />
           </div>
 
           <!-- Email Penulis -->
           <div>
-            <label for="sp_email" class="block text-xs font-semibold font-space-grotesk text-neutral-300 mb-1">
+            <label for="sp_email" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
               Alamat Email (Privat) <span class="text-isf-red">*</span>
             </label>
             <input
@@ -709,11 +709,11 @@ onMounted(() => {
               maxlength="150"
               @input="clearError('email_pengirim')"
               :class="[
-                'w-full px-3.5 py-2.5 rounded-lg bg-neutral-900 border text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all',
+'w-full px-3.5 py-2.5 bg-neutral-900 border text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all',
                 errors.email_pengirim ? 'border-red-500' : 'border-neutral-700'
               ]"
             />
-            <p v-if="errors.email_pengirim" class="mt-1 text-[11px] text-red-400">
+            <p v-if="errors.email_pengirim" class="mt-1 text-[10px] text-red-400">
               {{ errors.email_pengirim[0] }}
             </p>
           </div>
@@ -721,7 +721,7 @@ onMounted(() => {
           <!-- Kota Domisili & Waktu Baca (dengan Tooltip Penjelasan) -->
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label for="sp_kota" class="block text-xs font-semibold font-space-grotesk text-neutral-300 mb-1">
+              <label for="sp_kota" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
                 Kota Domisili
               </label>
               <input
@@ -730,13 +730,13 @@ onMounted(() => {
                 type="text"
                 placeholder="Bandung, Jawa Barat"
                 maxlength="100"
-                class="w-full px-3 py-2.5 rounded-lg bg-neutral-900 border border-neutral-700 text-xs text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-isf-red"
+ class="w-full px-3 py-2.5 bg-neutral-900 border border-neutral-700 text-xs text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-isf-red"
               />
             </div>
             <div>
               <!-- Label Waktu Baca dengan Tooltip -->
               <div class="flex items-center gap-1.5 mb-1 relative">
-                <label for="f_read" class="text-xs font-semibold font-space-grotesk text-neutral-300">
+                <label for="f_read" class="text-xs font-semibold font-ui text-neutral-300">
                   Waktu Baca (Menit)
                 </label>
                 <div
@@ -748,7 +748,7 @@ onMounted(() => {
                   <!-- Tooltip Balloon -->
                   <div
                     v-if="showReadingTooltip"
-                    class="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-52 p-2 bg-neutral-800 text-neutral-200 text-[11px] rounded-lg shadow-xl border border-neutral-700 z-50 pointer-events-none leading-relaxed text-center"
+ class="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-52 p-2 bg-neutral-800 text-neutral-200 text-[10px] shadow-xl border border-neutral-700 z-50 pointer-events-none leading-relaxed text-center"
                   >
                     Estimasi durasi waktu yang dibutuhkan pembaca untuk menyelesaikan artikel (dalam hitungan menit).
                   </div>
@@ -760,19 +760,19 @@ onMounted(() => {
                 type="number"
                 min="1"
                 max="60"
-                class="w-full px-3 py-2.5 rounded-lg bg-neutral-900 border border-neutral-700 text-xs text-white focus:outline-none focus:ring-1 focus:ring-isf-red"
+ class="w-full px-3 py-2.5 bg-neutral-900 border border-neutral-700 text-xs text-white focus:outline-none focus:ring-1 focus:ring-isf-red"
               />
             </div>
           </div>
         </div>
 
         <!-- FOTO PENULIS KECIL UKURAN 1:1 (Persegi) — Drag & Drop Supported (CMS ImageUpload Style) -->
-        <div class="p-4 rounded-xl bg-neutral-900/80 border border-neutral-700/80 space-y-3">
+ <div class="p-4 bg-neutral-900/80 border border-neutral-700/80 space-y-3">
           <div class="flex items-center justify-between">
-            <label class="flex items-center gap-1.5 text-xs font-semibold font-space-grotesk text-white">
+            <label class="flex items-center gap-1.5 text-xs font-semibold font-ui text-white">
               <IconUser class="w-4 h-4 text-isf-red" />
               <span>Upload Foto Penulis (Ukuran 1:1)</span>
-              <span class="text-[11px] text-neutral-400 font-normal">— Rasio persegi 1:1</span>
+              <span class="text-[10px] text-neutral-400 font-normal">— Rasio persegi 1:1</span>
             </label>
             <span v-if="form.author_avatar" class="text-[10.5px] text-neutral-400 italic">
               Arahkan kursor untuk mengganti atau menghapus
@@ -790,7 +790,7 @@ onMounted(() => {
 
           <!-- 1. Kondisi Foto SUDAH ADA: Pratinjau 1:1 dengan hover overlay (Ganti Foto & Hapus) -->
           <div v-if="form.author_avatar" class="flex justify-center">
-            <div class="relative w-28 h-28 rounded-xl overflow-hidden border-2 border-neutral-700 bg-neutral-950 group cursor-pointer shadow-md">
+ <div class="relative w-28 h-28 overflow-hidden border-2 border-neutral-700 bg-neutral-950 group cursor-pointer shadow-md">
               <img
                 :src="form.author_avatar"
                 alt="Foto Penulis 1:1"
@@ -801,7 +801,7 @@ onMounted(() => {
                 <button
                   type="button"
                   @click.stop="triggerAvatarInput"
-                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white text-neutral-900 text-[11px] font-semibold hover:bg-neutral-100 transition shadow-xs cursor-pointer"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white text-neutral-900 text-[10px] font-semibold hover:bg-neutral-100 transition shadow-xs cursor-pointer"
                   title="Ganti Foto Penulis"
                 >
                   <IconPhoto class="w-3.5 h-3.5" />
@@ -810,7 +810,7 @@ onMounted(() => {
                 <button
                   type="button"
                   @click.stop="removeAvatar"
-                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-isf-red text-white text-[11px] font-semibold hover:bg-red-700 transition shadow-xs cursor-pointer"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-isf-red text-white text-[10px] font-semibold hover:bg-red-700 transition shadow-xs cursor-pointer"
                   title="Hapus Foto Penulis"
                 >
                   <IconX class="w-3.5 h-3.5" />
@@ -828,7 +828,7 @@ onMounted(() => {
             @drop.prevent="handleDropAvatar"
             @click="triggerAvatarInput"
             :class="[
-              'border-2 border-dashed rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer transition-colors',
+'border-2 border-dashed p-5 flex flex-col items-center justify-center cursor-pointer transition-colors',
               isDraggingAvatar
                 ? 'border-isf-red bg-red-950/20'
                 : 'border-neutral-700 bg-neutral-950/60 hover:border-isf-red/50 hover:bg-neutral-900/60'
@@ -840,33 +840,33 @@ onMounted(() => {
             </div>
             <div v-else class="text-center space-y-1 py-1">
               <IconPhoto class="w-7 h-7 mx-auto text-neutral-400 group-hover:text-isf-red transition-colors" />
-              <div class="text-xs font-semibold font-space-grotesk text-white">
+              <div class="text-xs font-semibold font-ui text-white">
                 Klik atau seret foto penulis (1:1) ke sini
               </div>
-              <p class="text-[11px] text-neutral-400">
+              <p class="text-[10px] text-neutral-400">
                 Format persegi 1:1 (JPG, PNG, WebP) — maks. 3 MB
               </p>
             </div>
           </div>
-          <p v-if="avatarError" class="text-[11px] text-red-400 font-medium text-center">
+          <p v-if="avatarError" class="text-[10px] text-red-400 font-medium text-center">
             {{ avatarError }}
           </p>
         </div>
       </div>
 
       <!-- SECTION 3: MEDIA GAMBAR SAMPUL & TAUTAN (16:9) — Drag & Drop CMS Style -->
-      <div class="space-y-4 p-4 sm:p-5 rounded-xl bg-neutral-950/70 border border-neutral-800">
-        <div class="flex items-center gap-2 text-xs font-bold font-space-grotesk text-white uppercase tracking-wider pb-2 border-b border-neutral-800/80">
+ <div class="space-y-4 p-4 sm:p-5 bg-neutral-950/70 border border-neutral-800">
+        <div class="flex items-center gap-2 text-xs font-bold font-ui text-white uppercase tracking-wider pb-2 border-b border-neutral-800/80">
           <span class="w-2 h-2 rounded-xs bg-isf-red"></span>
           <span>3. Media Gambar Sampul & Tautan</span>
         </div>
 
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <label class="flex items-center gap-1.5 text-xs font-semibold font-space-grotesk text-white">
+            <label class="flex items-center gap-1.5 text-xs font-semibold font-ui text-white">
               <IconPhoto class="w-4 h-4 text-isf-red" />
               <span>Gambar Sampul Artikel (16:9)</span>
-              <span class="text-[11px] text-neutral-400 font-normal">— Opsional</span>
+              <span class="text-[10px] text-neutral-400 font-normal">— Opsional</span>
             </label>
             <span v-if="form.image_url" class="text-[10.5px] text-neutral-400 italic">
               Arahkan kursor untuk mengganti atau menghapus
@@ -884,7 +884,7 @@ onMounted(() => {
 
           <!-- 1. Kondisi Sampul SUDAH ADA: Pratinjau 16:9 dengan hover overlay (Ganti & Hapus) -->
           <div v-if="form.image_url" class="space-y-3">
-            <div class="relative w-full max-w-xl mx-auto aspect-[16/9] rounded-xl overflow-hidden border border-neutral-700 bg-neutral-950 group cursor-pointer shadow-md">
+ <div class="relative w-full max-w-xl mx-auto aspect-[16/9] overflow-hidden border border-neutral-700 bg-neutral-950 group cursor-pointer shadow-md">
               <img
                 :src="form.image_url"
                 alt="Sampul Artikel"
@@ -919,9 +919,9 @@ onMounted(() => {
                 v-model="form.image_alt"
                 type="text"
                 placeholder="Deskripsi singkat gambar untuk aksesibilitas (Alt text)..."
-                class="w-full px-3 py-2 rounded-lg bg-neutral-900 border border-neutral-700 text-xs text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-isf-red"
+ class="w-full px-3 py-2 bg-neutral-900 border border-neutral-700 text-xs text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-isf-red"
               />
-              <p v-if="errors.image_alt" class="mt-1 text-[11px] text-red-400">
+              <p v-if="errors.image_alt" class="mt-1 text-[10px] text-red-400">
                 {{ errors.image_alt[0] }}
               </p>
             </div>
@@ -935,7 +935,7 @@ onMounted(() => {
             @drop.prevent="handleDropCover"
             @click="triggerCoverInput"
             :class="[
-              'border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer transition-colors',
+'border-2 border-dashed p-6 flex flex-col items-center justify-center cursor-pointer transition-colors',
               isDraggingCover
                 ? 'border-isf-red bg-red-950/20'
                 : 'border-neutral-700 bg-neutral-950/60 hover:border-isf-red/50 hover:bg-neutral-900/60'
@@ -947,22 +947,22 @@ onMounted(() => {
             </div>
             <div v-else class="text-center space-y-1.5 py-2">
               <IconPhoto class="w-8 h-8 mx-auto text-neutral-400 group-hover:text-isf-red transition-colors" />
-              <div class="text-xs font-semibold font-space-grotesk text-white">
+              <div class="text-xs font-semibold font-ui text-white">
                 Klik atau seret gambar sampul (16:9) ke sini
               </div>
-              <p class="text-[11px] text-neutral-400">
+              <p class="text-[10px] text-neutral-400">
                 JPG, PNG, WebP — rasio 16:9, maks. 5 MB
               </p>
             </div>
           </div>
-          <p v-if="coverError" class="text-[11px] text-red-400 font-medium text-center">
+          <p v-if="coverError" class="text-[10px] text-red-400 font-medium text-center">
             {{ coverError }}
           </p>
         </div>
 
         <!-- Tautan Arah (Link URL Target) -->
         <div>
-          <label for="f_link" class="block text-xs font-semibold font-space-grotesk text-neutral-300 mb-1">
+          <label for="f_link" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
             Tautan Rujukan / Dokumen Terkait (Opsional)
           </label>
           <input
@@ -970,15 +970,15 @@ onMounted(() => {
             v-model="form.link_url"
             type="url"
             placeholder="https://... rujukan dokumen kebijakan atau riset primer"
-            class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-900 border border-neutral-700 text-xs font-mono text-neutral-200 placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-isf-red"
+ class="w-full px-3.5 py-2.5 bg-neutral-900 border border-neutral-700 text-xs font-ui tabular-nums text-neutral-200 placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-isf-red"
           />
         </div>
       </div>
 
       <!-- SECTION 4: BLOK FAKTA KUNCI (KEY FACT BLOCKS) — Menggunakan DatePicker Existing -->
-      <div class="space-y-3 p-4 sm:p-5 rounded-xl bg-neutral-950/70 border border-neutral-800">
+ <div class="space-y-3 p-4 sm:p-5 bg-neutral-950/70 border border-neutral-800">
         <div class="flex items-center justify-between pb-2 border-b border-neutral-800/80">
-          <div class="flex items-center gap-2 text-xs font-bold font-space-grotesk text-white uppercase tracking-wider">
+          <div class="flex items-center gap-2 text-xs font-bold font-ui text-white uppercase tracking-wider">
             <span class="w-2 h-2 rounded-xs bg-isf-red"></span>
             <span>4. Blok Fakta Kunci (Opsional)</span>
           </div>
@@ -986,14 +986,14 @@ onMounted(() => {
             type="button"
             @click="addFactBlock"
             :disabled="form.fact_blocks.length >= 10"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-white text-[11px] font-semibold font-space-grotesk transition disabled:opacity-40 cursor-pointer"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-white text-[10px] font-semibold font-ui transition disabled:opacity-40 cursor-pointer"
           >
             <IconPlus class="w-3.5 h-3.5 text-isf-red" />
             <span>Tambah Fakta</span>
           </button>
         </div>
 
-        <p class="text-[11px] text-neutral-400">
+        <p class="text-[10px] text-neutral-400">
           Cantumkan poin fakta atau temuan penting dengan sumber rujukan primer yang mendukung tesis artikel Anda.
         </p>
 
@@ -1001,10 +1001,10 @@ onMounted(() => {
           <div
             v-for="(fb, fIdx) in form.fact_blocks"
             :key="fIdx"
-            class="p-3.5 rounded-lg bg-neutral-900/90 border border-neutral-800 space-y-2.5 relative"
+ class="p-3.5 bg-neutral-900/90 border border-neutral-800 space-y-2.5 relative"
           >
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold text-neutral-300 font-mono">Poin Fakta #{{ fIdx + 1 }}</span>
+              <span class="text-[10px] font-bold text-neutral-300 font-ui tabular-nums">Poin Fakta #{{ fIdx + 1 }}</span>
               <button
                 type="button"
                 @click="removeFactBlock(fIdx)"
@@ -1033,7 +1033,7 @@ onMounted(() => {
                 v-model="fb.sourceUrl"
                 type="url"
                 placeholder="URL Sumber (https://...)"
-                class="px-2.5 py-1.5 rounded bg-neutral-950 border border-neutral-700 text-xs font-mono text-white placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-isf-red"
+                class="px-2.5 py-1.5 rounded bg-neutral-950 border border-neutral-700 text-xs font-ui tabular-nums text-white placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-isf-red"
               />
               <!-- DatePicker Component Existing ISF -->
               <DatePicker
@@ -1047,13 +1047,13 @@ onMounted(() => {
       </div>
 
       <!-- SECTION 5: KONTEN LENGKAP ARTIKEL -->
-      <div class="space-y-4 p-4 sm:p-5 rounded-xl bg-neutral-950/70 border border-neutral-800">
+ <div class="space-y-4 p-4 sm:p-5 bg-neutral-950/70 border border-neutral-800">
         <div class="flex items-center justify-between pb-2 border-b border-neutral-800/80">
-          <div class="flex items-center gap-2 text-xs font-bold font-space-grotesk text-white uppercase tracking-wider">
+          <div class="flex items-center gap-2 text-xs font-bold font-ui text-white uppercase tracking-wider">
             <span class="w-2 h-2 rounded-xs bg-isf-red"></span>
             <span>5. Konten Lengkap Naskah Artikel <span class="text-isf-red">*</span></span>
           </div>
-          <span class="text-[11px] text-neutral-400 font-mono">
+          <span class="text-[10px] text-neutral-400 font-ui tabular-nums">
             {{ form.body.length }} karakter
           </span>
         </div>
@@ -1067,24 +1067,24 @@ onMounted(() => {
             placeholder="Tuliskan naskah lengkap analisis artikel Anda di sini secara lugas, berbobot, dan berpedoman pada etika intelektual..."
             @input="clearError('body')"
             :class="[
-              'w-full px-4 py-3 rounded-lg bg-neutral-900 border text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all leading-relaxed font-sans',
+'w-full px-4 py-3 bg-neutral-900 border text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all leading-relaxed font-ui',
               errors.body ? 'border-red-500' : 'border-neutral-700 hover:border-neutral-600'
             ]"
           ></textarea>
-          <p v-if="errors.body" class="mt-1 text-[11px] text-red-400">
+          <p v-if="errors.body" class="mt-1 text-[10px] text-red-400">
             {{ errors.body[0] }}
           </p>
         </div>
       </div>
 
       <!-- SECTION 6: CAPTCHA SECURITY (Bagi yang belum login) -->
-      <div v-if="!isLoggedIn" class="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
-        <label for="sp_captcha" class="flex items-center gap-1.5 text-xs font-semibold font-space-grotesk text-neutral-300">
+ <div v-if="!isLoggedIn"class="p-3.5 bg-neutral-950 border border-neutral-800 space-y-2">
+        <label for="sp_captcha" class="flex items-center gap-1.5 text-xs font-semibold font-ui text-neutral-300">
           <IconShieldCheck class="w-4 h-4 text-emerald-400 shrink-0" />
           <span>Verifikasi Keamanan (Captcha) <span class="text-isf-red">*</span></span>
         </label>
         <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2 bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1.5 h-11">
+ <div class="flex items-center gap-2 bg-neutral-900 border border-neutral-700 px-2.5 py-1.5 h-11">
             <img
               v-if="captchaImage && !captchaLoading"
               :src="captchaImage"
@@ -1114,11 +1114,11 @@ onMounted(() => {
               placeholder="Ketik karakter captcha di atas"
               @input="clearError('captcha_answer')"
               :class="[
-                'w-full px-3.5 py-2.5 rounded-lg bg-neutral-900 border text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all',
+'w-full px-3.5 py-2.5 bg-neutral-900 border text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-isf-red transition-all',
                 errors.captcha_answer ? 'border-red-500' : 'border-neutral-700'
               ]"
             />
-            <p v-if="errors.captcha_answer" class="mt-1 text-[11px] text-red-400">
+            <p v-if="errors.captcha_answer" class="mt-1 text-[10px] text-red-400">
               {{ errors.captcha_answer[0] }}
             </p>
           </div>
@@ -1130,7 +1130,7 @@ onMounted(() => {
     <div class="shrink-0 bg-neutral-950 border-t border-neutral-800 p-4 sm:px-6 z-20 space-y-2">
       <div class="flex items-center justify-between gap-3">
         <!-- Draft status helper -->
-        <div class="text-[11px] text-neutral-400 flex items-center gap-1.5">
+        <div class="text-[10px] text-neutral-400 flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
           <span>Draft tersimpan otomatis di browser</span>
         </div>
@@ -1141,7 +1141,7 @@ onMounted(() => {
             v-if="isModal"
             type="button"
             @click="emit('close')"
-            class="px-4 py-2.5 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-xs sm:text-sm font-semibold font-space-grotesk text-neutral-300 hover:text-white transition-colors cursor-pointer"
+ class="px-4 py-2.5 border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-xs sm:text-sm font-semibold font-ui text-neutral-300 hover:text-white transition-colors cursor-pointer"
           >
             Batal
           </button>
@@ -1149,7 +1149,7 @@ onMounted(() => {
             type="button"
             :disabled="submitting"
             @click="handleSubmit"
-            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-isf-red hover:bg-red-700 disabled:opacity-60 text-xs sm:text-sm font-bold font-space-grotesk text-white shadow-lg transition-all cursor-pointer"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-isf-red hover:bg-red-700 disabled:opacity-60 text-xs sm:text-sm font-bold font-ui text-white shadow-lg transition-all cursor-pointer"
           >
             <IconLoader2 v-if="submitting" class="w-4 h-4 animate-spin" />
             <IconSend v-else class="w-4 h-4" />

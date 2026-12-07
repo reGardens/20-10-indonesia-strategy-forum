@@ -30,9 +30,10 @@ class IsfKebijakanPublikTest extends TestCase
         $web = $this->get('/kebijakan-publik');
         $web->assertOk();
 
-        // 2. Subcategory web route
-        $webSub = $this->get('/kebijakan-publik/ekonomi');
-        $webSub->assertOk();
+        // 2. Subcategory web routes
+        foreach (['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'] as $sub) {
+            $this->get("/kebijakan-publik/{$sub}")->assertOk();
+        }
 
         // 3. Public API
         $res = $this->getJson('/api/isf/kebijakan-publik');
@@ -60,6 +61,8 @@ class IsfKebijakanPublikTest extends TestCase
         ]);
 
         $this->assertEquals('kebijakan', $res->json('rubrik.key'));
+        $subSlugs = array_column($res->json('rubrik.subkategori'), 'slug');
+        $this->assertEquals(['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'], $subSlugs);
     }
 
     public function test_kebijakan_publik_filter_by_subkategori(): void
@@ -76,14 +79,14 @@ class IsfKebijakanPublikTest extends TestCase
             'status' => 'terbit',
         ]);
 
-        $artKesehatan = Article::create([
-            'title' => 'Transformasi Layanan BPJS ' . uniqid(),
-            'slug' => 'transformasi-layanan-bpjs-' . uniqid(),
+        $artKorupsi = Article::create([
+            'title' => 'Strategi Pencegahan Korupsi ' . uniqid(),
+            'slug' => 'strategi-pencegahan-korupsi-' . uniqid(),
             'category' => 'kebijakan',
-            'subcategory' => 'kesehatan',
+            'subcategory' => 'korupsi',
             'published_at' => $now,
-            'summary' => 'Ringkasan kesehatan',
-            'body' => 'Isi analisis kesehatan',
+            'summary' => 'Ringkasan antikorupsi',
+            'body' => 'Isi analisis antikorupsi',
             'status' => 'terbit',
         ]);
 
@@ -91,13 +94,13 @@ class IsfKebijakanPublikTest extends TestCase
         $resEkonomi = $this->getJson('/api/isf/kebijakan-publik?subkategori=ekonomi');
         $resEkonomi->assertOk();
         $resEkonomi->assertJsonFragment(['slug' => $artEkonomi->slug]);
-        $resEkonomi->assertJsonMissing(['slug' => $artKesehatan->slug]);
+        $resEkonomi->assertJsonMissing(['slug' => $artKorupsi->slug]);
 
-        // Filter kesehatan
-        $resKesehatan = $this->getJson('/api/isf/kebijakan-publik?subkategori=kesehatan');
-        $resKesehatan->assertOk();
-        $resKesehatan->assertJsonFragment(['slug' => $artKesehatan->slug]);
-        $resKesehatan->assertJsonMissing(['slug' => $artEkonomi->slug]);
+        // Filter korupsi
+        $resKorupsi = $this->getJson('/api/isf/kebijakan-publik?subkategori=korupsi');
+        $resKorupsi->assertOk();
+        $resKorupsi->assertJsonFragment(['slug' => $artKorupsi->slug]);
+        $resKorupsi->assertJsonMissing(['slug' => $artEkonomi->slug]);
     }
 
     public function test_policy_brief_public_api(): void
@@ -168,7 +171,7 @@ class IsfKebijakanPublikTest extends TestCase
         $postBrief = $this->postJson('/api/cms/policy-brief', [
             'title' => 'Riset Evaluasi Pajak Karbon Indonesia ' . uniqid(),
             'slug' => 'evaluasi-pajak-karbon-' . uniqid(),
-            'sector' => 'lingkungan',
+            'sector' => 'korupsi',
             'author' => 'Tim Riset ISF',
             'institution' => 'Indonesia Strategy Forum',
             'executive_summary' => 'Analisis mendalam implementasi pajak karbon pada PLTU.',
@@ -185,7 +188,7 @@ class IsfKebijakanPublikTest extends TestCase
         // UPDATE Policy Brief
         $putBrief = $this->putJson("/api/cms/policy-brief/{$briefId}", [
             'title' => 'Riset Evaluasi Pajak Karbon Revisi',
-            'sector' => 'lingkungan',
+            'sector' => 'korupsi',
             'author' => 'Tim Riset ISF Terbarui',
             'executive_summary' => 'Ringkasan terbarui.',
             'pdf_path' => '/storage/policy-briefs/test-brief-rev.pdf',
@@ -202,7 +205,7 @@ class IsfKebijakanPublikTest extends TestCase
         $postTracker = $this->postJson('/api/cms/monitoring-kebijakan', [
             'program_name' => 'Program Modernisasi Radar Pertahanan RI ' . uniqid(),
             'slug' => 'radar-pertahanan-ri-' . uniqid(),
-            'sector' => 'pertahanan',
+            'sector' => 'politik',
             'promise' => 'Pemasangan 25 unit radar GCI baru di kawasan perbatasan.',
             'realization' => '13 unit radar aktif beroperasi dan terintegrasi Kohanudnas.',
             'progress_percent' => 52,
@@ -220,7 +223,7 @@ class IsfKebijakanPublikTest extends TestCase
         // UPDATE Monitoring Kebijakan
         $putTracker = $this->putJson("/api/cms/monitoring-kebijakan/{$trackerId}", [
             'program_name' => 'Program Modernisasi Radar Pertahanan Revisi',
-            'sector' => 'pertahanan',
+            'sector' => 'politik',
             'promise' => 'Pemasangan 25 unit radar.',
             'realization' => '18 unit radar telah selesai.',
             'progress_percent' => 72,

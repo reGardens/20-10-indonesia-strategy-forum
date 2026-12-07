@@ -30,6 +30,7 @@ class IsfHukumTest extends TestCase
         // 1. Web route
         $web = $this->get('/hukum');
         $web->assertOk();
+        $this->get('/hukum/penegakkan-hukum')->assertOk();
 
         // 2. Public API endpoint
         $res = $this->getJson('/api/isf/hukum');
@@ -57,6 +58,8 @@ class IsfHukumTest extends TestCase
         ]);
 
         $this->assertEquals('hukum', $res->json('rubrik.key'));
+        $subSlugs = array_column($res->json('rubrik.subkategori'), 'slug');
+        $this->assertContains('penegakkan-hukum', $subSlugs);
     }
 
     public function test_hukum_filter_by_subcategory(): void

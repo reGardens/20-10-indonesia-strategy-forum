@@ -35,7 +35,15 @@ export default {
                 roboto: ["Roboto", "sans-serif"],
                 "space-grotesk": ["'Space Grotesk'", "sans-serif"],
                 anton: ["Anton", "sans-serif"],
-                // Tipografi editorial ISF (Gaya Monocle / Antiqua):
+                // Tipografi editorial ISF (Gaya Politico: DINish [din-2014], Zilla Slab [Jubilat], Georgia/Newsreader):
+                dinish: [
+                    "DINish",
+                    "'Helvetica Neue'",
+                    "Helvetica",
+                    "Arial",
+                    "sans-serif",
+                ],
+                "zilla-slab": ["'Zilla Slab'", "Georgia", "Times", "serif"],
                 // Script / Tulisan Sambung Latin Klasik:
                 script: ["'Pinyon Script'", "cursive"],
                 // Masthead / Wordmark koran klasik:
@@ -46,34 +54,35 @@ export default {
                     "Georgia",
                     "serif",
                 ],
-                // Headline & Serif: Antiqua / Plantin (Newsreader / Georgia)
-                // Body & UI: Neo-Grotesque (Inter / Helvetica Neue)
+                // Headline: Industrial Sans (Politico din-2014 -> DINish / Helvetica Neue)
+                // Serif Body Copy: Georgia / Newsreader
+                // UI & Body: Industrial Sans (Politico din-2014 -> DINish / Helvetica Neue)
                 headline: [
-                    "Newsreader",
-                    "Plantin",
-                    "Georgia",
-                    "serif",
+                    "DINish",
+                    "'Helvetica Neue'",
+                    "Helvetica",
+                    "Arial",
+                    "sans-serif",
                 ],
                 serif: [
-                    "Newsreader",
-                    "Plantin",
                     "Georgia",
+                    "Newsreader",
+                    "Times",
+                    "'Times New Roman'",
                     "serif",
                 ],
                 body: [
-                    "Inter",
-                    "-apple-system",
-                    "BlinkMacSystemFont",
-                    "Helvetica Neue",
+                    "DINish",
+                    "'Helvetica Neue'",
+                    "Helvetica",
                     "Arial",
                     "sans-serif",
                 ],
                 ui: [
-                    "Inter",
-                    "-apple-system",
-                    "BlinkMacSystemFont",
-                    "Helvetica Neue",
-                    "Barlow",
+                    "DINish",
+                    "'Helvetica Neue'",
+                    "Helvetica",
+                    "Arial",
                     "sans-serif",
                 ],
             },

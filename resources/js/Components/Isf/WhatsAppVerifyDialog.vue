@@ -183,7 +183,7 @@ function changeNumber() {
 }
 
 const btn =
-    "inline-flex items-center justify-center rounded-md px-4 py-2 font-space-grotesk text-xs font-bold uppercase tracking-[0.1em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+    "inline-flex items-center justify-center rounded-md px-4 py-2 font-ui text-xs font-bold uppercase tracking-[0.1em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 const primaryBtn = `${btn} bg-isf-red text-white hover:bg-isf-red-dark`;
 const ghostBtn = `${btn} border border-neutral-300 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800`;
 const title = computed(() =>
@@ -330,7 +330,7 @@ const title = computed(() =>
                             :aria-describedby="
                                 error ? 'wa-verify-error' : undefined
                             "
-                            class="bg-white text-center font-mono text-lg tracking-[0.5em] text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100"
+                            class="bg-white text-center font-ui tabular-nums text-lg tracking-[0.5em] text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100"
                             @input="code = code.replace(/\D/g, '').slice(0, 6)"
                         />
                     </div>

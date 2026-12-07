@@ -146,7 +146,7 @@ const stages = computed(() => {
 </script>
 
 <template>
-  <div class="font-space-grotesk">
+  <div class="font-ui">
     <!-- Hairline Vertical Track (shadcn-style) -->
     <div
       :class="[
@@ -178,7 +178,7 @@ const stages = computed(() => {
         <!-- Stage Content Card -->
         <div
           :class="[
-            'rounded-lg p-4 sm:p-5 border transition-all duration-200',
+'p-4 sm:p-5 border transition-all duration-200',
             isDark
               ? 'bg-isf-panel/80 border-neutral-800 hover:border-neutral-700'
               : 'bg-neutral-50/70 border-neutral-200 hover:border-neutral-300 hover:bg-white hover:shadow-2xs'
@@ -187,7 +187,7 @@ const stages = computed(() => {
           <!-- Top Row: Stage Step Badge, Subtitle & Status -->
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-isf-red">
+              <span class="text-[10px] font-ui tabular-nums font-bold uppercase tracking-wider text-isf-red">
                 Tahap {{ st.step }}
               </span>
               <span class="text-neutral-400">•</span>
@@ -198,7 +198,7 @@ const stages = computed(() => {
 
             <span
               :class="[
-                'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border',
+                'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-ui tabular-nums font-bold uppercase tracking-wider border',
                 st.badgeClass
               ]"
             >
@@ -233,7 +233,7 @@ const stages = computed(() => {
               v-for="(m, mIdx) in st.metrics"
               :key="mIdx"
               :class="[
-                'p-2.5 rounded-md border flex items-start gap-2.5',
+                'p-2.5 border flex items-start gap-2.5',
                 isDark
                   ? 'bg-isf-navy border-neutral-800'
                   : 'bg-white border-neutral-200'
@@ -245,12 +245,12 @@ const stages = computed(() => {
                 aria-hidden="true"
               />
               <div class="min-w-0 flex-1">
-                <span :class="['text-[10px] uppercase font-mono block truncate', isDark ? 'text-neutral-400' : 'text-neutral-500']">
+                <span :class="['text-[10px] uppercase font-ui tabular-nums block truncate', isDark ? 'text-neutral-400' : 'text-neutral-500']">
                   {{ m.label }}
                 </span>
                 <span
                   :class="[
-                    'text-xs font-bold font-space-grotesk block truncate',
+                    'text-xs font-bold font-ui block truncate',
                     isDark ? 'text-white' : 'text-neutral-900'
                   ]"
                 >

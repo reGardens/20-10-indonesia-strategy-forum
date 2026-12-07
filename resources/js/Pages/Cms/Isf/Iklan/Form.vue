@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import http from '@/api/http'
@@ -23,7 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
   SelectContent,
-  SelectItem
+  SelectItem,
+  TimePicker
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -69,9 +70,19 @@ const { form, err, loading, loadError, saving, save: baseSave, load } = useCmsFo
 
 const statusOptions = [
   { value: 'active', label: 'Aktif' },
-  { value: 'paused', label: 'Dijeda' },
-  { value: 'expired', label: 'Kedaluwarsa' }
+  { value: 'paused', label: 'Dijeda' }
 ]
+
+// Di form Create/Edit tidak ada opsi Selesai/Kedaluwarsa; iklan yang sudah selesai otomatis masuk ke Dijeda saat diedit.
+watch(
+  () => form.status,
+  (val) => {
+    if (val === 'expired') {
+      form.status = 'paused'
+    }
+  },
+  { immediate: true }
+)
 
 async function handlePlacementChange(val) {
   if (val === form.placement) return
@@ -547,7 +558,7 @@ defineExpose({
           <CardTitle class="text-base font-semibold text-foreground">Jadwal &amp; Status Penayangan</CardTitle>
           <CardDescription class="text-xs text-muted-foreground">
             Iklan tayang bila statusnya Aktif, waktu sekarang berada di rentang mulai–selesai, dan di dalam jam tayang harian.
-            Iklan yang lewat waktu selesai otomatis menjadi Kedaluwarsa.
+            Iklan yang lewat waktu selesai otomatis berstatus Selesai.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -565,9 +576,8 @@ defineExpose({
               <div class="grid grid-cols-2 gap-3 pt-1">
                 <div class="space-y-1">
                   <Label for="start_time" class="text-xs text-foreground">Jam mulai</Label>
-                  <Input
+                  <TimePicker
                     id="start_time"
-                    type="time"
                     v-model="form.start_time"
                     :disabled="!form.start_date"
                     class="h-9 text-xs font-mono"
@@ -575,9 +585,8 @@ defineExpose({
                 </div>
                 <div class="space-y-1">
                   <Label for="end_time" class="text-xs text-foreground">Jam selesai</Label>
-                  <Input
+                  <TimePicker
                     id="end_time"
-                    type="time"
                     v-model="form.end_time"
                     :disabled="!form.end_date"
                     class="h-9 text-xs font-mono"
@@ -615,16 +624,14 @@ defineExpose({
               <div class="space-y-1.5">
                 <Label class="text-xs font-medium text-foreground">Jam Tayang Harian</Label>
                 <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                  <Input
+                  <TimePicker
                     id="active_hours_start"
-                    type="time"
                     v-model="form.active_hours_start"
                     class="h-9 text-xs font-mono"
                   />
                   <span class="text-xs text-muted-foreground">s/d</span>
-                  <Input
+                  <TimePicker
                     id="active_hours_end"
-                    type="time"
                     v-model="form.active_hours_end"
                     class="h-9 text-xs font-mono"
                   />

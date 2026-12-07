@@ -59,8 +59,8 @@ const chartData = computed(() => survey.value?.chart_data || { segments: [] })
     </div>
 
     <!-- Hero Ucapan Terima Kasih -->
-    <div class="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 sm:p-12 text-center shadow-xs">
-      <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/20 mb-6">
+ <div class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 sm:p-12 text-center shadow-xs">
+ <div class="mx-auto flex h-16 w-16 items-center justify-center bg-emerald-500 text-white shadow-lg shadow-emerald-500/20 mb-6">
         <IconCircleCheck class="h-10 w-10" />
       </div>
 
@@ -79,13 +79,13 @@ const chartData = computed(() => survey.value?.chart_data || { segments: [] })
       <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
         <RouterLink
           to="/member/survei"
-          class="rounded-xl bg-isf-red px-6 py-2.5 font-ui text-xs sm:text-sm font-bold text-white hover:bg-red-700 shadow-xs transition-all"
+ class="bg-isf-red px-6 py-2.5 font-ui text-xs sm:text-sm font-bold text-white hover:bg-red-700 shadow-xs transition-all"
         >
           Lihat Survei Lainnya
         </RouterLink>
         <RouterLink
           to="/member/dashboard"
-          class="rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-6 py-2.5 font-ui text-xs sm:text-sm font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 transition-all"
+ class="border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-6 py-2.5 font-ui text-xs sm:text-sm font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 transition-all"
         >
           Kembali ke Dashboard
         </RouterLink>
@@ -109,7 +109,7 @@ const chartData = computed(() => survey.value?.chart_data || { segments: [] })
           </p>
         </div>
 
-        <div v-if="stats.total_member_respondents" class="hidden sm:flex items-center gap-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 px-3 py-1.5 text-xs font-ui text-neutral-700 dark:text-neutral-300">
+ <div v-if="stats.total_member_respondents"class="hidden sm:flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 px-3 py-1.5 text-xs font-ui text-neutral-700 dark:text-neutral-300">
           <IconUsers class="h-4 w-4 text-isf-red" />
           <span><strong>{{ stats.total_member_respondents }}</strong> Responden Terverifikasi</span>
         </div>
@@ -117,7 +117,7 @@ const chartData = computed(() => survey.value?.chart_data || { segments: [] })
 
       <!-- Highlight Stat Card -->
       <div v-if="survey.headline_stat_value" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-xs md:col-span-1 flex flex-col justify-between">
+ <div class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-xs md:col-span-1 flex flex-col justify-between">
           <span class="text-xs font-ui uppercase tracking-wider text-neutral-500">Temuan Kunci Sementara</span>
           <div class="my-4">
             <span class="font-heading text-4xl sm:text-5xl font-extrabold text-isf-red">
@@ -127,12 +127,12 @@ const chartData = computed(() => survey.value?.chart_data || { segments: [] })
               {{ survey.headline_stat_label }}
             </p>
           </div>
-          <span class="text-[11px] font-ui text-neutral-400">
+          <span class="text-[10px] font-ui text-neutral-400">
             *Dianalisis dari sampel representatif nasional & panel member
           </span>
         </div>
 
-        <div class="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-xs md:col-span-2">
+ <div class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-xs md:col-span-2">
           <span class="text-xs font-ui uppercase tracking-wider text-neutral-500">Ringkasan Analisis ISF</span>
           <p class="font-body text-sm text-neutral-700 dark:text-neutral-300 mt-2 leading-relaxed">
             {{ survey.summary || 'Survei ini memetakan konsistensi arah kebijakan strategis dengan tingkat keyakinan 95% dan margin of error ±2.45%.' }}

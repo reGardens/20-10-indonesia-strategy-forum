@@ -43,9 +43,11 @@ let searchTimeout = null
 
 const DEFAULT_LEMBAGA_OPTIONS = [
   { value: '', label: 'Semua Lembaga' },
-  { value: 'legislatif', label: 'Legislatif' },
-  { value: 'eksekutif', label: 'Eksekutif' },
-  { value: 'pakar', label: 'Pakar & Akademisi' }
+  { value: 'politisi', label: 'Politisi' },
+  { value: 'akademisi', label: 'Akademisi' },
+  { value: 'pengamat', label: 'Pengamat' },
+  { value: 'aktivis', label: 'Aktivis' },
+  { value: 'tokoh-masyarakat', label: 'Tokoh Masyarakat' }
 ]
 const lembagaOptions = ref([...DEFAULT_LEMBAGA_OPTIONS])
 
@@ -64,18 +66,16 @@ async function loadLembagaOptions() {
 
 function getCategoryColor(cat) {
   switch (cat) {
-    case 'eksekutif':
-      return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/60'
-    case 'legislatif':
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60'
-    case 'yudikatif':
-      return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/60'
-    case 'pakar':
-      return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60'
-    case 'militer':
+    case 'politisi':
       return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/60'
-    case 'pengusaha':
-      return 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900/60'
+    case 'akademisi':
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60'
+    case 'pengamat':
+      return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/60'
+    case 'aktivis':
+      return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60'
+    case 'tokoh-masyarakat':
+      return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/60'
     default:
       return 'bg-muted text-muted-foreground border-border'
   }

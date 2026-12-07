@@ -61,9 +61,9 @@ function updateField(key, val) {
 </script>
 
 <template>
-  <div class="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 sm:p-7 shadow-xs">
+ <div class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 sm:p-7 shadow-xs">
     <div class="flex items-start gap-3 pb-4 border-b border-neutral-100 dark:border-neutral-800">
-      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-isf-red/10 text-isf-red">
+      <div class="flex h-8 w-8 shrink-0 items-center justify-center bg-isf-red/10 text-isf-red">
         <IconInfoCircle class="h-5 w-5" />
       </div>
       <div>
@@ -85,7 +85,7 @@ function updateField(key, val) {
         <select
           :value="modelValue.age"
           @change="updateField('age', $event.target.value)"
-          class="w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/80 p-3 text-sm text-neutral-900 dark:text-neutral-100 focus:border-isf-red focus:bg-white dark:focus:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-isf-red"
+ class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/80 p-3 text-sm text-neutral-900 dark:text-neutral-100 focus:border-isf-red focus:bg-white dark:focus:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-isf-red"
           :class="errors['demographics.age'] ? 'border-red-500' : ''"
         >
           <option value="" disabled>Pilih Kelompok Usia</option>
@@ -106,7 +106,7 @@ function updateField(key, val) {
         <select
           :value="modelValue.domicile"
           @change="updateField('domicile', $event.target.value)"
-          class="w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/80 p-3 text-sm text-neutral-900 dark:text-neutral-100 focus:border-isf-red focus:bg-white dark:focus:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-isf-red"
+ class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/80 p-3 text-sm text-neutral-900 dark:text-neutral-100 focus:border-isf-red focus:bg-white dark:focus:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-isf-red"
           :class="errors['demographics.domicile'] ? 'border-red-500' : ''"
         >
           <option value="" disabled>Pilih Wilayah Domisili</option>
@@ -127,7 +127,7 @@ function updateField(key, val) {
         <select
           :value="modelValue.profession"
           @change="updateField('profession', $event.target.value)"
-          class="w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/80 p-3 text-sm text-neutral-900 dark:text-neutral-100 focus:border-isf-red focus:bg-white dark:focus:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-isf-red"
+ class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/80 p-3 text-sm text-neutral-900 dark:text-neutral-100 focus:border-isf-red focus:bg-white dark:focus:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-isf-red"
           :class="errors['demographics.profession'] ? 'border-red-500' : ''"
         >
           <option value="" disabled>Pilih Latar Belakang Profesi</option>

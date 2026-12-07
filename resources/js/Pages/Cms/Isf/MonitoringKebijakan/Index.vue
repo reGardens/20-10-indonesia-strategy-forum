@@ -40,14 +40,28 @@ const paginatedItems = computed(() => {
   return items.value.slice(start, start + perPage.value)
 })
 
-const sectorOptions = [
+const sectorOptions = ref([
   { value: '', label: 'Semua Sektor' },
-  { value: 'ekonomi', label: 'Ekonomi & Fiskal' },
-  { value: 'kesehatan', label: 'Kesehatan Masyarakat' },
-  { value: 'pendidikan', label: 'Pendidikan & Riset' },
-  { value: 'pertahanan', label: 'Pertahanan & Keamanan' },
-  { value: 'lingkungan', label: 'Lingkungan & Energi' },
-]
+  { value: 'politik', label: 'Politik' },
+  { value: 'hukum', label: 'Hukum' },
+  { value: 'korupsi', label: 'Korupsi' },
+  { value: 'ekonomi', label: 'Ekonomi' },
+  { value: 'pemilu', label: 'Pemilu' },
+  { value: 'pendidikan', label: 'Pendidikan' },
+])
+
+async function loadSectors() {
+  try {
+    const res = await cmsResources.kategoriSektor.list({ per_page: 100 })
+    const list = Array.isArray(res) ? res : (res?.data || [])
+    if (list.length > 0) {
+      sectorOptions.value = [
+        { value: '', label: 'Semua Sektor' },
+        ...list.map((s) => ({ value: s.slug, label: s.nama }))
+      ]
+    }
+  } catch {}
+}
 
 const progressStatusOptions = [
   { value: '', label: 'Semua Status Progres' },
@@ -58,14 +72,20 @@ const progressStatusOptions = [
 ]
 
 function getSectorBadge(sector) {
+  const found = sectorOptions.value.find((s) => s.value === sector)
+  const label = found ? found.label : (sector || '-')
   const map = {
-    ekonomi: { label: 'Ekonomi & Fiskal', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
-    kesehatan: { label: 'Kesehatan', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' },
-    pendidikan: { label: 'Pendidikan', color: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
-    pertahanan: { label: 'Pertahanan', color: 'bg-slate-500/10 text-slate-600 border-slate-500/20' },
-    lingkungan: { label: 'Lingkungan', color: 'bg-teal-500/10 text-teal-600 border-teal-500/20' },
+    politik: { color: 'bg-red-500/10 text-red-600 border-red-500/20' },
+    hukum: { color: 'bg-slate-500/10 text-slate-600 border-slate-500/20' },
+    korupsi: { color: 'bg-rose-500/10 text-rose-600 border-rose-500/20' },
+    ekonomi: { color: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
+    pemilu: { color: 'bg-purple-500/10 text-purple-600 border-purple-500/20' },
+    pendidikan: { color: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
   }
-  return map[sector] || { label: sector || '-', color: 'bg-muted text-muted-foreground border-border' }
+  return {
+    label,
+    color: map[sector]?.color || 'bg-muted text-muted-foreground border-border'
+  }
 }
 
 function getProgressBadge(label) {
@@ -136,6 +156,7 @@ async function handleDelete(item) {
 }
 
 onMounted(() => {
+  loadSectors()
   loadData()
 })
 </script>

@@ -207,7 +207,7 @@ const focusRing =
             aria-label="Buka Notifikasi"
             title="Notifikasi"
             :class="[
-                'relative inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md border border-white/10 text-white transition-colors hover:border-white/30 hover:bg-white/10 hover:text-isf-red cursor-pointer',
+'relative inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center border border-white/10 text-white transition-colors hover:border-white/30 hover:bg-white/10 hover:text-isf-red cursor-pointer',
                 open
                     ? 'border-white/30 bg-white/10 text-isf-red ring-2 ring-white/20'
                     : '',
@@ -236,7 +236,7 @@ const focusRing =
             <!-- Indikator Angka (Bukan titik) -->
             <span
                 v-if="unreadCount > 0"
-                class="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-isf-red text-white text-[10px] font-bold font-space-grotesk flex items-center justify-center ring-2 ring-isf-navy leading-none shadow-xs"
+                class="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-isf-red text-white text-[10px] font-bold font-ui flex items-center justify-center ring-2 ring-isf-navy leading-none shadow-xs"
             >
                 {{ unreadCount > 99 ? "99+" : unreadCount }}
             </span>
@@ -249,7 +249,7 @@ const focusRing =
                 ref="menuEl"
                 role="menu"
                 aria-label="Daftar Notifikasi"
-                class="fixed z-[70] w-80 sm:w-96 border border-white/10 border-t-2 border-t-isf-red bg-isf-navy text-left text-white shadow-2xl rounded-xs overflow-hidden"
+ class="fixed z-[70] w-80 sm:w-96 border border-white/10 border-t-2 border-t-isf-red bg-isf-navy text-left text-white shadow-2xl overflow-hidden"
                 :style="{
                     top: `${position.top}px`,
                     right: `${position.right}px`,
@@ -262,7 +262,7 @@ const focusRing =
                 >
                     <div class="flex items-center gap-2">
                         <span
-                            class="font-space-grotesk font-bold text-xs uppercase tracking-wider text-white"
+                            class="font-ui font-bold text-xs uppercase tracking-wider text-white"
                             >Notifikasi</span
                         >
                         <span
@@ -276,7 +276,7 @@ const focusRing =
                         v-if="unreadCount > 0"
                         type="button"
                         @click="markAllAsRead"
-                        class="text-[11px] font-medium text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                        class="text-[10px] font-medium text-neutral-400 hover:text-white transition-colors cursor-pointer"
                     >
                         Tandai dibaca
                     </button>
@@ -316,7 +316,7 @@ const focusRing =
                         <div class="text-xs font-semibold text-white">
                             Belum ada notifikasi
                         </div>
-                        <div class="text-[11px] text-neutral-400 mt-0.5">
+                        <div class="text-[10px] text-neutral-400 mt-0.5">
                             Pembaruan naskah artikel Anda akan tampil di sini.
                         </div>
                     </div>
@@ -404,7 +404,7 @@ const focusRing =
                                     >
                                 </div>
                                 <p
-                                    class="text-[11px] text-neutral-300 line-clamp-2 mt-0.5 leading-snug"
+                                    class="text-[10px] text-neutral-300 line-clamp-2 mt-0.5 leading-snug"
                                 >
                                     {{ item.message }}
                                 </p>

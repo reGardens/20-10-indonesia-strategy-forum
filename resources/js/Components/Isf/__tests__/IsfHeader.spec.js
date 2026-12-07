@@ -102,6 +102,20 @@ describe("IsfHeader", () => {
         expect(document.documentElement.getAttribute("data-isf-font")).toBe("montserrat");
     });
 
+    it("judul wordmark header menggunakan font DINish bukan Montserrat", async () => {
+        const { root } = await renderHeader();
+        const wordmark = root.querySelector(".isf-wordmark");
+        expect(wordmark).not.toBeNull();
+        const spans = Array.from(wordmark.querySelectorAll("span")).filter((s) =>
+            s.textContent.trim().length > 0,
+        );
+        expect(spans.length).toBeGreaterThanOrEqual(2);
+        spans.forEach((span) => {
+            expect(span.classList.contains("font-dinish")).toBe(true);
+            expect(span.classList.contains("font-montserrat")).toBe(false);
+        });
+    });
+
     it("memiliki kontrol aksesibilitas pencarian dan menu hamburger", async () => {
         const { root } = await renderHeader();
         const searchBtn = root.querySelector('button[aria-label="Buka pencarian"]');

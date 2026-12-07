@@ -82,7 +82,7 @@ const statusFilters = [
     },
     {
         value: "expired",
-        label: "Kedaluwarsa",
+        label: "Selesai",
         activeClass: "bg-rose-600/20 text-rose-400 border border-rose-500/40",
     },
 ];
@@ -102,7 +102,7 @@ const displayStates = {
         badgeClass: "bg-blue-500/10 text-blue-400 border-blue-500/30",
     },
     ended: {
-        label: "Berakhir",
+        label: "Selesai",
         badgeClass: "bg-neutral-800 text-neutral-400 border-neutral-700",
     },
     paused: {
@@ -110,7 +110,7 @@ const displayStates = {
         badgeClass: "bg-neutral-800 text-neutral-400 border-neutral-700",
     },
     expired: {
-        label: "Kedaluwarsa",
+        label: "Selesai",
         badgeClass: "bg-rose-500/10 text-rose-400 border-rose-500/30",
     },
 };
@@ -829,7 +829,7 @@ onMounted(loadData);
                                         isActive(item)
                                             ? "Aktif"
                                             : item.status === "expired"
-                                              ? "Kedaluwarsa"
+                                              ? "Selesai"
                                               : "Dijeda"
                                     }}
                                 </span>

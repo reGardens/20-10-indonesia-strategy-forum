@@ -325,7 +325,7 @@ function dismissVerificationBanner() {
             <!-- Notification Banner: Email Verification Status (Issue #74) -->
             <div
                 v-if="verificationStatus && showVerificationBanner"
-                class="rounded-xl p-4 sm:p-5 border transition-all duration-200 shadow-xs"
+ class="p-4 sm:p-5 border transition-all duration-200 shadow-xs"
                 :class="{
                     'bg-emerald-50 border-emerald-200 text-emerald-950': verificationStatus.type === 'success',
                     'bg-blue-50 border-blue-200 text-blue-950': verificationStatus.type === 'info',
@@ -524,7 +524,7 @@ function dismissVerificationBanner() {
                                     </p>
                                 </div>
                                 <span
-                                    class="inline-flex items-center px-2.5 py-0.5 text-[11px] font-bold uppercase rounded-sm shrink-0 self-start sm:self-center"
+                                    class="inline-flex items-center px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-sm shrink-0 self-start sm:self-center"
                                     :class="item.statusTone"
                                 >
                                     {{ item.statusLabel }}

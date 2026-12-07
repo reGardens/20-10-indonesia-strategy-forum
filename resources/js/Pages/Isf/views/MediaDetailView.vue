@@ -269,27 +269,27 @@ function shareWhatsApp() {
           <div class="mb-2">
             <router-link
               to="/beranda"
-              class="text-xs font-bold uppercase tracking-wider text-isf-red font-space-grotesk hover:underline"
+              class="text-xs font-bold uppercase tracking-wider text-isf-red font-ui hover:underline"
             >
               {{ media.category || 'Sorotan' }}
             </router-link>
           </div>
 
           <!-- Headline Title (mvp-post-title) -->
-          <h1 class="isf-headline font-headline text-[30px] sm:text-[38px] lg:text-[44px] font-bold text-neutral-900 leading-[1.15] tracking-tight">
+          <h1 class="isf-headline font-zilla-slab text-[30px] sm:text-[38px] lg:text-[44px] font-semibold text-neutral-900 leading-[1.08] tracking-tight">
             {{ media.title }}
           </h1>
 
           <!-- Top Share Bar -->
           <div class="mt-4 py-2.5 border-y border-neutral-200 flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-neutral-700 font-mono">SHARE:</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-neutral-700 font-ui tabular-nums">SHARE:</span>
               
               <button
                 type="button"
                 @click="copyLink"
                 title="Salin Tautan"
-                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-xs border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 transition"
+ class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 transition"
               >
                 <IconCheck v-if="copied" :size="14" class="text-emerald-600" />
                 <IconCopy v-else :size="14" />
@@ -300,7 +300,7 @@ function shareWhatsApp() {
                 type="button"
                 @click="shareWhatsApp"
                 title="Bagikan ke WhatsApp"
-                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-xs border border-neutral-300 bg-white hover:bg-emerald-50 hover:text-emerald-600 text-neutral-700 transition"
+ class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-neutral-300 bg-white hover:bg-emerald-50 hover:text-emerald-600 text-neutral-700 transition"
               >
                 <IconBrandWhatsapp :size="14" />
                 <span class="hidden sm:inline">WhatsApp</span>
@@ -310,7 +310,7 @@ function shareWhatsApp() {
                 type="button"
                 @click="shareTwitter"
                 title="Bagikan ke X"
-                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-xs border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-700 transition"
+ class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-700 transition"
               >
                 <IconBrandX :size="14" />
                 <span class="hidden sm:inline">X (Twitter)</span>
@@ -352,7 +352,7 @@ function shareWhatsApp() {
         </header>
 
         <!-- Featured Media Container (mvp-post-feat-img-video) -->
-        <div class="overflow-hidden rounded-xs bg-black">
+ <div class="overflow-hidden bg-black">
           <!-- YouTube: 16:9 Aspect Video Embed Langsung -->
           <div v-if="isYouTube && embedUrl" class="aspect-video w-full bg-black">
             <iframe
@@ -367,7 +367,7 @@ function shareWhatsApp() {
 
           <!-- TikTok: Player Vertikal 9:16 Responsif Langsung -->
           <div v-else-if="isTikTok && embedUrl" class="py-6 flex items-center justify-center bg-neutral-950">
-            <div class="w-full max-w-[340px] h-[580px] rounded-lg overflow-hidden bg-black">
+ <div class="w-full max-w-[340px] h-[580px] overflow-hidden bg-black">
               <iframe
                 :src="embedUrl"
                 :title="media.title"
@@ -380,7 +380,7 @@ function shareWhatsApp() {
 
           <!-- Instagram: Frame Post / Reel Responsif Langsung -->
           <div v-else-if="isInstagram && embedUrl" class="py-6 flex items-center justify-center bg-neutral-950">
-            <div class="w-full max-w-[460px] h-[600px] rounded-lg overflow-hidden bg-white">
+ <div class="w-full max-w-[460px] h-[600px] overflow-hidden bg-white">
               <iframe
                 :src="embedUrl"
                 :title="media.title"
@@ -447,7 +447,7 @@ function shareWhatsApp() {
 
         <!-- Bottom Share Bar (SHARE THIS ARTICLE) -->
         <div class="pt-8 mt-10 border-t border-neutral-200">
-          <p class="text-xs font-bold uppercase tracking-widest text-neutral-700 font-mono mb-3">
+          <p class="text-xs font-bold uppercase tracking-widest text-neutral-700 font-ui tabular-nums mb-3">
             SHARE THIS ARTICLE:
           </p>
           <div class="flex items-center gap-2">
@@ -455,7 +455,7 @@ function shareWhatsApp() {
               type="button"
               @click="copyLink"
               title="Salin Tautan"
-              class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-xs border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 transition"
+ class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 transition"
             >
               <IconCheck v-if="copied" :size="14" class="text-emerald-600" />
               <IconCopy v-else :size="14" />
@@ -465,7 +465,7 @@ function shareWhatsApp() {
               type="button"
               @click="shareWhatsApp"
               title="Bagikan ke WhatsApp"
-              class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-xs border border-neutral-300 bg-white hover:bg-emerald-50 hover:text-emerald-600 text-neutral-700 transition"
+ class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-neutral-300 bg-white hover:bg-emerald-50 hover:text-emerald-600 text-neutral-700 transition"
             >
               <IconBrandWhatsapp :size="15" />
               <span>WhatsApp</span>
@@ -474,7 +474,7 @@ function shareWhatsApp() {
               type="button"
               @click="shareTwitter"
               title="Bagikan ke X"
-              class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-xs border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-700 transition"
+ class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-700 transition"
             >
               <IconBrandX :size="15" />
               <span>X (Twitter)</span>
@@ -497,7 +497,7 @@ function shareWhatsApp() {
         </div>
 
         <!-- Sidebar Tabbed Widget (mvp_tabber_widget: Terkini / Video) -->
-        <section class="border border-neutral-300 bg-white rounded-xs overflow-hidden shadow-2xs">
+ <section class="border border-neutral-300 bg-white overflow-hidden shadow-2xs">
           <!-- Widget Tab Buttons -->
           <div class="flex items-center border-b border-neutral-300 bg-neutral-100">
             <button
@@ -542,7 +542,7 @@ function shareWhatsApp() {
                   class="group flex items-start gap-3"
                 >
                   <!-- Square Thumbnail (80x80 style) -->
-                  <div class="w-[72px] h-[72px] shrink-0 rounded-xs overflow-hidden bg-neutral-100 border border-neutral-200">
+ <div class="w-[72px] h-[72px] shrink-0 overflow-hidden bg-neutral-100 border border-neutral-200">
                     <img
                       v-if="art.imageUrl"
                       :src="art.imageUrl"
@@ -560,11 +560,11 @@ function shareWhatsApp() {
                   <!-- Text: Category, Date, Headline -->
                   <div class="min-w-0 flex-1 space-y-1">
                     <div class="flex items-center gap-1.5 text-[10.5px]">
-                      <span class="font-bold uppercase tracking-wider text-isf-red font-space-grotesk">
+                      <span class="font-bold uppercase tracking-wider text-isf-red font-ui">
                         {{ art.category || 'Kebijakan' }}
                       </span>
                       <span class="text-neutral-300">•</span>
-                      <time v-if="art.published_at" class="text-neutral-500 font-mono">
+                      <time v-if="art.published_at" class="text-neutral-500 font-ui tabular-nums">
                         {{ formatDate(art.published_at) }}
                       </time>
                     </div>
@@ -593,7 +593,7 @@ function shareWhatsApp() {
                   class="group flex items-start gap-3"
                 >
                   <!-- 16:9 Thumbnail -->
-                  <div class="relative w-24 shrink-0 aspect-video rounded-xs overflow-hidden bg-neutral-100 border border-neutral-300">
+ <div class="relative w-24 shrink-0 aspect-video overflow-hidden bg-neutral-100 border border-neutral-300">
                     <img
                       v-if="getThumbnailUrl(rel)"
                       :src="getThumbnailUrl(rel)"
@@ -619,7 +619,7 @@ function shareWhatsApp() {
                     <h4 class="text-xs font-bold text-neutral-900 leading-snug group-hover:text-isf-red transition-colors line-clamp-2">
                       {{ rel.title }}
                     </h4>
-                    <time v-if="rel.publishedAt" class="text-[10px] text-neutral-500 block font-mono">
+                    <time v-if="rel.publishedAt" class="text-[10px] text-neutral-500 block font-ui tabular-nums">
                       {{ formatDate(rel.publishedAt) }}
                     </time>
                   </div>
@@ -630,7 +630,7 @@ function shareWhatsApp() {
         </section>
 
         <!-- Executive Briefing Box -->
-        <div class="rounded-xs border border-neutral-300 bg-neutral-900 p-5 text-white space-y-3 shadow-sm">
+ <div class="border border-neutral-300 bg-neutral-900 p-5 text-white space-y-3 shadow-sm">
           <div class="flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-red-500 animate-pulse"></span>
             <h4 class="text-xs font-bold tracking-wider uppercase text-neutral-300">

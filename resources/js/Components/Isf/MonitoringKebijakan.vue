@@ -42,11 +42,12 @@ const showTable = ref(false)
 
 const sectors = [
   { slug: 'semua', label: 'Semua Sektor' },
-  { slug: 'ekonomi', label: 'Ekonomi & Fiskal' },
-  { slug: 'kesehatan', label: 'Kesehatan' },
+  { slug: 'politik', label: 'Politik' },
+  { slug: 'hukum', label: 'Hukum' },
+  { slug: 'korupsi', label: 'Korupsi' },
+  { slug: 'ekonomi', label: 'Ekonomi' },
+  { slug: 'pemilu', label: 'Pemilu' },
   { slug: 'pendidikan', label: 'Pendidikan' },
-  { slug: 'pertahanan', label: 'Pertahanan' },
-  { slug: 'lingkungan', label: 'Lingkungan' },
 ]
 
 const statusOptions = [
@@ -94,11 +95,12 @@ function getStatusInfo(status) {
 }
 
 const sectorLabels = {
-  ekonomi: 'Ekonomi & Fiskal',
-  kesehatan: 'Kesehatan Masyarakat',
-  pendidikan: 'Pendidikan & Riset',
-  pertahanan: 'Pertahanan & Keamanan',
-  lingkungan: 'Lingkungan & Energi',
+  politik: 'Politik',
+  hukum: 'Hukum',
+  korupsi: 'Korupsi',
+  ekonomi: 'Ekonomi',
+  pemilu: 'Pemilu',
+  pendidikan: 'Pendidikan',
 }
 
 const filteredTrackers = computed(() => {
@@ -132,7 +134,7 @@ const filteredTrackers = computed(() => {
     <div class="mb-6 pb-4 border-b" :class="isDark ? 'border-neutral-800' : 'border-neutral-200'">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded text-[11px] font-space-grotesk font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-2">
+          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded text-[10px] font-ui font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-2">
             <IconCheck class="w-3.5 h-3.5 shrink-0" />
             <span>Pelacakan Program Strategis Pemerintah</span>
           </div>
@@ -149,7 +151,7 @@ const filteredTrackers = computed(() => {
     <!-- Header Controls & Filters -->
     <div
       :class="[
-        'p-4 sm:p-5 rounded-xl border mb-6 transition-all',
+'p-4 sm:p-5 border mb-6 transition-all',
         isDark ? 'bg-neutral-900/90 border-neutral-800' : 'bg-white border-neutral-200/90 shadow-2xs'
       ]"
     >
@@ -162,7 +164,7 @@ const filteredTrackers = computed(() => {
             type="text"
             placeholder="Cari program strategis atau janji pemerintah..."
             :class="[
-              'w-full pl-10 pr-4 py-2 text-xs sm:text-sm rounded-lg border transition-all focus:outline-none focus:ring-2 focus:ring-isf-red',
+'w-full pl-10 pr-4 py-2 text-xs sm:text-sm border transition-all focus:outline-none focus:ring-2 focus:ring-isf-red',
               isDark
                 ? 'bg-neutral-950 border-neutral-700 text-white placeholder-neutral-500'
                 : 'bg-neutral-50 border-neutral-300 text-neutral-900 placeholder-neutral-400'
@@ -188,7 +190,7 @@ const filteredTrackers = computed(() => {
             type="button"
             @click="showTable = !showTable"
             :class="[
-              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-space-grotesk font-semibold transition-colors cursor-pointer border',
+              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-ui font-semibold transition-colors cursor-pointer border',
               showTable
                 ? 'bg-isf-red text-white border-isf-red'
                 : (isDark ? 'bg-neutral-800 border-neutral-700 text-neutral-300 hover:text-white' : 'bg-neutral-100 border-neutral-300 text-neutral-700 hover:bg-neutral-200')
@@ -209,7 +211,7 @@ const filteredTrackers = computed(() => {
           type="button"
           @click="selectedSector = s.slug"
           :class="[
-            'px-3 py-1 rounded-full text-xs font-space-grotesk font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer',
+            'px-3 py-1 rounded-full text-xs font-ui font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer',
             selectedSector === s.slug
               ? 'bg-isf-red text-white shadow-2xs'
               : (isDark ? 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900')
@@ -224,7 +226,7 @@ const filteredTrackers = computed(() => {
     <div
       v-if="filteredTrackers.length === 0"
       :class="[
-        'text-center py-12 px-4 rounded-xl border border-dashed text-sm',
+'text-center py-12 px-4 border border-dashed text-sm',
         isDark ? 'bg-neutral-900/50 border-neutral-800 text-neutral-400' : 'bg-white border-neutral-300 text-neutral-500'
       ]"
     >
@@ -240,7 +242,7 @@ const filteredTrackers = computed(() => {
         v-for="item in filteredTrackers"
         :key="item.id"
         :class="[
-          'rounded-xl border p-5 sm:p-6 flex flex-col justify-between transition-all duration-200 shadow-2xs hover:shadow-md',
+'border p-5 sm:p-6 flex flex-col justify-between transition-all duration-200 shadow-2xs hover:shadow-md',
           isDark
             ? 'bg-neutral-900/90 border-neutral-800 hover:border-neutral-700 text-neutral-100'
             : 'bg-white border-neutral-200/90 hover:border-neutral-300 text-neutral-900'
@@ -249,13 +251,13 @@ const filteredTrackers = computed(() => {
         <div>
           <!-- Header Card: Sektor & Status Badge -->
           <div class="flex items-center justify-between gap-3 mb-2.5">
-            <span class="text-[11px] font-space-grotesk font-bold uppercase tracking-wider text-neutral-500">
+            <span class="text-[10px] font-ui font-bold uppercase tracking-wider text-neutral-500">
               {{ sectorLabels[item.sector] || item.sector }}
             </span>
 
             <span
               :class="[
-                'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-space-grotesk font-bold border',
+                'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-ui font-bold border',
                 getStatusInfo(item.status_label).badge
               ]"
             >
@@ -277,10 +279,10 @@ const filteredTrackers = computed(() => {
           <!-- Progress Bar -->
           <div class="mb-4">
             <div class="flex items-center justify-between text-xs mb-1.5">
-              <span class="font-space-grotesk font-semibold text-neutral-500">Capaian Progres:</span>
-              <span class="font-mono font-bold text-isf-red">{{ item.progress_percent }}%</span>
+              <span class="font-ui font-semibold text-neutral-500">Capaian Progres:</span>
+              <span class="font-ui tabular-nums font-bold text-isf-red">{{ item.progress_percent }}%</span>
             </div>
-            <div class="w-full bg-neutral-200 dark:bg-neutral-800 h-2 rounded-full overflow-hidden">
+ <div class="w-full bg-neutral-200 dark:bg-neutral-800 h-2 rounded-full overflow-hidden">
               <div
                 :class="['h-full rounded-full transition-all duration-500', getStatusInfo(item.status_label).bar]"
                 :style="{ width: `${Math.min(100, Math.max(0, item.progress_percent))}%` }"
@@ -291,8 +293,8 @@ const filteredTrackers = computed(() => {
           <!-- Structured Comparison: Janji vs Realisasi -->
           <div class="space-y-3 pt-3 border-t border-neutral-100 dark:border-neutral-800 text-xs sm:text-sm">
             <!-- Janji -->
-            <div :class="['p-3 rounded-lg border', isDark ? 'bg-neutral-950/60 border-neutral-800' : 'bg-neutral-50/80 border-neutral-200/60']">
-              <div class="flex items-center gap-1.5 font-space-grotesk font-bold text-neutral-500 uppercase tracking-wider text-[10px] mb-1">
+ <div :class="['p-3 border', isDark ?'bg-neutral-950/60 border-neutral-800':'bg-neutral-50/80 border-neutral-200/60']">
+              <div class="flex items-center gap-1.5 font-ui font-bold text-neutral-500 uppercase tracking-wider text-[10px] mb-1">
                 <span>🎯 Target / Janji Kebijakan:</span>
               </div>
               <p :class="isDark ? 'text-neutral-300' : 'text-neutral-700'" class="leading-relaxed">
@@ -301,8 +303,8 @@ const filteredTrackers = computed(() => {
             </div>
 
             <!-- Realisasi -->
-            <div :class="['p-3 rounded-lg border', isDark ? 'bg-emerald-950/20 border-emerald-900/40' : 'bg-emerald-50/60 border-emerald-200/80']">
-              <div class="flex items-center gap-1.5 font-space-grotesk font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider text-[10px] mb-1">
+ <div :class="['p-3 border', isDark ?'bg-emerald-950/20 border-emerald-900/40':'bg-emerald-50/60 border-emerald-200/80']">
+              <div class="flex items-center gap-1.5 font-ui font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider text-[10px] mb-1">
                 <IconCheck class="w-3.5 h-3.5" />
                 <span>Capaian & Realisasi Lapangan:</span>
               </div>
@@ -340,12 +342,12 @@ const filteredTrackers = computed(() => {
     <div
       v-else
       :class="[
-        'rounded-xl border overflow-x-auto isf-no-scrollbar',
+'border overflow-x-auto isf-no-scrollbar',
         isDark ? 'bg-neutral-900 border-neutral-800' : 'bg-white border-neutral-200 shadow-2xs'
       ]"
     >
       <table class="w-full text-left text-xs sm:text-sm min-w-[700px]">
-        <thead :class="[isDark ? 'bg-neutral-950 text-neutral-400' : 'bg-neutral-50 text-neutral-600', 'font-space-grotesk font-bold uppercase text-[11px] border-b border-neutral-200 dark:border-neutral-800']">
+        <thead :class="[isDark ? 'bg-neutral-950 text-neutral-400' : 'bg-neutral-50 text-neutral-600', 'font-ui font-bold uppercase text-[10px] border-b border-neutral-200 dark:border-neutral-800']">
           <tr>
             <th class="p-3.5 pl-5">Program Strategis</th>
             <th class="p-3.5">Sektor</th>
@@ -374,7 +376,7 @@ const filteredTrackers = computed(() => {
             <td class="p-3.5 text-neutral-600 dark:text-neutral-300 max-w-[240px]">
               {{ item.realization }}
             </td>
-            <td class="p-3.5 text-center font-mono font-bold text-isf-red whitespace-nowrap">
+            <td class="p-3.5 text-center font-ui tabular-nums font-bold text-isf-red whitespace-nowrap">
               {{ item.progress_percent }}%
             </td>
             <td class="p-3.5 whitespace-nowrap">

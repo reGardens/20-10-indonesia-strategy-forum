@@ -100,7 +100,7 @@ class IsfSeoTest extends TestCase
             'slug' => 'uji-seo-tokoh-' . uniqid(),
             'name' => 'Dr. Hendra Wijaya',
             'position' => 'Ketua Komisi Kebijakan',
-            'role_category' => 'legislatif',
+            'role_category' => 'politisi',
             'summary_analysis' => 'Pakar kebijakan fiskal dan tata kelola parlemen.',
             'stats' => [['label' => 'Rapat', 'value' => 10]],
             'skor_value' => 84,

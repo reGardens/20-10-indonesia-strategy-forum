@@ -220,14 +220,24 @@ class IsfAdsTest extends TestCase
             'active_hours_start' => '08:00',
         ])->assertUnprocessable()->assertJsonValidationErrors(['end_at', 'active_hours_end']);
 
-        // Waktu selesai sudah lewat → otomatis kedaluwarsa.
+        // Waktu selesai sudah lewat → otomatis selesai (expired).
         $updated = $this->putJson("/api/cms/iklan/{$created['id']}", [
             'title' => 'Spanduk Lewat', 'placement' => 'spanduk', 'end_at' => '2026-11-14 10:00', 'status' => 'active',
         ])->assertOk()->json('data');
         $this->assertSame('expired', $updated['status']);
         $this->assertNull($updated['active_hours_start']);
 
-        // Toggle: kedaluwarsa dengan tanggal lewat tidak bisa diaktifkan; popup aktif → dijeda → aktif.
+        // Iklan expired yang jadwalnya diperbarui ke tanggal berlaku dan berstatus expired/paused menjadi paused (Dijeda).
+        $rescheduled = $this->putJson("/api/cms/iklan/{$created['id']}", [
+            'title' => 'Spanduk Diperpanjang', 'placement' => 'spanduk', 'start_at' => '2026-11-15 08:00', 'end_at' => '2026-11-30 23:59', 'status' => 'expired',
+        ])->assertOk()->json('data');
+        $this->assertSame('paused', $rescheduled['status']);
+
+        // Toggle: setelah tanggal diperpanjang menjadi paused, iklan dapat diaktifkan kembali; kembalikan expired lewat end_at masa lalu untuk uji guard 422.
+        $this->postJson("/api/cms/iklan/{$created['id']}/toggle")->assertOk()->assertJsonPath('data.status', 'active');
+        $this->putJson("/api/cms/iklan/{$created['id']}", [
+            'title' => 'Spanduk Lewat Lagi', 'placement' => 'spanduk', 'end_at' => '2026-11-14 10:00', 'status' => 'active',
+        ])->assertOk();
         $this->postJson("/api/cms/iklan/{$created['id']}/toggle")->assertUnprocessable();
         $this->postJson("/api/cms/iklan/{$popup['id']}/toggle")->assertOk()->assertJsonPath('data.status', 'paused');
         $this->postJson("/api/cms/iklan/{$popup['id']}/toggle")->assertOk()->assertJsonPath('data.status', 'active');

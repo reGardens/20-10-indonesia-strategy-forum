@@ -11,7 +11,7 @@
         >
             <div
                 v-if="showBanner"
-                class="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:max-w-md z-50 bg-[#0B1220] text-[#FBF9F4] border-t-2 border-[#E10600] rounded-lg shadow-2xl p-4 flex items-start gap-3.5 backdrop-blur-md bg-opacity-95"
+ class="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:max-w-md z-50 bg-[#0B1220] text-[#FBF9F4] border-t-2 border-[#E10600] shadow-2xl p-4 flex items-start gap-3.5 backdrop-blur-md bg-opacity-95"
                 role="alert"
                 aria-live="polite"
             >

@@ -20,6 +20,7 @@ class Survey extends Model
         'title',
         'slug',
         'institution',
+        'thumbnail_url',
         'is_isf',
         'topic',
         'region',

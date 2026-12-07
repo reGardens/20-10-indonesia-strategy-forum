@@ -22,7 +22,7 @@ class IsfSosokTest extends TestCase
             [
                 'name' => 'Dr. Budi Santoso, S.H., M.H.',
                 'position' => 'Ketua Komisi Hukum DPR RI',
-                'role_category' => 'legislatif',
+                'role_category' => 'politisi',
                 'issues' => ['hukum', 'politik'],
                 'summary_analysis' => 'Figur kunci dalam perumusan RUU Perampasan Aset dan pengawasan reformasi peradilan nasional di Parlemen.',
                 'stats' => [['label' => 'Rapat', 'value' => 10]],
@@ -53,8 +53,9 @@ class IsfSosokTest extends TestCase
         $response = $this->get('/sosok');
         $response->assertStatus(200);
 
-        $responseSub = $this->get('/sosok/eksekutif');
-        $responseSub->assertStatus(200);
+        foreach (['politisi', 'akademisi', 'pengamat', 'aktivis', 'tokoh-masyarakat'] as $kategori) {
+            $this->get("/sosok/{$kategori}")->assertStatus(200);
+        }
 
         $responseDetail = $this->get('/sosok/budi-santoso');
         $responseDetail->assertStatus(200);
@@ -79,11 +80,17 @@ class IsfSosokTest extends TestCase
                 'meta' => ['currentPage', 'lastPage', 'total', 'perPage']
             ]);
 
+        $kategoriSlugs = array_column($response->json('rubrik.kategoriOptions'), 'slug');
+        $this->assertEquals(
+            ['semua', 'politisi', 'akademisi', 'pengamat', 'aktivis', 'tokoh-masyarakat'],
+            $kategoriSlugs
+        );
+
         // Filter by category
-        $resKategori = $this->getJson('/api/isf/sosok?kategori=eksekutif');
+        $resKategori = $this->getJson('/api/isf/sosok?kategori=politisi');
         $resKategori->assertStatus(200);
         foreach ($resKategori->json('items') as $item) {
-            $this->assertEquals('eksekutif', $item['role_category']);
+            $this->assertEquals('politisi', $item['role_category']);
         }
 
         // Filter by issue
@@ -159,10 +166,10 @@ class IsfSosokTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin)->postJson('/api/cms/tokoh', [
-            'slug' => 'eksekutif', // reserved category slug!
-            'name' => 'Pejabat Eksekutif',
+            'slug' => 'politisi', // reserved category slug!
+            'name' => 'Pejabat Politisi',
             'position' => 'Menteri',
-            'role_category' => 'eksekutif',
+            'role_category' => 'politisi',
             'stats' => [['label' => 'Metrik', 'value' => 10]],
             'skor_value' => 80,
             'skor_period' => 'Pekan 42',

@@ -34,7 +34,7 @@ const props = defineProps({
 });
 
 const fourColCardClass =
-    "group flex flex-row items-start gap-3 min-w-0 px-3 py-3 lg:flex-col lg:gap-0 lg:border-r lg:border-neutral-300 lg:px-4 lg:py-5 lg:last:border-r-0 xl:px-[30px]";
+    "group flex flex-row items-start gap-3 min-w-0 px-3 py-3 lg:flex-col lg:gap-0 lg:border-r lg:border-neutral-300 lg:px-4 lg:py-3.5 lg:last:border-r-0 xl:px-[30px]";
 
 // ─── Formatters ─────────────────────────────────────────────────────────────
 function formatDate(dateStr) {
@@ -58,6 +58,18 @@ function getAuthorName(item) {
     if (item.author && typeof item.author === "object")
         return item.author.name || "Redaksi ISF";
     return item.penulis || item.author_name || "Redaksi ISF";
+}
+
+/**
+ * Hides card kicker/category labels that repeat the enclosing section title.
+ */
+function getSectionCardKicker(rawLabel, sectionAliases = []) {
+    const text = String(rawLabel || "").trim();
+    if (!text) return "";
+    const normalized = text.toLowerCase();
+    return sectionAliases.some((alias) => alias.toLowerCase() === normalized)
+        ? ""
+        : text;
 }
 
 // ─── Data Selectors with Robust Fallbacks ────────────────────────────────────
@@ -127,54 +139,75 @@ const politikData = computed(() => {
 const politikCards = computed(() =>
     [politikData.value.lead, ...(politikData.value.items || [])]
         .filter(Boolean)
-        .slice(0, 4),
+        .slice(0, 4)
+        .map((item) => ({
+            ...item,
+            displayKicker: getSectionCardKicker(item.kicker || item.category, [
+                "politik",
+            ]),
+        })),
 );
 
 const hukumItems = computed(() => {
     const items = props.sections?.hukum?.items;
-    if (items && items.length > 0) return items;
-    return [
-        {
-            title: "Pembaruan KUHP Nasional: Standardisasi Penilaian Risiko Pidana Korporasi",
-            kicker: "PIDANA KORPORASI",
-            publishedAt: new Date().toISOString(),
-            summary:
-                "Pedoman operasional kepatuhan bagi organ perseroan guna memitigasi risiko delik korporasi pasca berlakunya KUHP baru.",
-            imageUrl:
-                "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?q=80&w=800&auto=format&fit=crop",
-            to: "/beranda",
-        },
-        {
-            title: "Yurisprudensi Mahkamah Agung tentang Batasan Tanggung Jawab Direksi",
-            kicker: "YURISPRUDENSI",
-            publishedAt: new Date(Date.now() - 86400000).toISOString(),
-            summary:
-                "Analisis doktrin Business Judgment Rule dalam putusan perdata mutakhir yang memperkuat perlindungan itikad baik direksi.",
-            imageUrl:
-                "https://images.unsplash.com/photo-1505664194779-8beaceb93744?q=80&w=800&auto=format&fit=crop",
-            to: "/beranda",
-        },
-        {
-            title: "Pelacakan RUU Perampasan Aset: Harmonisasi Mekanisme Non-Conviction",
-            kicker: "LEGISLASI TRACKER",
-            publishedAt: new Date(Date.now() - 172800000).toISOString(),
-            summary:
-                "Mekanisme non-conviction based asset forfeiture ditinjau dari prinsip perlindungan hak kepemilikan dan hukum acara peradilan.",
-            imageUrl:
-                "https://images.unsplash.com/photo-1453728013993-6d66e9c9123a?q=80&w=800&auto=format&fit=crop",
-            to: "/beranda",
-        },
-        {
-            title: "Kepatuhan Regulasi ESG & Audit Lingkungan: Kewajiban Pelaporan Emiten 2026",
-            kicker: "KEPATUHAN TATA KELOLA",
-            publishedAt: new Date(Date.now() - 259200000).toISOString(),
-            summary:
-                "Regulator pertegas sanksi administratif bagi keterlambatan pengungkapan jejak karbon dan dampak sosial operasional industri.",
-            imageUrl:
-                "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=800&auto=format&fit=crop",
-            to: "/beranda",
-        },
-    ];
+    const rawItems =
+        items && items.length > 0
+            ? items
+            : [
+                  {
+                      title: "Pembaruan KUHP Nasional: Standardisasi Penilaian Risiko Pidana Korporasi",
+                      kicker: "PIDANA KORPORASI",
+                      publishedAt: new Date().toISOString(),
+                      summary:
+                          "Pedoman operasional kepatuhan bagi organ perseroan guna memitigasi risiko delik korporasi pasca berlakunya KUHP baru.",
+                      imageUrl:
+                          "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?q=80&w=800&auto=format&fit=crop",
+                      to: "/beranda",
+                  },
+                  {
+                      title: "Yurisprudensi Mahkamah Agung tentang Batasan Tanggung Jawab Direksi",
+                      kicker: "YURISPRUDENSI",
+                      publishedAt: new Date(
+                          Date.now() - 86400000,
+                      ).toISOString(),
+                      summary:
+                          "Analisis doktrin Business Judgment Rule dalam putusan perdata mutakhir yang memperkuat perlindungan itikad baik direksi.",
+                      imageUrl:
+                          "https://images.unsplash.com/photo-1505664194779-8beaceb93744?q=80&w=800&auto=format&fit=crop",
+                      to: "/beranda",
+                  },
+                  {
+                      title: "Pelacakan RUU Perampasan Aset: Harmonisasi Mekanisme Non-Conviction",
+                      kicker: "LEGISLASI TRACKER",
+                      publishedAt: new Date(
+                          Date.now() - 172800000,
+                      ).toISOString(),
+                      summary:
+                          "Mekanisme non-conviction based asset forfeiture ditinjau dari prinsip perlindungan hak kepemilikan dan hukum acara peradilan.",
+                      imageUrl:
+                          "https://images.unsplash.com/photo-1453728013993-6d66e9c9123a?q=80&w=800&auto=format&fit=crop",
+                      to: "/beranda",
+                  },
+                  {
+                      title: "Kepatuhan Regulasi ESG & Audit Lingkungan: Kewajiban Pelaporan Emiten 2026",
+                      kicker: "KEPATUHAN TATA KELOLA",
+                      publishedAt: new Date(
+                          Date.now() - 259200000,
+                      ).toISOString(),
+                      summary:
+                          "Regulator pertegas sanksi administratif bagi keterlambatan pengungkapan jejak karbon dan dampak sosial operasional industri.",
+                      imageUrl:
+                          "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=800&auto=format&fit=crop",
+                      to: "/beranda",
+                  },
+              ];
+
+    return rawItems.map((item) => ({
+        ...item,
+        displayKicker: getSectionCardKicker(item.kicker || item.category, [
+            "hukum",
+        ]),
+    }));
 });
 
 // Hukum 3 kolom, urut terbaru dari kiri: [0..1] = kiri (2 baris), [2] = tengah (utama),
@@ -239,26 +272,31 @@ const defaultKebijakanCards = [
 
 const kebijakanCards = computed(() => {
     const sec = props.sections?.kebijakan || {};
+    let list = defaultKebijakanCards;
+
     if (Array.isArray(sec.items) && sec.items.length >= 4) {
-        return sec.items.slice(0, 4);
-    }
-    if (Array.isArray(sec.items) && sec.items.length > 0) {
-        const list = [...sec.items];
+        list = sec.items.slice(0, 4);
+    } else if (Array.isArray(sec.items) && sec.items.length > 0) {
+        list = [...sec.items];
         while (list.length < 4) {
             list.push(defaultKebijakanCards[list.length]);
         }
-        return list;
-    }
-    if (sec.lead) {
-        const list = [sec.lead];
+    } else if (sec.lead) {
+        list = [sec.lead];
         if (sec.impact) list.push(sec.impact);
         if (sec.brief) list.push(sec.brief);
         while (list.length < 4) {
             list.push(defaultKebijakanCards[list.length]);
         }
-        return list;
     }
-    return defaultKebijakanCards;
+
+    return list.map((item) => ({
+        ...item,
+        displayKicker: getSectionCardKicker(item.kicker || item.category, [
+            "kebijakan publik",
+            "kebijakan",
+        ]),
+    }));
 });
 
 const kebijakanData = computed(() => {
@@ -398,7 +436,24 @@ const videoData = computed(() => {
                 },
             ];
 
-    return { featured, playlist };
+    const videoAliases = [
+        "multimedia & video investigatif",
+        "multimedia",
+        "video",
+    ];
+    return {
+        featured: {
+            ...featured,
+            displayCategory: getSectionCardKicker(
+                featured.category || "Video Utama",
+                videoAliases,
+            ),
+        },
+        playlist: playlist.map((item) => ({
+            ...item,
+            displayCategory: getSectionCardKicker(item.category, videoAliases),
+        })),
+    };
 });
 </script>
 
@@ -451,16 +506,23 @@ const videoData = computed(() => {
                         />
                     </div>
                     <div class="min-w-0 flex-1 flex flex-col lg:w-full">
-                        <span class="isf-kicker block leading-none lg:mt-3">{{
-                            item.kicker || item.category
-                        }}</span>
+                        <span
+                            v-if="item.displayKicker"
+                            class="isf-kicker block leading-none lg:mt-2.5"
+                            >{{ item.displayKicker }}</span
+                        >
                         <h3
-                            class="isf-headline mt-0.5 line-clamp-3 text-[15px] leading-[1.2] group-hover:text-isf-red lg:mt-1 lg:line-clamp-none lg:text-[17px] lg:leading-[1.2] xl:text-[19px]"
+                            :class="[
+                                'isf-headline line-clamp-3 text-[16px] leading-[1.16] group-hover:text-isf-red lg:line-clamp-none lg:text-[17px] lg:leading-[1.16] xl:text-[19px]',
+                                item.displayKicker
+                                    ? 'mt-0.5 lg:mt-1'
+                                    : 'lg:mt-2.5',
+                            ]"
                         >
                             {{ item.title }}
                         </h3>
                         <div
-                            class="isf-byline mt-1 lg:mt-auto lg:pt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500"
+                            class="isf-byline mt-1 lg:mt-auto lg:pt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500"
                         >
                             <span
                                 class="truncate font-medium text-neutral-700 max-w-full sm:max-w-[55%]"
@@ -511,7 +573,7 @@ const videoData = computed(() => {
                 <article
                     v-if="hukumLead"
                     :class="[
-                        'order-1 min-w-0 px-3 py-4 lg:order-2 lg:border-x lg:border-neutral-300 lg:py-5',
+                        'order-1 min-w-0 px-3 py-3.5 lg:order-2 lg:border-x lg:border-neutral-300 lg:py-4',
                         cellPad,
                     ]"
                 >
@@ -534,34 +596,55 @@ const videoData = computed(() => {
                         <div
                             class="pointer-events-none absolute inset-0 flex flex-col justify-end overflow-hidden bg-gradient-to-t from-black/90 via-black/45 to-transparent p-4 sm:p-5"
                         >
-                            <p class="isf-byline !text-neutral-200">
-                                <span class="isf-kicker !text-[#f87171]">{{
-                                    hukumLead.kicker
-                                }}</span>
-                                /
-                                <time :datetime="hukumLead.publishedAt">{{
-                                    formatDate(hukumLead.publishedAt)
-                                }}</time>
+                            <p
+                                v-if="hukumLead.displayKicker || hukumLead.publishedAt"
+                                class="isf-byline !text-neutral-200"
+                            >
+                                <template v-if="hukumLead.displayKicker">
+                                    <span class="isf-kicker !text-[#f87171]">{{
+                                        hukumLead.displayKicker
+                                    }}</span>
+                                    <template v-if="hukumLead.publishedAt">
+                                        /
+                                    </template>
+                                </template>
+                                <time
+                                    v-if="hukumLead.publishedAt"
+                                    :datetime="hukumLead.publishedAt"
+                                    >{{
+                                        formatDate(hukumLead.publishedAt)
+                                    }}</time
+                                >
                             </p>
                             <h3
-                                class="isf-headline mt-1 lg:mt-1.5 text-[22px] leading-[1.15] !text-white sm:text-[28px] xl:text-[32px]"
+                                :class="[
+                                    'isf-headline font-zilla-slab text-[24px] leading-[1.08] !text-white sm:text-[30px] xl:text-[34px]',
+                                    hukumLead.displayKicker || hukumLead.publishedAt
+                                        ? 'mt-1'
+                                        : '',
+                                ]"
                             >
                                 {{ hukumLead.title }}
                             </h3>
                             <p
                                 v-if="hukumLead.summary"
-                                class="mt-1 lg:mt-2 font-serif text-[14px] leading-[1.38] text-neutral-200 line-clamp-3 lg:text-[15px] lg:leading-[1.45] xl:text-[16px]"
+                                class="mt-1.5 font-serif text-[14px] leading-[1.4] text-neutral-200 line-clamp-2 lg:text-[15px] lg:leading-[1.45] xl:text-[16px]"
                             >
                                 {{ hukumLead.summary }}
                             </p>
                         </div></IsfLink
                     >
                     <template v-else>
-                        <span class="isf-kicker block leading-none text-isf-red">{{
-                            hukumLead.kicker
-                        }}</span>
+                        <span
+                            v-if="hukumLead.displayKicker"
+                            class="isf-kicker block leading-none text-isf-red"
+                            >{{ hukumLead.displayKicker }}</span
+                        >
                         <h3
-                            class="isf-headline mt-1 text-[24px] leading-[1.15] sm:text-[28px] xl:text-[32px]"
+                            :class="[
+                                'isf-headline font-zilla-slab text-[24px] leading-[1.08] sm:text-[30px] xl:text-[34px]',
+                                hukumLead.displayKicker ? 'mt-1' : '',
+                            ]"
                         >
                             <IsfLink
                                 :to="hukumLead.to || '#'"
@@ -572,13 +655,13 @@ const videoData = computed(() => {
                         </h3>
                         <p
                             v-if="hukumLead.summary"
-                            class="mt-1.5 lg:mt-3 font-serif text-[15px] leading-[1.42] text-neutral-600 line-clamp-3 lg:line-clamp-none lg:text-[16px] lg:leading-[1.5] xl:text-[17px]"
+                            class="mt-1.5 lg:mt-2 font-serif text-[15px] leading-[1.42] text-neutral-600 line-clamp-2 lg:text-[16px] lg:leading-[1.45] xl:text-[17px]"
                         >
                             {{ hukumLead.summary }}
                         </p>
                         <time
                             :datetime="hukumLead.publishedAt"
-                            class="isf-byline mt-2 lg:mt-3 block border-t border-neutral-200 pt-1.5 lg:pt-2"
+                            class="isf-byline mt-2 block border-t border-neutral-200 pt-1.5"
                         >
                             {{ formatDate(hukumLead.publishedAt) }}
                         </time>
@@ -594,7 +677,7 @@ const videoData = computed(() => {
                         v-for="(item, idx) in hukumRight"
                         :key="item.id || idx"
                         :class="[
-                            'border-b border-neutral-300 px-3 py-3 [&:nth-child(odd)]:border-r [&:nth-last-child(-n+2)]:border-b-0 lg:border-b lg:border-r-0 lg:last:border-b-0 lg:py-5',
+                            'border-b border-neutral-300 px-3 py-3 [&:nth-child(odd)]:border-r [&:nth-last-child(-n+2)]:border-b-0 lg:border-b lg:border-r-0 lg:last:border-b-0 lg:py-3.5',
                             cellPad,
                         ]"
                     >
@@ -606,11 +689,16 @@ const videoData = computed(() => {
                             "
                         >
                             <div class="min-w-0">
-                                <span class="isf-kicker block leading-none text-isf-red">{{
-                                    item.kicker
-                                }}</span>
+                                <span
+                                    v-if="item.displayKicker"
+                                    class="isf-kicker block leading-none text-isf-red"
+                                    >{{ item.displayKicker }}</span
+                                >
                                 <h3
-                                    class="isf-headline mt-0.5 lg:mt-1 line-clamp-3 text-[14px] leading-[1.18] sm:text-[16px] sm:leading-[1.25] lg:line-clamp-none xl:text-[17px]"
+                                    :class="[
+                                        'isf-headline line-clamp-3 text-[15px] leading-[1.16] sm:text-[16px] sm:leading-[1.16] lg:line-clamp-none xl:text-[17px]',
+                                        item.displayKicker ? 'mt-0.5 lg:mt-1' : '',
+                                    ]"
                                 >
                                     <IsfLink
                                         :to="item.to || '#'"
@@ -624,7 +712,7 @@ const videoData = computed(() => {
                                 </h3>
                                 <time
                                     :datetime="item.publishedAt"
-                                    class="isf-byline mt-1 lg:mt-1.5 block text-[10px] sm:text-[11px]"
+                                    class="isf-byline mt-1 block text-[10px] sm:text-[11px]"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
@@ -656,7 +744,7 @@ const videoData = computed(() => {
                         v-for="(item, idx) in hukumLeft"
                         :key="item.id || idx"
                         :class="[
-                            'border-neutral-300 px-3 py-3 [&:nth-child(odd)]:border-r lg:border-b lg:border-r-0 lg:last:border-b-0 lg:py-5',
+                            'border-neutral-300 px-3 py-3 [&:nth-child(odd)]:border-r lg:border-b lg:border-r-0 lg:last:border-b-0 lg:py-3.5',
                             cellPad,
                         ]"
                     >
@@ -677,11 +765,16 @@ const videoData = computed(() => {
                                 />
                             </IsfLink>
                             <div class="min-w-0">
-                                <span class="isf-kicker block leading-none text-isf-red">{{
-                                    item.kicker
-                                }}</span>
+                                <span
+                                    v-if="item.displayKicker"
+                                    class="isf-kicker block leading-none text-isf-red"
+                                    >{{ item.displayKicker }}</span
+                                >
                                 <h3
-                                    class="isf-headline mt-0.5 line-clamp-3 text-[14px] leading-[1.18] sm:text-[16px]"
+                                    :class="[
+                                        'isf-headline line-clamp-3 text-[15px] leading-[1.16] sm:text-[16px]',
+                                        item.displayKicker ? 'mt-0.5' : '',
+                                    ]"
                                 >
                                     <IsfLink
                                         :to="item.to || '#'"
@@ -722,36 +815,55 @@ const videoData = computed(() => {
                                     class="pointer-events-none absolute inset-0 flex flex-col justify-end overflow-hidden bg-gradient-to-t from-black/90 via-black/55 to-transparent p-3 xl:p-4"
                                 >
                                     <p
+                                        v-if="item.displayKicker || item.publishedAt"
                                         class="isf-byline text-[11px] !text-neutral-200"
                                     >
-                                        <span
-                                            class="isf-kicker !text-[#f87171]"
-                                            >{{ item.kicker }}</span
+                                        <template v-if="item.displayKicker">
+                                            <span
+                                                class="isf-kicker !text-[#f87171]"
+                                                >{{ item.displayKicker }}</span
+                                            >
+                                            <template v-if="item.publishedAt">
+                                                /
+                                            </template>
+                                        </template>
+                                        <time
+                                            v-if="item.publishedAt"
+                                            :datetime="item.publishedAt"
+                                            >{{
+                                                formatDate(item.publishedAt)
+                                            }}</time
                                         >
-                                        /
-                                        <time :datetime="item.publishedAt">{{
-                                            formatDate(item.publishedAt)
-                                        }}</time>
                                     </p>
                                     <h3
-                                        class="isf-headline mt-1 text-[16px] leading-[1.2] !text-white line-clamp-3 xl:text-[18px]"
+                                        :class="[
+                                            'isf-headline text-[17px] leading-[1.15] !text-white line-clamp-3 xl:text-[19px]',
+                                            item.displayKicker || item.publishedAt
+                                                ? 'mt-0.5'
+                                                : '',
+                                        ]"
                                     >
                                         {{ item.title }}
                                     </h3>
                                     <p
                                         v-if="item.summary"
-                                        class="mt-1.5 font-serif text-[13px] leading-[1.4] text-neutral-200 line-clamp-2"
+                                        class="mt-1 font-serif text-[13px] leading-[1.38] text-neutral-200 line-clamp-2"
                                     >
                                         {{ item.summary }}
                                     </p>
                                 </div></IsfLink
                             >
                             <template v-else>
-                                <span class="isf-kicker text-isf-red">{{
-                                    item.kicker
-                                }}</span>
+                                <span
+                                    v-if="item.displayKicker"
+                                    class="isf-kicker text-isf-red"
+                                    >{{ item.displayKicker }}</span
+                                >
                                 <h3
-                                    class="isf-headline mt-1 text-[17px] leading-[1.2] xl:text-[19px]"
+                                    :class="[
+                                        'isf-headline text-[17px] leading-[1.16] xl:text-[19px]',
+                                        item.displayKicker ? 'mt-0.5' : '',
+                                    ]"
                                 >
                                     <IsfLink
                                         :to="item.to || '#'"
@@ -765,13 +877,13 @@ const videoData = computed(() => {
                                 </h3>
                                 <p
                                     v-if="item.summary"
-                                    class="mt-2 font-serif text-[14px] leading-[1.45] text-neutral-600 line-clamp-3"
+                                    class="mt-1.5 font-serif text-[14px] leading-[1.42] text-neutral-600 line-clamp-2"
                                 >
                                     {{ item.summary }}
                                 </p>
                                 <time
                                     :datetime="item.publishedAt"
-                                    class="isf-byline mt-3 block border-t border-neutral-200 pt-2 text-[11px]"
+                                    class="isf-byline mt-2 block border-t border-neutral-200 pt-1.5 text-[11px]"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
@@ -830,22 +942,29 @@ const videoData = computed(() => {
                         />
                     </div>
                     <div class="min-w-0 flex-1 flex flex-col lg:w-full">
-                        <span class="isf-kicker block leading-none lg:mt-3 text-isf-red">{{
-                            item.kicker || item.category || "Kebijakan"
-                        }}</span>
+                        <span
+                            v-if="item.displayKicker"
+                            class="isf-kicker block leading-none lg:mt-2.5 text-isf-red"
+                            >{{ item.displayKicker }}</span
+                        >
                         <h3
-                            class="isf-headline mt-0.5 line-clamp-3 text-[15px] leading-[1.2] group-hover:text-isf-red lg:mt-1 lg:line-clamp-none lg:text-[17px] lg:leading-[1.2] xl:text-[19px]"
+                            :class="[
+                                'isf-headline line-clamp-3 text-[16px] leading-[1.16] group-hover:text-isf-red lg:line-clamp-none lg:text-[17px] lg:leading-[1.16] xl:text-[19px]',
+                                item.displayKicker
+                                    ? 'mt-0.5 lg:mt-1'
+                                    : 'lg:mt-2.5',
+                            ]"
                         >
                             {{ item.title }}
                         </h3>
                         <p
                             v-if="item.summary"
-                            class="mt-0.5 font-serif text-[12px] leading-[1.35] text-neutral-600 line-clamp-2 lg:mt-2 lg:leading-[1.4] lg:text-[13px]"
+                            class="mt-0.5 font-serif text-[12px] leading-[1.35] text-neutral-600 line-clamp-2 lg:mt-1.5 lg:leading-[1.4] lg:text-[13px]"
                         >
                             {{ item.summary }}
                         </p>
                         <div
-                            class="isf-byline mt-1 lg:mt-auto lg:pt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500"
+                            class="isf-byline mt-1 lg:mt-auto lg:pt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500"
                         >
                             <span
                                 class="truncate font-medium text-neutral-700 max-w-full sm:max-w-[55%]"
@@ -923,21 +1042,20 @@ const videoData = computed(() => {
                                 </div>
                             </div>
                             <div
-                                class="absolute bottom-2.5 right-2.5 bg-black/80 text-white text-[11px] font-bold px-2 py-0.5 rounded font-ui"
+                                class="absolute bottom-2.5 right-2.5 bg-black/80 text-white text-[10px] font-bold px-2 py-0.5 rounded font-ui"
                             >
                                 {{ videoData.featured.duration || "18:45" }}
                             </div>
                             <div
+                                v-if="videoData.featured.displayCategory"
                                 class="absolute top-2.5 left-2.5 bg-isf-red text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded font-ui"
                             >
-                                {{
-                                    videoData.featured.category || "Video Utama"
-                                }}
+                                {{ videoData.featured.displayCategory }}
                             </div>
                         </div>
 
                         <h3
-                            class="font-headline mt-2.5 lg:mt-3.5 text-[20px] sm:text-[24px] leading-tight text-white group-hover:text-red-400 transition-colors"
+                            class="font-headline mt-2.5 lg:mt-3.5 text-[22px] sm:text-[26px] leading-tight text-white group-hover:text-red-400 transition-colors"
                         >
                             {{ videoData.featured.title }}
                         </h3>
@@ -1000,12 +1118,16 @@ const videoData = computed(() => {
                             </div>
                             <div class="min-w-0 flex-1">
                                 <span
+                                    v-if="item.displayCategory"
                                     class="text-[10px] font-bold uppercase tracking-wider text-red-400 font-ui block leading-none"
                                 >
-                                    {{ item.category }}
+                                    {{ item.displayCategory }}
                                 </span>
                                 <h4
-                                    class="text-xs sm:text-[13px] font-semibold leading-snug text-white group-hover:text-red-300 transition-colors line-clamp-2 mt-0.5"
+                                    :class="[
+                                        'text-xs sm:text-[13px] font-semibold leading-snug text-white group-hover:text-red-300 transition-colors line-clamp-2',
+                                        item.displayCategory ? 'mt-0.5' : '',
+                                    ]"
                                 >
                                     {{ item.title }}
                                 </h4>

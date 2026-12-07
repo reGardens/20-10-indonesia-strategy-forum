@@ -71,7 +71,7 @@ function fillClass(index) {
 const classes = computed(() =>
     cn(
         props.compact
-            ? "isf-chart-compact rounded-[4px] border border-neutral-300 bg-neutral-100 p-4"
+ ?"isf-chart-compact border border-neutral-300 bg-neutral-100 p-4"
             : "border-y border-neutral-300 py-5",
         props.class,
     ),
@@ -153,7 +153,7 @@ const classes = computed(() =>
 
         <p
             v-if="sourceTitle"
-            class="mt-3 font-body text-[11px] leading-snug text-neutral-600"
+            class="mt-3 font-body text-[10px] leading-snug text-neutral-600"
         >
             Sumber data:
             <cite class="not-italic">

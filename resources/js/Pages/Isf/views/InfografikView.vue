@@ -123,7 +123,7 @@ function closeImage() {
         <!-- Empty State -->
         <div
             v-else-if="!filteredList.length"
-            class="py-16 text-center border border-dashed border-neutral-300 rounded-lg"
+ class="py-16 text-center border border-dashed border-neutral-300"
         >
             <p class="text-neutral-500 font-medium text-sm">
                 Belum ada infografik yang dipublikasikan dalam kategori ini.
@@ -138,7 +138,7 @@ function closeImage() {
             <article
                 v-for="item in filteredList"
                 :key="item.id || item.title"
-                class="group flex flex-col justify-between border border-neutral-300 bg-white rounded-xs overflow-hidden shadow-2xs hover:shadow-md hover:border-neutral-400 transition-all"
+ class="group flex flex-col justify-between border border-neutral-300 bg-white overflow-hidden shadow-2xs hover:shadow-md hover:border-neutral-400 transition-all"
             >
                 <!-- Gambar: tetap membuka lightbox "Perbesar Visual" -->
                 <button
@@ -178,7 +178,7 @@ function closeImage() {
                     <div>
                         <CategoryLabel :category="item.category" />
                         <h2
-                            class="isf-headline mt-1.5 text-[17px] sm:text-[18px] leading-snug font-bold text-neutral-900"
+                            class="isf-headline mt-1.5 text-[21px] sm:text-[20px] lg:text-[19px] xl:text-[18px] leading-snug font-bold text-neutral-900"
                         >
                             <!-- Judul menuju halaman detail infografik -->
                             <IsfLink
@@ -201,7 +201,7 @@ function closeImage() {
                         </time>
                         <IsfLink
                             :to="item.to || '/infografik'"
-                            class="ml-auto shrink-0 font-ui text-[11px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2"
+                            class="ml-auto shrink-0 font-ui text-[10px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2"
                             :aria-label="`Lihat detail infografik: ${item.title}`"
                         >
                             Lihat detail →
@@ -218,14 +218,14 @@ function closeImage() {
             @click.self="closeImage"
         >
             <div
-                class="relative max-w-5xl w-full max-h-[90vh] flex flex-col bg-neutral-950 rounded-xl overflow-hidden shadow-2xl border border-neutral-800 animate-in fade-in zoom-in-95 duration-150"
+ class="relative max-w-5xl w-full max-h-[90vh] flex flex-col bg-neutral-950 overflow-hidden shadow-2xl border border-neutral-800 animate-in fade-in zoom-in-95 duration-150"
             >
                 <div
                     class="flex items-center justify-between px-6 py-4 border-b border-neutral-800 bg-neutral-900/90 text-white"
                 >
                     <div class="min-w-0 pr-4">
                         <span
-                            class="text-[11px] font-bold text-isf-red uppercase tracking-wider"
+                            class="text-[10px] font-bold text-isf-red uppercase tracking-wider"
                         >
                             {{ selectedImage.category || "Infografik" }}
                         </span>
@@ -238,7 +238,7 @@ function closeImage() {
                     <button
                         type="button"
                         @click="closeImage"
-                        class="h-9 w-9 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white flex items-center justify-center transition-colors text-lg font-bold shrink-0"
+ class="h-9 w-9 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white flex items-center justify-center transition-colors text-lg font-bold shrink-0"
                         aria-label="Tutup"
                     >
                         ✕
@@ -250,7 +250,7 @@ function closeImage() {
                     <img
                         :src="selectedImage.imageUrl"
                         :alt="selectedImage.title"
-                        class="max-w-full max-h-[75vh] object-contain rounded shadow-lg"
+                        class="max-w-full max-h-[75vh] object-contain shadow-lg"
                     />
                 </div>
                 <div

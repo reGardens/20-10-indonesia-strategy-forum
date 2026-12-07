@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
                         :to="slide.to || '#'"
                         :title="slide.imageLabel || slide.title || 'Buka tautan banner'"
                         :aria-label="`Buka banner: ${slide.imageLabel || slide.title || 'Banner Sorotan'}`"
-                        class="group block relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2 select-none"
+                        class="group block relative w-full overflow-hidden h-[clamp(180px,26vh,250px)] sm:h-[clamp(240px,33vh,340px)] lg:h-[clamp(280px,40vh,430px)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2 select-none"
                     >
                         <ImagePlaceholder
                             :label="slide.imageLabel || slide.title || 'Banner Sorotan'"
@@ -221,7 +221,8 @@ onBeforeUnmount(() => {
                             :priority="i === 0"
                             aspect="banner"
                             bare
-                            class="w-full pointer-events-none select-none transition-transform duration-300 ease-out group-hover:scale-[1.008]"
+                            fill
+                            class="h-full w-full pointer-events-none select-none transition-transform duration-300 ease-out group-hover:scale-[1.008]"
                         />
                     </IsfLink>
                 </div>

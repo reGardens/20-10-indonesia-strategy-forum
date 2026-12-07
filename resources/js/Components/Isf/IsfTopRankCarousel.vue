@@ -172,7 +172,7 @@ function handleTouchEnd(e) {
 
             <!-- Controls (Prev / Next & Counter) selaras ISF Insight (Desktop carousel) -->
             <div v-if="canSlide" class="hidden lg:flex items-center gap-1.5 text-neutral-500">
-                <span class="font-ui text-[11px] font-medium text-neutral-600 mr-1">
+                <span class="font-ui text-[10px] font-medium text-neutral-600 mr-1">
                     {{ activeIndex + 1 }}/{{ totalSlides }}
                 </span>
                 <button
@@ -226,7 +226,7 @@ function handleTouchEnd(e) {
                             </div>
                             <span
                                 :class="[
-                                    'pointer-events-none absolute bottom-1 left-1 rounded px-1.5 py-0.5 font-space-grotesk text-[9px] font-bold uppercase tracking-wider shadow-xs',
+                                    'pointer-events-none absolute bottom-1 left-1 rounded px-1.5 py-0.5 font-ui text-[9px] font-bold uppercase tracking-wider shadow-xs',
                                     item.rank === 1
                                         ? 'bg-amber-400 text-neutral-950'
                                         : item.rank === 2
@@ -261,7 +261,7 @@ function handleTouchEnd(e) {
         <div :class="['hidden lg:block py-4', cellPad]">
             <div
                 v-if="currentSlide"
-                class="relative w-full aspect-[4/3] overflow-hidden rounded-[4px] border border-neutral-300 bg-neutral-900 shadow-xs"
+ class="relative w-full aspect-[4/3] overflow-hidden border border-neutral-300 bg-neutral-900 shadow-xs"
             >
                 <IsfLink
                     :to="currentSlide.to"
@@ -287,7 +287,7 @@ function handleTouchEnd(e) {
                         <!-- Top 1: Gold -->
                         <span
                             v-if="rankNum === 1"
-                            class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-neutral-950 shadow-md border border-amber-300 font-space-grotesk"
+                            class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-neutral-950 shadow-md border border-amber-300 font-ui"
                         >
                             <span>★</span>
                             <span>TOP 1</span>
@@ -295,7 +295,7 @@ function handleTouchEnd(e) {
                         <!-- Top 2: Red -->
                         <span
                             v-else-if="rankNum === 2"
-                            class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider bg-isf-red text-white shadow-md border border-red-500 font-space-grotesk"
+                            class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider bg-isf-red text-white shadow-md border border-red-500 font-ui"
                         >
                             <span>★</span>
                             <span>TOP 2</span>
@@ -303,7 +303,7 @@ function handleTouchEnd(e) {
                         <!-- Top 3: Silver -->
                         <span
                             v-else
-                            class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider bg-gradient-to-r from-slate-200 via-neutral-200 to-slate-300 text-neutral-800 shadow-md border border-neutral-300 font-space-grotesk"
+                            class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider bg-gradient-to-r from-slate-200 via-neutral-200 to-slate-300 text-neutral-800 shadow-md border border-neutral-300 font-ui"
                         >
                             <span>★</span>
                             <span>TOP 3</span>
@@ -322,7 +322,7 @@ function handleTouchEnd(e) {
                         <!-- Deskripsi Ringkas (1 baris agar image tetap terlihat luas) -->
                         <p
                             v-if="currentSlide.summary"
-                            class="mt-1 font-serif text-[11px] sm:text-[11.5px] leading-snug text-neutral-200 line-clamp-1"
+                            class="mt-1 font-serif text-[10px] sm:text-[11.5px] leading-snug text-neutral-200 line-clamp-1"
                         >
                             {{ currentSlide.summary }}
                         </p>
@@ -332,7 +332,7 @@ function handleTouchEnd(e) {
                             <span class="truncate font-medium max-w-[65%] text-neutral-200">
                                 {{ currentSlide.author }}
                             </span>
-                            <span v-if="currentSlide.publishedAt" class="shrink-0 text-neutral-400 font-mono text-[10px]">
+                            <span v-if="currentSlide.publishedAt" class="shrink-0 text-neutral-400 font-ui tabular-nums text-[10px]">
                                 {{ formatDate(currentSlide.publishedAt) }}
                             </span>
                         </div>

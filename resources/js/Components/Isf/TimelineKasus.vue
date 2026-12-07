@@ -78,7 +78,7 @@ function getStageBadgeClass(tahap) {
         type="button"
         @click="activeTimelineId = tc.id"
         :class="[
-          'max-w-full truncate px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-semibold text-left transition-all sm:shrink-0 cursor-pointer',
+          'max-w-full truncate px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-semibold text-left transition-all sm:shrink-0 cursor-pointer',
           activeTimelineId === tc.id
             ? 'bg-isf-red text-white shadow-xs'
             : isDark
@@ -93,23 +93,23 @@ function getStageBadgeClass(tahap) {
     <!-- 2. Active Case Summary Header -->
     <div
       v-if="activeCase"
-      class="rounded-lg p-3.5 sm:p-5 border transition-colors font-space-grotesk"
+ class="p-3.5 sm:p-5 border transition-colors font-ui"
       :class="isDark ? 'bg-neutral-900/50 border-neutral-800' : 'bg-neutral-50 border-neutral-200'"
     >
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div class="flex items-center gap-2 flex-wrap min-w-0">
           <span
             v-if="activeCase.kategori_kasus"
-            class="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-white/10 text-neutral-300 border border-white/15 shrink-0"
+            class="px-2 py-0.5 rounded text-[10px] font-ui tabular-nums font-bold uppercase tracking-wider bg-white/10 text-neutral-300 border border-white/15 shrink-0"
           >
             {{ activeCase.kategori_kasus }}
           </span>
-          <span class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-mono font-bold text-amber-400">
+          <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-ui tabular-nums font-bold text-amber-400">
             <span class="w-1.5 h-1.5 isf-dot-round bg-amber-400 animate-pulse shrink-0"></span>
             <span class="truncate">{{ activeCase.status_kasus || 'Proses Berjalan' }}</span>
           </span>
         </div>
-        <span class="text-[11px] font-mono text-neutral-400 shrink-0">
+        <span class="text-[10px] font-ui tabular-nums text-neutral-400 shrink-0">
           {{ activeCase.events?.length || 0 }} Rangkaian Peristiwa
         </span>
       </div>
@@ -131,13 +131,13 @@ function getStageBadgeClass(tahap) {
 
     <!-- 3. Shadcn Style Vertical Timeline Track -->
     <div v-if="activeCase">
-      <div v-if="!activeCase.events || activeCase.events.length === 0" class="py-10 text-center text-xs text-neutral-400 font-space-grotesk">
+      <div v-if="!activeCase.events || activeCase.events.length === 0" class="py-10 text-center text-xs text-neutral-400 font-ui">
         Belum ada catatan peristiwa kronologis untuk perkara ini.
       </div>
 
       <div
         v-else
-        class="relative border-l border-neutral-700/80 ml-2 sm:ml-4 pl-5 sm:pl-7 space-y-5 sm:space-y-6 font-space-grotesk py-1.5"
+        class="relative border-l border-neutral-700/80 ml-2 sm:ml-4 pl-5 sm:pl-7 space-y-5 sm:space-y-6 font-ui py-1.5"
       >
         <div
           v-for="(event, idx) in activeCase.events"
@@ -170,7 +170,7 @@ function getStageBadgeClass(tahap) {
             <!-- Date & Stage Tag -->
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <time
-                class="text-[11px] sm:text-xs font-mono font-medium flex items-center gap-1"
+                class="text-[10px] sm:text-xs font-ui tabular-nums font-medium flex items-center gap-1"
                 :class="isDark ? 'text-neutral-400' : 'text-neutral-500'"
               >
                 <IconCalendar class="w-3.5 h-3.5 text-neutral-500 shrink-0" />
@@ -178,7 +178,7 @@ function getStageBadgeClass(tahap) {
               </time>
               <span
                 v-if="event.tahap"
-                class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold border"
+                class="px-2 py-0.5 rounded text-[10px] font-ui tabular-nums font-semibold border"
                 :class="getStageBadgeClass(event.tahap)"
               >
                 {{ event.tahap }}
@@ -187,7 +187,7 @@ function getStageBadgeClass(tahap) {
 
             <!-- Event Title -->
             <h4
-              class="font-space-grotesk font-bold text-xs sm:text-base leading-snug tracking-tight"
+              class="font-ui font-bold text-xs sm:text-base leading-snug tracking-tight"
               :class="isDark ? 'text-white group-hover:text-red-400 transition-colors' : 'text-neutral-900 group-hover:text-isf-red transition-colors'"
             >
               {{ event.judul }}
@@ -196,7 +196,7 @@ function getStageBadgeClass(tahap) {
             <!-- Event Description -->
             <p
               v-if="event.deskripsi"
-              class="text-xs sm:text-sm font-space-grotesk leading-relaxed line-clamp-3"
+              class="text-xs sm:text-sm font-ui leading-relaxed line-clamp-3"
               :class="isDark ? 'text-neutral-300' : 'text-neutral-600'"
             >
               {{ event.deskripsi }}
@@ -208,7 +208,7 @@ function getStageBadgeClass(tahap) {
                 :href="event.sumber_tautan"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-isf-red hover:underline transition-colors"
+                class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-isf-red hover:underline transition-colors"
               >
                 <IconFileText class="w-3.5 h-3.5" />
                 <span>Dokumen / Rujukan Resmi</span>

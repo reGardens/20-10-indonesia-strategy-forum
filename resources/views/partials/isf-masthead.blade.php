@@ -30,8 +30,8 @@
     <div>
         <div class="isf-ssr-masthead w-full flex items-center justify-between px-4 sm:px-6 md:px-8 xl:px-12" style="display: flex; align-items: center; justify-content: space-between;">
             <!-- Sisi Kiri: Editorial Date & Location Metadata -->
-            <div class="isf-ssr-side flex-col items-start justify-center min-w-[220px] xl:min-w-[260px] text-left font-space-grotesk select-none shrink-0" style="flex-direction: column; align-items: flex-start; text-align: left; font-family: 'Space Grotesk', sans-serif;">
-                <span class="text-[11px] font-bold tracking-[0.12em] text-neutral-300 uppercase whitespace-nowrap" style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #d4d4d4; text-transform: uppercase; white-space: nowrap;">
+            <div class="isf-ssr-side flex-col items-start justify-center min-w-[220px] xl:min-w-[260px] text-left font-ui select-none shrink-0" style="flex-direction: column; align-items: flex-start; text-align: left; font-family: 'DINish', 'Helvetica Neue', Helvetica, Arial, sans-serif;">
+                <span class="text-[10px] font-bold tracking-[0.12em] text-neutral-300 uppercase whitespace-nowrap" style="font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: #d4d4d4; text-transform: uppercase; white-space: nowrap;">
                     {{ strtoupper(\Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM Y')) }}
                 </span>
                 <span class="text-[10px] tracking-[0.08em] text-neutral-400 mt-0.5 whitespace-nowrap" style="font-size: 10px; letter-spacing: 0.08em; color: #a3a3a3; margin-top: 2px; white-space: nowrap;">
@@ -40,18 +40,18 @@
             </div>
 
             <!-- Tengah: Centered brand wordmark (Row 3 Permanen) -->
-            <a href="/beranda" class="isf-wordmark group mx-auto flex items-center justify-center min-w-0 text-center leading-none no-underline" style="display: flex; align-items: center; justify-content: center; text-decoration: none; line-height: 1;">
+            <a href="/beranda" class="isf-wordmark group mx-auto flex items-center justify-center min-w-0 text-center leading-none no-underline" style="display: flex; align-items: center; justify-content: center; text-decoration: none; line-height: 1; font-family: 'DINish', 'Helvetica Neue', Helvetica, Arial, sans-serif;">
                 <!-- Row 3: ISF di samping Indonesia Strategy Forum inline seukuran ISF -->
                 <div id="isf-ssr-row3" class="inline-flex items-center justify-center gap-x-2.5 sm:gap-x-3 md:gap-x-3.5 xl:gap-x-4 py-0.5 sm:py-1 max-w-full select-none whitespace-nowrap" style="align-items: center; justify-content: center;">
-                    <span class="text-[1.3rem] sm:text-[1.65rem] md:text-[2.1rem] xl:text-[2.6rem] font-bold text-isf-red font-space-grotesk leading-none shrink-0" style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #E10600; line-height: 1; user-select: none;">ISF</span>
+                    <span class="text-[1.3rem] sm:text-[1.65rem] md:text-[2.1rem] xl:text-[2.6rem] font-bold text-isf-red font-dinish leading-none shrink-0" style="font-family: 'DINish', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 700; color: #E10600; line-height: 1; user-select: none;">ISF</span>
                     <span aria-hidden="true" class="h-3.5 sm:h-7 md:h-8 xl:h-9 w-px bg-white/25 sm:bg-white/20 shrink-0" style="width: 1px; background-color: rgba(255, 255, 255, 0.25); flex-shrink: 0;"></span>
-                    <span class="text-[11px] sm:text-[1.65rem] md:text-[2.1rem] xl:text-[2.6rem] font-bold text-white font-space-grotesk leading-none uppercase sm:normal-case tracking-[1.5px] sm:tracking-[1px] md:tracking-[1.5px] xl:tracking-[2px] shrink-0" style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #ffffff; line-height: 1; letter-spacing: 1.5px; white-space: nowrap; user-select: none;">Indonesia Strategy Forum</span>
+                    <span class="text-[11px] sm:text-[1.65rem] md:text-[2.1rem] xl:text-[2.6rem] font-bold text-white font-dinish leading-none uppercase sm:normal-case tracking-[1.5px] sm:tracking-[1px] md:tracking-[1.5px] xl:tracking-[2px] shrink-0" style="font-family: 'DINish', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 700; color: #ffffff; line-height: 1; letter-spacing: 1.5px; white-space: nowrap; user-select: none;">Indonesia Strategy Forum</span>
                 </div>
             </a>
 
             <!-- Sisi Kanan: Financial & Policy Index Indicator -->
-            <div class="isf-ssr-side flex-col items-end justify-center min-w-[220px] xl:min-w-[260px] text-right font-space-grotesk select-none shrink-0" style="flex-direction: column; align-items: flex-end; text-align: right; font-family: 'Space Grotesk', sans-serif;">
-                <div class="flex items-center gap-x-1.5 text-[11px] font-semibold text-neutral-300 tracking-[0.04em] whitespace-nowrap" style="display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: #d4d4d4; white-space: nowrap;">
+            <div class="isf-ssr-side flex-col items-end justify-center min-w-[220px] xl:min-w-[260px] text-right font-ui select-none shrink-0" style="flex-direction: column; align-items: flex-end; text-align: right; font-family: 'DINish', 'Helvetica Neue', Helvetica, Arial, sans-serif;">
+                <div class="flex items-center gap-x-1.5 text-[10px] font-semibold text-neutral-300 tracking-[0.04em] whitespace-nowrap" style="display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 600; color: #d4d4d4; white-space: nowrap;">
                     <span>IHSG 7.450 <span class="text-emerald-400 font-bold" style="color: #34d399; font-weight: 700;">(+0.3%)</span></span>
                     <span style="color: #737373;">•</span>
                     <span>USD/IDR 15.620</span>
@@ -84,7 +84,7 @@
 
             <!-- Kelompok 2: Nav Menu Links (scrollable start di mobile agar Beranda tidak terpotong, terpusat di layar lebar) -->
             <nav aria-label="Navigasi utama" class="isf-no-scrollbar min-w-0 flex-1 overflow-x-auto overflow-y-hidden px-1 sm:px-2 flex items-center justify-start xl:justify-center" style="display: flex; align-items: center; flex: 1 1 0%; min-width: 0;">
-                <ul class="flex items-center gap-x-3 sm:gap-x-5 xl:gap-x-6 py-1 font-space-grotesk text-[12px] sm:text-[13px] font-semibold xl:text-[14px] whitespace-nowrap shrink-0" style="display: flex; align-items: center; padding: 0.25rem 0; margin: 0; list-style: none; font-family: 'Space Grotesk', sans-serif; font-weight: 600; white-space: nowrap; color: #d4d4d4;">
+                <ul class="flex items-center gap-x-3 sm:gap-x-5 xl:gap-x-6 py-1 font-ui text-[12px] sm:text-[13px] font-semibold xl:text-[14px] whitespace-nowrap shrink-0" style="display: flex; align-items: center; padding: 0.25rem 0; margin: 0; list-style: none; font-family: 'DINish', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 600; white-space: nowrap; color: #d4d4d4;">
                     {{-- = NAV_LINKS di IsfHeader.vue; link aktif mengikuti path (rute Vue datar, jadi cocok persis = router-link-active). --}}
                     @php
                         $isfPath = '/' . trim(request()->path(), '/');
@@ -119,9 +119,9 @@
                     </svg>
                 </button>
                 {{-- = pemicu IsfProfileMenu (menu nama + Keluar dibuka oleh Vue) --}}
-                <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Menu akun {{ $isfMemberName }}" title="{{ $isfMemberName }}" class="inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xs bg-isf-red text-[11px] sm:text-xs font-bold text-white tracking-wider shadow-xs">{{ $isfMemberInitials }}</button>
+                <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Menu akun {{ $isfMemberName }}" title="{{ $isfMemberName }}" class="inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xs bg-isf-red text-[10px] sm:text-xs font-bold text-white tracking-wider shadow-xs">{{ $isfMemberInitials }}</button>
                 @else
-                <a href="/login" class="isf-ssr-login whitespace-nowrap font-space-grotesk text-[11px] md:text-[12px] font-bold uppercase tracking-[0.1em] rounded-md border border-white/30 px-2.5 py-1 text-white sm:inline shadow-2xs" style="font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.3); padding: 4px 10px; color: #ffffff; text-decoration: none;">Masuk</a>
+                <a href="/login" class="isf-ssr-login whitespace-nowrap font-ui text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] rounded-md border border-white/30 px-2.5 py-1 text-white sm:inline shadow-2xs" style="font-family: 'DINish', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.3); padding: 4px 10px; color: #ffffff; text-decoration: none;">Masuk</a>
                 @endif
                 <button type="button" aria-label="Buka pencarian" class="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md border border-white/10 text-white" style="display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.1); background: transparent; color: #ffffff; cursor: pointer;">
                     <svg class="h-4 w-4 sm:h-5 sm:w-5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">

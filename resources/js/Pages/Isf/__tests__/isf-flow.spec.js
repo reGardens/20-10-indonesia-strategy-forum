@@ -260,7 +260,7 @@ describe("ISF alur E2E (frontend)", () => {
         const pekanIniSummary = pekanIniArticle?.querySelector("p:last-of-type");
         expect(pekanIniHeading?.className).toContain("px-3");
         expect(pekanIniArticle?.className).toContain("px-3");
-        expect(pekanIniSummary?.className).toContain("line-clamp-3");
+        expect(pekanIniSummary?.className).toContain("line-clamp-2");
 
         expect(
             root.querySelector('[data-testid="sorotan-line"]').textContent,
