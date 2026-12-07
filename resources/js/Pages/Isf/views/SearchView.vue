@@ -238,7 +238,7 @@ watch(
 
                 <div class="max-w-4xl">
                     <div
-                        class="inline-flex items-center gap-2 rounded-xs bg-isf-red/10 border border-isf-red/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-isf-red font-ui mb-2"
+ class="inline-flex items-center gap-2 bg-isf-red/10 border border-isf-red/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-isf-red font-ui mb-2"
                     >
                         <span
                             class="h-1.5 w-1.5 rounded-full bg-isf-red animate-pulse"
@@ -294,7 +294,7 @@ watch(
                                 v-model="inputQuery"
                                 type="search"
                                 placeholder="Cari isu, undang-undang, nama tokoh, kebijakan, atau topik..."
-                                class="w-full rounded-md border border-neutral-300 bg-white py-3 pl-11 pr-10 text-sm font-space-grotesk text-neutral-900 placeholder:text-neutral-400 shadow-xs focus:border-isf-red focus:outline-none focus:ring-2 focus:ring-isf-red/20 transition-all"
+ class="w-full border border-neutral-300 bg-white py-3 pl-11 pr-10 text-sm font-ui text-neutral-900 placeholder:text-neutral-400 shadow-xs focus:border-isf-red focus:outline-none focus:ring-2 focus:ring-isf-red/20 transition-all"
                             />
                             <button
                                 v-if="inputQuery"
@@ -320,7 +320,7 @@ watch(
                         </div>
                         <button
                             type="submit"
-                            class="inline-flex items-center justify-center gap-2 rounded-md bg-isf-red px-6 py-3 font-space-grotesk text-xs sm:text-sm font-bold uppercase tracking-[0.1em] text-white shadow-xs transition-colors hover:bg-isf-red-dark focus:outline-none focus:ring-2 focus:ring-isf-red focus:ring-offset-2 shrink-0 cursor-pointer"
+                            class="inline-flex items-center justify-center gap-2 rounded-md bg-isf-red px-6 py-3 font-ui text-xs sm:text-sm font-bold uppercase tracking-[0.1em] text-white shadow-xs transition-colors hover:bg-isf-red-dark focus:outline-none focus:ring-2 focus:ring-isf-red focus:ring-offset-2 shrink-0 cursor-pointer"
                         >
                             <svg
                                 class="h-4 w-4"
@@ -407,7 +407,7 @@ watch(
             <!-- Rekomendasi Kata Kunci Populer (AI Suggestions) -->
             <section
                 aria-labelledby="ai-suggestions-heading"
-                class="rounded-lg border border-neutral-200 bg-white p-5 shadow-xs"
+ class="border border-neutral-200 bg-white p-5 shadow-xs"
             >
                 <div
                     class="flex items-center justify-between border-b border-neutral-200 pb-3 mb-4"
@@ -422,7 +422,7 @@ watch(
                         </h2>
                     </div>
                     <span
-                        class="text-[11px] text-neutral-500 font-ui hidden sm:inline"
+                        class="text-[10px] text-neutral-500 font-ui hidden sm:inline"
                     >
                         Klik kata kunci untuk pencarian instan
                     </span>
@@ -435,11 +435,11 @@ watch(
                     <div
                         v-for="(tags, category) in suggestions"
                         :key="category"
-                        class="rounded-md border border-neutral-200/80 bg-neutral-50/50 p-3 flex flex-col justify-between"
+ class="border border-neutral-200/80 bg-neutral-50/50 p-3 flex flex-col justify-between"
                     >
                         <div>
                             <div
-                                class="font-ui text-[11px] font-bold uppercase tracking-wider text-isf-red pb-2 border-b border-neutral-200 mb-2.5"
+                                class="font-ui text-[10px] font-bold uppercase tracking-wider text-isf-red pb-2 border-b border-neutral-200 mb-2.5"
                             >
                                 {{ category }}
                             </div>
@@ -450,7 +450,7 @@ watch(
                                     type="button"
                                     @click="applyKeyword(tag)"
                                     :class="[
-                                        'rounded-md px-2 py-1 text-[11px] font-ui transition-all text-left cursor-pointer border',
+'px-2 py-1 text-[10px] font-ui transition-all text-left cursor-pointer border',
                                         inputQuery.toLowerCase() ===
                                         tag.toLowerCase()
                                             ? 'bg-isf-red text-white border-isf-red font-bold shadow-xs'
@@ -471,16 +471,16 @@ watch(
                 <div
                     v-for="n in 4"
                     :key="n"
-                    class="rounded-lg border border-neutral-200 bg-white p-5 shadow-xs animate-pulse flex flex-col sm:flex-row gap-5"
+ class="border border-neutral-200 bg-white p-5 shadow-xs animate-pulse flex flex-col sm:flex-row gap-5"
                 >
                     <div
-                        class="w-full sm:w-48 h-28 bg-neutral-200 rounded shrink-0"
+ class="w-full sm:w-48 h-28 bg-neutral-200 shrink-0"
                     ></div>
                     <div class="flex-1 space-y-3">
-                        <div class="h-4 w-28 bg-neutral-200 rounded"></div>
-                        <div class="h-6 w-3/4 bg-neutral-200 rounded"></div>
-                        <div class="h-4 w-full bg-neutral-100 rounded"></div>
-                        <div class="h-4 w-1/2 bg-neutral-100 rounded"></div>
+ <div class="h-4 w-28 bg-neutral-200"></div>
+ <div class="h-6 w-3/4 bg-neutral-200"></div>
+ <div class="h-4 w-full bg-neutral-100"></div>
+ <div class="h-4 w-1/2 bg-neutral-100"></div>
                     </div>
                 </div>
             </div>
@@ -489,7 +489,7 @@ watch(
             <div
                 v-else-if="loadError"
                 role="alert"
-                class="rounded-lg border border-dashed border-neutral-300 bg-white p-10 text-center shadow-xs"
+ class="border border-dashed border-neutral-300 bg-white p-10 text-center shadow-xs"
             >
                 <h3
                     class="font-headline text-lg sm:text-xl font-bold text-neutral-900"
@@ -504,7 +504,7 @@ watch(
                 <button
                     type="button"
                     @click="fetchResults(inputQuery.trim(), activeType)"
-                    class="mt-5 rounded-md bg-isf-red px-5 py-2 font-space-grotesk text-xs font-bold uppercase tracking-[0.1em] text-white hover:bg-isf-red-dark cursor-pointer"
+                    class="mt-5 rounded-md bg-isf-red px-5 py-2 font-ui text-xs font-bold uppercase tracking-[0.1em] text-white hover:bg-isf-red-dark cursor-pointer"
                 >
                     Coba lagi
                 </button>
@@ -513,10 +513,10 @@ watch(
             <!-- Empty Results State -->
             <div
                 v-else-if="searchPerformed && results.length === 0"
-                class="rounded-lg border border-dashed border-neutral-300 bg-white p-10 text-center shadow-xs"
+ class="border border-dashed border-neutral-300 bg-white p-10 text-center shadow-xs"
             >
                 <div
-                    class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-neutral-100 text-neutral-400 mb-4"
+ class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-neutral-100 text-neutral-400 mb-4"
                 >
                     <svg
                         class="h-7 w-7"
@@ -568,13 +568,13 @@ watch(
                 <article
                     v-for="item in displayedResults"
                     :key="item.id + item.type"
-                    class="group rounded-lg border border-neutral-200 bg-white p-5 shadow-xs hover:border-neutral-400 hover:shadow-sm transition-all"
+ class="group border border-neutral-200 bg-white p-5 shadow-xs hover:border-neutral-400 hover:shadow-sm transition-all"
                 >
                     <div class="flex flex-col sm:flex-row gap-5 items-start">
                         <!-- Thumbnail Image (if exists) -->
                         <div
                             v-if="item.imageUrl"
-                            class="w-full sm:w-44 md:w-52 aspect-video sm:aspect-4/3 shrink-0 overflow-hidden rounded bg-neutral-100 border border-neutral-200"
+                            class="w-full sm:w-44 md:w-52 aspect-video sm:aspect-4/3 shrink-0 overflow-hidden bg-neutral-100 border border-neutral-200"
                         >
                             <img
                                 :src="item.imageUrl"
@@ -595,7 +595,7 @@ watch(
                                 >
                                     <span
                                         :class="[
-                                            'inline-flex items-center rounded-xs px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border',
+'inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border',
                                             getTypeBadgeClass(item.type),
                                         ]"
                                     >
@@ -603,7 +603,7 @@ watch(
                                     </span>
                                     <span
                                         v-if="item.kicker"
-                                        class="text-[11px] font-bold uppercase tracking-wider text-isf-red"
+                                        class="text-[10px] font-bold uppercase tracking-wider text-isf-red"
                                     >
                                         {{ item.kicker }}
                                     </span>
@@ -618,16 +618,17 @@ watch(
 
                                 <!-- Title Linked -->
                                 <h3
-                                    class="font-headline text-lg sm:text-xl font-bold leading-snug text-neutral-900 group-hover:text-isf-red transition-colors"
+                                    class="font-headline text-[19px] sm:text-[22px] font-bold leading-snug text-neutral-900 group-hover:text-isf-red transition-colors"
                                 >
                                     <IsfLink :to="item.to || '/beranda'">
                                         {{ item.title }}
                                     </IsfLink>
                                 </h3>
 
-                                <!-- Snippet / Excerpt -->
+                                <!-- Snippet / Excerpt (maks 2 baris) -->
                                 <p
-                                    class="mt-2 font-serif text-sm text-neutral-600 leading-relaxed line-clamp-3"
+                                    v-if="item.snippet || item.summary"
+                                    class="mt-2 font-serif text-sm text-neutral-600 leading-relaxed line-clamp-2"
                                 >
                                     {{ item.snippet || item.summary }}
                                 </p>
@@ -685,7 +686,7 @@ watch(
                     <button
                         type="button"
                         @click="loadMore"
-                        class="inline-flex items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-6 py-2.5 text-xs sm:text-sm font-bold font-space-grotesk text-neutral-800 shadow-xs hover:bg-neutral-50 hover:border-neutral-400 active:bg-neutral-100 transition-all cursor-pointer"
+ class="inline-flex items-center justify-center gap-2 border border-neutral-300 bg-white px-6 py-2.5 text-xs sm:text-sm font-bold font-ui text-neutral-800 shadow-xs hover:bg-neutral-50 hover:border-neutral-400 active:bg-neutral-100 transition-all cursor-pointer"
                     >
                         <span>Muat Lebih Banyak</span>
                         <span class="text-xs text-neutral-400">({{ results.length - visibleCount }} tersisa)</span>

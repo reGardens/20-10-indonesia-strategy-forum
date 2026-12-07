@@ -42,7 +42,7 @@ const completedList = computed(() => data.value?.survei_selesai || []);
 <template>
     <div
         v-if="!loading && data"
-        class="rounded-lg border border-neutral-300 bg-white shadow-xs overflow-hidden"
+ class="border border-neutral-300 bg-white shadow-xs overflow-hidden"
     >
         <!-- Header Ringkas -->
         <div
@@ -50,7 +50,7 @@ const completedList = computed(() => data.value?.survei_selesai || []);
         >
             <div class="flex items-center gap-2.5">
                 <span
-                    class="flex h-8 w-8 items-center justify-center rounded-md bg-isf-red/10 text-isf-red shrink-0"
+                    class="flex h-8 w-8 items-center justify-center bg-isf-red/10 text-isf-red shrink-0"
                 >
                     <IconChartBar class="h-4 w-4" />
                 </span>
@@ -110,7 +110,7 @@ const completedList = computed(() => data.value?.survei_selesai || []);
                 <div
                     v-for="item in pendingList"
                     :key="item.id"
-                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-neutral-200 p-3.5 hover:border-neutral-300 transition-colors"
+ class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-neutral-200 p-3.5 hover:border-neutral-300 transition-colors"
                 >
                     <div class="min-w-0">
                         <h3
@@ -154,7 +154,7 @@ const completedList = computed(() => data.value?.survei_selesai || []);
                     <div
                         v-for="item in completedList"
                         :key="item.id"
-                        class="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-xs"
+ class="flex items-center justify-between gap-3 border border-emerald-200 bg-emerald-50/50 p-3 text-xs"
                     >
                         <div class="flex items-center gap-2 min-w-0">
                             <IconCheck

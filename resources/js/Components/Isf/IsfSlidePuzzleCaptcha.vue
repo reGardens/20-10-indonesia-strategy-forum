@@ -242,7 +242,7 @@ defineExpose({
                 :disabled="loading || status === 'verifying'"
                 title="Muat ulang puzzle baru"
                 aria-label="Muat ulang gambar puzzle baru"
-                class="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-500 hover:text-isf-red transition-colors cursor-pointer px-1.5 py-0.5 rounded-md hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red"
+                class="inline-flex items-center gap-1 text-[10px] font-semibold text-neutral-500 hover:text-isf-red transition-colors cursor-pointer px-1.5 py-0.5 rounded-md hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red"
                 @click="fetchChallenge"
             >
                 <svg
@@ -264,11 +264,11 @@ defineExpose({
         </div>
 
         <!-- Puzzle Visual Card Container -->
-        <div class="relative w-full rounded-xl border border-neutral-200 bg-white p-2.5 shadow-2xs overflow-hidden box-border">
+ <div class="relative w-full border border-neutral-200 bg-white p-2.5 shadow-2xs overflow-hidden box-border">
             <!-- Loading Skeleton State -->
             <div
                 v-if="loading && !key"
-                class="flex h-[180px] sm:h-[200px] w-full flex-col items-center justify-center gap-2 rounded-lg bg-neutral-100 text-neutral-500"
+ class="flex h-[180px] sm:h-[200px] w-full flex-col items-center justify-center gap-2 bg-neutral-100 text-neutral-500"
             >
                 <svg class="h-6 w-6 animate-spin text-isf-red" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -280,7 +280,7 @@ defineExpose({
             <!-- Interactive Server-Cutout Puzzle -->
             <div v-else class="vue-puzzle-vcode inside_">
                 <div class="vue-auth-box_ w-full flex flex-col items-center">
-                    <div class="auth-body_ relative w-full overflow-hidden rounded-lg bg-neutral-900 shadow-xs aspect-[2/1]">
+ <div class="auth-body_ relative w-full overflow-hidden bg-neutral-900 shadow-xs aspect-[2/1]">
                         <img
                             v-if="bgImage"
                             :src="bgImage"
@@ -314,7 +314,7 @@ defineExpose({
                         >
                             <span
                                 v-if="progressRatio < 0.08 && status !== 'success'"
-                                class="range-text pointer-events-none w-full text-center text-[11px] font-semibold text-slate-500 px-11"
+                                class="range-text pointer-events-none w-full text-center text-[10px] font-semibold text-slate-500 px-11"
                             >
                                 Geser slider untuk melengkapi puzzle
                             </span>

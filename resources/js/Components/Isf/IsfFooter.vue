@@ -39,7 +39,7 @@ const legalLinks = [
             >
                 <nav
                     aria-label="Footer utama"
-                    class="flex flex-wrap items-center gap-x-0 text-[11px]"
+                    class="flex flex-wrap items-center gap-x-0 text-[10px]"
                 >
                     <template v-for="(link, idx) in navLinks" :key="idx">
                         <span v-if="idx > 0" class="text-neutral-700 select-none">|</span>
@@ -51,7 +51,7 @@ const legalLinks = [
                         </IsfLink>
                     </template>
                 </nav>
-                <p class="text-[11px] text-neutral-500">
+                <p class="text-[10px] text-neutral-500">
                     © {{ currentYear }} Indonesia Strategy Forum
                 </p>
             </div>
@@ -64,7 +64,7 @@ const legalLinks = [
             >
                 <nav
                     aria-label="Footer legal"
-                    class="flex flex-wrap items-center gap-x-0 text-[11px]"
+                    class="flex flex-wrap items-center gap-x-0 text-[10px]"
                 >
                     <template v-for="(link, idx) in legalLinks" :key="idx">
                         <span v-if="idx > 0" class="text-neutral-700 select-none">|</span>

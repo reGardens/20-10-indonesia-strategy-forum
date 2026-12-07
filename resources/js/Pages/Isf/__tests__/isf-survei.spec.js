@@ -135,6 +135,10 @@ describe("Survei Opini Publik Components & Views", () => {
         expect(root.textContent).toContain("ISF Riset");
         expect(root.textContent).toContain("73.5%");
         expect(root.textContent).toContain("1.200");
+
+        const thumbImg = root.querySelector("img");
+        expect(thumbImg).toBeTruthy();
+        expect(thumbImg.getAttribute("src")).toBe("/images/survei/survei-politik.jpg");
     });
 
     it("SurveiChart renders segment data and toggles accessible data table", async () => {
@@ -191,8 +195,87 @@ describe("Survei Opini Publik Components & Views", () => {
         await new Promise((r) => setTimeout(r, 50));
         await nextTick();
 
-        expect(root.textContent).toContain("Survei");
+        expect(root.textContent).toContain("Data Survei");
         expect(root.textContent).toContain("Survei Evaluasi Kinerja Kabinet");
+
+        const sections = Array.from(root.querySelectorAll("main > section"));
+        expect(sections.length).toBe(2);
+        expect(sections[0].textContent).toContain("Data Survei");
+        expect(sections[1].getAttribute("aria-label")).toBe("Survei Menunggu Jawaban Anda");
+    });
+
+    it("SurveiView renders 2-column 3-row (6 cards) grid initially and appends via Load More CTA", async () => {
+        const page1Surveys = Array.from({ length: 6 }, (_, idx) => ({
+            ...mockSurveiItem,
+            id: idx + 1,
+            slug: `survei-uji-${idx + 1}`,
+            title: `Survei Publik Nomor ${idx + 1}`,
+        }));
+        const page2Surveys = Array.from({ length: 2 }, (_, idx) => ({
+            ...mockSurveiItem,
+            id: idx + 7,
+            slug: `survei-uji-${idx + 7}`,
+            title: `Survei Publik Nomor ${idx + 7}`,
+        }));
+
+        const spy = vi.spyOn(isfPublicService, "getSurvei")
+            .mockResolvedValueOnce({
+                ...mockSurveiDashboardData,
+                surveys: page1Surveys,
+                meta: { currentPage: 1, lastPage: 2, total: 8, perPage: 6 },
+            })
+            .mockResolvedValueOnce({
+                ...mockSurveiDashboardData,
+                surveys: page2Surveys,
+                meta: { currentPage: 2, lastPage: 2, total: 8, perPage: 6 },
+            });
+
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: appRouter.options.routes,
+        });
+
+        await router.push("/survei");
+        await router.isReady();
+
+        app = createApp({
+            render() {
+                return h(SurveiView);
+            },
+        });
+        app.use(router);
+        app.mount(root);
+
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 50));
+        await nextTick();
+
+        expect(spy).toHaveBeenCalledWith(expect.objectContaining({ page: 1, limit: 6 }));
+
+        const grid = root.querySelector("section .grid");
+        expect(grid).toBeTruthy();
+        expect(grid.className).toContain("md:grid-cols-2");
+        expect(grid.className).not.toContain("lg:grid-cols-3");
+        expect(grid.children.length).toBe(6);
+
+        const loadMoreBtn = Array.from(root.querySelectorAll("button")).find(
+            (b) => b.textContent.includes("Muat Lebih Banyak")
+        );
+        expect(loadMoreBtn).toBeTruthy();
+
+        loadMoreBtn.click();
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 50));
+        await nextTick();
+
+        expect(spy).toHaveBeenCalledWith(expect.objectContaining({ page: 2, limit: 6 }));
+        expect(grid.children.length).toBe(8);
+        expect(root.textContent).toContain("Survei Publik Nomor 8");
+
+        const remainingLoadMoreBtn = Array.from(root.querySelectorAll("button")).find(
+            (b) => b.textContent.includes("Muat Lebih Banyak")
+        );
+        expect(remainingLoadMoreBtn).toBeFalsy();
     });
 
     it("SurveiDetailView renders full methodology, expert analysis, and PDF card", async () => {

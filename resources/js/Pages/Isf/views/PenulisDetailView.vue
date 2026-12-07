@@ -110,7 +110,7 @@ function formatDate(val) {
         <IconArrowLeft class="w-4 h-4" />
         Kembali ke Opini Publik
       </IsfLink>
-      <div class="text-[11px] font-mono text-neutral-400">
+      <div class="text-[10px] font-ui tabular-nums text-neutral-400">
         Rubrik Opini & Aspirasi Warga
       </div>
     </div>
@@ -118,25 +118,25 @@ function formatDate(val) {
     <!-- Loading State: Presisi 1:1 Mengikuti Bentuk Asli Halaman -->
     <div v-if="status === 'loading'" class="space-y-10 sm:space-y-12 animate-pulse" aria-busy="true" aria-label="Memuat profil penulis">
       <!-- Author Header Skeleton -->
-      <div class="bg-white rounded-xl border border-neutral-300 border-t-4 border-t-isf-red p-6 sm:p-8 shadow-xs">
+ <div class="bg-white border border-neutral-300 border-t border-t-isf-red p-6 sm:p-8 shadow-xs">
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6">
-          <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-neutral-200 shrink-0"></div>
+ <div class="w-24 h-24 sm:w-28 sm:h-28 bg-neutral-200 shrink-0"></div>
           <div class="space-y-3 flex-1 min-w-0">
             <div class="flex items-center gap-2">
-              <div class="h-5 w-36 bg-neutral-200 rounded-full"></div>
-              <div class="h-5 w-24 bg-neutral-200 rounded-full"></div>
+              <div class="h-5 w-36 bg-neutral-200"></div>
+              <div class="h-5 w-24 bg-neutral-200"></div>
             </div>
-            <div class="h-7 w-64 bg-neutral-300 rounded"></div>
-            <div class="h-4 w-44 bg-neutral-200 rounded"></div>
+ <div class="h-7 w-64 bg-neutral-300"></div>
+ <div class="h-4 w-44 bg-neutral-200"></div>
             <div class="space-y-1.5 pt-1">
-              <div class="h-3 w-full bg-neutral-200 rounded"></div>
-              <div class="h-3 w-4/5 bg-neutral-200 rounded"></div>
+ <div class="h-3 w-full bg-neutral-200"></div>
+ <div class="h-3 w-4/5 bg-neutral-200"></div>
             </div>
           </div>
           <div class="sm:text-right border-t sm:border-t-0 sm:border-l border-neutral-200 pt-4 sm:pt-0 sm:pl-6 w-full sm:w-auto flex sm:flex-col items-center sm:items-end justify-between space-y-1">
-            <div class="h-3 w-20 bg-neutral-200 rounded"></div>
-            <div class="h-8 w-12 bg-neutral-300 rounded"></div>
-            <div class="h-3 w-16 bg-neutral-200 rounded"></div>
+ <div class="h-3 w-20 bg-neutral-200"></div>
+ <div class="h-8 w-12 bg-neutral-300"></div>
+ <div class="h-3 w-16 bg-neutral-200"></div>
           </div>
         </div>
       </div>
@@ -144,32 +144,32 @@ function formatDate(val) {
       <!-- Articles Grid Skeleton -->
       <div class="space-y-6">
         <div class="border-b border-neutral-200 pb-3">
-          <div class="h-3 w-44 bg-neutral-200 rounded mb-1.5"></div>
-          <div class="h-6 w-56 bg-neutral-300 rounded"></div>
+ <div class="h-3 w-44 bg-neutral-200 mb-1.5"></div>
+ <div class="h-6 w-56 bg-neutral-300"></div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <div
             v-for="i in 4"
             :key="i"
-            class="flex flex-col justify-between bg-white rounded-xl border border-neutral-200 overflow-hidden"
+ class="flex flex-col justify-between bg-white border border-neutral-200 overflow-hidden"
           >
             <div class="relative aspect-[16/10] bg-neutral-200">
-              <div class="absolute top-2.5 left-2.5 h-5 w-20 bg-neutral-300 rounded-full"></div>
+              <div class="absolute top-2.5 left-2.5 h-5 w-20 bg-neutral-300"></div>
             </div>
             <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
-                  <div class="h-3 w-16 bg-neutral-200 rounded"></div>
-                  <div class="h-3 w-12 bg-neutral-200 rounded"></div>
+ <div class="h-3 w-16 bg-neutral-200"></div>
+ <div class="h-3 w-12 bg-neutral-200"></div>
                 </div>
-                <div class="h-5 w-full bg-neutral-300 rounded"></div>
-                <div class="h-5 w-4/5 bg-neutral-300 rounded"></div>
-                <div class="h-3 w-full bg-neutral-200 rounded mt-1"></div>
-                <div class="h-3 w-3/4 bg-neutral-200 rounded"></div>
+ <div class="h-5 w-full bg-neutral-300"></div>
+ <div class="h-5 w-4/5 bg-neutral-300"></div>
+ <div class="h-3 w-full bg-neutral-200 mt-1"></div>
+ <div class="h-3 w-3/4 bg-neutral-200"></div>
               </div>
               <div class="pt-3 border-t border-neutral-200 flex items-center justify-between">
-                <div class="h-3 w-24 bg-neutral-200 rounded"></div>
-                <div class="h-3 w-20 bg-neutral-300 rounded"></div>
+ <div class="h-3 w-24 bg-neutral-200"></div>
+ <div class="h-3 w-20 bg-neutral-300"></div>
               </div>
             </div>
           </div>
@@ -196,10 +196,10 @@ function formatDate(val) {
     <!-- Author Profile Content -->
     <div v-else class="space-y-10 sm:space-y-12">
       <!-- ═══ AUTHOR HEADER PROFILE CARD ═══ -->
-      <section class="bg-white rounded-xl border border-neutral-300 border-t-4 border-t-isf-red p-6 sm:p-8 shadow-xs">
+ <section class="bg-white border border-neutral-300 border-t border-t-isf-red p-6 sm:p-8 shadow-xs">
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6">
           <!-- 1:1 Square Avatar -->
-          <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-neutral-200 bg-neutral-900 shrink-0 shadow-sm">
+ <div class="relative w-24 h-24 sm:w-28 sm:h-28 overflow-hidden border-2 border-neutral-200 bg-neutral-900 shrink-0 shadow-sm">
             <img
               v-if="author.avatar"
               :src="author.avatar"
@@ -208,7 +208,7 @@ function formatDate(val) {
             />
             <div
               v-else
-              class="w-full h-full flex items-center justify-center font-bold text-2xl bg-gradient-to-br from-neutral-800 to-neutral-950 text-white font-space-grotesk"
+              class="w-full h-full flex items-center justify-center font-bold text-2xl bg-gradient-to-br from-neutral-800 to-neutral-950 text-white font-ui"
             >
               {{ getInitials(author.name) }}
             </div>
@@ -221,13 +221,13 @@ function formatDate(val) {
           <!-- Author Info -->
           <div class="space-y-2 flex-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-isf-red/10 text-isf-red border border-isf-red/20">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-isf-red/10 text-isf-red border border-isf-red/20">
                 <IconAward class="w-3.5 h-3.5" />
                 Member Terverifikasi ISF
               </span>
               <span
                 v-if="author.city"
-                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-200"
+                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-200"
               >
                 <IconMapPin class="w-3.5 h-3.5" />
                 {{ author.city }}
@@ -238,7 +238,7 @@ function formatDate(val) {
               {{ author.name }}
             </h1>
 
-            <p class="text-xs sm:text-sm text-neutral-600 font-medium font-space-grotesk">
+            <p class="text-xs sm:text-sm text-neutral-600 font-medium font-ui">
               {{ author.role || 'Member Komunitas Indonesia Strategy Forum' }}
             </p>
 
@@ -249,8 +249,8 @@ function formatDate(val) {
 
           <!-- Total Articles Pill Counter -->
           <div class="sm:text-right border-t sm:border-t-0 sm:border-l border-neutral-200 pt-4 sm:pt-0 sm:pl-6 w-full sm:w-auto flex sm:flex-col items-center sm:items-end justify-between">
-            <span class="text-[11px] font-mono text-neutral-400 uppercase tracking-wider block">Total Karya</span>
-            <span class="font-space-grotesk text-2xl sm:text-3xl font-extrabold text-neutral-900 leading-none">
+            <span class="text-[10px] font-ui tabular-nums text-neutral-400 uppercase tracking-wider block">Total Karya</span>
+            <span class="font-ui text-2xl sm:text-3xl font-extrabold text-neutral-900 leading-none">
               {{ author.total_articles || articles.length }}
             </span>
             <span class="text-[10px] text-neutral-500 font-serif mt-1 block">Artikel Terbit</span>
@@ -270,7 +270,7 @@ function formatDate(val) {
           </SectionHeading>
         </div>
 
-        <div v-if="articles.length === 0" class="py-12 text-center bg-white rounded-xl border border-neutral-200 p-8">
+ <div v-if="articles.length === 0"class="py-12 text-center bg-white border border-neutral-200 p-8">
           <IconBook class="w-10 h-10 text-neutral-300 mx-auto mb-2" />
           <p class="text-sm font-semibold text-neutral-700">Belum ada artikel yang ditayangkan.</p>
           <p class="text-xs text-neutral-500 mt-1">Artikel baru yang diajukan oleh penulis sedang dalam tahap peninjauan redaksi.</p>
@@ -280,7 +280,7 @@ function formatDate(val) {
           <article
             v-for="(card, cIdx) in paginatedArticles"
             :key="card.slug || cIdx"
-            class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 rounded-xl border border-neutral-200/90 overflow-hidden transition-all duration-300 hover:shadow-md hover:border-isf-red/40"
+ class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 border border-neutral-200/90 overflow-hidden transition-all duration-300 hover:shadow-md hover:border-isf-red/40"
           >
             <!-- Card Image (Aspect 16:10, full-bleed without black bar) -->
             <IsfLink :to="card.to || `/artikel/${card.slug}`" class="block relative aspect-[16/10] overflow-hidden bg-neutral-200">
@@ -302,7 +302,7 @@ function formatDate(val) {
             <!-- Card Body -->
             <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
               <div class="space-y-2">
-                <div class="flex items-center justify-between text-[11px] text-neutral-500 font-mono">
+                <div class="flex items-center justify-between text-[10px] text-neutral-500 font-ui tabular-nums">
                   <span class="text-isf-red font-bold uppercase tracking-wide">
                     {{ card.subcategory ? card.subcategory.toUpperCase() : 'OPINI' }}
                   </span>
@@ -312,20 +312,20 @@ function formatDate(val) {
                   </span>
                 </div>
 
-                <h3 class="font-headline font-bold text-base leading-snug text-neutral-900 group-hover:text-isf-red transition-colors line-clamp-2">
+                <h3 class="font-headline font-bold text-[17px] sm:text-[18px] leading-snug text-neutral-900 group-hover:text-isf-red transition-colors line-clamp-2">
                   <IsfLink :to="card.to || `/artikel/${card.slug}`">
                     {{ card.title }}
                   </IsfLink>
                 </h3>
 
-                <p v-if="card.summary || card.excerpt" class="text-neutral-600 text-xs leading-relaxed line-clamp-3 font-serif">
+                <p v-if="card.summary || card.excerpt" class="text-neutral-600 text-xs leading-relaxed line-clamp-2 font-serif">
                   {{ card.summary || card.excerpt }}
                 </p>
               </div>
 
               <!-- Footer with Date & CTA -->
               <div class="pt-3 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-500 mt-auto">
-                <span class="text-[11px] font-mono">
+                <span class="text-[10px] font-ui tabular-nums">
                   {{ formatDate(card.publishedAt) }}
                 </span>
                 <IsfLink

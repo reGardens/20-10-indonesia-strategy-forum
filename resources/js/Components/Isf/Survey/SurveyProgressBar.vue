@@ -35,7 +35,7 @@ const clampedProgress = computed(() => {
 </script>
 
 <template>
-  <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 sm:p-5 shadow-xs transition-all">
+ <div class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 sm:p-5 shadow-xs transition-all">
     <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
       <div class="flex items-center gap-3">
         <span class="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 dark:bg-neutral-800 px-3 py-1 font-ui text-xs font-semibold text-neutral-700 dark:text-neutral-300">
@@ -68,7 +68,7 @@ const clampedProgress = computed(() => {
         <span>Kelengkapan Pengisian</span>
         <span class="font-semibold text-neutral-800 dark:text-neutral-200">{{ clampedProgress }}%</span>
       </div>
-      <div class="h-2.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+ <div class="h-2.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
         <div
           class="h-full rounded-full bg-isf-red transition-all duration-300 ease-out"
           :style="{ width: `${clampedProgress}%` }"

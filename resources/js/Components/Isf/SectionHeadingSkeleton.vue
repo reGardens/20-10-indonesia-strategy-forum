@@ -41,7 +41,7 @@ defineProps({
                 <div class="isf-dot-outline" aria-hidden="true"></div>
                 <div
                     :class="[
-                        'h-5 sm:h-6 rounded',
+                        'h-5 sm:h-6',
                         titleWidth,
                         isDark ? 'bg-neutral-700' : 'bg-neutral-300',
                     ]"
@@ -50,7 +50,7 @@ defineProps({
             <div
                 v-if="withEyebrow"
                 :class="[
-                    'h-3 rounded',
+                    'h-3',
                     eyebrowWidth,
                     isDark ? 'bg-neutral-800' : 'bg-neutral-200',
                 ]"

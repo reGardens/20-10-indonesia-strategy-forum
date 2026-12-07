@@ -22,6 +22,7 @@ use App\Models\Isf\Infographic;
 use App\Models\Isf\LegalGlossary;
 use App\Models\Isf\ParliamentSeat;
 use App\Models\Isf\PolicyBrief;
+use App\Models\Isf\PolicySector;
 use App\Models\Isf\PolicyTracker;
 use App\Models\Isf\ReaderPoll;
 use App\Models\Isf\ReaderPollVote;
@@ -987,6 +988,7 @@ class PublicContentController extends Controller
                 ['name' => 'Regulasi & Perundang-undangan', 'slug' => 'regulasi', 'description' => 'UU, Perpres, Perda baru, dan analisis kepatuhan regulasi.'],
                 ['name' => 'Putusan Peradilan', 'slug' => 'putusan', 'description' => 'Analisis Putusan MK, MA, dan peradilan umum.'],
                 ['name' => 'Kasus Hukum', 'slug' => 'kasus', 'description' => 'Kasus hukum besar, tipikor, dan proses peradilan.'],
+                ['name' => 'Penegakkan Hukum', 'slug' => 'penegakkan-hukum', 'description' => 'Penegakan hukum nasional, aparat penegak hukum, dan proses keadilan pidana maupun perdata.'],
             ];
         }
 
@@ -1226,36 +1228,37 @@ class PublicContentController extends Controller
         $page = max(1, (int) $request->input('page', 1));
         $limit = min(48, max(1, (int) $request->input('limit', 12)));
 
-        // Kategori induk Kebijakan Publik
         $kebijakanCat = Category::query()->terbit()->where('slug', 'kebijakan')->first();
-        $subcategories = [];
-        if ($kebijakanCat) {
-            $subcategories = Category::query()
-                ->terbit()
-                ->where('parent_id', $kebijakanCat->id)
-                ->orderBy('order', 'asc')
-                ->orderBy('id', 'asc')
-                ->get(['id', 'name', 'slug', 'description', 'color'])
-                ->map(fn (Category $c) => [
-                    'id' => $c->id,
-                    'name' => $c->name,
-                    'slug' => $c->slug,
-                    'description' => $c->description,
-                    'color' => $c->color,
-                ])
-                ->values()
-                ->all();
-        }
+
+        $subcategories = PolicySector::query()
+            ->terbit()
+            ->orderBy('urutan', 'asc')
+            ->orderBy('id', 'asc')
+            ->get(['id', 'nama', 'slug', 'deskripsi'])
+            ->map(fn (PolicySector $s) => [
+                'id' => $s->id,
+                'name' => $s->nama,
+                'slug' => $s->slug,
+                'description' => $s->deskripsi,
+            ])
+            ->values()
+            ->all();
 
         if (empty($subcategories)) {
             $subcategories = [
-                ['name' => 'Ekonomi & Fiskal', 'slug' => 'ekonomi', 'description' => 'Kebijakan fiskal, APBN, moneter, inflasi, dan stabilitas makroekonomi.'],
-                ['name' => 'Kesehatan Masyarakat', 'slug' => 'kesehatan', 'description' => 'Sistem kesehatan nasional, BPJS, ketahanan farmasi, dan layanan medis.'],
-                ['name' => 'Pendidikan & Riset', 'slug' => 'pendidikan', 'description' => 'Kurikulum, alokasi anggaran pendidikan, riset teknologi, dan SDM.'],
-                ['name' => 'Pertahanan & Keamanan', 'slug' => 'pertahanan', 'description' => 'Modernisasi alutsista, ketahanan siber, diplomasi pertahanan, dan perbatasan.'],
-                ['name' => 'Lingkungan & Energi', 'slug' => 'lingkungan', 'description' => 'Transisi energi terbarukan, dekarbonisasi industri, kehutanan, dan tata kelola iklim.'],
+                ['name' => 'Politik', 'slug' => 'politik', 'description' => 'Kebijakan politik nasional, tata kelola pemerintahan, dan kelembagaan negara.'],
+                ['name' => 'Hukum', 'slug' => 'hukum', 'description' => 'Regulasi publik, penegakan hukum, dan reformasi sistem peradilan.'],
+                ['name' => 'Korupsi', 'slug' => 'korupsi', 'description' => 'Pemberantasan korupsi, integritas sektor publik, dan transparansi anggaran.'],
+                ['name' => 'Ekonomi', 'slug' => 'ekonomi', 'description' => 'Kebijakan fiskal, APBN, moneter, inflasi, dan stabilitas makroekonomi.'],
+                ['name' => 'Pemilu', 'slug' => 'pemilu', 'description' => 'Tata kelola pemilu, regulasi kepemiluan, dan partisipasi demokrasi.'],
+                ['name' => 'Pendidikan', 'slug' => 'pendidikan', 'description' => 'Kurikulum, alokasi anggaran pendidikan, riset teknologi, dan pengembangan SDM.'],
             ];
         }
+
+        $allowedSubcategories = array_values(array_unique(array_merge(
+            ['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'],
+            array_column($subcategories, 'slug')
+        )));
 
         // Query artikel kategori kebijakan (termasuk legacy 'ekonomi')
         $query = Article::query()
@@ -1264,7 +1267,7 @@ class PublicContentController extends Controller
             ->orderByDesc('published_at')
             ->orderByDesc('id');
 
-        if ($subkategori && in_array($subkategori, ['ekonomi', 'kesehatan', 'pendidikan', 'pertahanan', 'lingkungan'], true)) {
+        if ($subkategori && in_array($subkategori, $allowedSubcategories, true)) {
             $subQuery = (clone $query)->where(function ($q) use ($subkategori) {
                 $q->where('subcategory', $subkategori)
                     ->orWhere('category', $subkategori);
@@ -1295,7 +1298,7 @@ class PublicContentController extends Controller
 
         // Policy Briefs
         $briefQuery = PolicyBrief::query()->terbit();
-        if ($subkategori && in_array($subkategori, ['ekonomi', 'kesehatan', 'pendidikan', 'pertahanan', 'lingkungan'], true)) {
+        if ($subkategori && in_array($subkategori, $allowedSubcategories, true)) {
             $briefQuery->where('sector', $subkategori);
         }
         $policyBriefs = $briefQuery->orderBy('order', 'asc')
@@ -1319,7 +1322,7 @@ class PublicContentController extends Controller
 
         // Data & Statistik (Charts)
         $chartQuery = Chart::query()->terbit();
-        if ($subkategori && in_array($subkategori, ['ekonomi', 'kesehatan', 'pendidikan', 'pertahanan', 'lingkungan'], true)) {
+        if ($subkategori && in_array($subkategori, $allowedSubcategories, true)) {
             $chartQuery->where(function ($q) use ($subkategori) {
                 $q->where('sector', $subkategori)->orWhereNull('sector');
             });
@@ -1343,7 +1346,7 @@ class PublicContentController extends Controller
 
         // Monitoring Kebijakan (Policy Trackers)
         $trackerQuery = PolicyTracker::query()->terbit();
-        if ($subkategori && in_array($subkategori, ['ekonomi', 'kesehatan', 'pendidikan', 'pertahanan', 'lingkungan'], true)) {
+        if ($subkategori && in_array($subkategori, $allowedSubcategories, true)) {
             $trackerQuery->where('sector', $subkategori);
         }
         $monitoringKebijakan = $trackerQuery->orderBy('order', 'asc')
@@ -3460,7 +3463,7 @@ HTML;
             'slug' => $t->slug,
             'name' => $t->name,
             'position' => $t->position,
-            'role_category' => $t->role_category ?? 'legislatif',
+            'role_category' => $t->role_category ?? 'politisi',
             'role_category_label' => Tokoh::ROLE_CATEGORIES[$t->role_category] ?? ucfirst($t->role_category ?? 'Tokoh'),
             'issues' => $t->issues ?? [],
             'summary_analysis' => $t->summary_analysis ?? $t->teaser ?? '',
@@ -3542,9 +3545,11 @@ HTML;
                 'description' => 'Direktori komprehensif profil tokoh nasional, rekam jejak, skor pengaruh, dan pemetaan jejaring strategis.',
                 'kategoriOptions' => [
                     ['slug' => 'semua', 'name' => 'Semua Tokoh'],
-                    ['slug' => 'eksekutif', 'name' => 'Eksekutif'],
-                    ['slug' => 'legislatif', 'name' => 'Legislatif'],
-                    ['slug' => 'pakar', 'name' => 'Pakar & Akademisi'],
+                    ['slug' => 'politisi', 'name' => 'Politisi'],
+                    ['slug' => 'akademisi', 'name' => 'Akademisi'],
+                    ['slug' => 'pengamat', 'name' => 'Pengamat'],
+                    ['slug' => 'aktivis', 'name' => 'Aktivis'],
+                    ['slug' => 'tokoh-masyarakat', 'name' => 'Tokoh Masyarakat'],
                 ],
                 'activeKategori' => $kategori ?: 'semua',
                 'isuOptions' => [

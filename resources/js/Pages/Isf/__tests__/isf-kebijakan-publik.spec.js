@@ -17,11 +17,12 @@ const mockKebijakanData = {
         label: "Kebijakan Publik",
         description: "Analisis sektoral & kajian strategis kebijakan pemerintah.",
         subkategori: [
-            { name: "Ekonomi & Fiskal", slug: "ekonomi", description: "Kebijakan fiskal dan APBN" },
-            { name: "Kesehatan", slug: "kesehatan", description: "Sistem kesehatan nasional" },
+            { name: "Politik", slug: "politik", description: "Kebijakan politik nasional" },
+            { name: "Hukum", slug: "hukum", description: "Regulasi & reformasi hukum" },
+            { name: "Korupsi", slug: "korupsi", description: "Pemberantasan korupsi" },
+            { name: "Ekonomi", slug: "ekonomi", description: "Kebijakan fiskal dan APBN" },
+            { name: "Pemilu", slug: "pemilu", description: "Tata kelola kepemiluan" },
             { name: "Pendidikan", slug: "pendidikan", description: "Pendidikan & riset" },
-            { name: "Pertahanan", slug: "pertahanan", description: "Modernisasi alutsista" },
-            { name: "Lingkungan", slug: "lingkungan", description: "Transisi energi terbarukan" },
         ],
         activeSubkategori: null,
     },
@@ -242,6 +243,19 @@ describe("KebijakanPublikView.vue", () => {
         expect(root.textContent).toContain("Uji Artikel Transformasi Kesehatan Nasional");
         expect(root.querySelector('section[aria-labelledby="headline-kebijakan"] .grid.grid-cols-2')).not.toBeNull();
         expect(root.querySelector('[data-testid="insight-chart"]')).not.toBeNull();
+
+        const tablist = root.querySelector('[role="tablist"]');
+        expect(tablist).toBeTruthy();
+        const tabLabels = Array.from(tablist.querySelectorAll("button")).map((b) => b.textContent.trim());
+        expect(tabLabels).toEqual([
+            "Semua Artikel",
+            "Politik",
+            "Hukum",
+            "Korupsi",
+            "Ekonomi",
+            "Pemilu",
+            "Pendidikan",
+        ]);
     });
 });
 

@@ -70,7 +70,7 @@ class TokohRequest extends FormRequest
             ],
             'name' => $this->textRules(),
             'position' => $this->textRules(),
-            'role_category' => ['nullable', 'string', 'in:eksekutif,legislatif,yudikatif,pakar,militer,pengusaha'],
+            'role_category' => ['nullable', 'string', 'in:politisi,akademisi,pengamat,aktivis,tokoh-masyarakat'],
             'issues' => ['nullable', 'array'],
             'summary_analysis' => ['nullable', 'string', 'max:500'],
             'bio' => ['nullable', 'string'],

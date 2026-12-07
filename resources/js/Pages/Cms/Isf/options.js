@@ -58,11 +58,12 @@ export function getSubcategoriesFor(categoryValue) {
     // Fallbacks matching database structure
     if (categoryValue === "kebijakan") {
         return [
-            { value: "ekonomi", label: "Ekonomi & Fiskal" },
-            { value: "kesehatan", label: "Kesehatan Masyarakat" },
-            { value: "pendidikan", label: "Pendidikan & Riset" },
-            { value: "pertahanan", label: "Pertahanan & Keamanan" },
-            { value: "lingkungan", label: "Lingkungan & Energi" },
+            { value: "politik", label: "Politik" },
+            { value: "hukum", label: "Hukum" },
+            { value: "korupsi", label: "Korupsi" },
+            { value: "ekonomi", label: "Ekonomi" },
+            { value: "pemilu", label: "Pemilu" },
+            { value: "pendidikan", label: "Pendidikan" },
         ];
     }
     if (categoryValue === "politik") {
@@ -78,6 +79,7 @@ export function getSubcategoriesFor(categoryValue) {
             { value: "regulasi", label: "Regulasi & Perundang-undangan" },
             { value: "putusan", label: "Putusan Peradilan" },
             { value: "kasus", label: "Kasus Hukum" },
+            { value: "penegakkan-hukum", label: "Penegakkan Hukum" },
         ];
     }
     if (categoryValue === "opini") {

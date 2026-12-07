@@ -170,7 +170,7 @@ async function handleSubmit() {
     <div class="min-h-[80vh] bg-neutral-50/60 py-10 px-4 sm:px-6 md:px-8 xl:px-12">
         <div class="w-full">
             <!-- Form Card Container -->
-            <div class="rounded-xl border border-neutral-300 bg-white p-6 shadow-sm sm:p-10">
+ <div class="border border-neutral-300 bg-white p-6 shadow-sm sm:p-10">
                 <!-- ============================================================= -->
                 <!-- BAGIAN 1: HEADER (Politico Pattern)                           -->
                 <!-- ============================================================= -->
@@ -196,7 +196,7 @@ async function handleSubmit() {
                 <!-- Success Banner (Issue #74: Konfirmasi Verifikasi Email) -->
                 <div
                     v-if="registrationSuccess"
-                    class="mt-6 rounded-xl bg-white border border-emerald-200 p-6 sm:p-8 text-center shadow-xs"
+ class="mt-6 bg-white border border-emerald-200 p-6 sm:p-8 text-center shadow-xs"
                     role="alert"
                 >
                     <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 mb-4 ring-8 ring-emerald-50">
@@ -211,7 +211,7 @@ async function handleSubmit() {
                         Kami telah mengirimkan tautan verifikasi ke <strong class="text-neutral-900 font-semibold">{{ registeredEmail }}</strong>. Silakan periksa kotak masuk (inbox) atau folder spam email Anda, lalu klik tautan aktivasi untuk mengaktifkan akun Portal Anggota ISF Anda.
                     </p>
 
-                    <div class="mt-4 p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 max-w-md mx-auto text-xs text-neutral-600 leading-normal text-left">
+ <div class="mt-4 p-3.5 bg-neutral-50 border border-neutral-200 max-w-md mx-auto text-xs text-neutral-600 leading-normal text-left">
                         <div class="font-semibold text-neutral-800 mb-1 flex items-center gap-1.5">
                             <span class="text-emerald-600 font-bold">✓</span>
                             <span>Langkah Selanjutnya:</span>
@@ -239,7 +239,7 @@ async function handleSubmit() {
                     <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
                         <a
                             :href="loginRegisteredHref"
-                            class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 rounded-lg bg-neutral-900 text-white text-xs font-semibold tracking-wide uppercase hover:bg-neutral-800 transition-colors shadow-xs"
+ class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 bg-neutral-900 text-white text-xs font-semibold tracking-wide uppercase hover:bg-neutral-800 transition-colors shadow-xs"
                         >
                             Ke Halaman Masuk
                         </a>
@@ -431,17 +431,17 @@ async function handleSubmit() {
                             <!-- Password Strength Indicator -->
                             <div v-if="form.password" class="pt-1.5">
                                 <div class="flex items-center gap-2">
-                                    <div class="h-1.5 flex-1 rounded-full bg-neutral-200 overflow-hidden">
+ <div class="h-1.5 flex-1 rounded-full bg-neutral-200 overflow-hidden">
                                         <div
                                             :class="['h-full transition-all duration-300', passwordStrength.color]"
                                             :style="{ width: `${(passwordStrength.score / 4) * 100}%` }"
                                         />
                                     </div>
-                                    <span class="text-[11px] font-medium text-neutral-600">
+                                    <span class="text-[10px] font-medium text-neutral-600">
                                         {{ passwordStrength.text }}
                                     </span>
                                 </div>
-                                <p class="text-[11px] text-neutral-500 mt-1">
+                                <p class="text-[10px] text-neutral-500 mt-1">
                                     Minimal 8 karakter dengan kombinasi huruf dan angka.
                                 </p>
                             </div>

@@ -44,28 +44,28 @@ const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 // Palet warna identitas ISF untuk memperkaya tampilan kartu glosarium agar tidak polos
 const cardThemes = [
   {
-    border: 'border-t-4 border-t-isf-red',
+    border: 'border-t-2 border-t-isf-red',
     badge: 'bg-isf-red text-white shadow-xs',
     kicker: 'text-isf-red',
     iconColor: 'text-isf-red',
     titleHover: 'group-hover:text-isf-red',
   },
   {
-    border: 'border-t-4 border-t-[#0B1220]',
+    border: 'border-t-2 border-t-[#0B1220]',
     badge: 'bg-[#0B1220] text-amber-400 shadow-xs border border-neutral-700',
     kicker: 'text-[#0B1220] dark:text-amber-400',
     iconColor: 'text-[#0B1220] dark:text-amber-400',
     titleHover: 'group-hover:text-amber-700 dark:group-hover:text-amber-400',
   },
   {
-    border: 'border-t-4 border-t-amber-600',
+    border: 'border-t-2 border-t-amber-600',
     badge: 'bg-amber-600 text-white shadow-xs',
     kicker: 'text-amber-600',
     iconColor: 'text-amber-600',
     titleHover: 'group-hover:text-amber-700',
   },
   {
-    border: 'border-t-4 border-t-slate-700',
+    border: 'border-t-2 border-t-slate-700',
     badge: 'bg-slate-800 text-white shadow-xs',
     kicker: 'text-slate-700 dark:text-slate-300',
     iconColor: 'text-slate-700 dark:text-slate-300',
@@ -176,7 +176,7 @@ function handleRelatedClick(relatedTerm) {
           type="text"
           placeholder="Cari istilah, asas hukum, atau pasal rujukan (misal: Kasasi, Inkracht, Actus Reus, KUHP)..."
           aria-label="Cari istilah glosarium hukum"
-          class="w-full pl-10 pr-10 py-2.5 rounded-lg text-xs sm:text-sm font-space-grotesk border transition-all outline-none focus:ring-2 focus:ring-isf-red/20 focus:border-isf-red"
+ class="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm font-ui border transition-all outline-none focus:ring-2 focus:ring-isf-red/20 focus:border-isf-red"
           :class="[
             isDark
               ? 'bg-neutral-900 border-neutral-700 text-white placeholder-neutral-500 focus:bg-neutral-950'
@@ -200,7 +200,7 @@ function handleRelatedClick(relatedTerm) {
           type="button"
           @click="clearFilters"
           :class="[
-            'px-3 py-1.5 rounded-lg text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
+            'px-3 py-1.5 rounded-lg text-xs font-ui font-bold transition-all shrink-0 cursor-pointer',
             !selectedLetter
               ? 'bg-isf-navy text-white shadow-xs ring-1 ring-neutral-700'
               : isDark
@@ -218,7 +218,7 @@ function handleRelatedClick(relatedTerm) {
           :disabled="!availableLettersSet.has(char)"
           @click="selectLetter(char)"
           :class="[
-            'w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg text-xs font-mono font-bold transition-all shrink-0',
+'w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-xs font-ui tabular-nums font-bold transition-all shrink-0',
             selectedLetter === char
               ? 'bg-isf-red text-white shadow-xs ring-2 ring-isf-red/30'
               : availableLettersSet.has(char)
@@ -239,7 +239,7 @@ function handleRelatedClick(relatedTerm) {
     <!-- Info Banner Default State (Sebelum Filter / Search Digunakan) -->
     <div
       v-if="!isFiltering"
-      class="flex items-center justify-between py-2 px-3.5 rounded-lg text-xs font-space-grotesk border"
+ class="flex items-center justify-between py-2 px-3.5 text-xs font-ui border"
       :class="isDark ? 'bg-neutral-900 border-neutral-800 text-neutral-300' : 'bg-amber-50/70 border-amber-200/80 text-amber-800'"
     >
       <div class="flex items-center gap-2">
@@ -251,15 +251,15 @@ function handleRelatedClick(relatedTerm) {
     <!-- Active Filter Status Chip (jika sedang memfilter) -->
     <div
       v-else
-      class="flex items-center justify-between py-2 px-3.5 rounded-lg text-xs font-space-grotesk border"
+ class="flex items-center justify-between py-2 px-3.5 text-xs font-ui border"
       :class="isDark ? 'bg-neutral-900 border-neutral-800 text-neutral-300' : 'bg-neutral-50 border-neutral-200 text-neutral-600'"
     >
       <div class="flex items-center gap-2 truncate">
         <span>Menemukan <strong>{{ filteredTerms.length }}</strong> istilah</span>
-        <span v-if="selectedLetter && selectedLetter !== 'SEMUA'" class="px-2 py-0.5 rounded bg-isf-red text-white font-mono text-[10px] font-bold">
+        <span v-if="selectedLetter && selectedLetter !== 'SEMUA'" class="px-2 py-0.5 rounded bg-isf-red text-white font-ui tabular-nums text-[10px] font-bold">
           Huruf {{ selectedLetter }}
         </span>
-        <span v-if="searchQuery" class="px-2 py-0.5 rounded text-[11px]" :class="isDark ? 'bg-neutral-800' : 'bg-neutral-200'">
+        <span v-if="searchQuery" class="px-2 py-0.5 rounded text-[10px]" :class="isDark ? 'bg-neutral-800' : 'bg-neutral-200'">
           "{{ searchQuery }}"
         </span>
       </div>
@@ -275,10 +275,10 @@ function handleRelatedClick(relatedTerm) {
     <!-- 2. Empty State -->
     <div
       v-if="displayedTerms.length === 0"
-      class="py-12 text-center rounded-xl border border-dashed p-8"
+ class="py-12 text-center border border-dashed p-8"
       :class="isDark ? 'border-neutral-800' : 'border-neutral-300'"
     >
-      <div class="w-12 h-12 rounded-full mx-auto flex items-center justify-center mb-3" :class="isDark ? 'bg-neutral-800 text-neutral-400' : 'bg-neutral-100 text-neutral-400'">
+ <div class="w-12 h-12 rounded-full mx-auto flex items-center justify-center mb-3":class="isDark ?'bg-neutral-800 text-neutral-400':'bg-neutral-100 text-neutral-400'">
         <IconBook class="w-6 h-6" />
       </div>
       <p class="font-headline text-base font-bold" :class="isDark ? 'text-white' : 'text-neutral-900'">
@@ -302,7 +302,7 @@ function handleRelatedClick(relatedTerm) {
         v-for="(term, idx) in displayedTerms"
         :key="term.id || term.slug || idx"
         :id="`istilah-${term.slug}`"
-        class="rounded-xl border p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 group shadow-xs hover:shadow-md"
+ class="border p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 group shadow-xs hover:shadow-md"
         :class="[
           getTheme(idx).border,
           isDark
@@ -314,14 +314,14 @@ function handleRelatedClick(relatedTerm) {
           <!-- Header: Huruf Badge + Istilah (Tanpa CTA copy link) -->
           <div class="flex items-start gap-3 mb-2.5">
             <span
-              class="w-7 h-7 rounded-lg flex items-center justify-center font-mono font-bold text-xs shrink-0"
+ class="w-7 h-7 flex items-center justify-center font-ui tabular-nums font-bold text-xs shrink-0"
               :class="getTheme(idx).badge"
             >
               {{ (term.abjad || term.istilah?.[0] || 'A').toUpperCase() }}
             </span>
             <div class="min-w-0 flex-1">
               <h4
-                class="font-space-grotesk font-bold text-sm sm:text-base tracking-tight leading-snug transition-colors"
+                class="font-ui font-bold text-sm sm:text-base tracking-tight leading-snug transition-colors"
                 :class="[isDark ? 'text-white' : 'text-neutral-900', getTheme(idx).titleHover]"
               >
                 {{ term.istilah }}
@@ -331,7 +331,7 @@ function handleRelatedClick(relatedTerm) {
 
           <!-- Definisi -->
           <p
-            class="text-xs sm:text-sm font-space-grotesk leading-relaxed mt-2"
+            class="text-xs sm:text-sm font-ui leading-relaxed mt-2"
             :class="isDark ? 'text-neutral-300' : 'text-neutral-600'"
           >
             {{ term.definisi }}
@@ -340,11 +340,11 @@ function handleRelatedClick(relatedTerm) {
           <!-- Dasar Hukum & Rujukan Resmi -->
           <div
             v-if="term.dasar_hukum"
-            class="mt-3 pt-2.5 border-t flex items-start gap-2 text-xs font-space-grotesk"
+            class="mt-3 pt-2.5 border-t flex items-start gap-2 text-xs font-ui"
             :class="isDark ? 'border-neutral-800 text-neutral-400' : 'border-neutral-100 text-neutral-500'"
           >
             <IconScale class="w-3.5 h-3.5 shrink-0 mt-0.5" :class="getTheme(idx).iconColor" />
-            <span class="text-[11px] leading-relaxed">
+            <span class="text-[10px] leading-relaxed">
               <strong :class="isDark ? 'text-neutral-200' : 'text-neutral-700'">Dasar Hukum:</strong> {{ term.dasar_hukum }}
             </span>
           </div>
@@ -356,13 +356,13 @@ function handleRelatedClick(relatedTerm) {
           class="mt-3 pt-2.5 border-t flex items-center flex-wrap gap-1.5"
           :class="isDark ? 'border-neutral-800' : 'border-neutral-100'"
         >
-          <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-400 mr-1">Terkait:</span>
+          <span class="text-[10px] font-ui tabular-nums font-bold uppercase tracking-wider text-neutral-400 mr-1">Terkait:</span>
           <button
             v-for="rel in term.istilah_terkait"
             :key="rel"
             type="button"
             @click="handleRelatedClick(rel)"
-            class="inline-flex items-center gap-1 text-[11px] font-space-grotesk font-medium px-2 py-0.5 rounded-md transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1 text-[10px] font-ui font-medium px-2 py-0.5 rounded-md transition-colors cursor-pointer"
             :class="[
               isDark
                 ? 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white'

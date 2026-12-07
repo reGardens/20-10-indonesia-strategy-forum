@@ -308,7 +308,7 @@ function onFocusOut(event) {
         <!-- Left: Badge HOT NEWS & Divider -->
         <div class="flex items-center gap-2.5 shrink-0 select-none">
             <span
-                class="inline-flex items-center gap-1.5 bg-isf-red text-white text-[10.5px] sm:text-[11px] font-space-grotesk font-bold uppercase tracking-wider px-2.5 py-0.5 sm:py-1 rounded-sm shadow-sm"
+                class="inline-flex items-center gap-1.5 bg-isf-red text-white text-[10.5px] sm:text-[10px] font-ui font-bold uppercase tracking-wider px-2.5 py-0.5 sm:py-1 rounded-sm shadow-sm"
                 aria-label="Label Hot News"
             >
                 <span
@@ -318,7 +318,7 @@ function onFocusOut(event) {
                 <span>HOT NEWS</span>
             </span>
             <span
-                class="h-3.5 w-px bg-neutral-300 shrink-0"
+                class="h-3.5 w-px bg-black/[0.05] shrink-0"
                 aria-hidden="true"
             ></span>
         </div>
@@ -350,7 +350,7 @@ function onFocusOut(event) {
                 >
                     <span
                         v-if="currentItem.category"
-                        class="hidden md:inline-block font-ui text-[11px] font-bold text-isf-red uppercase tracking-wider shrink-0 pointer-events-none select-none"
+                        class="hidden md:inline-block font-ui text-[10px] font-bold text-isf-red uppercase tracking-wider shrink-0 pointer-events-none select-none"
                     >
                         [{{ currentItem.category }}]
                     </span>
@@ -364,7 +364,7 @@ function onFocusOut(event) {
                     </IsfLink>
                     <span
                         v-if="currentItem.published_at"
-                        class="hidden lg:inline-block font-ui text-[11px] text-neutral-400 shrink-0 pointer-events-none select-none"
+                        class="hidden lg:inline-block font-ui text-[10px] text-neutral-400 shrink-0 pointer-events-none select-none"
                     >
                         • {{ currentItem.published_at }}
                     </span>
@@ -380,7 +380,7 @@ function onFocusOut(event) {
             aria-label="Pilih berita Hot News"
         >
             <span
-                class="font-ui text-[11px] font-semibold tabular-nums text-neutral-500 sm:hidden"
+                class="font-ui text-[10px] font-semibold tabular-nums text-neutral-500 sm:hidden"
                 aria-hidden="true"
                 >{{ activeIndex + 1 }}/{{ totalItems }}</span
             >

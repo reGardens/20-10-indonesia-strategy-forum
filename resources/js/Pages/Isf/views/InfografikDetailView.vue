@@ -144,20 +144,20 @@ watch(() => route.params.slug, () => load(), { immediate: true });
                         </template>
                     </SectionHeading>
 
-                    <header :class="['py-5 lg:py-6', sectionPad]">
+                    <header :class="['py-4 lg:py-5', sectionPad]">
                         <CategoryLabel
                             v-if="item.category"
                             :category="item.category"
                         />
                         <h1
                             id="judul-infografik"
-                            class="isf-headline mt-1.5 font-headline text-[28px] leading-[1.12] sm:text-[36px] xl:text-[42px]"
+                            class="isf-headline font-zilla-slab mt-1 text-[30px] leading-[1.08] sm:text-[38px] xl:text-[44px]"
                         >
                             {{ item.title }}
                         </h1>
                         <p
                             v-if="item.alt && item.alt !== item.title"
-                            class="mt-4 font-serif text-[18px] leading-[1.5] text-neutral-600 sm:text-[20px]"
+                            class="mt-3 font-serif text-[16px] leading-[1.45] text-neutral-600 sm:text-[18px]"
                         >
                             {{ item.alt }}
                         </p>

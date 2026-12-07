@@ -361,7 +361,7 @@ watch(
                 >
                     <!-- Banner Card -->
                     <div
-                        class="w-full overflow-hidden rounded-xl bg-neutral-900 border border-neutral-700/70 shadow-2xl"
+ class="w-full overflow-hidden bg-neutral-900 border border-neutral-700/70 shadow-2xl"
                     >
                         <a
                             v-if="imageUrl"
@@ -383,13 +383,13 @@ watch(
                                 class="p-3.5 bg-neutral-900/95 border-t border-neutral-800 text-left"
                             >
                                 <h3
-                                    class="text-sm font-semibold text-white font-space-grotesk group-hover:text-isf-red transition-colors line-clamp-2"
+                                    class="text-sm font-semibold text-white font-ui group-hover:text-isf-red transition-colors line-clamp-2"
                                 >
                                     {{ title }}
                                 </h3>
                                 <p
                                     v-if="targetUrl"
-                                    class="mt-1 text-[11px] text-neutral-400 font-sans flex items-center gap-1"
+                                    class="mt-1 text-[10px] text-neutral-400 font-ui flex items-center gap-1"
                                 >
                                     <span>Klik untuk info lebih lanjut</span>
                                     <span class="text-isf-red font-bold"
@@ -402,7 +402,7 @@ watch(
                             v-else
                             class="p-12 text-center text-neutral-400 bg-neutral-900"
                         >
-                            <p class="text-sm font-space-grotesk">
+                            <p class="text-sm font-ui">
                                 Materi iklan sponsor belum diunggah.
                             </p>
                         </div>
@@ -413,14 +413,14 @@ watch(
                         <!-- State A: Countdown berjalan (Belum bisa ditutup) -->
                         <div
                             v-if="!canSkip"
-                            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-900/90 border border-neutral-700/80 text-white/90 text-xs font-medium font-space-grotesk shadow-2xl backdrop-blur-md select-none animate-in fade-in duration-150"
+                            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-900/90 border border-neutral-700/80 text-white/90 text-xs font-medium font-ui shadow-2xl backdrop-blur-md select-none animate-in fade-in duration-150"
                             data-testid="ad-popup-banner-countdown"
                         >
                             <span
                                 class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"
                             />
                             <span>Dapat ditutup dalam</span>
-                            <strong class="font-mono text-white font-bold"
+                            <strong class="font-ui tabular-nums text-white font-bold"
                                 >{{ skipTimeLeft }}s</strong
                             >
                         </div>
@@ -429,7 +429,7 @@ watch(
                         <button
                             v-else
                             type="button"
-                            class="cursor-pointer group flex items-center justify-center w-11 h-11 rounded-full bg-neutral-900/90 hover:bg-neutral-800 text-white border border-neutral-600/80 shadow-2xl backdrop-blur-md transition-all hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red animate-in fade-in zoom-in-95 duration-150"
+ class="cursor-pointer group flex items-center justify-center w-11 h-11 rounded-full bg-neutral-900/90 hover:bg-neutral-800 text-white border border-neutral-600/80 shadow-2xl backdrop-blur-md transition-all hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red animate-in fade-in zoom-in-95 duration-150"
                             data-testid="ad-popup-close-button-bottom"
                             aria-label="Tutup"
                             title="Tutup"
@@ -446,25 +446,25 @@ watch(
                 <!-- TIPE B: CUPLIKAN VIDEO DENGAN TOMBOL SKIP YOUTUBE-STYLE -->
                 <div
                     v-else
-                    class="relative w-full max-w-2xl bg-neutral-900 rounded-xl border border-neutral-700/80 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+ class="relative w-full max-w-2xl bg-neutral-900 border border-neutral-700/80 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
                     data-testid="ad-popup-video-content"
                 >
                     <!-- Header Modal Video -->
                     <div
-                        class="px-4 py-2.5 bg-neutral-950 border-b border-neutral-800 flex items-center justify-between text-xs text-neutral-300 font-space-grotesk"
+                        class="px-4 py-2.5 bg-neutral-950 border-b border-neutral-800 flex items-center justify-between text-xs text-neutral-300 font-ui"
                     >
                         <div class="flex items-center gap-2">
                             <span
                                 class="w-2 h-2 rounded-full bg-isf-red animate-pulse"
                             />
                             <span
-                                class="font-bold text-white uppercase tracking-wider text-[11px]"
+                                class="font-bold text-white uppercase tracking-wider text-[10px]"
                                 >Iklan Video</span
                             >
                             <template v-if="!isSkippable">
                                 <span class="text-neutral-500">•</span>
                                 <span
-                                    class="text-amber-400 text-[11px] font-semibold"
+                                    class="text-amber-400 text-[10px] font-semibold"
                                     data-testid="video-non-skippable-info"
                                 >
                                     Wajib ditonton
@@ -515,7 +515,7 @@ watch(
                         <!-- Fallback jika belum ada video -->
                         <div v-else class="text-center p-8 text-neutral-400">
                             <span class="text-3xl block mb-2">🎬</span>
-                            <p class="text-sm font-space-grotesk">
+                            <p class="text-sm font-ui">
                                 Cuplikan video sponsor belum disetel.
                             </p>
                         </div>
@@ -528,14 +528,14 @@ watch(
                             <!-- State A: Countdown (Belum bisa di-skip) -->
                             <div
                                 v-if="!canSkip"
-                                class="select-none inline-flex items-center gap-2 px-3.5 py-1.5 rounded-sm bg-black/85 border border-white/20 text-white/95 text-xs font-medium font-space-grotesk shadow-xl backdrop-blur-md"
+                                class="select-none inline-flex items-center gap-2 px-3.5 py-1.5 rounded-sm bg-black/85 border border-white/20 text-white/95 text-xs font-medium font-ui shadow-xl backdrop-blur-md"
                                 data-testid="ad-popup-skip-countdown"
                             >
                                 <span
                                     class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"
                                 />
                                 <span>Lewati iklan dalam</span>
-                                <strong class="font-mono text-white font-bold"
+                                <strong class="font-ui tabular-nums text-white font-bold"
                                     >{{ skipTimeLeft }}s</strong
                                 >
                             </div>
@@ -544,7 +544,7 @@ watch(
                             <button
                                 v-else
                                 type="button"
-                                class="cursor-pointer group inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-neutral-900/95 hover:bg-black text-white text-xs font-bold font-space-grotesk border border-white/40 hover:border-white/80 shadow-2xl backdrop-blur-md transition-all active:scale-95"
+                                class="cursor-pointer group inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-neutral-900/95 hover:bg-black text-white text-xs font-bold font-ui border border-white/40 hover:border-white/80 shadow-2xl backdrop-blur-md transition-all active:scale-95"
                                 data-testid="ad-popup-skip-button"
                                 aria-label="Lewati Iklan"
                                 @click="closeModal"
@@ -564,12 +564,12 @@ watch(
                             data-testid="ad-popup-non-skippable-badge"
                         >
                             <div
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-black/85 border border-white/15 text-neutral-300 text-xs font-space-grotesk shadow-lg backdrop-blur-md"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-black/85 border border-white/15 text-neutral-300 text-xs font-ui shadow-lg backdrop-blur-md"
                             >
                                 <span
                                     class="h-1.5 w-1.5 rounded-full bg-isf-red"
                                 />
-                                <span class="text-[11px] font-medium"
+                                <span class="text-[10px] font-medium"
                                     >Iklan tidak dapat dilewati</span
                                 >
                             </div>
@@ -582,12 +582,12 @@ watch(
                     >
                         <div class="min-w-0">
                             <h4
-                                class="text-xs font-bold text-white font-space-grotesk truncate"
+                                class="text-xs font-bold text-white font-ui truncate"
                             >
                                 {{ title }}
                             </h4>
                             <p
-                                class="text-[11px] text-neutral-400 truncate font-sans"
+                                class="text-[10px] text-neutral-400 truncate font-ui"
                             >
                                 Tayangan iklan sponsor resmi Indonesia Strategy
                                 Forum.
@@ -604,7 +604,7 @@ watch(
                                         ? 'noopener noreferrer'
                                         : undefined
                                 "
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-isf-red hover:bg-isf-red-dark text-white text-xs font-bold font-space-grotesk transition-all shadow-xs"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-isf-red hover:bg-isf-red-dark text-white text-xs font-bold font-ui transition-all shadow-xs"
                                 @click="emit('ad-click')"
                             >
                                 <span>Kunjungi Sponsor</span>

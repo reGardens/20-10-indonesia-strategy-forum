@@ -306,18 +306,18 @@ function clearLocalStorage() {
 
     <!-- Loading State -->
     <div v-if="loading" class="space-y-4">
-      <div class="h-32 animate-pulse rounded-2xl bg-neutral-100 dark:bg-neutral-800"></div>
-      <div class="h-64 animate-pulse rounded-2xl bg-neutral-100 dark:bg-neutral-800"></div>
+ <div class="h-32 animate-pulse bg-neutral-100 dark:bg-neutral-800"></div>
+ <div class="h-64 animate-pulse bg-neutral-100 dark:bg-neutral-800"></div>
     </div>
 
     <template v-else-if="survey">
       <!-- Banner Jika Sudah Pernah Mengisi (Pencegahan Double-Voting) -->
       <div
         v-if="isCompleted"
-        class="rounded-2xl border border-emerald-500/40 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/20 p-5 sm:p-6"
+ class="border border-emerald-500/40 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/20 p-5 sm:p-6"
       >
         <div class="flex items-start gap-3.5">
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
+ <div class="flex h-9 w-9 shrink-0 items-center justify-center bg-emerald-600 text-white">
             <IconCircleCheck class="h-5 w-5" />
           </div>
           <div class="flex-1">
@@ -341,9 +341,9 @@ function clearLocalStorage() {
       </div>
 
       <!-- Header Judul Survei & Intro Editorial ISF -->
-      <div class="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 sm:p-8 shadow-xs">
+ <div class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 sm:p-8 shadow-xs">
         <div class="flex flex-wrap items-center gap-2 mb-3">
-          <span class="rounded-md bg-neutral-100 dark:bg-neutral-800 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+          <span class="rounded-md bg-neutral-100 dark:bg-neutral-800 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
             {{ survey.topic || 'Kebijakan Publik' }}
           </span>
           <span class="text-xs font-ui text-neutral-500 dark:text-neutral-400">
@@ -356,7 +356,7 @@ function clearLocalStorage() {
         </h1>
 
         <!-- Konteks (Intro): 1 Paragraf Pengantar Pembeda ISF vs Polling Medsos -->
-        <div class="mt-4 rounded-xl border-l-4 border-isf-red bg-neutral-50 dark:bg-neutral-800/50 p-4 sm:p-5">
+ <div class="mt-4 border-l-4 border-isf-red bg-neutral-50 dark:bg-neutral-800/50 p-4 sm:p-5">
           <h2 class="font-ui text-xs font-bold uppercase tracking-wider text-isf-red mb-1.5 flex items-center gap-1.5">
             Pengantar & Konteks Analisis
           </h2>
@@ -379,7 +379,7 @@ function clearLocalStorage() {
       <!-- Alert Pesan Error Global -->
       <div
         v-if="submitError"
-        class="rounded-xl border border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40 p-4 text-xs sm:text-sm text-red-800 dark:text-red-300 flex items-center gap-2"
+ class="border border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40 p-4 text-xs sm:text-sm text-red-800 dark:text-red-300 flex items-center gap-2"
       >
         <IconAlertCircle class="h-5 w-5 shrink-0 text-red-600" />
         <span>{{ submitError }}</span>
@@ -435,7 +435,7 @@ function clearLocalStorage() {
       <!-- Sticky / Bottom Action Bar: Simpan Draft & Kirim Jawaban -->
       <div
         v-if="!isCompleted"
-        class="sticky bottom-4 z-20 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 p-4 sm:p-5 shadow-lg backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4"
+ class="sticky bottom-4 z-20 border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 p-4 sm:p-5 shadow-lg backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4"
       >
         <div class="flex items-center gap-2 text-xs font-ui text-neutral-500">
           <IconLock class="h-4 w-4 text-neutral-400" />

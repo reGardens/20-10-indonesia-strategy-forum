@@ -339,7 +339,7 @@ function scrollToForm() {
 </script>
 
 <template>
-  <div class="isf-theme font-space-grotesk min-h-screen bg-white text-neutral-900 antialiased pb-24">
+  <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-24">
     <!-- ═══ 1. HERO HEADER (Editorial Navy #0B1220) ═══ -->
     <header class="bg-isf-navy text-white border-b border-neutral-800 pt-8 sm:pt-12 pb-12 lg:pb-16">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
@@ -352,7 +352,7 @@ function scrollToForm() {
 
         <!-- Kicker & Headline -->
         <div class="max-w-4xl">
-          <div class="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-3">
+          <div class="flex items-center gap-2 text-xs font-ui tabular-nums font-bold tracking-widest text-isf-red uppercase mb-3">
             <span class="inline-block w-2.5 h-2.5 bg-isf-red rounded-xs"></span>
             <span>PANDUAN KEMITRAAN &amp; MEDIA KIT ISF</span>
           </div>
@@ -434,7 +434,7 @@ function scrollToForm() {
           <p class="text-sm text-neutral-600 leading-relaxed">
             Pembaca Indonesia Strategy Forum bukanlah audiens publik awam. Mereka adalah aktor penentu arah regulasi, eksekutif penggerak industri strategis, akademisi pengkaji kebijakan, serta konsultan hukum korporasi terkemuka.
           </p>
-          <div class="p-4 bg-neutral-50 border border-neutral-200 rounded-xs space-y-3">
+ <div class="p-4 bg-neutral-50 border border-neutral-200 space-y-3">
             <div class="flex items-start gap-3">
               <IconTarget class="w-5 h-5 text-isf-red shrink-0 mt-0.5" />
               <div>
@@ -453,10 +453,10 @@ function scrollToForm() {
         </div>
 
         <!-- Right: Demographic progress bars -->
-        <div class="lg:col-span-7 bg-white border border-neutral-200 p-6 sm:p-8 rounded-xs shadow-xs">
+ <div class="lg:col-span-7 bg-white border border-neutral-200 p-6 sm:p-8 shadow-xs">
           <div class="flex items-center justify-between border-b border-neutral-200 pb-4 mb-6">
-            <span class="text-xs font-mono font-bold tracking-wider uppercase text-neutral-500">SEGMEN PROFESIONAL</span>
-            <span class="text-xs font-mono font-bold tracking-wider uppercase text-neutral-500">PANSA AUDIENS</span>
+            <span class="text-xs font-ui tabular-nums font-bold tracking-wider uppercase text-neutral-500">SEGMEN PROFESIONAL</span>
+            <span class="text-xs font-ui tabular-nums font-bold tracking-wider uppercase text-neutral-500">PANSA AUDIENS</span>
           </div>
 
           <div class="space-y-6">
@@ -471,7 +471,7 @@ function scrollToForm() {
               </div>
               <p class="text-xs text-neutral-500">{{ item.description }}</p>
               <!-- Bar -->
-              <div class="w-full h-2.5 bg-neutral-100 rounded-full overflow-hidden">
+ <div class="w-full h-2.5 bg-neutral-100 rounded-full overflow-hidden">
                 <div
                   class="h-full bg-isf-red transition-all duration-700 ease-out"
                   :style="{ width: `${item.percentage}%` }"
@@ -482,7 +482,7 @@ function scrollToForm() {
 
           <div class="mt-6 pt-4 border-t border-neutral-200 flex items-center justify-between text-xs text-neutral-500">
             <span>Sumber: Analisis Sirkulasi Pembaca &amp; Audit Pembaca ISF</span>
-            <span class="font-mono">Pembaruan Rutin 2026</span>
+            <span class="font-ui tabular-nums">Pembaruan Rutin 2026</span>
           </div>
         </div>
       </div>
@@ -501,14 +501,14 @@ function scrollToForm() {
         <div
           v-for="(channel, idx) in channels"
           :key="idx"
-          class="bg-white border border-neutral-200 border-t-4 border-t-isf-red p-6 sm:p-8 flex flex-col justify-between shadow-xs"
+          class="bg-white border border-neutral-200 border-t border-t-isf-red p-6 sm:p-8 flex flex-col justify-between shadow-xs"
         >
           <div>
             <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-mono font-bold tracking-widest text-isf-red uppercase">
+              <span class="text-xs font-ui tabular-nums font-bold tracking-widest text-isf-red uppercase">
                 {{ channel.kicker }}
               </span>
-              <span class="text-xs font-mono text-neutral-400">#0{{ idx + 1 }}</span>
+              <span class="text-xs font-ui tabular-nums text-neutral-400">#0{{ idx + 1 }}</span>
             </div>
             <h3 class="font-headline text-xl sm:text-2xl font-black text-neutral-900 mb-3">
               {{ channel.title }}
@@ -571,7 +571,7 @@ function scrollToForm() {
               {{ step.desc }}
             </p>
           </div>
-          <div class="mt-4 pt-3 border-t border-neutral-100 text-[11px] font-mono text-neutral-400">
+          <div class="mt-4 pt-3 border-t border-neutral-100 text-[10px] font-ui tabular-nums text-neutral-400">
             Tahap {{ idx + 1 }} dari 4
           </div>
         </div>
@@ -583,7 +583,7 @@ function scrollToForm() {
       <div class="max-w-4xl mx-auto">
         <!-- Heading -->
         <div class="text-center max-w-2xl mx-auto mb-10">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold font-mono tracking-widest bg-isf-red/20 text-isf-red border border-isf-red/30 mb-3 uppercase">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold font-ui tabular-nums tracking-widest bg-isf-red/20 text-isf-red border border-isf-red/30 mb-3 uppercase">
             <IconSend class="w-3.5 h-3.5" />
             Formulir Permintaan Kemitraan (RFP)
           </div>
@@ -598,7 +598,7 @@ function scrollToForm() {
         <!-- Success Banner / View -->
         <div
           v-if="submittedSuccess"
-          class="bg-neutral-950 border border-emerald-500/40 rounded-xs p-8 text-center space-y-5 shadow-2xl"
+ class="bg-neutral-950 border border-emerald-500/40 p-8 text-center space-y-5 shadow-2xl"
         >
           <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center">
             <IconCheck class="w-8 h-8" />
@@ -613,7 +613,7 @@ function scrollToForm() {
           </div>
 
           <!-- Summary card -->
-          <div class="max-w-md mx-auto bg-neutral-900 border border-neutral-800 p-4 rounded-xs text-left text-xs space-y-2">
+ <div class="max-w-md mx-auto bg-neutral-900 border border-neutral-800 p-4 text-left text-xs space-y-2">
             <div class="flex justify-between py-1 border-b border-neutral-800">
               <span class="text-neutral-400">Institusi:</span>
               <span class="font-bold text-white">{{ submissionResult?.institution_name }}</span>
@@ -632,7 +632,7 @@ function scrollToForm() {
             </div>
           </div>
 
-          <div class="p-3 bg-neutral-900/60 rounded-xs border border-neutral-800 text-xs text-neutral-400 max-w-lg mx-auto">
+ <div class="p-3 bg-neutral-900/60 border border-neutral-800 text-xs text-neutral-400 max-w-lg mx-auto">
             Email konfirmasi penerimaan proposal telah otomatis dikirimkan ke alamat email PIC yang Anda daftarkan.
           </div>
 
@@ -649,12 +649,12 @@ function scrollToForm() {
         <form
           v-else
           @submit.prevent="handleSubmitRfp"
-          class="bg-neutral-950 border border-neutral-800 p-6 sm:p-10 rounded-xs space-y-6 shadow-xl"
+ class="bg-neutral-950 border border-neutral-800 p-6 sm:p-10 space-y-6 shadow-xl"
         >
           <!-- General error alert -->
           <div
             v-if="formErrors.general"
-            class="p-4 bg-red-950/80 border border-red-800 text-red-200 text-xs rounded-xs flex items-start gap-2.5"
+ class="p-4 bg-red-950/80 border border-red-800 text-red-200 text-xs flex items-start gap-2.5"
           >
             <IconAlertCircle class="w-5 h-5 text-red-400 shrink-0" />
             <div>
@@ -666,7 +666,7 @@ function scrollToForm() {
           <!-- Row 1: Institusi & PIC -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
-              <label for="rfp-institution" class="block text-xs font-mono font-bold tracking-wider text-neutral-300 uppercase mb-1.5">
+              <label for="rfp-institution" class="block text-xs font-ui tabular-nums font-bold tracking-wider text-neutral-300 uppercase mb-1.5">
                 Nama Institusi / Perusahaan <span class="text-isf-red">*</span>
               </label>
               <input
@@ -675,15 +675,15 @@ function scrollToForm() {
                 v-model="form.institution_name"
                 @input="clearError('institution_name')"
                 placeholder="Contoh: PT Solusi Strategis Indonesia / Kementerian X"
-                class="w-full bg-neutral-900 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 rounded-xs outline-none transition-colors"
+ class="w-full bg-neutral-900 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 outline-none transition-colors"
               />
-              <p v-if="formErrors.institution_name" class="mt-1 text-[11px] text-red-400">
+              <p v-if="formErrors.institution_name" class="mt-1 text-[10px] text-red-400">
                 {{ formErrors.institution_name[0] }}
               </p>
             </div>
 
             <div>
-              <label for="rfp-pic" class="block text-xs font-mono font-bold tracking-wider text-neutral-300 uppercase mb-1.5">
+              <label for="rfp-pic" class="block text-xs font-ui tabular-nums font-bold tracking-wider text-neutral-300 uppercase mb-1.5">
                 Nama Lengkap PIC / Narahubung <span class="text-isf-red">*</span>
               </label>
               <input
@@ -692,9 +692,9 @@ function scrollToForm() {
                 v-model="form.pic_name"
                 @input="clearError('pic_name')"
                 placeholder="Contoh: Dian Pratama, S.H."
-                class="w-full bg-neutral-900 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 rounded-xs outline-none transition-colors"
+ class="w-full bg-neutral-900 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 outline-none transition-colors"
               />
-              <p v-if="formErrors.pic_name" class="mt-1 text-[11px] text-red-400">
+              <p v-if="formErrors.pic_name" class="mt-1 text-[10px] text-red-400">
                 {{ formErrors.pic_name[0] }}
               </p>
             </div>
@@ -703,7 +703,7 @@ function scrollToForm() {
           <!-- Row 2: Email & Phone -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
-              <label for="rfp-email" class="block text-xs font-mono font-bold tracking-wider text-neutral-300 uppercase mb-1.5">
+              <label for="rfp-email" class="block text-xs font-ui tabular-nums font-bold tracking-wider text-neutral-300 uppercase mb-1.5">
                 Alamat Email Resmi <span class="text-isf-red">*</span>
               </label>
               <input
@@ -712,15 +712,15 @@ function scrollToForm() {
                 v-model="form.email"
                 @input="clearError('email')"
                 placeholder="Contoh: dian.pratama@institusi.go.id"
-                class="w-full bg-neutral-900 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 rounded-xs outline-none transition-colors"
+ class="w-full bg-neutral-900 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 outline-none transition-colors"
               />
-              <p v-if="formErrors.email" class="mt-1 text-[11px] text-red-400">
+              <p v-if="formErrors.email" class="mt-1 text-[10px] text-red-400">
                 {{ formErrors.email[0] }}
               </p>
             </div>
 
             <div>
-              <label for="rfp-phone" class="block text-xs font-mono font-bold tracking-wider text-neutral-300 uppercase mb-1.5">
+              <label for="rfp-phone" class="block text-xs font-ui tabular-nums font-bold tracking-wider text-neutral-300 uppercase mb-1.5">
                 Nomor Telepon / WhatsApp <span class="text-isf-red">*</span>
               </label>
               <input
@@ -729,9 +729,9 @@ function scrollToForm() {
                 v-model="form.phone"
                 @input="clearError('phone')"
                 placeholder="Contoh: 081234567890"
-                class="w-full bg-neutral-900 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 rounded-xs outline-none transition-colors"
+ class="w-full bg-neutral-900 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 outline-none transition-colors"
               />
-              <p v-if="formErrors.phone" class="mt-1 text-[11px] text-red-400">
+              <p v-if="formErrors.phone" class="mt-1 text-[10px] text-red-400">
                 {{ formErrors.phone[0] }}
               </p>
             </div>
@@ -739,7 +739,7 @@ function scrollToForm() {
 
           <!-- Row 3: Jenis Kemitraan Selector -->
           <div>
-            <label class="block text-xs font-mono font-bold tracking-wider text-neutral-300 uppercase mb-2">
+            <label class="block text-xs font-ui tabular-nums font-bold tracking-wider text-neutral-300 uppercase mb-2">
               Jenis Kemitraan yang Diminati <span class="text-isf-red">*</span>
             </label>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -747,7 +747,7 @@ function scrollToForm() {
                 v-for="item in partnershipTypes"
                 :key="item.value"
                 :class="[
-                  'flex items-center gap-2.5 p-3 rounded-xs border cursor-pointer transition-all text-xs select-none break-words min-h-[44px]',
+'flex items-center gap-2.5 p-3 border cursor-pointer transition-all text-xs select-none break-words min-h-[44px]',
                   form.partnership_type === item.value
                     ? 'bg-isf-red/15 border-isf-red text-white font-medium'
                     : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200'
@@ -771,14 +771,14 @@ function scrollToForm() {
                 <span class="leading-snug break-words">{{ item.label }}</span>
               </label>
             </div>
-            <p v-if="formErrors.partnership_type" class="mt-1 text-[11px] text-red-400">
+            <p v-if="formErrors.partnership_type" class="mt-1 text-[10px] text-red-400">
               {{ formErrors.partnership_type[0] }}
             </p>
           </div>
 
           <!-- Row 4: Uraian Kebutuhan & Pesan -->
           <div>
-            <label for="rfp-message" class="block text-xs font-mono font-bold tracking-wider text-neutral-300 uppercase mb-1.5">
+            <label for="rfp-message" class="block text-xs font-ui tabular-nums font-bold tracking-wider text-neutral-300 uppercase mb-1.5">
               Uraian Kebutuhan &amp; Sasaran Strategis <span class="text-isf-red">*</span>
             </label>
             <textarea
@@ -787,17 +787,17 @@ function scrollToForm() {
               v-model="form.message"
               @input="clearError('message')"
               placeholder="Jelaskan secara ringkas tujuan kemitraan, target audiens spesifik yang disasar, estimasi periode pelaksanaan, atau topik kebijakan yang ingin diangkat..."
-              class="w-full bg-neutral-900 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red p-3 text-xs text-white placeholder-neutral-500 rounded-xs outline-none transition-colors"
+ class="w-full bg-neutral-900 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red p-3 text-xs text-white placeholder-neutral-500 outline-none transition-colors"
             ></textarea>
-            <p v-if="formErrors.message" class="mt-1 text-[11px] text-red-400">
+            <p v-if="formErrors.message" class="mt-1 text-[10px] text-red-400">
               {{ formErrors.message[0] }}
             </p>
           </div>
 
           <!-- Row 5: Visual Captcha -->
-          <div class="p-4 sm:p-5 bg-neutral-900 border border-neutral-800 rounded-xs space-y-3">
+ <div class="p-4 sm:p-5 bg-neutral-900 border border-neutral-800 space-y-3">
             <div>
-              <label for="rfp-captcha" class="block text-xs font-mono font-bold tracking-wider text-neutral-300 uppercase mb-1">
+              <label for="rfp-captcha" class="block text-xs font-ui tabular-nums font-bold tracking-wider text-neutral-300 uppercase mb-1">
                 Verifikasi Keamanan (Captcha) <span class="text-isf-red">*</span>
               </label>
               <p class="text-xs text-neutral-400">
@@ -807,7 +807,7 @@ function scrollToForm() {
 
             <div class="flex flex-wrap items-center gap-3 pt-1">
               <!-- Captcha Image Container -->
-              <div class="flex items-center gap-2 bg-neutral-950 border border-neutral-700 rounded-xs px-3 py-1.5 h-11 shrink-0">
+ <div class="flex items-center gap-2 bg-neutral-950 border border-neutral-700 px-3 py-1.5 h-11 shrink-0">
                 <img
                   v-if="captchaSvg && !captchaLoading"
                   :src="captchaSvg"
@@ -838,12 +838,12 @@ function scrollToForm() {
                   @input="clearError('captcha_answer')"
                   maxlength="10"
                   placeholder="Masukkan kode captcha"
-                  class="w-full h-11 bg-neutral-950 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red px-3 text-xs text-white placeholder-neutral-500 rounded-xs outline-none transition-colors uppercase font-mono tracking-widest"
+ class="w-full h-11 bg-neutral-950 border border-neutral-700 focus:border-isf-red focus:ring-1 focus:ring-isf-red px-3 text-xs text-white placeholder-neutral-500 outline-none transition-colors uppercase font-mono tracking-widest"
                 />
               </div>
             </div>
 
-            <p v-if="formErrors.captcha_answer" class="text-[11px] text-red-400 mt-1">
+            <p v-if="formErrors.captcha_answer" class="text-[10px] text-red-400 mt-1">
               {{ formErrors.captcha_answer[0] }}
             </p>
           </div>
@@ -883,7 +883,7 @@ function scrollToForm() {
           <div
             v-for="(item, idx) in faq"
             :key="idx"
-            class="border border-neutral-200 bg-white rounded-xs overflow-hidden transition-colors"
+ class="border border-neutral-200 bg-white overflow-hidden transition-colors"
           >
             <button
               type="button"
@@ -909,9 +909,9 @@ function scrollToForm() {
 
     <!-- ═══ 8. DIRECT CONTACT & KONSULTASI CEPAT ═══ -->
     <section class="w-full px-4 sm:px-6 md:px-8 xl:px-12 py-12 bg-[#FBF9F4]">
-      <div class="max-w-4xl mx-auto bg-white border border-neutral-200 p-6 sm:p-8 rounded-xs shadow-xs flex flex-col sm:flex-row items-center justify-between gap-6">
+ <div class="max-w-4xl mx-auto bg-white border border-neutral-200 p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-6">
         <div class="space-y-1.5 text-center sm:text-left">
-          <div class="text-xs font-mono font-bold tracking-wider text-isf-red uppercase">KONSULTASI LANGSUNG</div>
+          <div class="text-xs font-ui tabular-nums font-bold tracking-wider text-isf-red uppercase">KONSULTASI LANGSUNG</div>
           <h4 class="font-headline text-xl sm:text-2xl font-black text-neutral-900">
             Perlu Diskusi Kemitraan Khusus atau Mendesak?
           </h4>

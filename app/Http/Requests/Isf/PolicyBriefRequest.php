@@ -4,7 +4,10 @@ namespace App\Http\Requests\Isf;
 
 use App\Http\Requests\Isf\Concerns\IsfRules;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PolicyBriefRequest extends FormRequest
 {
@@ -27,10 +30,16 @@ class PolicyBriefRequest extends FormRequest
         $param = $this->route('policyBrief') ?? $this->route('policy_brief');
         $id = is_object($param) ? $param->id : (is_numeric($param) ? (int) $param : null);
 
+        $allowedSectors = ['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'];
+        if (Schema::hasTable('isf_policy_sectors')) {
+            $dbSectors = DB::table('isf_policy_sectors')->pluck('slug')->all();
+            $allowedSectors = array_values(array_unique(array_merge($allowedSectors, $dbSectors)));
+        }
+
         return [
             'title' => $this->textRules(),
             'slug' => $this->slugRules('isf_policy_briefs', $id),
-            'sector' => ['required', 'string', 'in:ekonomi,kesehatan,pendidikan,pertahanan,lingkungan'],
+            'sector' => ['required', 'string', Rule::in($allowedSectors)],
             'author' => $this->textRules(true, 150),
             'institution' => ['nullable', 'string', 'max:255'],
             'executive_summary' => $this->textRules(true, 10000),

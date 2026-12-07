@@ -7,6 +7,7 @@ import { alertSuccess, alertError } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
+import ImageUploadTab from '@/Components/Cms/ImageUploadTab.vue'
 import {
   Button,
   Input,
@@ -90,6 +91,7 @@ const form = ref({
   title: '',
   slug: '',
   institution: '',
+  thumbnail_url: '',
   is_isf: false,
   topic: 'politik',
   region: 'nasional',
@@ -178,6 +180,7 @@ async function loadData() {
       title: data.title || '',
       slug: data.slug || '',
       institution: data.institution || '',
+      thumbnail_url: data.thumbnail_url || '',
       is_isf: Boolean(data.is_isf),
       topic: data.topic || 'politik',
       region: data.region || 'nasional',
@@ -538,6 +541,21 @@ onMounted(() => {
                 class="mt-1"
               />
             </div>
+          </div>
+
+          <!-- Thumbnail Survei -->
+          <div class="space-y-1.5 pt-1">
+            <Label class="text-xs font-semibold">Thumbnail Survei (Rasio 16:9)</Label>
+            <ImageUploadTab
+              v-model="form.thumbnail_url"
+              aspect-class="aspect-[16/9]"
+              preview-label="Pratinjau Thumbnail Survei (16:9)"
+              placeholder="https://... atau /images/survei/survei-politik.jpg"
+            />
+            <p class="text-[11px] text-muted-foreground">
+              Rekomendasi ukuran rasio 16:9 (contoh 1280×720 px), format JPG, PNG, atau WebP (maks. 5 MB). Kosongkan untuk memakai thumbnail default sesuai topik.
+            </p>
+            <p v-if="errors.thumbnail_url" class="text-xs text-red-500 mt-1">{{ errors.thumbnail_url[0] }}</p>
           </div>
         </CardContent>
       </Card>

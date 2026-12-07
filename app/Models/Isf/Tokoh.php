@@ -16,21 +16,19 @@ class Tokoh extends Model
     protected $table = 'isf_tokohs';
 
     public const ROLE_CATEGORIES = [
-        'eksekutif' => 'Eksekutif',
-        'legislatif' => 'Legislatif',
-        'yudikatif' => 'Yudikatif',
-        'pakar' => 'Akademisi / Pakar',
-        'militer' => 'Militer / Hankam',
-        'pengusaha' => 'Pengusaha',
+        'politisi' => 'Politisi',
+        'akademisi' => 'Akademisi',
+        'pengamat' => 'Pengamat',
+        'aktivis' => 'Aktivis',
+        'tokoh-masyarakat' => 'Tokoh Masyarakat',
     ];
 
     public const RESERVED_CATEGORIES = [
-        'eksekutif',
-        'legislatif',
-        'yudikatif',
-        'pakar',
-        'militer',
-        'pengusaha',
+        'politisi',
+        'akademisi',
+        'pengamat',
+        'aktivis',
+        'tokoh-masyarakat',
     ];
 
     protected $fillable = [

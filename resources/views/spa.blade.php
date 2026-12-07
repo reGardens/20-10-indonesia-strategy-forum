@@ -75,9 +75,15 @@
     </script>
     <!-- Preload font lokal; @font-face & semua style landing ada di resources/css/isf.css -->
     <link rel="preload" as="font" type="font/woff2" crossorigin
-        href="{{ asset('fonts/inter-latin.woff2') }}">
+        href="{{ asset('fonts/dinish-400.woff2') }}">
     <link rel="preload" as="font" type="font/woff2" crossorigin
-        href="{{ asset('fonts/newsreader-latin.woff2') }}">
+        href="{{ asset('fonts/dinish-600.woff2') }}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ asset('fonts/dinish-700.woff2') }}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ asset('fonts/dinish-800.woff2') }}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ asset('fonts/zilla-slab-600-latin.woff2') }}">
     <link rel="preload" as="font" type="font/woff2" crossorigin
         href="{{ asset('fonts/montserrat-latin.woff2') }}">
     <link rel="preload" as="font" type="font/woff2" crossorigin

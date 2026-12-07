@@ -106,7 +106,7 @@ const focusRing =
         :title="name || 'Akun'"
         data-testid="profile-menu-trigger"
         :class="[
-            'inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xs bg-isf-red text-[11px] sm:text-xs font-bold text-white tracking-wider shadow-xs transition-colors hover:bg-isf-red-dark cursor-pointer',
+            'inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xs bg-isf-red text-[10px] sm:text-xs font-bold text-white tracking-wider shadow-xs transition-colors hover:bg-isf-red-dark cursor-pointer',
             open
                 ? 'ring-2 ring-white/40 ring-offset-2 ring-offset-isf-navy'
                 : '',
@@ -140,18 +140,18 @@ const focusRing =
                 @click="setOpen(false)"
             >
                 <span
-                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xs bg-isf-red font-space-grotesk text-xs font-bold tracking-wider text-white group-hover:bg-isf-red-dark transition-colors"
+                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xs bg-isf-red font-ui text-xs font-bold tracking-wider text-white group-hover:bg-isf-red-dark transition-colors"
                     aria-hidden="true"
                     >{{ initials }}</span
                 >
                 <div class="min-w-0 flex-1">
                     <p
-                        class="font-space-grotesk text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400 group-hover:text-neutral-300 transition-colors"
+                        class="font-ui text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400 group-hover:text-neutral-300 transition-colors"
                     >
                         Masuk sebagai
                     </p>
                     <p
-                        class="mt-0.5 truncate font-space-grotesk text-sm font-semibold text-white group-hover:text-amber-300 transition-colors"
+                        class="mt-0.5 truncate font-ui text-sm font-semibold text-white group-hover:text-amber-300 transition-colors"
                         :title="name"
                         data-testid="profile-menu-name"
                     >
@@ -189,7 +189,7 @@ const focusRing =
                     type="button"
                     role="menuitem"
                     data-testid="profile-menu-wa-action"
-                    class="mt-2 w-full cursor-pointer bg-isf-red px-2.5 py-1.5 font-space-grotesk text-[11px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-isf-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                    class="mt-2 w-full cursor-pointer bg-isf-red px-2.5 py-1.5 font-ui text-[10px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-isf-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                     @click="onVerifyWhatsApp"
                 >
                     {{ whatsappStatus === "missing" ? "Tambahkan nomor" : "Verifikasi sekarang" }}
@@ -201,7 +201,7 @@ const focusRing =
                     role="menuitem"
                     :disabled="loggingOut"
                     data-testid="header-logout"
-                    class="flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 font-space-grotesk text-[12px] font-bold uppercase tracking-[0.12em] text-neutral-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:text-white focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    class="flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-neutral-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:text-white focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     @click="emit('logout')"
                 >
                     <svg

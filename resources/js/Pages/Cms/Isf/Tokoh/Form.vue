@@ -39,9 +39,11 @@ const props = defineProps({
 const isEdit = computed(() => Boolean(props.id))
 
 const DEFAULT_LEMBAGA_OPTIONS = [
-  { value: 'legislatif', label: 'Legislatif' },
-  { value: 'eksekutif', label: 'Eksekutif' },
-  { value: 'pakar', label: 'Pakar & Akademisi' }
+  { value: 'politisi', label: 'Politisi' },
+  { value: 'akademisi', label: 'Akademisi' },
+  { value: 'pengamat', label: 'Pengamat' },
+  { value: 'aktivis', label: 'Aktivis' },
+  { value: 'tokoh-masyarakat', label: 'Tokoh Masyarakat' }
 ]
 const lembagaOptions = ref([...DEFAULT_LEMBAGA_OPTIONS])
 
@@ -87,7 +89,7 @@ const { form, loading, saving, loadError, err, load, save } = useCmsForm({
     slug: '',
     name: '',
     position: '',
-    role_category: 'legislatif',
+    role_category: 'politisi',
     issues: ['politik', 'hukum'],
     summary_analysis: '',
     bio: '',

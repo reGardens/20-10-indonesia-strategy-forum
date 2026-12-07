@@ -32,6 +32,7 @@ class SurveyRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', Rule::unique('isf_surveys', 'slug')->ignore($id)],
             'institution' => ['required', 'string', 'max:150'],
+            'thumbnail_url' => $this->urlRules(false),
             'is_isf' => ['boolean'],
             'topic' => ['required', 'string', Rule::in(['politik', 'ekonomi', 'sosial', 'hukum'])],
             'region' => ['required', 'string', 'max:50'],

@@ -127,14 +127,14 @@ onMounted(() => {
         <!-- ═══ 2. MAIN CONTENT (CONTAINER KONSISTEN DENGAN HALAMAN LAIN) ════════ -->
         <main class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-8 sm:mt-12 space-y-8 sm:space-y-12">
             <!-- STATE A: BELUM LOGIN (GUEST) -->
-            <div v-if="!isLoggedIn && !loading" class="rounded-xl border border-neutral-300 bg-[#fbf9f4] p-8 text-center max-w-2xl mx-auto my-12 shadow-sm">
+ <div v-if="!isLoggedIn && !loading"class="border border-neutral-300 bg-[#fbf9f4] p-8 text-center max-w-2xl mx-auto my-12 shadow-sm">
                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-isf-red/10 text-isf-red mb-4">
                     <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                         <circle cx="12" cy="7" r="4"></circle>
                     </svg>
                 </div>
-                <h2 class="text-xl font-bold text-neutral-900 font-space-grotesk">
+                <h2 class="text-xl font-bold text-neutral-900 font-ui">
                     Akses Terbatas: Silakan Masuk
                 </h2>
                 <p class="mt-2 text-sm text-neutral-600 font-serif leading-relaxed">
@@ -143,13 +143,13 @@ onMounted(() => {
                 <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
                     <a
                         href="/login"
-                        class="rounded bg-isf-red px-5 py-2.5 font-space-grotesk text-xs font-bold uppercase tracking-wider text-white hover:bg-isf-red-dark transition-colors cursor-pointer"
+                        class="rounded bg-isf-red px-5 py-2.5 font-ui text-xs font-bold uppercase tracking-wider text-white hover:bg-isf-red-dark transition-colors cursor-pointer"
                     >
                         Masuk ke Akun
                     </a>
                     <IsfLink
                         to="/register"
-                        class="rounded border border-neutral-400 bg-white px-5 py-2.5 font-space-grotesk text-xs font-bold uppercase tracking-wider text-neutral-800 hover:bg-neutral-50 transition-colors"
+                        class="rounded border border-neutral-400 bg-white px-5 py-2.5 font-ui text-xs font-bold uppercase tracking-wider text-neutral-800 hover:bg-neutral-50 transition-colors"
                     >
                         Daftar Anggota Baru
                     </IsfLink>
@@ -158,22 +158,22 @@ onMounted(() => {
 
             <!-- STATE B: LOADING SKELETON -->
             <div v-else-if="loading" class="animate-pulse space-y-8">
-                <div class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden">
+ <div class="bg-white border border-neutral-300 shadow-xs overflow-hidden">
                     <div class="border-b border-neutral-200 p-4">
-                        <div class="h-4 w-40 bg-neutral-200 rounded"></div>
+ <div class="h-4 w-40 bg-neutral-200"></div>
                     </div>
                     <div class="p-6 space-y-4">
-                        <div class="h-6 w-1/3 bg-neutral-200 rounded"></div>
-                        <div class="h-4 w-1/2 bg-neutral-200 rounded"></div>
+ <div class="h-6 w-1/3 bg-neutral-200"></div>
+ <div class="h-4 w-1/2 bg-neutral-200"></div>
                     </div>
                 </div>
-                <div class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden">
+ <div class="bg-white border border-neutral-300 shadow-xs overflow-hidden">
                     <div class="border-b border-neutral-200 p-4">
-                        <div class="h-4 w-48 bg-neutral-200 rounded"></div>
+ <div class="h-4 w-48 bg-neutral-200"></div>
                     </div>
                     <div class="p-6 space-y-4">
-                        <div class="h-10 w-full bg-neutral-100 rounded"></div>
-                        <div class="h-10 w-full bg-neutral-100 rounded"></div>
+ <div class="h-10 w-full bg-neutral-100"></div>
+ <div class="h-10 w-full bg-neutral-100"></div>
                     </div>
                 </div>
             </div>
@@ -183,7 +183,7 @@ onMounted(() => {
                 <!-- SECTION 1: RINGKASAN AKUN & STATUS KEANGGOTAAN -->
                 <section
                     aria-labelledby="profil-ringkasan-heading"
-                    class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 shadow-xs overflow-hidden"
                 >
                     <div class="border-b border-neutral-200">
                         <SectionHeading
@@ -200,23 +200,23 @@ onMounted(() => {
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                             <!-- Inisial & Nama -->
                             <div class="lg:col-span-6 flex items-center gap-4">
-                                <div class="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-xl bg-isf-navy text-xl sm:text-2xl font-bold font-space-grotesk text-white shadow border-2 border-isf-red shrink-0">
+ <div class="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center bg-isf-navy text-xl sm:text-2xl font-bold font-ui text-white shadow border-2 border-isf-red shrink-0">
                                     {{ profile.initials || (profile.name ? profile.name.slice(0, 2).toUpperCase() : 'ISF') }}
                                 </div>
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2">
-                                        <h2 class="text-lg sm:text-xl font-bold text-neutral-900 font-space-grotesk leading-tight truncate">
+                                        <h2 class="text-lg sm:text-xl font-bold text-neutral-900 font-ui leading-tight truncate">
                                             {{ profile.name || 'Pengguna ISF' }}
                                         </h2>
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-neutral-900 text-white font-space-grotesk shrink-0">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-neutral-900 text-white font-ui shrink-0">
                                             <span class="h-1.5 w-1.5 rounded-full bg-isf-red"></span>
                                             {{ profile.role_label }}
                                         </span>
                                     </div>
-                                    <p class="text-xs text-neutral-500 font-mono mt-1">
+                                    <p class="text-xs text-neutral-500 font-ui tabular-nums mt-1">
                                         {{ profile.email }}
                                     </p>
-                                    <p v-if="profile.created_at" class="text-[11px] text-neutral-400 font-mono mt-0.5">
+                                    <p v-if="profile.created_at" class="text-[10px] text-neutral-400 font-ui tabular-nums mt-0.5">
                                         Terdaftar sejak {{ profile.created_at }}
                                     </p>
                                 </div>
@@ -224,16 +224,16 @@ onMounted(() => {
 
                             <!-- Status Verifikasi Badges -->
                             <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div class="p-3.5 rounded-lg border border-neutral-200 bg-neutral-50/80">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block font-space-grotesk">
+ <div class="p-3.5 border border-neutral-200 bg-neutral-50/80">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block font-ui">
                                         Status Email
                                     </span>
                                     <div class="mt-1 flex items-center gap-1.5 text-xs font-bold" :class="profile.email_verified ? 'text-emerald-700' : 'text-amber-700'">
                                         <span>{{ profile.email_verified ? '✓ Terverifikasi' : 'Belum Terverifikasi' }}</span>
                                     </div>
                                 </div>
-                                <div class="p-3.5 rounded-lg border border-neutral-200 bg-neutral-50/80">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block font-space-grotesk">
+ <div class="p-3.5 border border-neutral-200 bg-neutral-50/80">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block font-ui">
                                         Status WhatsApp
                                     </span>
                                     <div class="mt-1 flex items-center gap-1.5 text-xs font-bold" :class="profile.whatsappVerified ? 'text-emerald-700' : (profile.whatsapp ? 'text-amber-700' : 'text-neutral-500')">
@@ -248,7 +248,7 @@ onMounted(() => {
                 <!-- SECTION 2: FORM PENGATURAN INFORMASI PRIBADI & KONTAK -->
                 <section
                     aria-labelledby="profil-form-heading"
-                    class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 shadow-xs overflow-hidden"
                 >
                     <div class="border-b border-neutral-200">
                         <SectionHeading
@@ -266,7 +266,7 @@ onMounted(() => {
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <!-- Nama Depan -->
                                 <div class="space-y-1.5">
-                                    <label for="first_name" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 font-space-grotesk">
+                                    <label for="first_name" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 font-ui">
                                         Nama Depan
                                     </label>
                                     <input
@@ -280,7 +280,7 @@ onMounted(() => {
 
                                 <!-- Nama Belakang -->
                                 <div class="space-y-1.5">
-                                    <label for="last_name" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 font-space-grotesk">
+                                    <label for="last_name" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 font-ui">
                                         Nama Belakang
                                     </label>
                                     <input
@@ -295,23 +295,23 @@ onMounted(() => {
 
                             <!-- Email (Read-only) -->
                             <div class="space-y-1.5">
-                                <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 font-space-grotesk">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 font-ui">
                                     Alamat Email (Akun Utama)
                                 </label>
                                 <input
                                     :value="profile.email"
                                     type="email"
                                     disabled
-                                    class="w-full rounded border border-neutral-200 bg-neutral-100 px-3.5 py-2 text-sm text-neutral-500 cursor-not-allowed font-mono"
+                                    class="w-full rounded border border-neutral-200 bg-neutral-100 px-3.5 py-2 text-sm text-neutral-500 cursor-not-allowed font-ui tabular-nums"
                                 />
-                                <p class="text-[11px] text-neutral-500 font-serif">
+                                <p class="text-[10px] text-neutral-500 font-serif">
                                     Alamat email terdaftar tidak dapat diubah secara mandiri. Hubungi redaksi untuk pembaruan email.
                                 </p>
                             </div>
 
                             <!-- Nomor WhatsApp -->
                             <div class="space-y-1.5">
-                                <label for="whatsapp" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 font-space-grotesk">
+                                <label for="whatsapp" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 font-ui">
                                     Nomor WhatsApp Resmi
                                 </label>
                                 <input
@@ -321,7 +321,7 @@ onMounted(() => {
                                     placeholder="Contoh: 08123456789 atau 628123456789"
                                     class="w-full rounded border border-neutral-300 bg-white px-3.5 py-2 text-sm text-neutral-900 focus:border-isf-red focus:outline-none focus:ring-1 focus:ring-isf-red transition-all"
                                 />
-                                <p class="text-[11px] text-neutral-500 font-serif">
+                                <p class="text-[10px] text-neutral-500 font-serif">
                                     Maksimal 13 digit angka tanpa spasi atau tanda hubung. Digunakan untuk verifikasi keamanan dan briefing berkala.
                                 </p>
                             </div>
@@ -331,7 +331,7 @@ onMounted(() => {
                                 <button
                                     type="submit"
                                     :disabled="saving"
-                                    class="inline-flex items-center gap-2 rounded bg-isf-red px-6 py-2.5 font-space-grotesk text-xs font-bold uppercase tracking-wider text-white shadow hover:bg-isf-red-dark transition-all focus:outline-none focus:ring-2 focus:ring-isf-red focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                                    class="inline-flex items-center gap-2 rounded bg-isf-red px-6 py-2.5 font-ui text-xs font-bold uppercase tracking-wider text-white shadow hover:bg-isf-red-dark transition-all focus:outline-none focus:ring-2 focus:ring-isf-red focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                 >
                                     <svg
                                         v-if="saving"

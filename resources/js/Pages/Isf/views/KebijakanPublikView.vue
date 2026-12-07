@@ -74,34 +74,40 @@ const rubrik = computed(
                 "Kebijakan publik, ekonomi, fiskal, moneter, dan regulasi sektoral.",
             subkategori: [
                 {
+                    slug: "politik",
+                    name: "Politik",
+                    description:
+                        "Kebijakan politik nasional, tata kelola pemerintahan, dan kelembagaan negara.",
+                },
+                {
+                    slug: "hukum",
+                    name: "Hukum",
+                    description:
+                        "Regulasi publik, penegakan hukum, dan reformasi sistem peradilan.",
+                },
+                {
+                    slug: "korupsi",
+                    name: "Korupsi",
+                    description:
+                        "Pemberantasan korupsi, integritas sektor publik, dan transparansi anggaran.",
+                },
+                {
                     slug: "ekonomi",
-                    name: "Ekonomi & Fiskal",
+                    name: "Ekonomi",
                     description:
                         "Kebijakan fiskal, APBN, moneter, inflasi, dan stabilitas makroekonomi.",
                 },
                 {
-                    slug: "kesehatan",
-                    name: "Kesehatan Masyarakat",
+                    slug: "pemilu",
+                    name: "Pemilu",
                     description:
-                        "Sistem kesehatan nasional, BPJS, ketahanan farmasi, dan layanan medis.",
+                        "Tata kelola pemilu, regulasi kepemiluan, dan partisipasi demokrasi.",
                 },
                 {
                     slug: "pendidikan",
-                    name: "Pendidikan & Riset",
+                    name: "Pendidikan",
                     description:
-                        "Kurikulum, alokasi anggaran pendidikan, riset teknologi, dan SDM.",
-                },
-                {
-                    slug: "pertahanan",
-                    name: "Pertahanan & Keamanan",
-                    description:
-                        "Modernisasi alutsista, ketahanan siber, diplomasi pertahanan, dan perbatasan.",
-                },
-                {
-                    slug: "lingkungan",
-                    name: "Lingkungan & Energi",
-                    description:
-                        "Transisi energi terbarukan, dekarbonisasi industri, kehutanan, dan tata kelola iklim.",
+                        "Kurikulum, alokasi anggaran pendidikan, riset teknologi, dan pengembangan SDM.",
                 },
             ],
         },
@@ -213,7 +219,7 @@ watch(
                 <!-- Breadcrumb Nav -->
                 <nav
                     aria-label="Breadcrumb"
-                    class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0"
+                    class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0"
                 >
                     <RouterLink
                         to="/beranda"
@@ -246,7 +252,7 @@ watch(
                 <!-- Rubrik Title & Deskripsi + Filter Pills -->
                 <div>
                     <div
-                        class="flex items-center gap-2 text-[10px] sm:text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1"
+                        class="flex items-center gap-2 text-[10px] sm:text-xs font-ui tabular-nums font-bold tracking-widest text-isf-red uppercase mb-1"
                     >
                         <span class="isf-dot-outline" aria-hidden="true"></span>
                         <span>RUBRIK ANALISIS KEBIJAKAN & REGULASI PUBLIK</span>
@@ -272,7 +278,7 @@ watch(
                             type="button"
                             @click="navigateSubkategori(null)"
                             :class="[
-                                'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
+                                'px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold transition-all shrink-0 cursor-pointer',
                                 !currentSubkategori
                                     ? 'bg-isf-red text-white'
                                     : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60',
@@ -286,50 +292,13 @@ watch(
                             type="button"
                             @click="navigateSubkategori(sub.slug)"
                             :class="[
-                                'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
+                                'px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold transition-all shrink-0 cursor-pointer',
                                 currentSubkategori === sub.slug
                                     ? 'bg-isf-red text-white'
                                     : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60',
                             ]"
                         >
                             {{ sub.name }}
-                        </button>
-                        <button
-                            type="button"
-                            @click="navigateSubkategori('policy-brief')"
-                            :class="[
-                                'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer border',
-                                currentSubkategori === 'policy-brief'
-                                    ? 'bg-isf-red text-white border-isf-red shadow-xs'
-                                    : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60',
-                            ]"
-                        >
-                            Policy Brief
-                        </button>
-                        <button
-                            type="button"
-                            @click="navigateSubkategori('data-statistik')"
-                            :class="[
-                                'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer border',
-                                currentSubkategori === 'data-statistik' ||
-                                currentSubkategori === 'isf-insight'
-                                    ? 'bg-isf-red text-white border-isf-red shadow-xs'
-                                    : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60',
-                            ]"
-                        >
-                            ISF Insight (Grafik)
-                        </button>
-                        <button
-                            type="button"
-                            @click="navigateSubkategori('database-peraturan')"
-                            :class="[
-                                'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer border',
-                                currentSubkategori === 'database-peraturan'
-                                    ? 'bg-isf-red text-white border-isf-red shadow-xs'
-                                    : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60',
-                            ]"
-                        >
-                            Database Peraturan
                         </button>
                     </div>
                 </div>
@@ -345,7 +314,7 @@ watch(
         >
             <!-- Section 1 Skeleton: Grid 2 Kolom Mobile / 4 Kolom Desktop -->
             <div
-                class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >
                 <SectionHeadingSkeleton
                     title-width="w-44 sm:w-56"
@@ -359,7 +328,7 @@ watch(
                         <div
                             v-for="n in 4"
                             :key="n"
-                            class="flex flex-col justify-between bg-white rounded-lg sm:rounded-xl border border-neutral-200/90 overflow-hidden"
+ class="flex flex-col justify-between bg-white border border-neutral-200/90 overflow-hidden"
                         >
                             <div class="aspect-[4/3] bg-neutral-200"></div>
                             <div
@@ -367,29 +336,29 @@ watch(
                             >
                                 <div class="space-y-1.5 sm:space-y-2">
                                     <div
-                                        class="h-2.5 sm:h-3 w-16 sm:w-20 bg-neutral-200 rounded"
+ class="h-2.5 sm:h-3 w-16 sm:w-20 bg-neutral-200"
                                     ></div>
                                     <div
-                                        class="h-4 w-full bg-neutral-300 rounded"
+ class="h-4 sm:h-5 w-full bg-neutral-300"
                                     ></div>
                                     <div
-                                        class="h-4 w-4/5 bg-neutral-300 rounded"
+ class="h-4 sm:h-5 w-4/5 bg-neutral-300"
                                     ></div>
                                     <div
-                                        class="h-3 w-full bg-neutral-200 rounded mt-1"
+ class="h-3 w-full bg-neutral-200 mt-1"
                                     ></div>
                                     <div
-                                        class="h-3 w-3/4 bg-neutral-200 rounded"
+ class="h-3 w-3/4 bg-neutral-200"
                                     ></div>
                                 </div>
                                 <div
                                     class="pt-1.5 sm:pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto"
                                 >
                                     <div
-                                        class="h-2.5 sm:h-3 w-16 sm:w-24 bg-neutral-200 rounded"
+ class="h-2.5 sm:h-3 w-16 sm:w-24 bg-neutral-200"
                                     ></div>
                                     <div
-                                        class="h-2.5 sm:h-3 w-12 sm:w-16 bg-neutral-200 rounded"
+ class="h-2.5 sm:h-3 w-12 sm:w-16 bg-neutral-200"
                                     ></div>
                                 </div>
                             </div>
@@ -400,7 +369,7 @@ watch(
 
             <!-- Section 2 Skeleton: Policy Brief Ringkas -->
             <div
-                class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >
                 <SectionHeadingSkeleton
                     title-width="w-48 sm:w-64"
@@ -413,17 +382,17 @@ watch(
                     <div
                         v-for="n in 3"
                         :key="n"
-                        class="py-3 lg:p-4 lg:rounded-lg lg:border lg:border-neutral-200 space-y-2"
+ class="py-3 lg:p-4 lg:border lg:border-neutral-200 space-y-2"
                     >
-                        <div class="h-4 w-5/6 bg-neutral-300 rounded"></div>
-                        <div class="h-3 w-2/3 bg-neutral-200 rounded"></div>
+ <div class="h-4 w-5/6 bg-neutral-300"></div>
+ <div class="h-3 w-2/3 bg-neutral-200"></div>
                     </div>
                 </div>
             </div>
 
             <!-- Section 3 Skeleton: ISF Insight Carousel -->
             <div
-                class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >
                 <SectionHeadingSkeleton
                     title-width="w-40 sm:w-48"
@@ -432,12 +401,13 @@ watch(
                 />
                 <div class="px-4 py-3 sm:p-5">
                     <div
-                        class="h-56 w-full bg-neutral-100 border border-neutral-200 rounded p-4 space-y-3"
+ class="h-56 w-full bg-neutral-100 border border-neutral-200 p-4 space-y-3"
                     >
-                        <div class="h-4 w-2/3 bg-neutral-300 rounded"></div>
-                        <div class="h-3 w-full bg-neutral-200 rounded"></div>
-                        <div class="h-5 w-4/5 bg-neutral-200 rounded"></div>
-                        <div class="h-5 w-3/5 bg-neutral-200 rounded"></div>
+ <div class="h-5 w-2/3 bg-neutral-300"></div>
+ <div class="h-3 w-full bg-neutral-200"></div>
+ <div class="h-3 w-4/5 bg-neutral-200"></div>
+ <div class="h-5 w-4/5 bg-neutral-200"></div>
+ <div class="h-5 w-3/5 bg-neutral-200"></div>
                     </div>
                 </div>
             </div>
@@ -465,15 +435,16 @@ watch(
                 v-if="
                     !currentSubkategori ||
                     [
+                        'politik',
+                        'hukum',
+                        'korupsi',
                         'ekonomi',
-                        'kesehatan',
+                        'pemilu',
                         'pendidikan',
-                        'pertahanan',
-                        'lingkungan',
                     ].includes(currentSubkategori)
                 "
                 aria-labelledby="headline-kebijakan"
-                class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >
                 <div class="border-b border-neutral-200">
                     <SectionHeading
@@ -505,7 +476,7 @@ watch(
                     class="py-16 text-center"
                     :class="sectionPad"
                 >
-                    <p class="text-neutral-500 text-sm font-space-grotesk">
+                    <p class="text-neutral-500 text-sm font-ui">
                         Belum ada artikel yang diterbitkan untuk kategori ini.
                     </p>
                 </div>
@@ -518,7 +489,7 @@ watch(
                         <article
                             v-for="(item, idx) in articles.slice(0, 12)"
                             :key="item.slug || item.id || idx"
-                            class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 rounded-lg sm:rounded-xl border border-neutral-200/90 overflow-hidden transition-all duration-300 sm:hover:shadow-md hover:border-isf-red/40"
+ class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 border border-neutral-200/90 overflow-hidden transition-all duration-300 sm:hover:shadow-md hover:border-isf-red/40"
                         >
                             <IsfLink
                                 :to="item.to"
@@ -544,7 +515,7 @@ watch(
                                         {{ item.subcategory }}
                                     </span>
                                     <h3
-                                        class="isf-headline mt-1 sm:mt-1.5 text-[13px] sm:text-[15px] lg:text-[16px] leading-[1.25] sm:leading-[1.3] group-hover:text-isf-red transition-colors line-clamp-2"
+                                        class="isf-headline mt-1 sm:mt-1.5 text-[15px] sm:text-[17px] lg:text-[18px] leading-[1.22] sm:leading-[1.25] group-hover:text-isf-red transition-colors line-clamp-2"
                                     >
                                         <IsfLink :to="item.to">
                                             {{ item.title }}
@@ -552,7 +523,7 @@ watch(
                                     </h3>
                                     <p
                                         v-if="item.summary"
-                                        class="mt-1 sm:mt-1.5 font-serif text-[11px] sm:text-[13px] leading-[1.35] sm:leading-[1.4] text-neutral-600 line-clamp-3"
+                                        class="mt-1 sm:mt-1.5 font-serif text-[10px] sm:text-[13px] leading-[1.35] sm:leading-[1.4] text-neutral-600 line-clamp-2"
                                     >
                                         {{ item.summary }}
                                     </p>
@@ -604,7 +575,7 @@ watch(
                         currentSubkategori === 'policy-brief')
                 "
                 aria-labelledby="policy-brief-title"
-                class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >
                 <div class="border-b border-neutral-200">
                     <SectionHeading
@@ -643,7 +614,7 @@ watch(
                         currentSubkategori === 'isf-insight')
                 "
                 aria-labelledby="data-grafik-title"
-                class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >
                 <div class="border-b border-neutral-200">
                     <SectionHeading
@@ -672,7 +643,7 @@ watch(
                     currentSubkategori === 'database-peraturan'
                 "
                 aria-labelledby="database-peraturan-title"
-                class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >
                 <div class="border-b border-neutral-200">
                     <SectionHeading
@@ -691,7 +662,7 @@ watch(
                     <!-- Tentang Database Peraturan -->
                     <div class="space-y-2">
                         <h4
-                            class="font-space-grotesk text-sm sm:text-base font-bold text-neutral-900 flex items-center gap-2"
+                            class="font-ui text-sm sm:text-base font-bold text-neutral-900 flex items-center gap-2"
                         >
                             <span class="w-2 h-2 rounded-xs bg-isf-red"></span>
                             <span
@@ -714,10 +685,10 @@ watch(
 
                     <!-- Disclaimer Resmi -->
                     <div
-                        class="rounded-xl p-4 sm:p-5 bg-amber-50/70 border border-amber-200/80 space-y-2"
+ class="p-4 sm:p-5 bg-amber-50/70 border border-amber-200/80 space-y-2"
                     >
                         <div
-                            class="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-amber-900"
+                            class="flex items-center gap-2 text-xs font-ui tabular-nums font-bold uppercase tracking-wider text-amber-900"
                         >
                             <IconAlertCircle
                                 class="w-4 h-4 text-amber-700 shrink-0"
@@ -752,7 +723,7 @@ watch(
                     <!-- Tautan Rujukan Resmi -->
                     <div class="pt-2 border-t border-neutral-200/80">
                         <h5
-                            class="text-xs font-space-grotesk font-bold uppercase tracking-wider text-neutral-500 mb-3"
+                            class="text-xs font-ui font-bold uppercase tracking-wider text-neutral-500 mb-3"
                         >
                             Tautan Terkait & Sumber Resmi:
                         </h5>
@@ -761,7 +732,7 @@ watch(
                                 href="https://peraturan.bpk.go.id"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="group flex items-center justify-between p-3 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 hover:border-neutral-300 transition-all text-xs"
+ class="group flex items-center justify-between p-3 border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 hover:border-neutral-300 transition-all text-xs"
                             >
                                 <div class="min-w-0 pr-2">
                                     <div
@@ -770,7 +741,7 @@ watch(
                                         JDIH BPK RI
                                     </div>
                                     <div
-                                        class="text-[11px] text-neutral-500 truncate"
+                                        class="text-[10px] text-neutral-500 truncate"
                                     >
                                         peraturan.bpk.go.id
                                     </div>
@@ -784,7 +755,7 @@ watch(
                                 href="https://jdihn.go.id"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="group flex items-center justify-between p-3 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 hover:border-neutral-300 transition-all text-xs"
+ class="group flex items-center justify-between p-3 border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 hover:border-neutral-300 transition-all text-xs"
                             >
                                 <div class="min-w-0 pr-2">
                                     <div
@@ -793,7 +764,7 @@ watch(
                                         JDIHN Nasional
                                     </div>
                                     <div
-                                        class="text-[11px] text-neutral-500 truncate"
+                                        class="text-[10px] text-neutral-500 truncate"
                                     >
                                         jdihn.go.id
                                     </div>
@@ -807,7 +778,7 @@ watch(
                                 href="https://setkab.go.id"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="group flex items-center justify-between p-3 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 hover:border-neutral-300 transition-all text-xs"
+ class="group flex items-center justify-between p-3 border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 hover:border-neutral-300 transition-all text-xs"
                             >
                                 <div class="min-w-0 pr-2">
                                     <div
@@ -816,7 +787,7 @@ watch(
                                         Sekretariat Kabinet RI
                                     </div>
                                     <div
-                                        class="text-[11px] text-neutral-500 truncate"
+                                        class="text-[10px] text-neutral-500 truncate"
                                     >
                                         setkab.go.id
                                     </div>

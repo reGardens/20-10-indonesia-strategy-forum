@@ -185,12 +185,12 @@ watch(
                         <span class="min-w-0 lg:col-span-5">
                             <span class="isf-kicker">{{ lead.category }}</span>
                             <span
-                                class="isf-headline mt-1.5 block text-[24px] leading-[1.15] group-hover:text-isf-red sm:text-[30px]"
+                                class="isf-headline font-zilla-slab mt-1 block text-[28px] leading-[1.08] group-hover:text-isf-red sm:text-[34px]"
                                 >{{ lead.title }}</span
                             >
                             <span
                                 v-if="lead.summary"
-                                class="mt-3 block font-serif text-[16px] leading-[1.55] text-neutral-600 line-clamp-3"
+                                class="mt-3 block font-serif text-[16px] leading-[1.55] text-neutral-600 line-clamp-2"
                                 >{{ lead.summary }}</span
                             >
                             <span
@@ -255,12 +255,12 @@ watch(
                                 item.category
                             }}</span>
                             <span
-                                class="isf-headline mt-1 block text-[17px] leading-[1.2] group-hover:text-isf-red xl:text-[19px]"
+                                class="isf-headline mt-1 block text-[19px] leading-[1.2] group-hover:text-isf-red xl:text-[22px]"
                                 >{{ item.title }}</span
                             >
                             <span
                                 v-if="item.summary"
-                                class="mt-2 block font-serif text-[14px] leading-[1.45] text-neutral-600 line-clamp-3"
+                                class="mt-2 block font-serif text-[14px] leading-[1.45] text-neutral-600 line-clamp-2"
                                 >{{ item.summary }}</span
                             >
                             <time

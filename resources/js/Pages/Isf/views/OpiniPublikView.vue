@@ -280,12 +280,12 @@ watch(
 </script>
 
 <template>
-  <div class="isf-theme font-space-grotesk min-h-screen bg-white text-neutral-900 antialiased pb-20">
+  <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- ═══ 1. HEADER HERO RUBRIK OPINI PUBLIK (Gaya Editorial Navy Ringkas) ═══ -->
     <header class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 lg:pt-8 pb-4 sm:pb-6">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
         <!-- Breadcrumb Nav -->
-        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0">
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0">
           <RouterLink to="/beranda" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Beranda</RouterLink>
           <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
           <RouterLink
@@ -305,7 +305,7 @@ watch(
 
         <!-- Rubrik Title & Deskripsi + Filter Pills -->
         <div>
-          <div class="flex items-center gap-2 text-[10px] sm:text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1">
+          <div class="flex items-center gap-2 text-[10px] sm:text-xs font-ui tabular-nums font-bold tracking-widest text-isf-red uppercase mb-1">
             <span class="isf-dot-outline" aria-hidden="true"></span>
             <span>RUBRIK DISKURSUS, OPINI &amp; SUARA PUBLIK</span>
           </div>
@@ -323,7 +323,7 @@ watch(
                 type="button"
                 @click="navigateSubkategori(null)"
                 :class="[
-                  'px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
+                  'px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold transition-all shrink-0 cursor-pointer',
                   !currentSubkategori
                     ? 'bg-isf-red text-white'
                     : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60'
@@ -335,7 +335,7 @@ watch(
                 v-for="(cta, cIdx) in ctaList"
                 :key="cIdx"
                 type="button"
-                class="px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 bg-[#1a2333] text-neutral-300 border border-neutral-700/60 cursor-default opacity-85 select-none"
+                class="px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold transition-all shrink-0 bg-[#1a2333] text-neutral-300 border border-neutral-700/60 cursor-default opacity-85 select-none"
                 :title="cta.label"
               >
                 <span>{{ cta.label }}</span>
@@ -346,7 +346,7 @@ watch(
             <button
               type="button"
               @click="handleBuatArtikelClick"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold bg-isf-red hover:bg-red-700 text-white transition-all shrink-0 shadow-xs cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold bg-isf-red hover:bg-red-700 text-white transition-all shrink-0 shadow-xs cursor-pointer"
             >
               <IconFileText class="w-3.5 h-3.5" />
               <span>{{ isLoggedIn ? 'Buat Artikel' : 'Daftar untuk Buat Artikel' }}</span>
@@ -359,7 +359,7 @@ watch(
     <!-- ═══ 2. SKELETON LOADER (Presisi 1:1 mencerminkan bentuk asli setiap section di Desktop & Mobile) ═══ -->
     <main v-if="status === 'loading' && !data" class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12 animate-pulse" aria-busy="true" aria-label="Memuat konten rubrik Opini Publik">
       <!-- Section 1 Skeleton: Sorotan Utama (Grid 2 Kolom Mobile / 4 Kolom Desktop) -->
-      <div class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden">
+ <div class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden">
         <SectionHeadingSkeleton title-width="w-40 sm:w-52" eyebrow-width="w-28 sm:w-40" :class="sectionPad" />
 
         <div class="p-3 sm:p-5 lg:p-6">
@@ -367,22 +367,23 @@ watch(
             <div
               v-for="i in 4"
               :key="i"
-              class="flex flex-col justify-between bg-neutral-50 rounded-lg sm:rounded-xl border border-neutral-200/90 overflow-hidden"
+ class="flex flex-col justify-between bg-neutral-50 border border-neutral-200/90 overflow-hidden"
             >
               <div class="relative aspect-[16/10] bg-neutral-200"></div>
               <div class="p-2 sm:p-4 flex-1 flex flex-col justify-between space-y-1.5 sm:space-y-3">
                 <div class="space-y-1.5 sm:space-y-2">
                   <div class="flex items-center justify-between">
-                    <div class="h-2.5 sm:h-3 w-12 sm:w-14 bg-neutral-200 rounded"></div>
-                    <div class="h-2.5 sm:h-3 w-10 sm:w-12 bg-neutral-200 rounded"></div>
+ <div class="h-2.5 sm:h-3 w-12 sm:w-14 bg-neutral-200"></div>
+ <div class="h-2.5 sm:h-3 w-10 sm:w-12 bg-neutral-200"></div>
                   </div>
-                  <div class="h-4 w-full bg-neutral-300 rounded"></div>
-                  <div class="h-4 w-4/5 bg-neutral-300 rounded"></div>
-                  <div class="h-3 w-full bg-neutral-200 rounded mt-1"></div>
+ <div class="h-4 sm:h-5 w-full bg-neutral-300"></div>
+ <div class="h-4 sm:h-5 w-4/5 bg-neutral-300"></div>
+ <div class="h-3 w-full bg-neutral-200 mt-1"></div>
+ <div class="h-3 w-3/4 bg-neutral-200"></div>
                 </div>
                 <div class="pt-2 border-t border-neutral-200 flex items-center gap-2 mt-auto">
                   <div class="w-6 h-6 isf-dot-round bg-neutral-300 shrink-0"></div>
-                  <div class="h-3 w-20 bg-neutral-300 rounded"></div>
+ <div class="h-3 w-20 bg-neutral-300"></div>
                 </div>
               </div>
             </div>
@@ -391,54 +392,55 @@ watch(
       </div>
 
       <!-- Section 2 Skeleton: Jajak Pendapat Pembaca -->
-      <div class="bg-isf-navy rounded-lg border border-neutral-800 border-t-2 sm:border-t-4 border-t-isf-red shadow-sm overflow-hidden">
+ <div class="bg-isf-navy border border-neutral-800 border-t border-t-isf-red shadow-sm overflow-hidden">
         <SectionHeadingSkeleton :is-dark="true" title-width="w-44 sm:w-56" eyebrow-width="w-28 sm:w-40" :class="sectionPad" />
         <div class="p-3 sm:p-6">
-          <div class="bg-[#0E1726] rounded-lg sm:rounded-xl border border-neutral-800 p-4 sm:p-5 space-y-3">
-            <div class="h-5 w-4/5 bg-neutral-700 rounded"></div>
-            <div v-for="opt in 3" :key="opt" class="h-10 w-full bg-neutral-900/70 rounded-lg border border-neutral-800"></div>
+ <div class="bg-[#0E1726] border border-neutral-800 p-4 sm:p-5 space-y-3">
+ <div class="h-5 w-4/5 bg-neutral-700"></div>
+ <div v-for="opt in 3":key="opt"class="h-10 w-full bg-neutral-900/70 border border-neutral-800"></div>
           </div>
         </div>
       </div>
 
       <!-- Section 3 Skeleton: Kutipan Publik -->
-      <div class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden">
+ <div class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden">
         <SectionHeadingSkeleton title-width="w-40 sm:w-52" eyebrow-width="w-28 sm:w-40" :class="sectionPad" />
         <div class="p-3 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          <div v-for="q in 3" :key="q" class="rounded-lg border border-neutral-200 p-3.5 space-y-2.5">
-            <div class="h-3.5 w-full bg-neutral-300 rounded"></div>
-            <div class="h-3.5 w-4/5 bg-neutral-300 rounded"></div>
+ <div v-for="q in 3":key="q"class="border border-neutral-200 p-3.5 space-y-2.5">
+ <div class="h-3.5 w-full bg-neutral-300"></div>
+ <div class="h-3.5 w-4/5 bg-neutral-300"></div>
             <div class="pt-2 border-t border-neutral-100 flex items-center gap-2">
               <div class="w-8 h-8 isf-dot-round bg-neutral-300 shrink-0"></div>
-              <div class="h-3 w-24 bg-neutral-200 rounded"></div>
+ <div class="h-3 w-24 bg-neutral-200"></div>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Section 4 Skeleton: Artikel by Member Terkurasi -->
-      <div class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden">
+ <div class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden">
         <SectionHeadingSkeleton title-width="w-48 sm:w-64" eyebrow-width="w-28 sm:w-40" :class="sectionPad" />
         <div class="divide-y divide-neutral-200 px-4 sm:px-6">
           <div v-for="l in 2" :key="l" class="py-3 space-y-2">
-            <div class="h-3 w-40 bg-neutral-200 rounded"></div>
-            <div class="h-4 w-3/4 bg-neutral-300 rounded"></div>
-            <div class="h-3 w-full bg-neutral-200 rounded"></div>
+ <div class="h-3 w-40 bg-neutral-200"></div>
+ <div class="h-4 w-3/4 bg-neutral-300"></div>
+ <div class="h-3 w-full bg-neutral-200"></div>
           </div>
         </div>
       </div>
 
       <!-- Section 5 Skeleton: Artikel Terbaru (List) -->
-      <div class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden">
+ <div class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden">
         <SectionHeadingSkeleton title-width="w-36 sm:w-48" eyebrow-width="w-24 sm:w-32" :class="sectionPad" />
         <div class="divide-y divide-neutral-200">
           <div v-for="n in 4" :key="n" class="flex items-start gap-3 sm:gap-4 px-4 py-3 sm:px-6 sm:py-4">
             <div class="w-24 sm:w-36 aspect-[16/10] bg-neutral-200 shrink-0"></div>
             <div class="flex-1 space-y-2 min-w-0">
-              <div class="h-2.5 w-20 bg-neutral-200 rounded"></div>
-              <div class="h-4 w-full bg-neutral-300 rounded"></div>
-              <div class="h-3 w-4/5 bg-neutral-200 rounded"></div>
-              <div class="h-2.5 w-28 bg-neutral-200 rounded"></div>
+ <div class="h-2.5 w-20 bg-neutral-200"></div>
+ <div class="h-5 w-full bg-neutral-300"></div>
+ <div class="h-3 w-4/5 bg-neutral-200"></div>
+ <div class="h-3 w-2/3 bg-neutral-200"></div>
+ <div class="h-2.5 w-28 bg-neutral-200"></div>
             </div>
           </div>
         </div>
@@ -461,7 +463,7 @@ watch(
       <section
         v-if="(!currentSubkategori || ['op-ed', 'editorial'].includes(currentSubkategori)) && sorotanMemberCards.length > 0"
         aria-labelledby="headline-opini"
-        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading
@@ -479,7 +481,7 @@ watch(
             <article
               v-for="(card, cIdx) in paginatedSorotanCards"
               :key="card.slug || cIdx"
-              class="group flex flex-col justify-between bg-neutral-50 hover:bg-neutral-100/90 rounded-lg sm:rounded-xl border border-neutral-200/90 overflow-hidden transition-all duration-300 sm:hover:shadow-md hover:border-isf-red/40"
+ class="group flex flex-col justify-between bg-neutral-50 hover:bg-neutral-100/90 border border-neutral-200/90 overflow-hidden transition-all duration-300 sm:hover:shadow-md hover:border-isf-red/40"
             >
               <!-- Card Image / Thumbnail (Aspect 16:10) -->
               <IsfLink :to="card.to || `/artikel/${card.slug}`" class="block relative aspect-[16/10] overflow-hidden bg-neutral-200">
@@ -500,7 +502,7 @@ watch(
               <!-- Card Content -->
               <div class="p-2.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3">
                 <div class="space-y-1 sm:space-y-1.5">
-                  <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-neutral-500 font-mono gap-1">
+                  <div class="flex items-center justify-between text-[10px] sm:text-[10px] text-neutral-500 font-ui tabular-nums gap-1">
                     <span v-if="card.subcategory" class="text-isf-red font-bold uppercase tracking-wide truncate">
                       {{ card.subcategory.toUpperCase() }}
                     </span>
@@ -510,13 +512,13 @@ watch(
                     </span>
                   </div>
 
-                  <h3 class="font-headline font-bold text-[13px] sm:text-base leading-[1.25] sm:leading-snug text-neutral-900 group-hover:text-isf-red transition-colors line-clamp-2">
+                  <h3 class="font-headline font-bold text-[15px] sm:text-[17px] leading-[1.22] sm:leading-snug text-neutral-900 group-hover:text-isf-red transition-colors line-clamp-2">
                     <IsfLink :to="card.to || `/artikel/${card.slug}`">
                       {{ card.title }}
                     </IsfLink>
                   </h3>
 
-                  <p v-if="card.summary || card.excerpt" class="text-neutral-600 text-[11px] sm:text-xs leading-[1.35] sm:leading-relaxed line-clamp-3 font-serif">
+                  <p v-if="card.summary || card.excerpt" class="text-neutral-600 text-[10px] sm:text-xs leading-[1.35] sm:leading-relaxed line-clamp-2 font-serif">
                     {{ card.summary || card.excerpt }}
                   </p>
                 </div>
@@ -540,7 +542,7 @@ watch(
                       </div>
                     </div>
                     <div class="min-w-0">
-                      <p class="text-[11px] sm:text-xs font-semibold text-neutral-900 truncate font-space-grotesk group-hover/author:text-isf-red transition-colors">
+                      <p class="text-[10px] sm:text-xs font-semibold text-neutral-900 truncate font-ui group-hover/author:text-isf-red transition-colors">
                         {{ card.author || card.author_name || 'Member ISF' }}
                       </p>
                       <p class="hidden sm:block text-[10px] text-neutral-500 truncate">
@@ -581,7 +583,7 @@ watch(
         v-if="selectedPoll && (!currentSubkategori || currentSubkategori === 'polling')"
         id="isf-reader-poll-section"
         aria-labelledby="jajak-pendapat-heading"
-        class="isf-full-layer-section isf-full-layer-section--navy isf-full-layer-section--accent text-white rounded-lg border border-neutral-800 shadow-sm overflow-hidden scroll-mt-20"
+ class="isf-full-layer-section isf-full-layer-section--navy isf-full-layer-section--accent text-white border border-neutral-800 shadow-sm overflow-hidden scroll-mt-20"
       >
         <div class="border-b border-neutral-800">
           <SectionHeading
@@ -599,7 +601,7 @@ watch(
                   type="button"
                   @click="activePollIndex = idx"
                   :class="[
-                    'px-2.5 py-1 rounded text-[11px] font-space-grotesk font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1',
+                    'px-2.5 py-1 rounded text-[10px] font-ui font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1',
                     activePollIndex === idx
                       ? 'bg-isf-red text-white shadow-xs'
                       : 'bg-white/10 text-neutral-300 hover:bg-white/20 hover:text-white'
@@ -623,7 +625,7 @@ watch(
         v-if="kutipanPublik && kutipanPublik.length > 0 && (!currentSubkategori || currentSubkategori === 'kutipan')"
         id="isf-kutipan-publik-section"
         aria-labelledby="kutipan-publik-heading"
-        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden scroll-mt-20"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden scroll-mt-20"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading
@@ -638,7 +640,7 @@ watch(
 
         <div :class="[sectionPad, 'py-4 sm:py-5 space-y-4']">
           <!-- Filter Tokoh vs Netizen -->
-          <div class="inline-flex flex-wrap items-center gap-1 bg-neutral-50 border border-neutral-200 rounded-lg p-1 text-[11px] sm:text-xs font-semibold">
+ <div class="inline-flex flex-wrap items-center gap-1 bg-neutral-50 border border-neutral-200 p-1 text-[10px] sm:text-xs font-semibold">
             <button
               type="button"
               @click="kutipanFilter = 'all'"
@@ -688,7 +690,7 @@ watch(
         v-if="!currentSubkategori || currentSubkategori === 'surat-pembaca'"
         id="isf-surat-pembaca-section"
         aria-labelledby="surat-pembaca-heading"
-        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden scroll-mt-20"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden scroll-mt-20"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading
@@ -702,7 +704,7 @@ watch(
               <button
                 type="button"
                 @click="handleBuatArtikelClick"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-neutral-900 hover:bg-neutral-800 text-white text-[11px] sm:text-xs font-bold font-space-grotesk transition-colors shrink-0 cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-neutral-900 hover:bg-neutral-800 text-white text-[10px] sm:text-xs font-bold font-ui transition-colors shrink-0 cursor-pointer"
               >
                 <IconFileText class="w-3.5 h-3.5 text-isf-red" />
                 <span>{{ isLoggedIn ? 'Buat Artikel' : 'Daftar' }}</span>
@@ -717,7 +719,7 @@ watch(
           </p>
 
           <!-- Letters Compact List -->
-          <div v-if="suratPembacaList && suratPembacaList.length > 0" class="divide-y divide-neutral-200 border border-neutral-200 rounded-lg bg-white">
+ <div v-if="suratPembacaList && suratPembacaList.length > 0"class="divide-y divide-neutral-200 border border-neutral-200 bg-white">
             <article
               v-for="letter in suratPembacaList"
               :key="letter.id"
@@ -729,7 +731,7 @@ watch(
                     <img :src="letter.author_avatar" :alt="letter.sender_name" class="w-full h-full object-cover" />
                   </div>
                   <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-x-1.5 gap-y-0.5 text-[10px] sm:text-[11px] font-mono text-neutral-500 flex-wrap">
+                    <div class="flex items-center gap-x-1.5 gap-y-0.5 text-[10px] sm:text-[10px] font-ui tabular-nums text-neutral-500 flex-wrap">
                       <span class="font-bold text-neutral-800">{{ letter.sender_name }}</span>
                       <span v-if="letter.sender_city" class="inline-flex items-center gap-0.5">
                         · {{ letter.sender_city }}
@@ -750,7 +752,7 @@ watch(
               </div>
 
               <!-- Letter Body with Expand/Collapse -->
-              <div class="mt-1.5 text-xs text-neutral-700 leading-relaxed font-newsreader">
+              <div class="mt-1.5 text-xs text-neutral-700 leading-relaxed font-serif">
                 <p v-if="expandedLetterId === letter.id" class="whitespace-pre-line">
                   {{ letter.body }}
                 </p>
@@ -759,11 +761,11 @@ watch(
                 </p>
               </div>
 
-              <div class="mt-2 flex items-center justify-between text-[11px]">
+              <div class="mt-2 flex items-center justify-between text-[10px]">
                 <button
                   type="button"
                   @click="toggleLetter(letter.id)"
-                  class="font-bold font-space-grotesk text-isf-red hover:underline cursor-pointer"
+                  class="font-bold font-ui text-isf-red hover:underline cursor-pointer"
                 >
                   {{ expandedLetterId === letter.id ? 'Tutup' : 'Baca Artikel Lengkap →' }}
                 </button>
@@ -772,15 +774,15 @@ watch(
           </div>
 
           <!-- Empty Letters State -->
-          <div v-else class="text-center py-6 px-4 bg-neutral-50 rounded-lg border border-dashed border-neutral-300">
-            <h4 class="font-bold text-neutral-800 text-xs sm:text-sm font-space-grotesk">Belum Ada Artikel by Member yang Ditayangkan</h4>
+ <div v-else class="text-center py-6 px-4 bg-neutral-50 border border-dashed border-neutral-300">
+            <h4 class="font-bold text-neutral-800 text-xs sm:text-sm font-ui">Belum Ada Artikel by Member yang Ditayangkan</h4>
             <p class="text-xs text-neutral-500 mt-1 max-w-sm mx-auto line-clamp-3">
               Jadilah yang pertama mengirimkan analisis dan gagasan Anda untuk dipublikasikan di ISF.
             </p>
             <button
               type="button"
               @click="handleBuatArtikelClick"
-              class="mt-3 px-3.5 py-1.5 rounded bg-isf-red text-white text-xs font-bold font-space-grotesk hover:bg-red-700 transition-colors cursor-pointer"
+              class="mt-3 px-3.5 py-1.5 rounded bg-isf-red text-white text-xs font-bold font-ui hover:bg-red-700 transition-colors cursor-pointer"
             >
               {{ isLoggedIn ? 'Buat Artikel' : 'Daftar untuk Buat Artikel' }}
             </button>
@@ -791,7 +793,7 @@ watch(
       <!-- ═══ SECTION 5: DAFTAR ARTIKEL TERBARU (FORMAT LIST) ═══ -->
       <section
         aria-labelledby="daftar-artikel-opini"
-        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading
@@ -809,7 +811,7 @@ watch(
 
         <!-- Empty state jika benar-benar tidak ada artikel -->
         <div v-if="articles.length === 0 && !headline" class="py-12 text-center" :class="sectionPad">
-          <p class="text-neutral-500 text-sm font-space-grotesk">
+          <p class="text-neutral-500 text-sm font-ui">
             Belum ada artikel yang diterbitkan untuk kategori ini.
           </p>
         </div>
@@ -838,12 +840,12 @@ watch(
               <span v-if="item.subcategory" class="isf-kicker text-isf-red block font-bold text-[10px] sm:text-xs leading-none">
                 {{ item.subcategory }}
               </span>
-              <h3 class="isf-headline mt-0.5 sm:mt-1 text-[14px] sm:text-[17px] leading-[1.25] group-hover:text-isf-red transition-colors line-clamp-2">
+              <h3 class="isf-headline mt-0.5 sm:mt-1 text-[16px] sm:text-[20px] lg:text-[22px] leading-[1.2] group-hover:text-isf-red transition-colors line-clamp-2">
                 <IsfLink :to="item.to || `/artikel/${item.slug}`">
                   {{ item.title }}
                 </IsfLink>
               </h3>
-              <p v-if="item.summary || item.excerpt" class="mt-1 font-serif text-[12px] sm:text-[13px] leading-[1.35] sm:leading-[1.4] text-neutral-600 line-clamp-3">
+              <p v-if="item.summary || item.excerpt" class="mt-1 font-serif text-[12px] sm:text-[13px] leading-[1.35] sm:leading-[1.4] text-neutral-600 line-clamp-2">
                 {{ item.summary || item.excerpt }}
               </p>
               <div class="isf-byline mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500">

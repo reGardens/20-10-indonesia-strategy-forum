@@ -6,7 +6,7 @@
  * - Header Hero bergaya editorial navy konsisten dengan rubrik Politik:
  *   Breadcrumb responsif (whitespace-nowrap & truncate), red kicker badge, serif heading, dan quick pill tabs.
  * - Multi-Filter: Klaster Kategori (Eksekutif, Legislatif, Yudikatif, dll.), Fokus Isu, dan Indeks Alfabet A-Z.
- * - Seksi 1: Tokoh Paling Berpengaruh (Featured Hero) dengan aksen border-t-4 border-t-isf-red dan layout 12-kolom.
+ * - Seksi 1: Tokoh Paling Berpengaruh (Featured Hero) dengan aksen border-t-2 border-t-isf-red dan layout 12-kolom.
  * - Seksi 2: Direktori Profil Tokoh Nasional dalam grid SosokCard responsif lengkap dengan pagination.
  * - Skeleton loader desktop dan mobile yang presisi mencerminkan struktur konten.
  * - Sinkronisasi URL query string agar tautan hasil filter shareable.
@@ -80,9 +80,11 @@ const rubrik = computed(() => data.value?.rubrik || {
   description: 'Direktori komprehensif profil tokoh nasional, rekam jejak, skor pengaruh, dan pemetaan jejaring strategis.',
   kategoriOptions: [
     { slug: 'semua', name: 'Semua Tokoh' },
-    { slug: 'eksekutif', name: 'Eksekutif' },
-    { slug: 'legislatif', name: 'Legislatif' },
-    { slug: 'pakar', name: 'Pakar & Akademisi' },
+    { slug: 'politisi', name: 'Politisi' },
+    { slug: 'akademisi', name: 'Akademisi' },
+    { slug: 'pengamat', name: 'Pengamat' },
+    { slug: 'aktivis', name: 'Aktivis' },
+    { slug: 'tokoh-masyarakat', name: 'Tokoh Masyarakat' },
   ],
   isuOptions: [
     { slug: 'semua', name: 'Semua Isu' },
@@ -226,12 +228,12 @@ watch(
 </script>
 
 <template>
-  <div class="isf-theme font-space-grotesk min-h-screen bg-white text-neutral-900 antialiased pb-20">
+  <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- ═══ 1. HEADER HERO RUBRIK SOSOK (Gaya Editorial Navy Ringkas) ═══ -->
     <header class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 lg:pt-8 pb-4 sm:pb-6">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
         <!-- Breadcrumb Nav -->
-        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0">
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0">
           <RouterLink to="/beranda" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Beranda</RouterLink>
           <IconChevronRight class="w-3 h-3 opacity-60 shrink-0" />
           <RouterLink
@@ -253,7 +255,7 @@ watch(
 
         <!-- Rubrik Title & Deskripsi -->
         <div>
-          <div class="flex items-center gap-2 text-[10px] sm:text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1">
+          <div class="flex items-center gap-2 text-[10px] sm:text-xs font-ui tabular-nums font-bold tracking-widest text-isf-red uppercase mb-1">
             <span class="isf-dot-outline" style="width: 0.5rem; height: 0.5rem" aria-hidden="true"></span>
             <span>DIREKTORI TOKOH &amp; AKTOR STRATEGIS</span>
           </div>
@@ -272,7 +274,7 @@ watch(
               type="button"
               @click="selectKategori(cat.slug)"
               :class="[
-                'px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded text-[11px] sm:text-xs font-space-grotesk font-bold transition-all shrink-0 cursor-pointer',
+                'px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold transition-all shrink-0 cursor-pointer',
                 currentKategori === cat.slug
                   ? 'bg-isf-red text-white'
                   : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60'
@@ -338,7 +340,7 @@ watch(
               type="text"
               :value="currentSearch"
               placeholder="Cari tokoh..."
-              class="w-full h-8 pl-8 pr-7 rounded-lg bg-neutral-50 border border-neutral-300 text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-isf-red focus:border-isf-red transition-all"
+ class="w-full h-8 pl-8 pr-7 bg-neutral-50 border border-neutral-300 text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-isf-red focus:border-isf-red transition-all"
               @input="onSearchInput"
             />
             <button
@@ -363,25 +365,26 @@ watch(
       aria-label="Memuat direktori tokoh"
     >
       <!-- Grid Cards Skeleton (Presisi mencerminkan struktur kartu Sosok) -->
-      <div class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden">
+ <div class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden">
         <SectionHeadingSkeleton title-width="w-48 sm:w-56" eyebrow-width="w-24 sm:w-32" :class="sectionPad" />
         <div class="p-3 sm:p-6 lg:p-8">
           <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6">
             <div
               v-for="n in 4"
               :key="n"
-              class="flex flex-col justify-between bg-white rounded-lg sm:rounded-xl border border-neutral-200/90 overflow-hidden"
+ class="flex flex-col justify-between bg-white border border-neutral-200/90 overflow-hidden"
             >
               <div class="aspect-[4/3] bg-neutral-200"></div>
               <div class="p-2.5 sm:p-5 flex-1 flex flex-col justify-between space-y-2">
                 <div class="space-y-1.5 sm:space-y-2">
-                  <div class="h-3 w-20 bg-neutral-200 rounded-full"></div>
-                  <div class="h-4 sm:h-5 w-3/4 bg-neutral-300 rounded"></div>
-                  <div class="h-3.5 w-1/2 bg-neutral-200 rounded"></div>
+                  <div class="h-3 w-20 bg-neutral-200"></div>
+ <div class="h-5 w-3/4 bg-neutral-300"></div>
+ <div class="h-3 w-full bg-neutral-200"></div>
+ <div class="h-3 w-4/5 bg-neutral-200"></div>
                 </div>
                 <div class="pt-2 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
-                  <div class="h-3 w-20 bg-neutral-200 rounded"></div>
-                  <div class="h-3 w-10 bg-neutral-200 rounded"></div>
+ <div class="h-3 w-20 bg-neutral-200"></div>
+ <div class="h-3 w-10 bg-neutral-200"></div>
                 </div>
               </div>
             </div>
@@ -406,7 +409,7 @@ watch(
       <!-- ═══ DIREKTORI PROFIL TOKOH (GRID KARTU) ═════════════════ -->
       <section
         aria-labelledby="direktori-tokoh-title"
-        class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden"
+ class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >
         <div class="border-b border-neutral-200">
           <SectionHeading
@@ -427,13 +430,13 @@ watch(
           v-if="items.length === 0"
           class="p-12 text-center"
         >
-          <div class="w-14 h-14 rounded-full bg-neutral-100 text-neutral-400 flex items-center justify-center mx-auto mb-4">
+ <div class="w-14 h-14 rounded-full bg-neutral-100 text-neutral-400 flex items-center justify-center mx-auto mb-4">
             <IconUser class="w-7 h-7" />
           </div>
           <h4 class="font-headline text-lg font-bold text-neutral-900 mb-1">
             Tidak Ada Tokoh yang Sesuai
           </h4>
-          <p class="text-xs text-neutral-500 font-space-grotesk max-w-md mx-auto mb-4">
+          <p class="text-xs text-neutral-500 font-ui max-w-md mx-auto mb-4">
             Tidak ditemukan tokoh dengan kriteria pencarian atau filter yang Anda pilih. Coba sesuaikan kata kunci atau bersihkan filter.
           </p>
           <Button

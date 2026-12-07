@@ -286,11 +286,24 @@ onMounted(() => {
             </TableCell>
 
             <TableCell class="py-3">
-              <div class="font-semibold text-foreground text-sm leading-snug line-clamp-2">
-                {{ item.title }}
-              </div>
-              <div class="text-xs text-muted-foreground mt-0.5">
-                {{ item.institution || 'ISF Research' }} · {{ formatDate(item.release_date) }}
+              <div class="flex items-start gap-3">
+                <div class="w-16 h-10 rounded border border-border bg-muted overflow-hidden shrink-0 flex items-center justify-center">
+                  <img
+                    v-if="item.thumbnail_url"
+                    :src="item.thumbnail_url"
+                    :alt="item.title"
+                    class="w-full h-full object-cover"
+                  />
+                  <IconComponent v-else name="Image" :size="15" class="text-muted-foreground" />
+                </div>
+                <div class="min-w-0">
+                  <div class="font-semibold text-foreground text-sm leading-snug line-clamp-2">
+                    {{ item.title }}
+                  </div>
+                  <div class="text-xs text-muted-foreground mt-0.5">
+                    {{ item.institution || 'ISF Research' }} · {{ formatDate(item.release_date) }}
+                  </div>
+                </div>
               </div>
             </TableCell>
 

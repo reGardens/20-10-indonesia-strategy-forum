@@ -36,6 +36,7 @@ import IsfAdBanner from '@/Components/Isf/IsfAdBanner.vue';
 import IsfAdPopupModal from '@/Components/Isf/IsfAdPopupModal.vue';
 import CmsIklanIndex from '@/Pages/Cms/Isf/Iklan/Index.vue';
 import CmsIklanForm from '@/Pages/Cms/Isf/Iklan/Form.vue';
+import { TimePicker } from '@/Components/UI';
 import { iklanService, cmsResources } from '@/api/services/isfCmsService';
 import { useIsfPopupQueue, POPUP_QUEUE_STORAGE_KEY } from '@/Composables/useIsfPopupQueue';
 
@@ -430,7 +431,7 @@ describe('ISF Ads Unit Tests (Issue #38)', () => {
             expect(popupRows[1].textContent).toContain('Video (30s)');
         });
 
-        it('menampilkan status tayang dari server (Terjadwal, Di Luar Jam Tayang, Dijeda, Kedaluwarsa)', async () => {
+        it('menampilkan status tayang dari server (Terjadwal, Di Luar Jam Tayang, Dijeda, Selesai)', async () => {
             const mockAds = [
                 { ...baseAd, id: 1, placement: 'spanduk', type: 'banner', title: 'A', display_state: 'scheduled', order: 1 },
                 { ...baseAd, id: 2, placement: 'spanduk', type: 'banner', title: 'B', display_state: 'off_hours', order: 2 },
@@ -443,7 +444,7 @@ describe('ISF Ads Unit Tests (Issue #38)', () => {
             await new Promise((r) => setTimeout(r, 50));
 
             const states = Array.from(root.querySelectorAll('[data-testid="iklan-display-state"]')).map((el) => el.textContent.trim());
-            expect(states).toEqual(['Terjadwal', 'Di Luar Jam Tayang', 'Dijeda', 'Kedaluwarsa']);
+            expect(states).toEqual(['Terjadwal', 'Di Luar Jam Tayang', 'Dijeda', 'Selesai']);
 
             // Filter status "Dijeda"
             Array.from(root.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Dijeda').click();
@@ -553,11 +554,11 @@ describe('ISF Ads Unit Tests (Issue #38)', () => {
             expect(select).not.toBeNull();
             expect(compInstance.form.placement).toBe('');
 
-            // Status: Aktif / Dijeda / Kedaluwarsa (default Aktif)
+            // Status: hanya Aktif / Dijeda (tanpa Kedaluwarsa di form Create/Edit; default Aktif)
             const status = root.querySelector('#status');
             expect(status).not.toBeNull();
             expect(compInstance.form.status).toBe('active');
-            expect(compInstance.statusOptions.map((o) => o.label)).toEqual(['Aktif', 'Dijeda', 'Kedaluwarsa']);
+            expect(compInstance.statusOptions.map((o) => o.label)).toEqual(['Aktif', 'Dijeda']);
 
             // Jadwal tanggal + jam & jam tayang harian
             expect(root.textContent).toContain('Rentang Penayangan');
@@ -629,6 +630,40 @@ describe('ISF Ads Unit Tests (Issue #38)', () => {
                 active_hours_start: '22:00',
                 active_hours_end: '02:00',
                 status: 'active',
+            }));
+        });
+
+        it('edit iklan berstatus Selesai (expired) otomatis mengubah status form ke Dijeda (paused)', async () => {
+            vi.spyOn(cmsResources.iklan, 'get').mockResolvedValue({
+                id: 12,
+                placement: 'spanduk',
+                type: 'banner',
+                title: 'Iklan Lama',
+                start_date: '2026-11-01',
+                start_time: '00:00',
+                end_date: '2026-11-10',
+                end_time: '23:59',
+                status: 'expired',
+            });
+            const updateSpy = vi.spyOn(cmsResources.iklan, 'update').mockResolvedValue({ id: 12, status: 'paused' });
+
+            const { root, compInstance } = await renderComponent(CmsIklanForm, { id: 12 });
+            await new Promise((r) => setTimeout(r, 50));
+
+            expect(compInstance.form.status).toBe('paused');
+
+            compInstance.form.start_date = '2099-01-01';
+            compInstance.form.end_date = '2099-01-31';
+            await nextTick();
+
+            const saveBtn = Array.from(root.querySelectorAll('button')).find((b) => b.textContent.includes('Simpan Iklan'));
+            saveBtn.click();
+            await new Promise((r) => setTimeout(r, 50));
+
+            expect(updateSpy).toHaveBeenCalledWith(12, expect.objectContaining({
+                start_at: '2099-01-01 00:00',
+                end_at: '2099-01-31 23:59',
+                status: 'paused',
             }));
         });
 
@@ -746,6 +781,54 @@ describe('ISF Ads Unit Tests (Issue #38)', () => {
             vi.advanceTimersByTime(20 * 60 * 1000);
             await nextTick();
             expect(current(view.root)).toBe('11');
+            view.unmount();
+        });
+    });
+
+    describe('TimePicker — shadcn/radix-vue Popover time picker', () => {
+        it('mendukung input manual HH:mm, pilihan jam/menit lewat popover, dan tombol hapus', async () => {
+            const emitted = [];
+            const view = await renderComponent(TimePicker, {
+                id: 'tp_test',
+                modelValue: '08:15',
+                'onUpdate:modelValue': (val) => emitted.push(val),
+            });
+
+            const input = view.root.querySelector('input#tp_test');
+            expect(input).not.toBeNull();
+            expect(input.value).toBe('08:15');
+
+            // Input manual
+            input.value = '19:45';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            await nextTick();
+            expect(emitted).toContain('19:45');
+
+            // Buka popover via trigger
+            const trigger = view.root.querySelector('[data-testid="timepicker-trigger"]');
+            expect(trigger).not.toBeNull();
+            trigger.click();
+            await nextTick();
+            await nextTick();
+
+            // Radix PopoverPortal merender ke document.body
+            const buttons = Array.from(document.body.querySelectorAll('button'));
+            const hour14 = buttons.find((b) => b.textContent.trim() === '14');
+            const min35 = buttons.find((b) => b.textContent.trim() === '35');
+            expect(hour14).toBeDefined();
+            expect(min35).toBeDefined();
+
+            hour14.click();
+            await nextTick();
+            expect(emitted[emitted.length - 1]).toBe('14:15');
+
+            // Hapus waktu lewat tombol clear
+            const clearBtn = view.root.querySelector('[data-testid="timepicker-clear"]');
+            expect(clearBtn).not.toBeNull();
+            clearBtn.click();
+            await nextTick();
+            expect(emitted[emitted.length - 1]).toBe('');
+
             view.unmount();
         });
     });

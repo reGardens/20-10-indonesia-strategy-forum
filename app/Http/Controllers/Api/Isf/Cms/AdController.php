@@ -71,7 +71,7 @@ class AdController extends Controller
     public function update(Request $request, int $id): JsonResponse
     {
         $ad = $this->find($id);
-        $ad->update($this->attributes($this->validated($request)));
+        $ad->update($this->attributes($this->validated($request), $ad));
 
         return response()->json(['data' => $ad->fresh()->toCmsArray(), 'message' => 'Iklan berhasil diperbarui.']);
     }
@@ -169,7 +169,7 @@ class AdController extends Controller
     }
 
     /** Petakan input tervalidasi ke kolom tabel; field yang tidak relevan dengan penempatan dikosongkan. */
-    private function attributes(array $v): array
+    private function attributes(array $v, ?Ad $existing = null): array
     {
         $placement = $v['placement'];
         $isPopup = $placement === Ad::PLACEMENT_POPUP;
@@ -180,9 +180,14 @@ class AdController extends Controller
         $endAt = isset($v['end_at']) ? Carbon::createFromFormat('Y-m-d H:i', $v['end_at']) : null;
 
         $status = $v['status'] ?? Ad::STATUS_ACTIVE;
-        // Sudah lewat tanggal selesai → langsung kedaluwarsa.
-        if ($status === Ad::STATUS_ACTIVE && $endAt && $endAt->lte(now())) {
-            $status = Ad::STATUS_EXPIRED;
+        // Sudah lewat tanggal selesai → otomatis berstatus Selesai (expired).
+        if ($endAt && $endAt->lte(now())) {
+            if ($status === Ad::STATUS_ACTIVE || ($existing && $existing->status === Ad::STATUS_EXPIRED)) {
+                $status = Ad::STATUS_EXPIRED;
+            }
+        } elseif ($status === Ad::STATUS_EXPIRED) {
+            // Jika jadwal sudah diubah ke rentang yang berlaku/tanpa batas, status Selesai berganti ke Dijeda.
+            $status = Ad::STATUS_PAUSED;
         }
 
         $defaultSkipDelay = 10;

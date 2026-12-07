@@ -15,7 +15,7 @@ class SurveyController extends CmsResourceController
     protected string $model = Survey::class;
 
     protected array $listColumns = [
-        'id', 'title', 'slug', 'institution', 'is_isf', 'topic', 'region',
+        'id', 'title', 'slug', 'institution', 'thumbnail_url', 'is_isf', 'topic', 'region',
         'survey_period', 'release_date', 'sample_size', 'margin_of_error',
         'headline_stat_value', 'headline_stat_label', 'is_featured', 'is_member_active', 'estimated_minutes', 'order', 'status', 'created_at', 'updated_at',
     ];

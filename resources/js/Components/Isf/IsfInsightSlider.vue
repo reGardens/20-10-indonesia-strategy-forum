@@ -28,6 +28,10 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    hideDescription: {
+        type: Boolean,
+        default: false,
+    },
     class: {
         type: String,
         default: "",
@@ -127,13 +131,13 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
             <p v-if="!hideTitle" id="insight-title" class="isf-label">
                 <span><span class="text-isf-red">ISF</span><span class="ml-1 text-neutral-900">INSIGHT</span></span>
             </p>
-            <span v-else class="font-ui text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
+            <span v-else class="font-ui text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
                 Grafik Interaktif
             </span>
 
             <!-- Controls (Prev / Next & Counter) jika ada > 1 slide -->
             <div v-if="canSlide" class="flex items-center gap-1.5 text-neutral-500">
-                <span class="font-ui text-[11px] font-medium text-neutral-600 mr-1">
+                <span class="font-ui text-[10px] font-medium text-neutral-600 mr-1">
                     {{ activeIndex + 1 }}/{{ totalSlides }}
                 </span>
                 <button
@@ -163,22 +167,31 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
         <div :class="['py-4', cellPad]">
             <figure
                 data-testid="insight-chart"
-                class="isf-chart-compact rounded-[4px] border border-neutral-300 bg-[#FAFAFA] p-4 sm:p-5 transition-all"
+ class="isf-chart-compact border border-neutral-300 bg-[#FAFAFA] p-4 sm:p-5 transition-all"
             >
                 <figcaption>
                     <!-- Title -->
                     <h3
                         class="font-ui text-[16px] sm:text-[17px] font-bold leading-snug text-neutral-950"
                     >
-                        {{ currentInsight.title }}
+                        <IsfLink
+                            v-if="hideDescription && currentInsight.readMoreUrl"
+                            :to="currentInsight.readMoreUrl"
+                            class="hover:text-isf-red transition-colors"
+                        >
+                            {{ currentInsight.title }}
+                        </IsfLink>
+                        <template v-else>
+                            {{ currentInsight.title }}
+                        </template>
                     </h3>
 
                     <!-- Description + Inline "Baca selengkapnya" link -->
                     <div
-                        v-if="currentInsight.description"
+                        v-if="!hideDescription && currentInsight.description"
                         class="mt-2 font-body text-[13px] leading-relaxed text-neutral-700"
                     >
-                        <p class="line-clamp-3">{{ currentInsight.description }}</p>
+                        <p class="line-clamp-2">{{ currentInsight.description }}</p>
                         <IsfLink
                             v-if="currentInsight.readMoreUrl"
                             :to="currentInsight.readMoreUrl"
@@ -211,7 +224,7 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
                     <p class="font-ui text-[13px] font-bold leading-tight text-neutral-900 truncate">
                         {{ currentInsight.author.name }}
                     </p>
-                    <p class="font-ui text-[11px] leading-tight text-neutral-500 truncate mt-0.5">
+                    <p class="font-ui text-[10px] leading-tight text-neutral-500 truncate mt-0.5">
                         {{ currentInsight.author.role }}
                     </p>
                 </div>
@@ -227,7 +240,7 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
                 >
                     <span class="isf-stat-value">{{ topBar.display }}</span>
                     <span
-                        class="font-ui text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-600"
+                        class="font-ui text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-600"
                         >{{ topBar.label }}</span
                     >
                 </p>
@@ -245,7 +258,7 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
                     </span>
 
                     <!-- Bar Track & Fill -->
-                    <div class="relative h-5 w-full bg-neutral-200/80 rounded-xs overflow-hidden flex items-center">
+ <div class="relative h-5 w-full bg-neutral-200/80 overflow-hidden flex items-center">
                         <div
                             class="flex h-full items-center justify-start px-2 font-ui text-[10px] font-bold text-white transition-all duration-500 ease-out whitespace-nowrap text-left"
                             :class="bar.isTop ? 'bg-isf-red' : 'bg-neutral-800'"
@@ -263,13 +276,13 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
                 <div class="flex items-center gap-2">
                     <!-- Equalizer Wave Graphic -->
                     <div class="flex items-end gap-[2px] h-3.5 shrink-0" aria-hidden="true">
-                        <span class="w-[2px] h-1.5 bg-neutral-400 rounded-xs"></span>
-                        <span class="w-[2px] h-2.5 bg-neutral-400 rounded-xs"></span>
+ <span class="w-[2px] h-1.5 bg-neutral-400"></span>
+ <span class="w-[2px] h-2.5 bg-neutral-400"></span>
                         <span class="w-[2px] h-3 bg-neutral-500 rounded-xs"></span>
-                        <span class="w-[2px] h-2 bg-neutral-400 rounded-xs"></span>
+ <span class="w-[2px] h-2 bg-neutral-400"></span>
                         <span class="w-[2px] h-3.5 bg-isf-red rounded-xs"></span>
                         <span class="w-[2px] h-2.5 bg-isf-red rounded-xs"></span>
-                        <span class="w-[2px] h-1.5 bg-neutral-400 rounded-xs"></span>
+ <span class="w-[2px] h-1.5 bg-neutral-400"></span>
                     </div>
 
                     <!-- Brand text: ISF INSIGHT -->

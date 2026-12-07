@@ -32,11 +32,11 @@ Route::get('/media/{id}', [SpaController::class, 'index'])->name('isf.media.show
 Route::get('/politik', [SpaController::class, 'index'])->name('isf.politik');
 Route::get('/politik/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['pemilu', 'parlemen', 'pemerintahan', 'partai'])->name('isf.politik.subkategori');
 Route::get('/hukum', [SpaController::class, 'index'])->name('isf.hukum');
-Route::get('/hukum/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['regulasi', 'putusan', 'kasus', 'glosarium'])->name('isf.hukum.subkategori');
+Route::get('/hukum/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['regulasi', 'putusan', 'kasus', 'penegakkan-hukum', 'glosarium'])->name('isf.hukum.subkategori');
 Route::get('/kebijakan-publik', [SpaController::class, 'index'])->name('isf.kebijakan-publik');
-Route::get('/kebijakan-publik/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['ekonomi', 'kesehatan', 'pendidikan', 'pertahanan', 'lingkungan', 'policy-brief', 'monitoring', 'data-statistik', 'isf-insight', 'database-peraturan'])->name('isf.kebijakan-publik.subkategori');
+Route::get('/kebijakan-publik/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan', 'policy-brief', 'monitoring', 'data-statistik', 'isf-insight', 'database-peraturan'])->name('isf.kebijakan-publik.subkategori');
 Route::get('/sosok', [SpaController::class, 'index'])->name('isf.sosok');
-Route::get('/sosok/{kategori}', [SpaController::class, 'index'])->whereIn('kategori', ['eksekutif', 'legislatif', 'yudikatif', 'pakar', 'militer', 'pengusaha'])->name('isf.sosok.kategori');
+Route::get('/sosok/{kategori}', [SpaController::class, 'index'])->whereIn('kategori', ['politisi', 'akademisi', 'pengamat', 'aktivis', 'tokoh-masyarakat'])->name('isf.sosok.kategori');
 Route::get('/sosok/{slug}', [SpaController::class, 'index'])->name('isf.sosok.show');
 Route::get('/sosok/{slug}/{tab}', [SpaController::class, 'index'])->whereIn('tab', ['profil', 'analisis', 'jejaring', 'berita', 'kontroversi'])->name('isf.sosok.tab');
 Route::get('/opini-publik', [SpaController::class, 'index'])->name('isf.opini-publik');

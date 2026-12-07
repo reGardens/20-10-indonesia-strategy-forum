@@ -210,6 +210,7 @@ class IsfSurveiTest extends TestCase
             'title' => 'Survei Tata Kelola Baru ' . uniqid(),
             'slug' => 'survei-tata-kelola-' . uniqid(),
             'institution' => 'Lembaga Riset Independen',
+            'thumbnail_url' => '/images/survei/survei-politik.jpg',
             'is_isf' => false,
             'topic' => 'politik',
             'region' => 'nasional',
@@ -255,6 +256,7 @@ class IsfSurveiTest extends TestCase
             ->getJson("/api/cms/survei/{$newId}");
         $getRes->assertOk();
         $this->assertEquals($createPayload['title'], $getRes->json('data.title'));
+        $this->assertEquals('/images/survei/survei-politik.jpg', $getRes->json('data.thumbnail_url'));
 
         // 5. Authorized user updates the survey
         $updateRes = $this->actingAs($authorizedUser)

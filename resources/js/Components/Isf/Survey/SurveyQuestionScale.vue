@@ -42,7 +42,7 @@ function select(val) {
 
 <template>
   <div
-    class="rounded-2xl border p-5 sm:p-7 transition-all duration-200"
+ class="border p-5 sm:p-7 transition-all duration-200"
     :class="[
       error
         ? 'border-red-400 bg-red-50/20 dark:border-red-500/40 dark:bg-red-950/10'
@@ -51,7 +51,7 @@ function select(val) {
   >
     <!-- Header Pertanyaan -->
     <div class="flex items-start gap-3">
-      <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-neutral-900 text-xs font-bold text-white dark:bg-neutral-800">
+ <span class="flex h-7 w-7 shrink-0 items-center justify-center bg-neutral-900 text-xs font-bold text-white dark:bg-neutral-800">
         {{ number }}
       </span>
       <div class="flex-1 min-w-0">
@@ -61,7 +61,7 @@ function select(val) {
         </h3>
 
         <!-- Konteks / Intro Editorial ISF (Pembeda dari polling biasa) -->
-        <div v-if="question.context" class="mt-2.5 rounded-xl border-l-3 border-isf-red bg-neutral-50 dark:bg-neutral-800/60 p-3.5 text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed font-body">
+ <div v-if="question.context"class="mt-2.5 border-l-3 border-isf-red bg-neutral-50 dark:bg-neutral-800/60 p-3.5 text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed font-body">
           <p class="font-ui text-xs font-semibold text-isf-red uppercase tracking-wider mb-1">Konteks Analisis ISF</p>
           <p>{{ question.context }}</p>
         </div>
@@ -88,7 +88,7 @@ function select(val) {
           :key="val"
           type="button"
           @click="select(val)"
-          class="group relative flex flex-col items-center justify-center rounded-xl border py-3 text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-isf-red focus:ring-offset-2"
+ class="group relative flex flex-col items-center justify-center border py-3 text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-isf-red focus:ring-offset-2"
           :class="[
             modelValue === val
               ? 'border-isf-red bg-isf-red text-white shadow-md scale-105'

@@ -33,11 +33,12 @@ const props = defineProps({
 })
 
 const sectorLabels = {
-  ekonomi: { name: 'Ekonomi & Fiskal', bg: 'bg-blue-600/10 text-blue-700 border-blue-200' },
-  kesehatan: { name: 'Kesehatan', bg: 'bg-emerald-600/10 text-emerald-700 border-emerald-200' },
+  politik: { name: 'Politik', bg: 'bg-red-600/10 text-red-700 border-red-200' },
+  hukum: { name: 'Hukum', bg: 'bg-slate-600/10 text-slate-700 border-slate-200' },
+  korupsi: { name: 'Korupsi', bg: 'bg-rose-600/10 text-rose-700 border-rose-200' },
+  ekonomi: { name: 'Ekonomi', bg: 'bg-blue-600/10 text-blue-700 border-blue-200' },
+  pemilu: { name: 'Pemilu', bg: 'bg-purple-600/10 text-purple-700 border-purple-200' },
   pendidikan: { name: 'Pendidikan', bg: 'bg-amber-600/10 text-amber-700 border-amber-200' },
-  pertahanan: { name: 'Pertahanan', bg: 'bg-slate-600/10 text-slate-700 border-slate-200' },
-  lingkungan: { name: 'Lingkungan & Energi', bg: 'bg-teal-600/10 text-teal-700 border-teal-200' },
 }
 
 const sectorBadge = computed(() => {
@@ -51,8 +52,8 @@ const sectorBadge = computed(() => {
     :class="[
       'transition-all duration-200 flex flex-col justify-between',
       compact
-        ? 'py-3 px-0 lg:p-4 lg:rounded-lg lg:border'
-        : 'rounded-xl border p-5 sm:p-6 shadow-2xs hover:shadow-md',
+ ?'py-3 px-0 lg:p-4 lg:border'
+ :'border p-5 sm:p-6 shadow-2xs hover:shadow-md',
       isDark
         ? 'bg-neutral-900/90 border-neutral-800 text-neutral-100'
         : compact
@@ -67,7 +68,7 @@ const sectorBadge = computed(() => {
         <h3
           :class="[
             'font-headline font-bold tracking-tight leading-snug line-clamp-2 group-hover:text-isf-red transition-colors',
-            compact ? 'text-sm sm:text-[15px]' : 'text-base sm:text-lg',
+            compact ? 'text-[15px] sm:text-[16px]' : 'text-[18px] sm:text-[20px]',
             isDark ? 'text-white' : 'text-neutral-900'
           ]"
         >
@@ -77,28 +78,28 @@ const sectorBadge = computed(() => {
         <!-- Meta ringkas saat compact: Penyusun · Tanggal · Sumber -->
         <div
           v-if="compact"
-          class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-neutral-500 font-space-grotesk"
+          class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-neutral-500 font-ui"
         >
           <span v-if="brief.author" class="truncate max-w-full">
             Penyusun: <strong :class="isDark ? 'text-neutral-300' : 'text-neutral-700'">{{ brief.author }}</strong>
           </span>
           <span v-if="brief.author" class="text-neutral-300">•</span>
-          <span class="inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] shrink-0">
+          <span class="inline-flex items-center gap-1 font-ui tabular-nums text-[10px] sm:text-[10px] shrink-0">
             <IconCalendar class="w-3 h-3 text-neutral-400 shrink-0" />
             <span>{{ brief.published_at_formatted || brief.published_at || '2026' }}</span>
           </span>
           <span class="text-neutral-300 hidden sm:inline">•</span>
-          <span class="truncate text-[10px] sm:text-[11px] lg:hidden" :title="brief.institution || 'Sekretariat Riset ISF'">
+          <span class="truncate text-[10px] sm:text-[10px] lg:hidden" :title="brief.institution || 'Sekretariat Riset ISF'">
             Sumber: {{ brief.institution || 'Sekretariat Riset ISF' }}
           </span>
         </div>
 
         <!-- Default (non-compact) metadata -->
         <template v-else>
-          <p v-if="brief.author" class="text-xs text-neutral-500 font-space-grotesk mt-1 line-clamp-1">
+          <p v-if="brief.author" class="text-xs text-neutral-500 font-ui mt-1 line-clamp-1">
             Penyusun: <strong :class="isDark ? 'text-neutral-300' : 'text-neutral-700'">{{ brief.author }}</strong>
           </p>
-          <div class="mt-2.5 flex items-center gap-1.5 text-xs text-neutral-500 font-mono">
+          <div class="mt-2.5 flex items-center gap-1.5 text-xs text-neutral-500 font-ui tabular-nums">
             <IconCalendar class="w-3.5 h-3.5 text-neutral-400 shrink-0" />
             <span>{{ brief.published_at_formatted || brief.published_at || '2026' }}</span>
           </div>
@@ -111,7 +112,7 @@ const sectorBadge = computed(() => {
         :href="brief.pdf_path || '#'"
         target="_blank"
         rel="noopener noreferrer"
-        class="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[11px] font-space-grotesk font-bold text-white bg-isf-red hover:bg-[#b50500] transition-colors shrink-0 self-start sm:self-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red"
+        class="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[10px] font-ui font-bold text-white bg-isf-red hover:bg-[#b50500] transition-colors shrink-0 self-start sm:self-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red"
       >
         <IconDownload class="w-3 h-3" />
         <span>Unduh PDF</span>
@@ -128,7 +129,7 @@ const sectorBadge = computed(() => {
       <!-- Sumber di Kiri -->
       <div class="flex items-center gap-1.5 min-w-0 flex-1 text-neutral-500">
         <IconBuilding class="w-3.5 h-3.5 shrink-0 opacity-70" />
-        <span class="truncate text-[11px]" :title="brief.institution || 'Sekretariat Riset ISF'">
+        <span class="truncate text-[10px]" :title="brief.institution || 'Sekretariat Riset ISF'">
           Sumber: {{ brief.institution || 'Sekretariat Riset ISF' }}
         </span>
       </div>
@@ -139,8 +140,8 @@ const sectorBadge = computed(() => {
         target="_blank"
         rel="noopener noreferrer"
         :class="[
-          'inline-flex items-center gap-1.5 rounded-lg font-space-grotesk font-bold text-white bg-isf-red hover:bg-[#b50500] transition-colors shrink-0 shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red',
-          compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+          'inline-flex items-center gap-1.5 rounded-lg font-ui font-bold text-white bg-isf-red hover:bg-[#b50500] transition-colors shrink-0 shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red',
+          compact ? 'px-2.5 py-1 text-[10px]' : 'px-3 py-1.5 text-xs'
         ]"
       >
         <IconDownload class="w-3.5 h-3.5" />

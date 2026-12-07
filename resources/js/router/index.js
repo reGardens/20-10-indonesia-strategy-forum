@@ -72,7 +72,7 @@ const routes = [
         meta: { title: 'Sosok & Tokoh Strategis · Indonesia Strategy Forum' }
       },
       {
-        path: ':kategori(eksekutif|legislatif|pakar)',
+        path: ':kategori(politisi|akademisi|pengamat|aktivis|tokoh-masyarakat)',
         name: 'isf-sosok-kategori',
         component: () => import('../Pages/Isf/views/SosokView.vue'),
         meta: { title: 'Sosok & Tokoh Strategis · Indonesia Strategy Forum' }
@@ -148,7 +148,7 @@ const routes = [
         meta: { title: 'Hukum · Indonesia Strategy Forum' }
       },
       {
-        path: ':subkategori(regulasi|putusan|kasus|glosarium)',
+        path: ':subkategori(regulasi|putusan|kasus|penegakkan-hukum|glosarium)',
         name: 'isf-hukum-subkategori',
         component: () => import('../Pages/Isf/views/HukumView.vue'),
         meta: { title: 'Hukum · Indonesia Strategy Forum' }
@@ -170,7 +170,7 @@ const routes = [
         meta: { title: 'Kebijakan Publik · Indonesia Strategy Forum' }
       },
       {
-        path: ':subkategori(ekonomi|kesehatan|pendidikan|pertahanan|lingkungan|policy-brief|monitoring|data-statistik|isf-insight|database-peraturan)',
+        path: ':subkategori(politik|hukum|korupsi|ekonomi|pemilu|pendidikan|policy-brief|monitoring|data-statistik|isf-insight|database-peraturan)',
         name: 'isf-kebijakan-publik-subkategori',
         component: () => import('../Pages/Isf/views/KebijakanPublikView.vue'),
         meta: { title: 'Kebijakan Publik · Indonesia Strategy Forum' }

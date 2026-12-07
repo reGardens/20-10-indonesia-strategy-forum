@@ -49,7 +49,7 @@ const avatarUrl = computed(() => {
 <template>
   <div
     :class="[
-      'relative flex flex-col justify-between rounded-lg border p-3.5 sm:p-4 transition-all duration-200',
+'relative flex flex-col justify-between border p-3.5 sm:p-4 transition-all duration-200',
       theme === 'dark'
         ? 'bg-neutral-900/90 border-neutral-800 hover:border-neutral-700 text-neutral-100'
         : 'bg-white border-neutral-200 hover:border-neutral-300 text-neutral-900 shadow-xs'
@@ -60,14 +60,14 @@ const avatarUrl = computed(() => {
       <!-- Author Type Badge -->
       <span
         v-if="isTokoh"
-        class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide uppercase font-space-grotesk bg-amber-500/10 text-amber-600 border border-amber-500/25"
+        class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide uppercase font-ui bg-amber-500/10 text-amber-600 border border-amber-500/25"
       >
         <IconUserCheck class="w-3 h-3 shrink-0" />
         Tokoh Publik
       </span>
       <span
         v-else
-        class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide uppercase font-space-grotesk bg-sky-500/10 text-sky-600 border border-sky-500/25"
+        class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide uppercase font-ui bg-sky-500/10 text-sky-600 border border-sky-500/25"
       >
         <IconMessageCircle2 class="w-3 h-3 shrink-0" />
         Suara Netizen
@@ -76,7 +76,7 @@ const avatarUrl = computed(() => {
       <!-- Topic Pill -->
       <span
         v-if="quote.isu_terkait"
-        class="text-[10px] sm:text-[11px] font-mono text-neutral-500 truncate max-w-[130px] sm:max-w-[170px]"
+        class="text-[10px] sm:text-[10px] font-ui tabular-nums text-neutral-500 truncate max-w-[130px] sm:max-w-[170px]"
         :title="quote.isu_terkait"
       >
         #{{ quote.isu_terkait }}
@@ -85,7 +85,7 @@ const avatarUrl = computed(() => {
 
     <!-- Quote Body (ringkas dengan garis aksen kiri) -->
     <blockquote
-      class="font-newsreader italic text-[13px] sm:text-[15px] leading-snug sm:leading-relaxed border-l-2 border-isf-red/70 pl-3 line-clamp-3"
+      class="font-serif italic text-[13px] sm:text-[15px] leading-snug sm:leading-relaxed border-l-2 border-isf-red/70 pl-3 line-clamp-3"
       :class="theme === 'dark' ? 'text-neutral-200' : 'text-neutral-800'"
     >
       "{{ quote.kutipan }}"
@@ -114,7 +114,7 @@ const avatarUrl = computed(() => {
           <div
             v-else
             :class="[
-              'w-8 h-8 isf-dot-round flex items-center justify-center font-bold text-[10px] font-space-grotesk border',
+              'w-8 h-8 isf-dot-round flex items-center justify-center font-bold text-[10px] font-ui border',
               isTokoh
                 ? 'bg-amber-500/15 text-amber-700 border-amber-500/30'
                 : 'bg-sky-500/15 text-sky-700 border-sky-500/30'
@@ -130,7 +130,7 @@ const avatarUrl = computed(() => {
             :is="tokohSlug ? RouterLink : 'div'"
             :to="tokohSlug ? `/tokoh/${tokohSlug}` : undefined"
             :class="[
-              'block font-space-grotesk font-bold text-xs truncate',
+              'block font-ui font-bold text-xs truncate',
               tokohSlug
                 ? 'hover:text-isf-red transition-colors underline-offset-2 hover:underline'
                 : '',
@@ -139,7 +139,7 @@ const avatarUrl = computed(() => {
           >
             {{ quote.tokoh_nama }}
           </component>
-          <p class="text-[10px] sm:text-[11px] text-neutral-500 font-space-grotesk truncate">
+          <p class="text-[10px] sm:text-[10px] text-neutral-500 font-ui truncate">
             {{ quote.tokoh_jabatan || (isTokoh ? 'Tokoh Publik' : 'Warga / Netizen') }}
           </p>
         </div>
@@ -152,16 +152,16 @@ const avatarUrl = computed(() => {
           :href="quote.sumber_url"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 text-[11px] font-space-grotesk text-isf-red hover:text-red-400 font-medium transition-colors"
+          class="inline-flex items-center gap-1 text-[10px] font-ui text-isf-red hover:text-red-400 font-medium transition-colors"
           :title="`Buka sumber: ${quote.sumber_nama || 'Tautan'}`"
         >
           <span class="max-w-[90px] sm:max-w-[120px] truncate">{{ quote.sumber_nama || 'Sumber' }}</span>
           <IconExternalLink class="w-3 h-3 shrink-0" />
         </a>
-        <span v-else-if="quote.sumber_nama" class="text-[11px] text-neutral-400 font-space-grotesk block truncate max-w-[110px]">
+        <span v-else-if="quote.sumber_nama" class="text-[10px] text-neutral-400 font-ui block truncate max-w-[110px]">
           {{ quote.sumber_nama }}
         </span>
-        <span v-if="formattedDate" class="text-[10px] text-neutral-500 font-mono block mt-0.5">
+        <span v-if="formattedDate" class="text-[10px] text-neutral-500 font-ui tabular-nums block mt-0.5">
           {{ formattedDate }}
         </span>
       </div>

@@ -41,6 +41,10 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    fill: {
+        type: Boolean,
+        default: false,
+    },
     class: {
         type: String,
         default: "",
@@ -79,14 +83,14 @@ const boxClasses = computed(() =>
     cn(
         "flex w-full flex-col items-center justify-center gap-2 bg-neutral-200 text-center text-neutral-500",
         props.bare ? "p-2" : "p-4",
-        ASPECTS[props.aspect] || ASPECTS.video,
+        props.fill ? "h-full" : ASPECTS[props.aspect] || ASPECTS.video,
     ),
 );
 
 const imageClasses = computed(() =>
     cn(
         "block h-full w-full max-w-full bg-neutral-200 object-cover",
-        ASPECTS[props.aspect] || ASPECTS.video,
+        props.fill ? "" : ASPECTS[props.aspect] || ASPECTS.video,
     ),
 );
 </script>

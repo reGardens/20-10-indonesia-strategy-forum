@@ -99,14 +99,14 @@ function buildChartOption() {
       padding: [8, 12],
       textStyle: {
         color: '#FFFFFF',
-        fontFamily: "'Space Grotesk', sans-serif",
+        fontFamily: "'DINish', 'Helvetica Neue', Helvetica, Arial, sans-serif",
       },
       formatter: (params) => {
         const item = params.data?.raw
         if (!item) return ''
         const pct = item.persentase || ((item.jumlah_kursi / total) * 100).toFixed(2)
         return `
-          <div style="font-family: 'Space Grotesk', sans-serif; min-width: 140px;">
+          <div style="font-family: 'DINish', 'Helvetica Neue', Helvetica, Arial, sans-serif; min-width: 140px;">
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
               <span style="display: inline-block; width: 10px; height: 10px; border-radius: 9999px; background-color: ${item.warna_partai};"></span>
               <strong style="color: #FFFFFF; font-size: 13px;">${item.partai} (${item.singkatan || item.partai})</strong>
@@ -301,14 +301,14 @@ onBeforeUnmount(() => {
           <span class="inline-flex items-center justify-center w-7 h-7 rounded-md bg-isf-red/20 text-isf-red border border-isf-red/30 shrink-0">
             <IconBuildingBank class="w-4 h-4" />
           </span>
-          <h3 class="font-space-grotesk text-sm sm:text-base md:text-lg font-bold text-white tracking-tight">
+          <h3 class="font-ui text-sm sm:text-base md:text-lg font-bold text-white tracking-tight">
             Komposisi Parlemen {{ activeLembaga }} RI
           </h3>
-          <span class="text-[10px] sm:text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-white/10 text-neutral-300 shrink-0">
+          <span class="text-[10px] sm:text-[10px] font-ui tabular-nums font-bold px-2 py-0.5 rounded bg-white/10 text-neutral-300 shrink-0">
             Periode {{ activePeriode }}
           </span>
         </div>
-        <p class="text-[11px] sm:text-xs text-neutral-400 mt-1 font-space-grotesk">
+        <p class="text-[10px] sm:text-xs text-neutral-400 mt-1 font-ui">
           Total <strong class="text-white">{{ totalKursi }} Kursi</strong> • Ambang Mayoritas: <strong class="text-amber-400">{{ thresholdMajority }} Kursi</strong>
         </p>
       </div>
@@ -330,26 +330,26 @@ onBeforeUnmount(() => {
 
           <!-- Center Hole Information -->
           <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none select-none px-4">
-            <div class="font-space-grotesk text-2xl sm:text-3xl font-black text-white leading-none">
+            <div class="font-ui text-2xl sm:text-3xl font-black text-white leading-none">
               {{ activeParty ? activeParty.jumlah_kursi : totalKursi }}
             </div>
-            <div class="font-space-grotesk text-[10px] sm:text-[11px] font-bold text-neutral-300 uppercase tracking-wider mt-1 truncate max-w-[140px]">
+            <div class="font-ui text-[10px] sm:text-[10px] font-bold text-neutral-300 uppercase tracking-wider mt-1 truncate max-w-[140px]">
               {{ activeParty ? (activeParty.singkatan || activeParty.partai) : `Total Kursi ${activeLembaga}` }}
             </div>
-            <div class="font-mono text-[10px] sm:text-[11px] font-semibold text-amber-400 mt-0.5 truncate">
+            <div class="font-ui tabular-nums text-[10px] sm:text-[10px] font-semibold text-amber-400 mt-0.5 truncate">
               {{ activeParty ? `${activeParty.persentase}% Porsi` : `Ambang 50%: ${thresholdMajority}` }}
             </div>
           </div>
         </div>
 
-        <div class="text-[11px] font-mono text-neutral-400 text-center mt-1">
+        <div class="text-[10px] font-ui tabular-nums text-neutral-400 text-center mt-1">
           Ambang Batas Mayoritas Parlemen (50% + 1): <strong class="text-amber-400">{{ thresholdMajority }} Kursi</strong>
         </div>
       </div>
 
       <!-- Interactive Legend & Details List (Right col 6) -->
       <div class="lg:col-span-6 flex flex-col gap-2 w-full mt-3 lg:mt-0">
-        <div class="text-xs font-space-grotesk font-bold text-neutral-300 uppercase tracking-wider pb-1 flex items-center justify-between">
+        <div class="text-xs font-ui font-bold text-neutral-300 uppercase tracking-wider pb-1 flex items-center justify-between">
           <span>Komposisi Fraksi / Partai</span>
           <span class="text-[10px] font-normal text-neutral-400 normal-case hidden sm:inline">Arahkan atau pilih untuk menyorot</span>
           <span class="text-[10px] font-normal text-neutral-400 normal-case sm:hidden">Sentuh untuk menyorot</span>
@@ -367,7 +367,7 @@ onBeforeUnmount(() => {
             @focus="setActiveParty(item)"
             @blur="clearActiveParty"
             :class="[
-              'w-full flex flex-col gap-1 p-2 rounded-lg border transition-all text-left font-space-grotesk cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-isf-red',
+'w-full flex flex-col gap-1 p-2 border transition-all text-left font-ui cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-isf-red',
               activeParty && activeParty.id === item.id
                 ? 'bg-white/15 border-white/60 shadow-xs'
                 : 'bg-neutral-900/60 border-neutral-800 hover:bg-neutral-800/80 hover:border-neutral-700'
@@ -390,13 +390,13 @@ onBeforeUnmount(() => {
                 <span class="text-xs font-bold text-white">
                   {{ item.jumlah_kursi }} <span class="text-[10px] font-normal text-neutral-400">kursi</span>
                 </span>
-                <span class="text-[10px] font-mono font-medium text-amber-400 min-w-[38px] text-right">
+                <span class="text-[10px] font-ui tabular-nums font-medium text-amber-400 min-w-[38px] text-right">
                   {{ item.persentase }}%
                 </span>
               </div>
             </div>
             <!-- Mini progress bar per fraksi -->
-            <div class="w-full h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
+ <div class="w-full h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
               <div
                 class="h-full rounded-full transition-all duration-300"
                 :style="{ width: `${item.persentase}%`, backgroundColor: item.warna_partai }"
@@ -414,7 +414,7 @@ onBeforeUnmount(() => {
         @click="showTable = !showTable"
         :aria-expanded="showTable"
         aria-controls="isf-parliament-accessible-table"
-        class="inline-flex items-center gap-2 text-xs font-space-grotesk font-semibold text-neutral-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red rounded py-1 px-1.5"
+        class="inline-flex items-center gap-2 text-xs font-ui font-semibold text-neutral-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red rounded py-1 px-1.5"
       >
         <IconTable class="w-4 h-4 text-isf-red shrink-0" />
         <span class="hidden sm:inline">{{ showTable ? 'Sembunyikan Tabel Alternatif' : 'Tampilkan Tabel Alternatif (Untuk Aksesibilitas & Pembaca Layar)' }}</span>
@@ -426,17 +426,17 @@ onBeforeUnmount(() => {
       <div
         v-show="showTable"
         id="isf-parliament-accessible-table"
-        class="mt-3 overflow-x-auto rounded-lg border border-neutral-700/80 bg-neutral-900/95 p-1 w-full"
+ class="mt-3 overflow-x-auto border border-neutral-700/80 bg-neutral-900/95 p-1 w-full"
       >
         <div class="sm:hidden flex items-center justify-between text-[10px] text-neutral-400 px-2 py-1 border-b border-neutral-800">
           <span>← Geser ke samping untuk melihat seluruh kolom →</span>
         </div>
-        <table class="w-full text-left font-space-grotesk text-xs border-collapse" style="min-width: 540px;">
+        <table class="w-full text-left font-ui text-xs border-collapse" style="min-width: 540px;">
           <caption class="sr-only">
             Tabel komposisi perolehan kursi lembaga {{ activeLembaga }} periode {{ activePeriode }}
           </caption>
           <thead>
-            <tr class="border-b border-neutral-800 text-neutral-400 bg-neutral-800/60 text-[11px] uppercase tracking-wider">
+            <tr class="border-b border-neutral-800 text-neutral-400 bg-neutral-800/60 text-[10px] uppercase tracking-wider">
               <th scope="col" class="py-2.5 px-2 text-center w-10 whitespace-nowrap">#</th>
               <th scope="col" class="py-2.5 px-3 font-semibold whitespace-nowrap" style="min-width: 190px;">Nama Partai / Fraksi</th>
               <th scope="col" class="py-2.5 px-3 font-semibold whitespace-nowrap" style="min-width: 110px;">Singkatan</th>
@@ -453,7 +453,7 @@ onBeforeUnmount(() => {
                 activeParty && activeParty.id === row.id ? 'bg-white/10' : 'hover:bg-white/5'
               ]"
             >
-              <td class="py-2.5 px-2 text-center text-neutral-500 font-mono text-[11px] whitespace-nowrap">
+              <td class="py-2.5 px-2 text-center text-neutral-500 font-ui tabular-nums text-[10px] whitespace-nowrap">
                 {{ idx + 1 }}
               </td>
               <td class="py-2.5 px-3 font-medium text-white" style="min-width: 190px; max-width: 250px;">
@@ -461,13 +461,13 @@ onBeforeUnmount(() => {
                   {{ row.partai }}
                 </span>
               </td>
-              <td class="py-2.5 px-3 text-neutral-300 font-mono text-xs whitespace-nowrap" style="min-width: 110px;">
+              <td class="py-2.5 px-3 text-neutral-300 font-ui tabular-nums text-xs whitespace-nowrap" style="min-width: 110px;">
                 {{ row.singkatan || '-' }}
               </td>
-              <td class="py-2.5 px-3 text-right font-bold text-white font-mono text-xs whitespace-nowrap" style="min-width: 100px;">
-                {{ row.jumlah_kursi }} <span class="text-[10px] font-normal text-neutral-400 font-space-grotesk">kursi</span>
+              <td class="py-2.5 px-3 text-right font-bold text-white font-ui tabular-nums text-xs whitespace-nowrap" style="min-width: 100px;">
+                {{ row.jumlah_kursi }} <span class="text-[10px] font-normal text-neutral-400 font-ui">kursi</span>
               </td>
-              <td class="py-2.5 px-3 text-right text-amber-400 font-mono text-xs whitespace-nowrap" style="min-width: 80px;">
+              <td class="py-2.5 px-3 text-right text-amber-400 font-ui tabular-nums text-xs whitespace-nowrap" style="min-width: 80px;">
                 {{ row.persentase }}%
               </td>
             </tr>
@@ -477,10 +477,10 @@ onBeforeUnmount(() => {
               <td colspan="3" class="py-2.5 px-3 text-right text-xs whitespace-nowrap uppercase tracking-wider">
                 TOTAL KURSI {{ activeLembaga }}
               </td>
-              <td class="py-2.5 px-3 text-right font-mono text-xs text-isf-red whitespace-nowrap">
+              <td class="py-2.5 px-3 text-right font-ui tabular-nums text-xs text-isf-red whitespace-nowrap">
                 {{ totalKursi }} kursi
               </td>
-              <td class="py-2.5 px-3 text-right font-mono text-xs whitespace-nowrap">
+              <td class="py-2.5 px-3 text-right font-ui tabular-nums text-xs whitespace-nowrap">
                 100%
               </td>
             </tr>

@@ -313,9 +313,9 @@ defineExpose({
 
             <!-- Sisi Kiri -->
             <div
-                class="isf-side isf-side--left hidden lg:flex flex-col items-start justify-center min-w-[220px] xl:min-w-[260px] text-left font-space-grotesk select-none shrink-0"
+                class="isf-side isf-side--left hidden lg:flex flex-col items-start justify-center min-w-[220px] xl:min-w-[260px] text-left font-ui select-none shrink-0"
             >
-                <span class="text-[11px] font-bold tracking-[0.12em] text-neutral-300 uppercase whitespace-nowrap">
+                <span class="text-[10px] font-bold tracking-[0.12em] text-neutral-300 uppercase whitespace-nowrap">
                     {{ currentDateStr }}
                 </span>
                 <span class="text-[10px] tracking-[0.08em] text-neutral-400 mt-0.5 whitespace-nowrap">
@@ -334,10 +334,10 @@ defineExpose({
                     opacity-0 → 1 when isScrolled via CSS class on <header>
                 -->
                 <div v-if="isScrolled" class="isf-title isf-title--compact inline-flex items-center justify-center gap-x-2.5 py-0.5 select-none whitespace-nowrap">
-                    <span class="text-[1.3rem] sm:text-[1.5rem] font-bold text-isf-red font-space-grotesk leading-none shrink-0">ISF</span>
+                    <span class="text-[1.3rem] sm:text-[1.5rem] font-bold text-isf-red font-dinish leading-none shrink-0">ISF</span>
                     <span aria-hidden="true" class="h-3.5 sm:h-4 w-px bg-white/25 shrink-0"></span>
                     {{ " " }}
-                    <span class="text-[11px] sm:text-[12.5px] font-bold text-white font-space-grotesk tracking-[1.5px] uppercase shrink-0" style="letter-spacing:1.5px">Indonesia Strategy Forum</span>
+                    <span class="text-[11px] sm:text-[12.5px] font-bold text-white font-dinish tracking-[1.5px] uppercase shrink-0" style="letter-spacing:1.5px">Indonesia Strategy Forum</span>
                 </div>
 
                 <!--
@@ -349,11 +349,11 @@ defineExpose({
                     <div
                         class="inline-flex items-center justify-center gap-x-2.5 sm:gap-x-3 md:gap-x-3.5 xl:gap-x-4 py-0.5 sm:py-1 max-w-full select-none whitespace-nowrap"
                     >
-                        <span class="text-[1.3rem] sm:text-[1.65rem] md:text-[2.1rem] xl:text-[2.6rem] font-bold text-isf-red font-space-grotesk leading-none shrink-0">ISF</span>
+                        <span class="text-[1.3rem] sm:text-[1.65rem] md:text-[2.1rem] xl:text-[2.6rem] font-bold text-isf-red font-dinish leading-none shrink-0">ISF</span>
                         <span aria-hidden="true" class="h-3.5 sm:h-7 md:h-8 xl:h-9 w-px bg-white/25 sm:bg-white/20 shrink-0"></span>
                         {{ " " }}
                         <span
-                            class="text-[11px] sm:text-[1.65rem] md:text-[2.1rem] xl:text-[2.6rem] font-bold text-white font-space-grotesk leading-none uppercase sm:normal-case tracking-[1.5px] sm:tracking-[1px] md:tracking-[1.5px] xl:tracking-[2px] shrink-0"
+                            class="text-[11px] sm:text-[1.65rem] md:text-[2.1rem] xl:text-[2.6rem] font-bold text-white font-dinish leading-none uppercase sm:normal-case tracking-[1.5px] sm:tracking-[1px] md:tracking-[1.5px] xl:tracking-[2px] shrink-0"
                             style="letter-spacing:1.5px"
                         >Indonesia Strategy Forum</span>
                     </div>
@@ -362,9 +362,9 @@ defineExpose({
 
             <!-- Sisi Kanan -->
             <div
-                class="isf-side isf-side--right hidden lg:flex flex-col items-end justify-center min-w-[220px] xl:min-w-[260px] text-right font-space-grotesk select-none shrink-0"
+                class="isf-side isf-side--right hidden lg:flex flex-col items-end justify-center min-w-[220px] xl:min-w-[260px] text-right font-ui select-none shrink-0"
             >
-                <div class="flex items-center gap-x-1.5 text-[11px] font-semibold text-neutral-300 tracking-[0.04em] whitespace-nowrap">
+                <div class="flex items-center gap-x-1.5 text-[10px] font-semibold text-neutral-300 tracking-[0.04em] whitespace-nowrap">
                     <span>IHSG 7.450 <span class="text-emerald-400 font-bold">(+0.3%)</span></span>
                     <span class="text-neutral-500">•</span>
                     <span>USD/IDR 15.620</span>
@@ -410,7 +410,7 @@ defineExpose({
                     aria-label="Navigasi utama"
                     class="isf-no-scrollbar min-w-0 flex-1 overflow-x-auto overflow-y-hidden px-1 sm:px-2 flex items-center justify-start xl:justify-center scroll-smooth overscroll-x-contain"
                 >
-                    <ul class="flex items-center gap-x-3 sm:gap-x-5 xl:gap-x-6 py-1 font-space-grotesk text-[12px] sm:text-[13px] font-semibold xl:text-[14px] whitespace-nowrap shrink-0">
+                    <ul class="flex items-center gap-x-3 sm:gap-x-5 xl:gap-x-6 py-1 font-ui text-[12px] sm:text-[13px] font-semibold xl:text-[14px] whitespace-nowrap shrink-0">
                         <template v-for="(group, groupIndex) in NAV_GROUPS" :key="groupIndex">
                             <li v-if="groupIndex > 0 && group.length > 0" aria-hidden="true" class="mx-1 h-3.5 w-px bg-neutral-700 shrink-0"></li>
                             <li v-for="link in group" :key="link.label" class="shrink-0">
@@ -452,7 +452,7 @@ defineExpose({
                     <template v-else>
                         <a
                             href="/login"
-                            :class="['hidden whitespace-nowrap font-space-grotesk text-[11px] md:text-[12px] font-bold uppercase tracking-[0.1em] rounded-md border border-white/30 px-2.5 py-1 text-white transition-all hover:border-isf-red hover:bg-isf-red hover:text-white sm:inline shadow-2xs', focusRing]"
+                            :class="['hidden whitespace-nowrap font-ui text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] rounded-md border border-white/30 px-2.5 py-1 text-white transition-all hover:border-isf-red hover:bg-isf-red hover:text-white sm:inline shadow-2xs', focusRing]"
                         >Masuk</a>
                     </template>
 
@@ -482,7 +482,7 @@ defineExpose({
             @keydown.esc="closeMenu"
         >
             <nav aria-label="Menu lengkap" class="w-full px-4 py-4 sm:px-6 md:px-8 xl:px-12">
-                <ul class="grid grid-cols-2 gap-x-6 gap-y-2 font-space-grotesk text-[14px] font-semibold sm:grid-cols-4">
+                <ul class="grid grid-cols-2 gap-x-6 gap-y-2 font-ui text-[14px] font-semibold sm:grid-cols-4">
                     <li v-for="link in NAV_LINKS" :key="link.label">
                         <router-link
                             v-if="link.to.startsWith('/')"
@@ -500,7 +500,7 @@ defineExpose({
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-800 pt-3">
                     <div class="flex items-center gap-4">
                         <template v-if="isLoggedIn">
-                            <router-link to="/anggota" :class="['flex items-center gap-2 font-space-grotesk text-[12px] font-bold text-white hover:text-isf-red transition-colors', focusRing]">
+                            <router-link to="/anggota" :class="['flex items-center gap-2 font-ui text-[12px] font-bold text-white hover:text-isf-red transition-colors', focusRing]">
                                 <span class="inline-flex h-6 w-6 items-center justify-center rounded-xs bg-isf-red text-[10px] font-bold text-white">{{ memberInitials }}</span>
                                 <span>{{ sessionUser.name || "Portal Anggota" }}</span>
                             </router-link>
@@ -510,15 +510,15 @@ defineExpose({
                                     type="button"
                                     :disabled="loggingOut"
                                     data-testid="menu-logout"
-                                    :class="['font-space-grotesk text-[11px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors disabled:opacity-50', focusRing]"
+                                    :class="['font-ui text-[10px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors disabled:opacity-50', focusRing]"
                                     @click="handleLogout"
                                 >Keluar</button>
                             </template>
                         </template>
                         <template v-else>
-                            <router-link to="/anggota" :class="['font-space-grotesk text-[11px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors', focusRing]">Portal Anggota</router-link>
+                            <router-link to="/anggota" :class="['font-ui text-[10px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors', focusRing]">Portal Anggota</router-link>
                             <span class="text-neutral-500">|</span>
-                            <a href="/login" :class="['font-space-grotesk text-[11px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors', focusRing]">Masuk</a>
+                            <a href="/login" :class="['font-ui text-[10px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors', focusRing]">Masuk</a>
                         </template>
                     </div>
                 </div>
@@ -541,7 +541,7 @@ defineExpose({
                             v-model="searchQuery"
                             type="search"
                             placeholder="Cari artikel, isu, tokoh, infografik, briefing, atau video..."
-                            class="font-space-grotesk focus-visible:ring-isf-red !bg-isf-navy border-neutral-700 text-white placeholder:text-neutral-400 w-full pr-8"
+                            class="font-ui focus-visible:ring-isf-red !bg-isf-navy border-neutral-700 text-white placeholder:text-neutral-400 w-full pr-8"
                             style="background-color: #0B1220;"
                         />
                         <button
@@ -554,11 +554,11 @@ defineExpose({
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
                     </div>
-                    <button type="submit" :class="['rounded-md bg-isf-red px-4 py-2 font-space-grotesk text-[11px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-isf-red-dark shadow-2xs shrink-0', focusRing]">Cari</button>
+                    <button type="submit" :class="['rounded-md bg-isf-red px-4 py-2 font-ui text-[10px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-isf-red-dark shadow-2xs shrink-0', focusRing]">Cari</button>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-                    <span class="text-neutral-400 font-ui text-[11px] font-semibold flex items-center gap-1.5 shrink-0">
+                    <span class="text-neutral-400 font-ui text-[10px] font-semibold flex items-center gap-1.5 shrink-0">
                         <span class="h-1.5 w-1.5 rounded-full bg-isf-red"></span>
                         Tren Pencarian:
                     </span>
@@ -568,14 +568,14 @@ defineExpose({
                             :key="keyword"
                             type="button"
                             @click="selectSuggestion(keyword)"
-                            class="rounded-full bg-white/10 hover:bg-isf-red hover:text-white text-neutral-300 px-2.5 py-0.5 text-[11px] font-ui transition-colors cursor-pointer"
+                            class="rounded-full bg-white/10 hover:bg-isf-red hover:text-white text-neutral-300 px-2.5 py-0.5 text-[10px] font-ui transition-colors cursor-pointer"
                         >
                             {{ keyword }}
                         </button>
                     </div>
                 </div>
 
-                <p v-if="searchPending && !searchQuery?.trim()" class="w-full text-sm font-space-grotesk text-neutral-400" aria-live="polite">Pencarian akan segera tersedia.</p>
+                <p v-if="searchPending && !searchQuery?.trim()" class="w-full text-sm font-ui text-neutral-400" aria-live="polite">Pencarian akan segera tersedia.</p>
             </form>
         </div>
         <WhatsAppVerifyDialog
@@ -592,8 +592,12 @@ defineExpose({
 <style scoped>
 /* ── Typography Emulator Variants ────────────────────────────────────────── */
 .isf-header.isf-font-montserrat,
-.isf-header.isf-font-montserrat :where(.font-space-grotesk, span, a, button, nav, p, input) {
-    font-family: 'Montserrat', sans-serif !important;
+.isf-header.isf-font-montserrat :where(.font-space-grotesk, .font-ui, .font-dinish, span, a, button, nav, p, input):not(.isf-wordmark):not(.isf-wordmark *) {
+    font-family: "DINish", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+}
+
+.isf-header.isf-font-montserrat :where(.isf-wordmark, .isf-wordmark *) {
+    font-family: "DINish", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
 }
 
 .isf-header.isf-font-arial,

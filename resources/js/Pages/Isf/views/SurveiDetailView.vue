@@ -283,11 +283,11 @@ watch(
 </script>
 
 <template>
-  <div class="isf-theme font-space-grotesk min-h-screen bg-white text-neutral-900 antialiased pb-20">
+  <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- ═══ HEADER HERO ═══ -->
     <header class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 pb-4 sm:pb-6">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
-        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs text-neutral-400 mb-2 sm:mb-3">
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-xs text-neutral-400 mb-2 sm:mb-3">
           <RouterLink to="/beranda" class="hover:text-white transition-colors">Beranda</RouterLink>
           <IconChevronRight class="w-3 h-3 opacity-60" />
           <RouterLink to="/survei" class="hover:text-white transition-colors">Survei</RouterLink>
@@ -297,10 +297,10 @@ watch(
 
         <div v-if="survey">
           <div class="flex flex-wrap items-center gap-1.5 mb-2">
-            <span class="inline-flex items-center px-2 py-0.5 text-[11px] font-bold uppercase bg-isf-red text-white">
+            <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase bg-isf-red text-white">
               {{ topicLabel }}
             </span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-white/10 text-neutral-200">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium bg-white/10 text-neutral-200">
               <IconClock class="w-3 h-3" />
               {{ survey.estimated_minutes || 5 }} Menit
             </span>
@@ -322,8 +322,8 @@ watch(
       v-if="status === 'loading' && !data"
       class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-8 space-y-6 animate-pulse max-w-4xl mx-auto"
     >
-      <div class="h-24 bg-neutral-100 rounded-lg border border-neutral-200"></div>
-      <div class="h-64 bg-neutral-100 rounded-lg border border-neutral-200"></div>
+ <div class="h-24 bg-neutral-100 border border-neutral-200"></div>
+ <div class="h-64 bg-neutral-100 border border-neutral-200"></div>
     </main>
 
     <!-- ═══ ERROR STATE ═══ -->
@@ -354,7 +354,7 @@ watch(
         <!-- A. AUTH GUARD: JIKA BELUM LOGIN -->
         <div
           v-if="!isLoggedIn"
-          class="rounded-lg border border-neutral-300 bg-white p-8 text-center shadow-xs space-y-4"
+ class="border border-neutral-300 bg-white p-8 text-center shadow-xs space-y-4"
         >
           <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-isf-red/10 text-isf-red">
             <IconLock class="h-7 w-7" />
@@ -375,7 +375,7 @@ watch(
             </a>
             <a
               href="/register"
-              class="inline-flex items-center px-6 py-3 rounded-md border border-neutral-300 bg-neutral-50 hover:bg-neutral-100 text-neutral-800 font-semibold text-sm transition-colors"
+ class="inline-flex items-center px-6 py-3 border border-neutral-300 bg-neutral-50 hover:bg-neutral-100 text-neutral-800 font-semibold text-sm transition-colors"
             >
               Daftar Akun
             </a>
@@ -384,7 +384,7 @@ watch(
 
         <!-- B. HALAMAN TERIMA KASIH & HASIL SEMENTARA (JIKA SUDAH SELESAI) -->
         <div v-else-if="isCompleted" class="space-y-6">
-          <div class="rounded-lg border border-neutral-300 bg-white p-8 text-center shadow-xs space-y-4">
+ <div class="border border-neutral-300 bg-white p-8 text-center shadow-xs space-y-4">
             <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
               <IconCircleCheck class="h-8 w-8" />
             </div>
@@ -406,7 +406,7 @@ watch(
           </div>
 
           <!-- Hasil Sementara (Reward Member) -->
-          <div v-if="survey.chart_data?.segments?.length > 0 || survey.headline_stat_value" class="rounded-lg border border-neutral-300 bg-white p-6 shadow-xs space-y-5">
+ <div v-if="survey.chart_data?.segments?.length > 0 || survey.headline_stat_value"class="border border-neutral-300 bg-white p-6 shadow-xs space-y-5">
             <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
               <h3 class="font-headline text-lg font-bold text-neutral-900 flex items-center gap-2">
                 <IconChartBar class="w-5 h-5 text-isf-red" />
@@ -417,7 +417,7 @@ watch(
               </span>
             </div>
 
-            <div v-if="survey.headline_stat_value" class="rounded-md bg-neutral-50 border border-neutral-200 p-4 flex items-center gap-4">
+ <div v-if="survey.headline_stat_value"class="bg-neutral-50 border border-neutral-200 p-4 flex items-center gap-4">
               <span class="font-headline text-3xl sm:text-4xl font-black text-isf-red shrink-0">
                 {{ survey.headline_stat_value }}
               </span>
@@ -449,7 +449,7 @@ watch(
           <!-- Pengantar / Intro Singkat -->
           <div
             v-if="survey.editorial_intro"
-            class="rounded-lg border-l-4 border-isf-red bg-[#FBF9F4] p-5 border border-neutral-200"
+ class="border-l-4 border-isf-red bg-[#FBF9F4] p-5 border border-neutral-200"
           >
             <p class="text-xs font-bold uppercase tracking-wider text-isf-red mb-1">Pengantar</p>
             <p class="text-sm sm:text-base text-neutral-800 leading-relaxed">
@@ -460,7 +460,7 @@ watch(
           <!-- Pesan Error Validasi -->
           <div
             v-if="submitError"
-            class="rounded-lg border border-red-300 bg-red-50 p-4 text-red-900 flex items-start gap-3"
+ class="border border-red-300 bg-red-50 p-4 text-red-900 flex items-start gap-3"
           >
             <IconAlertCircle class="h-5 w-5 shrink-0 text-isf-red mt-0.5" />
             <p class="text-sm font-semibold">{{ submitError }}</p>
@@ -512,7 +512,7 @@ watch(
               type="button"
               @click="saveDraftManual"
               :disabled="isSaving || isSubmitting"
-              class="inline-flex items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-5 py-3 text-sm font-semibold text-neutral-800 hover:bg-neutral-50 transition-colors disabled:opacity-50 cursor-pointer"
+ class="inline-flex items-center justify-center gap-2 border border-neutral-300 bg-white px-5 py-3 text-sm font-semibold text-neutral-800 hover:bg-neutral-50 transition-colors disabled:opacity-50 cursor-pointer"
             >
               <IconDeviceFloppy class="h-4 w-4 text-neutral-500" />
               <span>{{ isSaving ? 'Menyimpan...' : 'Simpan Draft' }}</span>
@@ -533,7 +533,7 @@ watch(
 
       <!-- 2. FALLBACK LAPORAN RISET (Jika bukan kuisioner partisipatif) -->
       <div v-else class="space-y-8 sm:space-y-12">
-        <section class="bg-white rounded-lg border border-neutral-300 border-t-2 sm:border-t-4 border-t-isf-red shadow-xs overflow-hidden">
+ <section class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden">
           <div class="border-b border-neutral-200">
             <SectionHeading title="Temuan Utama Survei" size="lg" :class="sectionPad" />
           </div>
@@ -545,14 +545,14 @@ watch(
                 {{ survey.headline_stat_comparison }}
               </p>
             </div>
-            <div class="bg-neutral-950 text-white rounded-xl p-6 text-center shrink-0 min-w-[180px]">
+ <div class="bg-neutral-950 text-white p-6 text-center shrink-0 min-w-[180px]">
               <div class="font-headline font-black text-5xl text-isf-red">{{ survey.headline_stat_value }}</div>
               <span class="text-xs text-neutral-400">MoE {{ survey.margin_of_error }}</span>
             </div>
           </div>
         </section>
 
-        <section class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden">
+ <section class="bg-white border border-neutral-300 shadow-xs overflow-hidden">
           <div class="border-b border-neutral-200">
             <SectionHeading title="Visualisasi Data Interaktif" size="lg" :class="sectionPad" />
           </div>
@@ -561,25 +561,25 @@ watch(
           </div>
         </section>
 
-        <section class="bg-isf-navy text-white rounded-lg border border-neutral-800 shadow-sm overflow-hidden">
+ <section class="bg-isf-navy text-white border border-neutral-800 shadow-sm overflow-hidden">
           <div class="border-b border-neutral-800 px-6 py-4">
-            <h2 class="font-space-grotesk text-base font-bold text-white uppercase">Spesifikasi &amp; Metodologi Survei</h2>
+            <h2 class="font-ui text-base font-bold text-white uppercase">Spesifikasi &amp; Metodologi Survei</h2>
           </div>
           <div :class="[sectionPad, 'py-6']">
             <TimelineMetodologi :survey="survey" :is-dark="true" />
           </div>
         </section>
 
-        <section v-if="survey.expert_analysis" class="bg-isf-navy text-white rounded-lg border border-neutral-800 shadow-sm overflow-hidden">
+ <section v-if="survey.expert_analysis"class="bg-isf-navy text-white border border-neutral-800 shadow-sm overflow-hidden">
           <div class="border-b border-neutral-800 px-6 py-4">
-            <h2 class="font-space-grotesk text-base font-bold text-white uppercase">Analisis Pakar &amp; Implikasi Strategis Kebijakan</h2>
+            <h2 class="font-ui text-base font-bold text-white uppercase">Analisis Pakar &amp; Implikasi Strategis Kebijakan</h2>
           </div>
           <div :class="[sectionPad, 'py-6 font-serif italic text-neutral-200 text-lg leading-relaxed']">
             "{{ survey.expert_analysis }}"
           </div>
         </section>
 
-        <section v-if="survey.pdf_path" class="bg-white rounded-lg border border-neutral-300 p-6 flex items-center justify-between gap-4">
+ <section v-if="survey.pdf_path"class="bg-white border border-neutral-300 p-6 flex items-center justify-between gap-4">
           <div class="flex items-center gap-3">
             <IconFileText class="w-8 h-8 text-isf-red" />
             <div>
@@ -592,7 +592,7 @@ watch(
           </a>
         </section>
 
-        <section v-if="relatedSurveys && relatedSurveys.length > 0" class="bg-white rounded-lg border border-neutral-300 shadow-xs overflow-hidden">
+ <section v-if="relatedSurveys && relatedSurveys.length > 0"class="bg-white border border-neutral-300 shadow-xs overflow-hidden">
           <div class="border-b border-neutral-200">
             <SectionHeading title="Survei Terkait Lainnya" size="lg" :class="sectionPad" />
           </div>

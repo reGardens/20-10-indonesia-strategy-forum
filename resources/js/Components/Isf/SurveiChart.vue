@@ -54,18 +54,18 @@ function getColor(idx, explicitColor) {
 </script>
 
 <template>
-  <div class="rounded-xl border border-neutral-300 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 sm:p-7 shadow-xs">
+ <div class="border border-neutral-300 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 sm:p-7 shadow-xs">
     <!-- Header: Title & Segment Selector Pills -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-neutral-200 dark:border-neutral-800">
       <div>
-        <div class="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-isf-red uppercase mb-1">
+        <div class="flex items-center gap-2 text-xs font-ui tabular-nums font-bold tracking-widest text-isf-red uppercase mb-1">
           <IconChartBar class="w-4 h-4 shrink-0" />
           <span>Visualisasi Temuan Riset</span>
         </div>
         <h4 class="font-headline text-lg sm:text-xl font-bold text-neutral-950 dark:text-white">
           {{ activeSegment?.name || activeSegment?.label || 'Distribusi Jawaban Responden' }}
         </h4>
-        <p v-if="institution" class="text-xs text-neutral-500 font-space-grotesk mt-0.5">
+        <p v-if="institution" class="text-xs text-neutral-500 font-ui mt-0.5">
           Sumber Data: {{ institution }}
         </p>
       </div>
@@ -78,7 +78,7 @@ function getColor(idx, explicitColor) {
           type="button"
           @click="activeSegmentId = seg.id || seg.key"
           :class="[
-            'px-3 py-1.5 rounded-lg text-xs font-semibold font-space-grotesk transition-all whitespace-nowrap cursor-pointer',
+            'px-3 py-1.5 rounded-lg text-xs font-semibold font-ui transition-all whitespace-nowrap cursor-pointer',
             activeSegmentId === (seg.id || seg.key)
               ? 'bg-isf-navy text-white shadow-xs'
               : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'
@@ -98,7 +98,7 @@ function getColor(idx, explicitColor) {
           :key="idx"
           class="space-y-1.5"
         >
-          <div class="flex justify-between items-center text-xs sm:text-sm font-space-grotesk">
+          <div class="flex justify-between items-center text-xs sm:text-sm font-ui">
             <span class="font-medium text-neutral-800 dark:text-neutral-200 flex items-center gap-2">
               <span
                 class="w-2.5 h-2.5 rounded-full shrink-0"
@@ -106,13 +106,13 @@ function getColor(idx, explicitColor) {
               />
               {{ item.label }}
             </span>
-            <span class="font-mono font-bold text-neutral-950 dark:text-white">
+            <span class="font-ui tabular-nums font-bold text-neutral-950 dark:text-white">
               {{ item.value }}%
             </span>
           </div>
 
           <!-- Progress Bar -->
-          <div class="w-full h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden relative">
+ <div class="w-full h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden relative">
             <div
               class="h-full rounded-full transition-all duration-700 ease-out"
               :style="{
@@ -129,11 +129,11 @@ function getColor(idx, explicitColor) {
         <div
           v-for="(grp, gIdx) in activeSegment.groups"
           :key="gIdx"
-          class="p-4 rounded-lg bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800"
+ class="p-4 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800"
         >
           <div class="flex items-center gap-2 mb-3">
             <IconUsers class="w-4 h-4 text-isf-red shrink-0" />
-            <h5 class="text-xs sm:text-sm font-bold font-space-grotesk text-neutral-900 dark:text-neutral-100 uppercase tracking-wide">
+            <h5 class="text-xs sm:text-sm font-bold font-ui text-neutral-900 dark:text-neutral-100 uppercase tracking-wide">
               {{ grp.name }}
             </h5>
           </div>
@@ -142,13 +142,13 @@ function getColor(idx, explicitColor) {
             <div
               v-for="(item, iIdx) in grp.items"
               :key="iIdx"
-              class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-3 rounded-md"
+ class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-3"
             >
-              <div class="flex justify-between items-center text-xs mb-1.5 font-space-grotesk">
+              <div class="flex justify-between items-center text-xs mb-1.5 font-ui">
                 <span class="text-neutral-600 dark:text-neutral-400 font-medium truncate">{{ item.label }}</span>
-                <span class="font-mono font-bold text-neutral-950 dark:text-white">{{ item.value }}%</span>
+                <span class="font-ui tabular-nums font-bold text-neutral-950 dark:text-white">{{ item.value }}%</span>
               </div>
-              <div class="w-full h-2 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
+ <div class="w-full h-2 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
                 <div
                   class="h-full rounded-full transition-all duration-500"
                   :style="{
@@ -175,7 +175,7 @@ function getColor(idx, explicitColor) {
         @click="showTable = !showTable"
         :aria-expanded="showTable"
         aria-controls="isf-survey-accessible-table"
-        class="inline-flex items-center gap-2 text-xs font-space-grotesk font-semibold text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer py-1"
+        class="inline-flex items-center gap-2 text-xs font-ui font-semibold text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer py-1"
       >
         <IconTable class="w-4 h-4 text-isf-red shrink-0" />
         <span>{{ showTable ? 'Sembunyikan Tabel Alternatif' : 'Tampilkan Tabel Alternatif (Untuk Aksesibilitas & Pembaca Layar)' }}</span>
@@ -186,14 +186,14 @@ function getColor(idx, explicitColor) {
       <div
         v-show="showTable"
         id="isf-survey-accessible-table"
-        class="mt-3 overflow-x-auto rounded-lg border border-neutral-200 dark:border-neutral-800 bg-[#FBF9F4] dark:bg-neutral-950 p-2"
+ class="mt-3 overflow-x-auto border border-neutral-200 dark:border-neutral-800 bg-[#FBF9F4] dark:bg-neutral-950 p-2"
       >
-        <table class="w-full text-left font-space-grotesk text-xs border-collapse">
+        <table class="w-full text-left font-ui text-xs border-collapse">
           <caption class="sr-only">
             Tabel rekapitulasi data hasil survei: {{ surveyTitle }} - Segmen {{ activeSegment?.name }}
           </caption>
           <thead>
-            <tr class="border-b border-neutral-300 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 bg-neutral-200/50 dark:bg-neutral-900/50 text-[11px] uppercase tracking-wider">
+            <tr class="border-b border-neutral-300 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 bg-neutral-200/50 dark:bg-neutral-900/50 text-[10px] uppercase tracking-wider">
               <th scope="col" class="py-2.5 px-3 font-semibold">Kategori / Opsi Tanggapan</th>
               <th scope="col" class="py-2.5 px-3 font-semibold text-right">Persentase (%)</th>
               <th scope="col" class="py-2.5 px-3 font-semibold text-center">Status</th>
@@ -206,10 +206,10 @@ function getColor(idx, explicitColor) {
                 <td class="py-2 px-3 font-medium text-neutral-800 dark:text-neutral-200">
                   {{ it.label }}
                 </td>
-                <td class="py-2 px-3 text-right font-mono font-bold text-neutral-900 dark:text-white">
+                <td class="py-2 px-3 text-right font-ui tabular-nums font-bold text-neutral-900 dark:text-white">
                   {{ it.value }}%
                 </td>
-                <td class="py-2 px-3 text-center text-[10px] text-neutral-500 font-mono">
+                <td class="py-2 px-3 text-center text-[10px] text-neutral-500 font-ui tabular-nums">
                   Terbit
                 </td>
               </tr>
@@ -227,10 +227,10 @@ function getColor(idx, explicitColor) {
                   <td class="py-1.5 px-3 pl-6 text-neutral-700 dark:text-neutral-300">
                     {{ it.label }}
                   </td>
-                  <td class="py-1.5 px-3 text-right font-mono font-bold text-neutral-900 dark:text-white">
+                  <td class="py-1.5 px-3 text-right font-ui tabular-nums font-bold text-neutral-900 dark:text-white">
                     {{ it.value }}%
                   </td>
-                  <td class="py-1.5 px-3 text-center text-[10px] text-neutral-500 font-mono">
+                  <td class="py-1.5 px-3 text-center text-[10px] text-neutral-500 font-ui tabular-nums">
                     Terbit
                   </td>
                 </tr>

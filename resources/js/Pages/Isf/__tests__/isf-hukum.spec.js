@@ -20,6 +20,7 @@ const mockHukumData = {
             { name: "Regulasi", slug: "regulasi", description: "UU dan Perpres" },
             { name: "Putusan", slug: "putusan", description: "Putusan MK & MA" },
             { name: "Kasus Hukum", slug: "kasus", description: "Kasus besar & Tipikor" },
+            { name: "Penegakkan Hukum", slug: "penegakkan-hukum", description: "Penegakan hukum nasional" },
         ],
         activeSubkategori: null,
     },
@@ -232,5 +233,7 @@ describe("HukumView.vue", () => {
         expect(hukumKickers.some((k) => k.includes("Hukum ·"))).toBe(false);
         expect(root.querySelector('section[aria-labelledby="headline-hukum"] .isf-byline')?.textContent).toContain("(2)");
         expect(root.querySelector('nav[aria-label="pagination"] button')?.className).toContain("h-7");
+        const tablist = root.querySelector('[role="tablist"]');
+        expect(tablist?.textContent).toContain("Penegakkan Hukum");
     });
 });

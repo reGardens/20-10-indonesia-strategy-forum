@@ -42,11 +42,11 @@ const emit = defineEmits(['ad-click']);
         <div :class="['flex items-baseline justify-between pt-2.5 pb-1', cellPad]">
             <h2
                 id="ad-placement-title"
-                class="text-[10px] font-bold uppercase tracking-wider text-neutral-400 font-space-grotesk"
+                class="text-[10px] font-bold uppercase tracking-wider text-neutral-400 font-ui"
             >
                 {{ hasActiveAd ? kicker : 'SPONSOR RESMI' }}
             </h2>
-            <span class="text-[9px] uppercase tracking-wider text-neutral-400/80 font-space-grotesk font-medium">
+            <span class="text-[9px] uppercase tracking-wider text-neutral-400/80 font-ui font-medium">
                 Iklan
             </span>
         </div>
@@ -78,10 +78,10 @@ const emit = defineEmits(['ad-click']);
                 class="w-full aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3] border border-dashed border-neutral-300 bg-neutral-100/70 rounded flex flex-col items-center justify-center p-4 text-center select-none"
                 data-testid="ad-placement-default-ads"
             >
-                <span class="font-anton text-3xl sm:text-4xl tracking-widest text-neutral-400/80 font-bold uppercase">
+                <span class="font-ui text-3xl sm:text-4xl tracking-widest text-neutral-400/80 font-bold uppercase">
                     ADS
                 </span>
-                <span class="text-[10px] uppercase font-space-grotesk font-semibold text-neutral-400 tracking-wider mt-1">
+                <span class="text-[10px] uppercase font-ui font-semibold text-neutral-400 tracking-wider mt-1">
                     Ruang Iklan Tersedia
                 </span>
             </div>
