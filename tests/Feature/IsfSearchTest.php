@@ -24,7 +24,8 @@ class IsfSearchTest extends TestCase
             'summary' => 'Ringkasan uji tentang penerapan KUHP nasional.',
             'body' => '<p>Isi uji pencarian terpadu.</p>',
             'author_name' => 'Tim Uji',
-            'published_at' => now(),
+            'published_at' => now()->addMinute(),
+            'is_popular' => true,
             'status' => 'terbit',
         ]);
 
@@ -32,8 +33,21 @@ class IsfSearchTest extends TestCase
             'slug' => 'puan-maharani-uji-' . uniqid(),
             'name' => 'Dr. (H.C.) Puan Maharani, S.Sos.',
             'position' => 'Ketua DPR RI',
-            'role_category' => 'legislatif',
+            'role_category' => 'politisi',
             'teaser' => 'Ketua DPR RI dalam dinamika legislasi nasional.',
+            'stats' => [],
+            'skor_value' => 82,
+            'skor_period' => '30 hari',
+            'skor_explanation' => 'Profil tokoh uji pencarian terpadu.',
+            'matrix_columns' => [],
+            'matrix_rows' => [],
+            'related_articles' => [],
+            'calendar_year' => 2026,
+            'calendar_month' => 12,
+            'calendar_events' => [],
+            'is_featured' => true,
+            'is_influential_weekly' => true,
+            'influence_score' => 999,
             'status' => 'terbit',
         ]);
     }
