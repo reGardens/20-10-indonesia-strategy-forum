@@ -241,8 +241,11 @@ describe("KebijakanPublikView.vue", () => {
         expect(root.textContent).toContain("Data & Statistik Kebijakan Strategis");
         expect(root.textContent).toContain("Database Peraturan & Rekomendasi Kebijakan");
         expect(root.textContent).toContain("Uji Artikel Transformasi Kesehatan Nasional");
-        expect(root.querySelector('section[aria-labelledby="headline-kebijakan"] .grid.grid-cols-2')).not.toBeNull();
-        expect(root.querySelector('[data-testid="insight-chart"]')).not.toBeNull();
+        expect(root.querySelector('section[aria-labelledby="headline-kebijakan"] .divide-y.lg\\:hidden')).not.toBeNull();
+        expect(root.querySelector('section[aria-labelledby="headline-kebijakan"] .grid.grid-cols-4')).not.toBeNull();
+        const insightEl = root.querySelector('[data-testid="insight-chart"]');
+        expect(insightEl).not.toBeNull();
+        expect(insightEl.textContent).not.toContain("Perbandingan pagu vs realisasi subsidi listrik");
 
         const tablist = root.querySelector('[role="tablist"]');
         expect(tablist).toBeTruthy();

@@ -192,23 +192,23 @@ onMounted(() => {
 <template>
   <Head title="Direktori Sosok — Indonesia Strategy Forum" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
           <span>Direktori Sosok</span>
           <Badge class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs">
             {{ meta.total }} Total
           </Badge>
         </h1>
-        <p class="text-sm text-muted-foreground mt-1">
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
           Kelola profil figur pengambil kebijakan, skor sorotan, policy matrix, sosok pekan ini, dan widget politik.
         </p>
       </div>
-      <Link href="/cms/tokoh/create">
-        <Button class="bg-red-600 hover:bg-red-700 text-white font-medium text-sm shadow-sm inline-flex items-center gap-1.5">
-          <IconComponent name="Plus" :size="16" />
+      <Link href="/cms/tokoh/create" class="shrink-0">
+        <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5">
+          <IconComponent name="Plus" :size="15" />
           <span>Tambah Sosok</span>
         </Button>
       </Link>
@@ -230,59 +230,25 @@ onMounted(() => {
         />
       </div>
 
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 w-full sm:w-auto justify-start py-0.5">
-        <div class="flex items-center gap-2">
-          <label for="filter-lembaga" class="text-xs text-muted-foreground whitespace-nowrap">Lembaga:</label>
-          <FilterSelect
-            id="filter-lembaga"
-            v-model="kategoriFilter"
-            placeholder="Semua Lembaga"
-            :options="lembagaOptions"
-            @change="onKategoriChange"
-          />
-        </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start py-0.5">
+        <FilterSelect
+          id="filter-lembaga"
+          v-model="kategoriFilter"
+          placeholder="Semua Lembaga"
+          :options="lembagaOptions"
+          @change="onKategoriChange"
+        />
 
-        <div class="flex items-center gap-2 overflow-x-auto justify-start">
-          <span class="text-xs text-muted-foreground whitespace-nowrap">Status:</span>
-          <div class="flex gap-1">
-            <button
-              type="button"
-              @click="onStatusChange('')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === ''
-                  ? 'bg-red-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Semua
-            </button>
-            <button
-              type="button"
-              @click="onStatusChange('terbit')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === 'terbit'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Terbit
-            </button>
-            <button
-              type="button"
-              @click="onStatusChange('draf')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === 'draf'
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Draf
-            </button>
-          </div>
-        </div>
+        <FilterSelect
+          id="filter-status-tokoh"
+          v-model="statusFilter"
+          placeholder="Semua Status"
+          :options="[
+            { value: 'terbit', label: 'Terbit' },
+            { value: 'draf', label: 'Draf' }
+          ]"
+          @change="onStatusChange"
+        />
       </div>
     </div>
 

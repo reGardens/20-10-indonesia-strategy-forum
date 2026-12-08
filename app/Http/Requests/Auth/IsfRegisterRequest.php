@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Support\EmailAddressValidator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Cache;
 
@@ -57,6 +58,13 @@ class IsfRegisterRequest extends FormRequest
         $validator->after(function ($validator) {
             if ($this->filled('whatsapp') && ! \App\Support\WhatsAppNumber::isValid($this->input('whatsapp'))) {
                 $validator->errors()->add('whatsapp', 'Gunakan nomor seluler Indonesia aktif, contoh 0812xxxxxxxx.');
+            }
+
+            if ($this->filled('email') && ! $validator->errors()->has('email')) {
+                $emailError = EmailAddressValidator::validate((string) $this->input('email'));
+                if ($emailError !== null) {
+                    $validator->errors()->add('email', $emailError);
+                }
             }
 
             // Allow testing bypass with 'TEST_CAPTCHA' or 'TEST_PUZZLE'

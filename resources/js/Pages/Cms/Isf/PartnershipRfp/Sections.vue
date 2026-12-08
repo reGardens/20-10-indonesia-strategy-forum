@@ -154,17 +154,17 @@ onMounted(() => {
 <template>
   <Head :title="`${tabMeta.title} — Indonesia Strategy Forum`" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header with Back Button & EXACTLY ONE Action Button -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
-      <div class="flex items-center gap-3">
-        <Link href="/cms/kemitraan">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pb-4 border-b border-border">
+      <div class="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
+        <Link href="/cms/kemitraan" class="shrink-0 mt-0.5 sm:mt-0">
           <Button variant="outline" size="sm" class="h-8 w-8 p-0">
             <IconComponent name="ChevronLeft" :size="16" />
           </Button>
         </Link>
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 leading-tight">
             <span>{{ tabMeta.title }}</span>
           </h1>
           <p class="text-xs text-muted-foreground mt-0.5">
@@ -174,13 +174,13 @@ onMounted(() => {
       </div>
 
       <!-- Single Action Button per active tab -->
-      <div>
+      <div class="shrink-0">
         <template v-if="activeTab === 'pitch'">
           <Link href="/cms/kemitraan/sections/edit?tab=pitch&type=pitch">
             <Button
-              class="bg-red-600 hover:bg-red-700 text-white font-medium text-xs shadow-sm inline-flex items-center gap-1.5 h-9 px-3.5"
+              class="bg-red-600 hover:bg-red-700 text-white font-medium text-xs shadow-sm inline-flex items-center gap-1.5 h-8 px-2.5 sm:h-9 sm:px-3.5"
             >
-              <IconComponent name="Edit" :size="15" />
+              <IconComponent name="Edit" :size="14" />
               <span>Edit Hero Pitch</span>
             </Button>
           </Link>
@@ -189,9 +189,9 @@ onMounted(() => {
         <template v-else-if="activeTab === 'channels'">
           <Link href="/cms/kemitraan/sections/create?tab=channels">
             <Button
-              class="bg-red-600 hover:bg-red-700 text-white font-medium text-xs shadow-sm inline-flex items-center gap-1.5 h-9 px-3.5"
+              class="bg-red-600 hover:bg-red-700 text-white font-medium text-xs shadow-sm inline-flex items-center gap-1.5 h-8 px-2.5 sm:h-9 sm:px-3.5"
             >
-              <IconComponent name="Plus" :size="15" />
+              <IconComponent name="Plus" :size="14" />
               <span>Tambah Saluran</span>
             </Button>
           </Link>
@@ -200,9 +200,9 @@ onMounted(() => {
         <template v-else-if="activeTab === 'workflow'">
           <Link href="/cms/kemitraan/sections/create?tab=workflow&type=workflow">
             <Button
-              class="bg-red-600 hover:bg-red-700 text-white font-medium text-xs shadow-sm inline-flex items-center gap-1.5 h-9 px-3.5"
+              class="bg-red-600 hover:bg-red-700 text-white font-medium text-xs shadow-sm inline-flex items-center gap-1.5 h-8 px-2.5 sm:h-9 sm:px-3.5"
             >
-              <IconComponent name="Plus" :size="15" />
+              <IconComponent name="Plus" :size="14" />
               <span>Tambah Tahapan</span>
             </Button>
           </Link>
@@ -211,9 +211,9 @@ onMounted(() => {
         <template v-else-if="activeTab === 'faq'">
           <Link href="/cms/kemitraan/sections/create?tab=faq&type=faq">
             <Button
-              class="bg-red-600 hover:bg-red-700 text-white font-medium text-xs shadow-sm inline-flex items-center gap-1.5 h-9 px-3.5"
+              class="bg-red-600 hover:bg-red-700 text-white font-medium text-xs shadow-sm inline-flex items-center gap-1.5 h-8 px-2.5 sm:h-9 sm:px-3.5"
             >
-              <IconComponent name="Plus" :size="15" />
+              <IconComponent name="Plus" :size="14" />
               <span>Tambah FAQ</span>
             </Button>
           </Link>

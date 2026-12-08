@@ -22,6 +22,7 @@ import {
   TableRow,
   TableHead,
   TableCell,
+  FilterSelect,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -203,17 +204,17 @@ function getStatusBadge(status) {
 <template>
   <Head title="Report & Pengaduan — CMS ISF" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
           <span>{{ isOnlyMember ? 'Report' : 'Daftar Report Member' }}</span>
           <Badge v-if="!isOnlyMember" class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs">
             {{ meta.total }} Total
           </Badge>
         </h1>
-        <p class="text-sm text-muted-foreground mt-1">
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
           {{ isOnlyMember
             ? 'Laporkan kendala teknis, konten, survei, atau masukan lainnya langsung ke Super Admin dan Admin ISF.'
             : 'Daftar pengaduan dan masukan yang dikirimkan oleh member ISF. Klik Detail untuk meninjau.'
@@ -221,9 +222,9 @@ function getStatusBadge(status) {
         </p>
       </div>
 
-      <div v-if="isOnlyMember" class="flex items-center gap-2">
+      <div v-if="isOnlyMember" class="flex items-center gap-2 shrink-0">
         <a href="/anggota">
-          <Button variant="outline" size="sm" class="h-9 text-xs inline-flex items-center gap-1.5">
+          <Button variant="outline" size="sm" class="h-8 px-2.5 text-xs sm:h-9 sm:px-3 inline-flex items-center gap-1.5">
             <IconComponent name="ChevronLeft" :size="14" />
             Kembali ke Portal Anggota
           </Button>
@@ -314,29 +315,17 @@ function getStatusBadge(status) {
         />
       </div>
 
-      <div class="flex items-center gap-2 overflow-x-auto w-full sm:w-auto justify-start py-0.5">
-        <span class="text-xs text-muted-foreground whitespace-nowrap">Status:</span>
-        <div class="flex gap-1">
-          <button
-            v-for="opt in [
-              { value: '', label: 'Semua' },
-              { value: 'pending', label: 'Menunggu' },
-              { value: 'in_progress', label: 'Diproses' },
-              { value: 'resolved', label: 'Selesai' },
-            ]"
-            :key="opt.value"
-            type="button"
-            @click="statusFilter = opt.value"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors whitespace-nowrap',
-              statusFilter === opt.value
-                ? 'bg-red-600 text-white'
-                : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-            ]"
-          >
-            {{ opt.label }}
-          </button>
-        </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto justify-start py-0.5">
+        <FilterSelect
+          id="filter-status-report"
+          v-model="statusFilter"
+          placeholder="Semua Status"
+          :options="[
+            { value: 'pending', label: 'Menunggu' },
+            { value: 'in_progress', label: 'Diproses' },
+            { value: 'resolved', label: 'Selesai' }
+          ]"
+        />
       </div>
     </div>
 

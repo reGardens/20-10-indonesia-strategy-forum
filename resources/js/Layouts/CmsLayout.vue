@@ -224,31 +224,55 @@ onUnmounted(() => {
     document.removeEventListener("click", handleClickOutside);
 });
 
-function logout() {
-    profileOpen.value = false;
-    if (typeof sessionStorage !== "undefined") {
-        sessionStorage.clear();
-    }
+function readCookie(name) {
+    if (typeof document === "undefined") return "";
+    const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+    return match ? decodeURIComponent(match[1]) : "";
+}
+
+async function sendLogoutRequest() {
+    const xsrfToken = readCookie("XSRF-TOKEN");
     const csrfToken = document
         .querySelector('meta[name="csrf-token"]')
         ?.getAttribute("content");
 
-    fetch("/logout", {
+    const headers = {
+        "Content-Type": "application/json",
+        "X-Requested-With": "XMLHttpRequest",
+        Accept: "application/json",
+    };
+
+    // Prioritaskan cookie XSRF-TOKEN agar token meta pra-login tidak menimpa token sesi baru.
+    if (xsrfToken) {
+        headers["X-XSRF-TOKEN"] = xsrfToken;
+    } else if (csrfToken) {
+        headers["X-CSRF-TOKEN"] = csrfToken;
+    }
+
+    return fetch("/logout", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            "X-CSRF-TOKEN": csrfToken || "",
-            "X-Requested-With": "XMLHttpRequest",
-            Accept: "text/html",
-        },
+        headers,
         credentials: "same-origin",
-    })
-        .then(() => {
-            window.location.href = "/login";
-        })
-        .catch(() => {
-            window.location.href = "/login";
-        });
+    });
+}
+
+async function logout() {
+    profileOpen.value = false;
+    if (typeof sessionStorage !== "undefined") {
+        sessionStorage.clear();
+    }
+
+    try {
+        let res = await sendLogoutRequest();
+        if (res.status === 419) {
+            await fetch("/cms", { credentials: "same-origin" });
+            res = await sendLogoutRequest();
+        }
+    } catch {
+        // tetap arahkan ke login
+    }
+
+    window.location.replace("/login");
 }
 </script>
 
@@ -312,18 +336,6 @@ function logout() {
                 >
                     <IconComponent name="Menu2" class="h-5 w-5" />
                 </button>
-                <div class="flex items-center gap-2 lg:hidden">
-                    <img
-                        src="/images/isf/ISF-Logo-1.png"
-                        alt="ISF Logo"
-                        class="w-7 h-7 rounded object-contain bg-isf-navy p-0.5 shadow-sm border border-neutral-700/60 shrink-0"
-                        width="28"
-                        height="28"
-                    />
-                    <span class="text-xs font-bold"
-                        >Indonesia Strategy Forum</span
-                    >
-                </div>
 
                 <div class="flex-1" />
 
@@ -691,23 +703,18 @@ function logout() {
                             </div>
 
                             <!-- Logout -->
-                            <form method="POST" action="/logout">
-                                <input
-                                    type="hidden"
-                                    name="_token"
-                                    :value="csrfToken"
+                            <button
+                                type="button"
+                                data-testid="cms-logout-btn"
+                                @click="logout"
+                                class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                            >
+                                <IconComponent
+                                    name="Logout"
+                                    class="h-4 w-4"
                                 />
-                                <button
-                                    type="submit"
-                                    class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-                                >
-                                    <IconComponent
-                                        name="Logout"
-                                        class="h-4 w-4"
-                                    />
-                                    {{ t("common.logout") }}
-                                </button>
-                            </form>
+                                {{ t("common.logout") }}
+                            </button>
                         </div>
                     </Transition>
                 </div>

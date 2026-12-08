@@ -1,6 +1,6 @@
 <script setup>
 import { Head, useForm, usePage } from "@inertiajs/vue3";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { Button, Input, Label } from "@/Components/UI";
 import { useI18n } from "@/Composables/useI18n";
 import { useDarkMode } from "@/Composables/useDarkMode";
@@ -33,6 +33,12 @@ const form = useForm({
     remember: false,
     ...(redirectTo ? { redirect: redirectTo } : {}),
 });
+
+// Cegah autofill browser saat halaman dimuat; aktifkan input saat user fokus/klik.
+const autofillUnlocked = ref(false);
+function unlockInputs() {
+    autofillUnlocked.value = true;
+}
 
 function submit() {
     form.post("/login", {
@@ -130,16 +136,21 @@ function submit() {
                 <!-- Registration Success Banner -->
                 <div
                     v-if="isJustRegistered"
-                    class="mb-4 rounded-lg border border-emerald-500/50 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400 flex items-center gap-2"
+                    class="mb-4 rounded-lg border border-emerald-500/50 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400 flex items-start gap-2"
                 >
-                    <svg class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                     </svg>
-                    <span>{{ locale === "id" ? "Pendaftaran anggota berhasil! Silakan masuk dengan akun Anda." : "Registration successful! Please sign in with your account." }}</span>
+                    <span v-if="locale === 'id'" class="leading-relaxed">
+                        Pendaftaran member berhasil!<br />Email verifikasi sudah dikirimkan ke email Anda. Silakan masuk dengan akun Anda.
+                    </span>
+                    <span v-else class="leading-relaxed">
+                        Member registration successful!<br />A verification email has been sent to your email. Please sign in with your account.
+                    </span>
                 </div>
 
                 <!-- Form -->
-                <form @submit.prevent="submit" class="space-y-5">
+                <form @submit.prevent="submit" autocomplete="off" class="space-y-5">
                     <!-- Email -->
                     <div class="space-y-1.5">
                         <Label for="email" class="text-sm">{{
@@ -147,10 +158,14 @@ function submit() {
                         }}</Label>
                         <Input
                             id="email"
+                            name="isf_login_email"
                             v-model="form.email"
                             type="email"
                             placeholder="admin@example.com"
-                            autocomplete="email"
+                            autocomplete="off"
+                            :readonly="!autofillUnlocked"
+                            @focus="unlockInputs"
+                            @pointerdown="unlockInputs"
                             required
                             class="h-11"
                         />
@@ -169,10 +184,14 @@ function submit() {
                         }}</Label>
                         <Input
                             id="password"
+                            name="isf_login_password"
                             v-model="form.password"
                             type="password"
                             placeholder="••••••••"
-                            autocomplete="current-password"
+                            autocomplete="new-password"
+                            :readonly="!autofillUnlocked"
+                            @focus="unlockInputs"
+                            @pointerdown="unlockInputs"
                             required
                             class="h-11"
                         />

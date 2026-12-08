@@ -26,7 +26,7 @@ import {
   IconBook,
 } from '@tabler/icons-vue'
 import {
-  ImagePlaceholder,
+  IsfArticleListGrid,
   IsfLink,
   GlosariumHukum,
   TimelineKasus,
@@ -157,7 +157,7 @@ watch(
             <span class="isf-dot-outline" aria-hidden="true"></span>
             <span>RUBRIK KAJIAN YURIDIS & REGULASI</span>
           </div>
-          <h1 class="font-headline text-xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-none text-white">
+          <h1 class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white">
             HUKUM
           </h1>
           <p class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3">
@@ -211,28 +211,40 @@ watch(
 
     <!-- ═══ 2. SKELETON LOADER (Presisi mencerminkan isi konten di Desktop & Mobile) ═══ -->
     <main v-if="status === 'loading' && !data" class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12 animate-pulse" aria-busy="true" aria-label="Memuat konten rubrik Hukum">
-      <!-- Section 1 Skeleton: Grid 2 Kolom Mobile / 4 Kolom Desktop -->
- <div class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden">
+      <!-- Section 1 Skeleton: List Mobile / Grid 4 Kolom Desktop -->
+      <div class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden">
         <SectionHeadingSkeleton title-width="w-40 sm:w-52" eyebrow-width="w-24 sm:w-32" :class="sectionPad" />
-        <div class="p-3 sm:p-6 lg:p-8">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6">
+        <div class="divide-y divide-neutral-200 lg:hidden">
+          <div v-for="i in 4" :key="`mob-${i}`" class="flex items-start gap-3 px-3 py-3">
+            <div class="w-20 aspect-square bg-neutral-200 shrink-0"></div>
+            <div class="flex-1 space-y-1.5 min-w-0">
+              <div class="h-2.5 w-16 bg-neutral-200"></div>
+              <div class="h-[18px] w-full bg-neutral-300"></div>
+              <div class="h-[18px] w-4/5 bg-neutral-300"></div>
+              <div class="flex items-center justify-between pt-1">
+                <div class="h-2.5 w-20 bg-neutral-200"></div>
+                <div class="h-2.5 w-14 bg-neutral-200"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="hidden lg:block p-6 lg:p-8">
+          <div class="grid grid-cols-4 gap-6">
             <div
               v-for="i in 4"
               :key="i"
- class="flex flex-col justify-between bg-white border border-neutral-200/90 overflow-hidden"
+              class="flex flex-col justify-between bg-white border border-neutral-200/90 overflow-hidden"
             >
               <div class="aspect-[4/3] bg-neutral-200"></div>
-              <div class="p-2 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-1.5 sm:space-y-3">
-                <div class="space-y-1.5 sm:space-y-2">
- <div class="h-2.5 sm:h-3 w-16 sm:w-20 bg-neutral-200"></div>
- <div class="h-4 sm:h-5 w-full bg-neutral-300"></div>
- <div class="h-4 sm:h-5 w-4/5 bg-neutral-300"></div>
- <div class="h-3 w-full bg-neutral-200 mt-1"></div>
- <div class="h-3 w-3/4 bg-neutral-200"></div>
+              <div class="p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-3">
+                <div class="space-y-2">
+                  <div class="h-3 w-20 bg-neutral-200"></div>
+                  <div class="h-5 w-full bg-neutral-300"></div>
+                  <div class="h-5 w-4/5 bg-neutral-300"></div>
                 </div>
-                <div class="pt-1.5 sm:pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto">
- <div class="h-2.5 sm:h-3 w-16 sm:w-24 bg-neutral-200"></div>
- <div class="h-2.5 sm:h-3 w-12 sm:w-16 bg-neutral-200"></div>
+                <div class="pt-3 border-t border-neutral-100 space-y-1.5 mt-auto">
+                  <div class="h-3 w-24 bg-neutral-200"></div>
+                  <div class="h-2.5 w-16 bg-neutral-200"></div>
                 </div>
               </div>
             </div>
@@ -304,50 +316,12 @@ watch(
           </p>
         </div>
 
-        <!-- Grid 2 Kolom Mobile / 4 Kolom Desktop Artikel -->
-        <div v-else class="p-3 sm:p-6 lg:p-8">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6">
-            <article
-              v-for="(item, idx) in articles.slice(0, 12)"
-              :key="item.slug || item.id || idx"
- class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 border border-neutral-200/90 overflow-hidden transition-all duration-300 sm:hover:shadow-md hover:border-isf-red/40"
-            >
-              <IsfLink :to="item.to" class="block relative aspect-[4/3] overflow-hidden bg-neutral-200">
-                <ImagePlaceholder
-                  :label="item.imageAlt || item.title"
-                  :src="item.imageUrl || ''"
-                  aspect="card"
-                  bare
-                  :priority="idx === 0"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </IsfLink>
-              <div class="p-2 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-1.5 sm:space-y-3">
-                <div>
-                  <span v-if="item.subcategory" class="isf-kicker text-isf-red block font-bold text-[10px] sm:text-xs leading-tight">
-                    {{ item.subcategory }}
-                  </span>
-                  <h3 class="isf-headline mt-1 sm:mt-1.5 text-[15px] sm:text-[17px] lg:text-[18px] leading-[1.22] sm:leading-[1.25] group-hover:text-isf-red transition-colors line-clamp-2">
-                    <IsfLink :to="item.to">
-                      {{ item.title }}
-                    </IsfLink>
-                  </h3>
-                  <p v-if="item.summary" class="mt-1 sm:mt-1.5 font-serif text-[10px] sm:text-[13px] leading-[1.35] sm:leading-[1.4] text-neutral-600 line-clamp-2">
-                    {{ item.summary }}
-                  </p>
-                </div>
-                <div class="isf-byline pt-2 sm:pt-3 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500 mt-auto">
-                  <span class="truncate font-medium text-neutral-700 max-w-full sm:max-w-[55%]">
-                    {{ item.author || 'Tim Riset ISF' }}
-                  </span>
-                  <time v-if="item.publishedAt" :datetime="item.publishedAt" class="shrink-0 text-neutral-500">
-                    {{ formatDate(item.publishedAt) }}
-                  </time>
-                </div>
-              </div>
-            </article>
-          </div>
-        </div>
+        <!-- List Mobile / Grid 4 Kolom Desktop Artikel -->
+        <IsfArticleListGrid
+          v-else
+          :items="articles.slice(0, 12)"
+          default-author="Tim Riset ISF"
+        />
 
         <!-- Pagination -->
         <div v-if="meta.total > 0" :class="['py-3 sm:py-5 flex justify-center border-t border-neutral-200', sectionPad]">
@@ -432,8 +406,8 @@ watch(
                 </div>
               </div>
 
-              <!-- Judul Opini & Ringkasan (maks 2 baris) -->
-              <h5 class="font-headline text-[16px] sm:text-[17px] font-bold text-neutral-900 mt-2 line-clamp-2 leading-snug group-hover:text-isf-red transition-colors">
+              <!-- Judul Opini & Ringkasan (maks 3 baris) -->
+              <h5 class="font-headline text-[17px] sm:text-[18px] font-bold text-neutral-900 mt-2 line-clamp-3 leading-snug group-hover:text-isf-red transition-colors">
                 {{ op.title }}
               </h5>
               <p v-if="op.summary" class="text-xs font-serif text-neutral-600 line-clamp-2 mt-1.5 leading-relaxed">

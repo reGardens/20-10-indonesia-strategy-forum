@@ -6,6 +6,7 @@ import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import {
   Button,
@@ -153,24 +154,15 @@ onMounted(() => {
 <template>
   <Head :title="isEdit ? 'Edit Monitoring Kebijakan — Indonesia Strategy Forum' : 'Tambah Monitoring Kebijakan — Indonesia Strategy Forum'" />
 
-  <div class="p-6 space-y-6 max-w-4xl mx-auto w-full">
-    <!-- Header -->
-    <div class="flex items-center justify-between gap-4 pb-4 border-b border-border">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          {{ isEdit ? 'Edit Program Monitoring Kebijakan' : 'Tambah Program Monitoring Kebijakan' }}
-        </h1>
-        <p class="text-sm text-muted-foreground mt-1">
-          Pantau implementasi program strategis, janji kampanye, indikator capaian, dan sumber data resmi.
-        </p>
-      </div>
-      <Link href="/cms/monitoring-kebijakan">
-        <Button variant="outline" size="sm" class="inline-flex items-center gap-1.5">
-          <IconComponent name="ArrowLeft" :size="14" />
-          <span>Kembali</span>
-        </Button>
-      </Link>
-    </div>
+  <div class="p-4 sm:p-6 space-y-6 max-w-4xl mx-auto w-full">
+    <CmsFormHeader
+      back-href="/cms/monitoring-kebijakan"
+      :title="isEdit ? 'Edit Program Monitoring Kebijakan' : 'Tambah Program Monitoring Kebijakan'"
+      subtitle="Pantau implementasi program strategis, janji kampanye, indikator capaian, dan sumber data resmi."
+      :save-label="isEdit ? 'Perbarui Program' : 'Simpan Program'"
+      :saving="saving"
+      @save="handleSubmit"
+    />
 
     <LoadingIndicator v-if="loading" text="Memuat formulir monitoring kebijakan..." />
 
@@ -385,19 +377,19 @@ onMounted(() => {
         </div>
 
         <!-- Action Buttons -->
-        <div class="flex items-center justify-end gap-3 pt-6 border-t border-border">
+        <div class="flex items-center justify-end gap-2 sm:gap-3 pt-6 border-t border-border">
           <Link href="/cms/monitoring-kebijakan">
-            <Button type="button" variant="outline" size="sm">
+            <Button type="button" variant="outline" size="sm" class="h-8 px-2.5 text-xs sm:h-9 sm:px-3">
               Batal
             </Button>
           </Link>
           <Button
             type="submit"
             :disabled="saving"
-            class="bg-red-600 hover:bg-red-700 text-white font-medium text-sm shadow-sm inline-flex items-center gap-1.5"
+            class="h-8 px-3 text-xs sm:h-9 sm:px-4 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5"
           >
-            <IconComponent v-if="saving" name="Refresh" :size="16" class="animate-spin" />
-            <IconComponent v-else name="DeviceFloppy" :size="16" />
+            <IconComponent v-if="saving" name="Refresh" :size="15" class="animate-spin" />
+            <IconComponent v-else name="DeviceFloppy" :size="15" />
             <span>{{ saving ? 'Menyimpan...' : (isEdit ? 'Perbarui Program' : 'Simpan Program') }}</span>
           </Button>
         </div>

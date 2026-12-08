@@ -259,9 +259,15 @@ watch(() => route.params.slug, () => load(), { immediate: true });
                                     :to="other.to"
                                     :class="[
                                         linkClass,
-                                        'group grid grid-cols-[minmax(0,1fr)_5.5rem] items-start gap-3 py-3',
+                                        'group grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 py-3',
                                     ]"
                                 >
+                                    <ImagePlaceholder
+                                        :label="other.alt || other.title"
+                                        :src="other.imageUrl || ''"
+                                        aspect="square"
+                                        bare
+                                    />
                                     <span class="min-w-0">
                                         <CategoryLabel
                                             v-if="other.category"
@@ -274,16 +280,10 @@ watch(() => route.params.slug, () => load(), { immediate: true });
                                         <time
                                             v-if="other.publishedAt"
                                             :datetime="other.publishedAt"
-                                            class="isf-byline mt-1 block"
+                                            class="isf-byline isf-date mt-1 block"
                                             >{{ formatDate(other.publishedAt) }}</time
                                         >
                                     </span>
-                                    <ImagePlaceholder
-                                        :label="other.alt || other.title"
-                                        :src="other.imageUrl || ''"
-                                        aspect="square"
-                                        bare
-                                    />
                                 </IsfLink>
                             </li>
                         </ul>

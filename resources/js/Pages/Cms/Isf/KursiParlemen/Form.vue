@@ -6,6 +6,7 @@ import { cmsResources } from '@/api/services/isfCmsService'
 import { useCmsForm } from '@/Composables/useCmsForm'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import ImageUploadTab from '@/Components/Cms/ImageUploadTab.vue'
 import {
   Button,
@@ -53,43 +54,15 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
 <template>
   <Head :title="(isEdit ? 'Edit Kursi Parlemen' : 'Tambah Kursi Parlemen') + ' — Indonesia Strategy Forum'" />
 
-  <div class="p-6 space-y-6 w-full">
-    <!-- Header -->
-    <div class="flex items-center justify-between pb-4 border-b border-border">
-      <div class="flex items-center gap-3">
-        <Link href="/cms/kursi-parlemen">
-          <Button variant="outline" size="sm" class="h-8 w-8 p-0">
-            <IconComponent name="ChevronLeft" :size="16" />
-          </Button>
-        </Link>
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-foreground">
-            {{ isEdit ? 'Edit Kursi Parlemen' : 'Tambah Kursi Parlemen' }}
-          </h1>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            {{ isEdit ? `Mengubah data kursi parlemen #${props.id}` : 'Tambahkan komposisi kursi parlemen untuk visualisasi infografis interaktif.' }}
-          </p>
-        </div>
-      </div>
-      <!-- Action buttons -->
-      <div class="flex items-center gap-2">
-        <Link href="/cms/kursi-parlemen">
-          <Button variant="outline" size="sm" class="h-9 text-xs">
-            Batal
-          </Button>
-        </Link>
-        <Button
-          type="button"
-          @click="save"
-          :disabled="saving"
-          class="h-9 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 shadow-sm"
-        >
-          <IconComponent v-if="saving" name="Refresh" :size="14" class="mr-1.5 animate-spin" />
-          <IconComponent v-else name="Check" :size="14" class="mr-1.5" />
-          {{ saving ? 'Menyimpan...' : 'Simpan Kursi' }}
-        </Button>
-      </div>
-    </div>
+  <div class="p-4 sm:p-6 space-y-6 w-full">
+    <CmsFormHeader
+      back-href="/cms/kursi-parlemen"
+      :title="isEdit ? 'Edit Kursi Parlemen' : 'Tambah Kursi Parlemen'"
+      :subtitle="isEdit ? `Mengubah data kursi parlemen #${props.id}` : 'Tambahkan komposisi kursi parlemen untuk visualisasi infografis interaktif.'"
+      save-label="Simpan Kursi"
+      :saving="saving"
+      @save="save"
+    />
 
     <!-- Loading / Error states -->
     <LoadingIndicator v-if="loading" text="Memuat data kursi parlemen..." />

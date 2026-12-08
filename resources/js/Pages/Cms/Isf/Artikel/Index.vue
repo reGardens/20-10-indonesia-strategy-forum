@@ -54,6 +54,14 @@ const byMemberFilter = ref(false)
 const categoryFilter = ref('')
 const page = useCmsPagination('/cms/artikel')
 
+const statusDropdownValue = computed(() => (byMemberFilter.value ? 'by_member' : statusFilter.value))
+const statusDropdownOptions = computed(() => [
+  { value: 'terbit', label: 'Terbit' },
+  { value: 'draf', label: 'Draf' },
+  { value: 'ditolak', label: 'Ditolak' },
+  ...(!isMember.value ? [{ value: 'by_member', label: 'By Member' }] : [])
+])
+
 let searchTimeout = null
 
 async function loadData() {
@@ -98,13 +106,13 @@ function onSearchInput() {
 }
 
 function onStatusChange(val) {
-  statusFilter.value = val
-  page.value = 1
-  loadData()
-}
-
-function onByMemberToggle() {
-  byMemberFilter.value = !byMemberFilter.value
+  if (val === 'by_member') {
+    byMemberFilter.value = true
+    statusFilter.value = ''
+  } else {
+    byMemberFilter.value = false
+    statusFilter.value = val
+  }
   page.value = 1
   loadData()
 }
@@ -281,23 +289,23 @@ onMounted(() => {
 <template>
   <Head title="Kelola Artikel — Indonesia Strategy Forum" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
           <span>Kelola Artikel</span>
           <Badge class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs">
             {{ meta.total }} Total
           </Badge>
         </h1>
-        <p class="text-sm text-muted-foreground mt-1">
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
           {{ isMember ? 'Kelola dan tulis artikel Anda untuk dikurasi redaksi Indonesia Strategy Forum.' : 'Kelola berita, opini kebijakan, artikel hero, serta blok fakta kunci untuk halaman publik.' }}
         </p>
       </div>
-      <Link href="/cms/artikel/create">
-        <Button class="bg-red-600 hover:bg-red-700 text-white font-medium text-sm shadow-sm inline-flex items-center gap-1.5">
-          <IconComponent name="Plus" :size="16" />
+      <Link href="/cms/artikel/create" class="shrink-0">
+        <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5">
+          <IconComponent name="Plus" :size="15" />
           <span>Tambah Artikel</span>
         </Button>
       </Link>
@@ -319,86 +327,22 @@ onMounted(() => {
         />
       </div>
 
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 w-full sm:w-auto justify-start py-0.5">
-      <!-- Filter Kategori (opsi sama dengan form artikel) -->
-      <div class="flex items-center gap-2">
-        <label for="filter-kategori" class="text-xs text-muted-foreground whitespace-nowrap">Kategori:</label>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start py-0.5">
         <FilterSelect
           id="filter-kategori"
           v-model="categoryFilter"
-          placeholder="Select Kategori"
+          placeholder="Semua Kategori"
           :options="CATEGORIES"
           @change="onCategoryChange"
         />
-      </div>
 
-      <div class="flex items-center gap-2 overflow-x-auto justify-start">
-        <span class="text-xs text-muted-foreground whitespace-nowrap">Status:</span>
-        <div class="flex gap-1">
-          <button
-            type="button"
-            @click="onStatusChange('')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-              statusFilter === ''
-                ? 'bg-red-600 text-white'
-                : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-            ]"
-          >
-            Semua
-          </button>
-          <button
-            type="button"
-            @click="onStatusChange('terbit')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-              statusFilter === 'terbit'
-                ? 'bg-emerald-600 text-white'
-                : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-            ]"
-          >
-            Terbit
-          </button>
-          <button
-            type="button"
-            @click="onStatusChange('draf')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-              statusFilter === 'draf'
-                ? 'bg-amber-600 text-white'
-                : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-            ]"
-          >
-            Draf
-          </button>
-          <button
-            type="button"
-            @click="onStatusChange('ditolak')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-              statusFilter === 'ditolak'
-                ? 'bg-rose-600 text-white'
-                : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-            ]"
-          >
-            Ditolak
-          </button>
-          <button
-            v-if="!isMember"
-            type="button"
-            @click="onByMemberToggle"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors flex items-center gap-1.5',
-              byMemberFilter
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-            ]"
-          >
-            <span v-if="byMemberFilter" class="w-1.5 h-1.5 rounded-full bg-white"></span>
-            By Member
-          </button>
-        </div>
-      </div>
+        <FilterSelect
+          id="filter-status-artikel"
+          :model-value="statusDropdownValue"
+          placeholder="Semua Status"
+          :options="statusDropdownOptions"
+          @change="onStatusChange"
+        />
       </div>
     </div>
 

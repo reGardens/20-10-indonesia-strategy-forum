@@ -57,21 +57,21 @@ function formatDate(dateString) {
 <template>
     <Head title="Users" />
 
-    <div class="p-6 space-y-6 w-full">
+    <div class="p-4 sm:p-6 space-y-6 w-full">
         <!-- Header -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                    <IconComponent name="Users" :size="24" class="text-red-500" />
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+                    <IconComponent name="Users" :size="22" class="text-red-500 shrink-0" />
                     <span>Users</span>
                 </h1>
                 <p class="text-xs text-muted-foreground mt-0.5">
                     Kelola daftar akun pengguna, peran otorisasi, dan status verifikasi kontak.
                 </p>
             </div>
-            <Link href="/cms/users/create">
-                <Button class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-9 px-4 shadow-sm inline-flex items-center gap-1.5">
-                    <IconComponent name="Plus" :size="16" />
+            <Link href="/cms/users/create" class="shrink-0">
+                <Button class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-8 px-2.5 sm:h-9 sm:px-4 shadow-sm inline-flex items-center gap-1.5">
+                    <IconComponent name="Plus" :size="15" />
                     <span>{{ t("users.add_user") }}</span>
                 </Button>
             </Link>
@@ -89,7 +89,7 @@ function formatDate(dateString) {
                 <TableHeader>
                     <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
                         <TableHead class="w-12 text-center text-xs">#</TableHead>
-                        <TableHead class="text-xs">{{ t("users.name") }}</TableHead>
+                        <TableHead class="text-xs min-w-[180px] sm:min-w-[200px]">{{ t("users.name") }}</TableHead>
                         <TableHead class="text-xs">{{ t("users.email") }}</TableHead>
                         <TableHead class="text-xs">{{ t("users.role") }}</TableHead>
                         <TableHead class="text-xs">WhatsApp</TableHead>

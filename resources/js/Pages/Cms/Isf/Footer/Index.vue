@@ -81,12 +81,12 @@ onMounted(() => {
 <template>
   <Head title="Kelola Footer — Indonesia Strategy Forum" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header Standar CMS -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <IconComponent name="LayoutBottombar" :size="24" class="text-red-500" />
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+          <IconComponent name="LayoutBottombar" :size="22" class="text-red-500 shrink-0" />
           Kelola Footer
         </h1>
         <p class="text-xs text-muted-foreground mt-0.5">
@@ -94,11 +94,11 @@ onMounted(() => {
         </p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
         <Button
           variant="outline"
           size="sm"
-          class="text-xs h-9"
+          class="text-xs h-8 px-2.5 sm:h-9 sm:px-3"
           :disabled="saving || loading"
           @click="handleResetDefault"
         >
@@ -106,7 +106,7 @@ onMounted(() => {
           Reset Default
         </Button>
         <Button
-          class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-9 px-4 shadow-sm"
+          class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-8 px-3 sm:h-9 sm:px-4 shadow-sm"
           :disabled="saving || loading"
           @click="handleSave"
         >

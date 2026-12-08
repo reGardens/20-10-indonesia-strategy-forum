@@ -67,8 +67,8 @@ const sectorBadge = computed(() => {
         <!-- Title -->
         <h3
           :class="[
-            'font-headline font-bold tracking-tight leading-snug line-clamp-2 group-hover:text-isf-red transition-colors',
-            compact ? 'text-[15px] sm:text-[16px]' : 'text-[18px] sm:text-[20px]',
+            'font-headline font-bold tracking-tight leading-snug line-clamp-3 group-hover:text-isf-red transition-colors',
+            compact ? 'text-[17px] sm:text-[17px]' : 'text-[18px] sm:text-[20px]',
             isDark ? 'text-white' : 'text-neutral-900'
           ]"
         >
@@ -78,28 +78,28 @@ const sectorBadge = computed(() => {
         <!-- Meta ringkas saat compact: Penyusun · Tanggal · Sumber -->
         <div
           v-if="compact"
-          class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-neutral-500 font-ui"
+          class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[8px] text-neutral-500 font-ui"
         >
           <span v-if="brief.author" class="truncate max-w-full">
             Penyusun: <strong :class="isDark ? 'text-neutral-300' : 'text-neutral-700'">{{ brief.author }}</strong>
           </span>
           <span v-if="brief.author" class="text-neutral-300">•</span>
-          <span class="inline-flex items-center gap-1 font-ui tabular-nums text-[10px] sm:text-[10px] shrink-0">
+          <span class="inline-flex items-center gap-1 font-ui tabular-nums text-[8px] shrink-0">
             <IconCalendar class="w-3 h-3 text-neutral-400 shrink-0" />
             <span>{{ brief.published_at_formatted || brief.published_at || '2026' }}</span>
           </span>
           <span class="text-neutral-300 hidden sm:inline">•</span>
-          <span class="truncate text-[10px] sm:text-[10px] lg:hidden" :title="brief.institution || 'Sekretariat Riset ISF'">
+          <span class="truncate text-[8px] lg:hidden" :title="brief.institution || 'Sekretariat Riset ISF'">
             Sumber: {{ brief.institution || 'Sekretariat Riset ISF' }}
           </span>
         </div>
 
         <!-- Default (non-compact) metadata -->
         <template v-else>
-          <p v-if="brief.author" class="text-xs text-neutral-500 font-ui mt-1 line-clamp-1">
+          <p v-if="brief.author" class="text-[8px] text-neutral-500 font-ui mt-1 line-clamp-1">
             Penyusun: <strong :class="isDark ? 'text-neutral-300' : 'text-neutral-700'">{{ brief.author }}</strong>
           </p>
-          <div class="mt-2.5 flex items-center gap-1.5 text-xs text-neutral-500 font-ui tabular-nums">
+          <div class="mt-2.5 flex items-center gap-1.5 text-[8px] text-neutral-500 font-ui tabular-nums">
             <IconCalendar class="w-3.5 h-3.5 text-neutral-400 shrink-0" />
             <span>{{ brief.published_at_formatted || brief.published_at || '2026' }}</span>
           </div>

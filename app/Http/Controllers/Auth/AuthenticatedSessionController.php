@@ -67,13 +67,20 @@ class AuthenticatedSessionController extends Controller
      * Destroy an authenticated session (logout).
      * Invalidate session, regenerate token, redirect to login.
      */
-    public function destroy(Request $request): \Illuminate\Http\RedirectResponse
+    public function destroy(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
 
         $request->session()->regenerateToken();
+
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+            return response()->json([
+                'success' => true,
+                'redirect' => '/login',
+            ]);
+        }
 
         return redirect('/login');
     }

@@ -7,6 +7,7 @@ import { useCmsForm } from '@/Composables/useCmsForm'
 import { activeCategories as CATEGORIES, loadCategories, categoryLabel } from '@/Pages/Cms/Isf/options'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import {
   Button,
@@ -86,43 +87,15 @@ onMounted(() => {
 <template>
   <Head :title="(isEdit ? 'Edit Hot News' : 'Tambah Hot News') + ' — Indonesia Strategy Forum'" />
 
-  <div class="p-6 space-y-6 w-full">
-    <!-- Header -->
-    <div class="flex items-center justify-between pb-4 border-b border-border">
-      <div class="flex items-center gap-3">
-        <Link href="/cms/hot-news">
-          <Button variant="outline" size="sm" class="h-8 w-8 p-0">
-            <IconComponent name="ChevronLeft" :size="16" />
-          </Button>
-        </Link>
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-foreground">
-            {{ isEdit ? 'Edit Hot News' : 'Tambah Hot News Baru' }}
-          </h1>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            {{ isEdit ? `Mengubah data berita kilat #${props.id}` : 'Tambahkan berita kilat yang akan berputar di ticker bawah banner sorotan.' }}
-          </p>
-        </div>
-      </div>
-      <!-- Action buttons -->
-      <div class="flex items-center gap-2">
-        <Link href="/cms/hot-news">
-          <Button variant="outline" size="sm" class="h-9 text-xs">
-            Batal
-          </Button>
-        </Link>
-        <Button
-          type="button"
-          @click="save"
-          :disabled="saving"
-          class="h-9 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 shadow-sm"
-        >
-          <IconComponent v-if="saving" name="Refresh" :size="14" class="mr-1.5 animate-spin" />
-          <IconComponent v-else name="Check" :size="14" class="mr-1.5" />
-          {{ saving ? 'Menyimpan...' : 'Simpan Hot News' }}
-        </Button>
-      </div>
-    </div>
+  <div class="p-4 sm:p-6 space-y-6 w-full">
+    <CmsFormHeader
+      back-href="/cms/hot-news"
+      :title="isEdit ? 'Edit Hot News' : 'Tambah Hot News Baru'"
+      :subtitle="isEdit ? `Mengubah data berita kilat #${props.id}` : 'Tambahkan berita kilat yang akan berputar di ticker bawah banner sorotan.'"
+      save-label="Simpan Hot News"
+      :saving="saving"
+      @save="save"
+    />
 
     <LoadingIndicator v-if="loading" class="py-12" />
     <ErrorMessage v-else-if="loadError" :message="loadError" />

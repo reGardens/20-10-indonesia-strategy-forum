@@ -150,4 +150,34 @@ class IsfRegistrationTest extends TestCase
         // Verify Spatie role 'member' is automatically assigned
         $this->assertTrue($user->hasRole('member'));
     }
+
+    /**
+     * Test registration rejects common webmail domain typos such as gmail.cm or gmail.con.
+     */
+    public function test_registration_rejects_typo_and_invalid_email_domains(): void
+    {
+        foreach ([
+            'test.member@gmail.cm',
+            'test.member@gmail.con',
+            'test.member@gamil.com',
+            'test.member@yahoo.cm',
+            'test.member@company.cmo',
+        ] as $invalidEmail) {
+            $response = $this->postJson('/api/isf/register', [
+                'first_name' => 'Test',
+                'last_name' => 'Member',
+                'whatsapp' => '081234567890',
+                'age_requirement' => true,
+                'email' => $invalidEmail,
+                'password' => 'Rahasia123',
+                'password_confirmation' => 'Rahasia123',
+                'captcha_key' => 'test-key',
+                'captcha_answer' => 'TEST_CAPTCHA',
+            ]);
+
+            $response->assertStatus(422)
+                ->assertJsonValidationErrors(['email']);
+            $this->assertDatabaseMissing('users', ['email' => $invalidEmail]);
+        }
+    }
 }

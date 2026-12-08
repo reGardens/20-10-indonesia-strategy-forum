@@ -18,6 +18,7 @@ import {
   TableHead,
   TableRow,
   TableCell,
+  FilterSelect,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -91,23 +92,23 @@ onMounted(() => {
 <template>
   <Head title="Kategori Lembaga — Indonesia Strategy Forum" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
           <span>Kategori Lembaga</span>
           <Badge class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs">
             {{ items.length }} Total
           </Badge>
         </h1>
-        <p class="text-sm text-muted-foreground mt-1">
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
           Master data klasifikasi lembaga sosok (Legislatif, Eksekutif, Pakar & Akademisi) untuk filter dan form sosok.
         </p>
       </div>
-      <Link href="/cms/kategori-lembaga/create">
-        <Button class="bg-red-600 hover:bg-red-700 text-white font-medium text-sm shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
-          <IconComponent name="Plus" :size="16" />
+      <Link href="/cms/kategori-lembaga/create" class="shrink-0">
+        <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
+          <IconComponent name="Plus" :size="15" />
           <span>Tambah Kategori Lembaga</span>
         </Button>
       </Link>
@@ -129,46 +130,17 @@ onMounted(() => {
         />
       </div>
 
-      <div class="flex items-center gap-2">
-        <span class="text-xs text-muted-foreground whitespace-nowrap">Status:</span>
-        <div class="flex gap-1">
-          <button
-            type="button"
-            @click="onStatusChange('')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors cursor-pointer',
-              statusFilter === ''
-                ? 'bg-red-600 text-white'
-                : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-            ]"
-          >
-            Semua
-          </button>
-          <button
-            type="button"
-            @click="onStatusChange('terbit')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors cursor-pointer',
-              statusFilter === 'terbit'
-                ? 'bg-emerald-600 text-white'
-                : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-            ]"
-          >
-            Terbit
-          </button>
-          <button
-            type="button"
-            @click="onStatusChange('draf')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors cursor-pointer',
-              statusFilter === 'draf'
-                ? 'bg-amber-600 text-white'
-                : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-            ]"
-          >
-            Draf
-          </button>
-        </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto justify-start">
+        <FilterSelect
+          id="filter-status-lembaga"
+          v-model="statusFilter"
+          placeholder="Semua Status"
+          :options="[
+            { value: 'terbit', label: 'Terbit' },
+            { value: 'draf', label: 'Draf' }
+          ]"
+          @change="onStatusChange"
+        />
       </div>
     </div>
 

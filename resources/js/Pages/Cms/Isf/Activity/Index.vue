@@ -141,16 +141,16 @@ function onPerPageChange(newPerPage) {
 <template>
     <Head title="Aktifitas — Indonesia Strategy Forum" />
 
-    <div class="p-6 space-y-6 w-full">
+    <div class="p-4 sm:p-6 space-y-6 w-full">
         <!-- Header -->
         <div
             class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border"
         >
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-foreground">
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
                     Aktifitas
                 </h1>
-                <p class="text-sm text-muted-foreground mt-1">
+                <p class="text-xs sm:text-sm text-muted-foreground mt-1">
                     Catatan aktifitas penulisan artikel, rating sosok,
                     partisipasi survei, dan report pengguna.
                 </p>
@@ -175,59 +175,38 @@ function onPerPageChange(newPerPage) {
             </div>
 
             <div
-                class="flex flex-wrap items-center gap-3 justify-start lg:justify-end"
+                class="flex flex-wrap items-center gap-2 sm:gap-3 justify-start lg:justify-end"
             >
-                <div class="flex items-center gap-1.5">
-                    <label
-                        for="filter-date-aktifitas"
-                        class="text-xs text-muted-foreground whitespace-nowrap"
-                        >Tanggal:</label
-                    >
-                    <div class="w-36">
-                        <DatePicker
-                            id="filter-date-aktifitas"
-                            v-model="dateFilter"
-                            @update:model-value="onFilterChange"
-                        />
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-1.5">
-                    <label
-                        for="filter-kat-aktifitas"
-                        class="text-xs text-muted-foreground whitespace-nowrap"
-                        >Kategori:</label
-                    >
-                    <FilterSelect
-                        id="filter-kat-aktifitas"
-                        v-model="categoryFilter"
-                        placeholder="Semua Kategori"
-                        :options="categoryOptions"
-                        @change="onFilterChange"
+                <div class="w-36">
+                    <DatePicker
+                        id="filter-date-aktifitas"
+                        v-model="dateFilter"
+                        @update:model-value="onFilterChange"
                     />
                 </div>
 
-                <div class="flex items-center gap-1.5">
-                    <label
-                        for="filter-jenis-aktifitas"
-                        class="text-xs text-muted-foreground whitespace-nowrap"
-                        >Jenis:</label
-                    >
-                    <FilterSelect
-                        id="filter-jenis-aktifitas"
-                        v-model="typeFilter"
-                        placeholder="Semua Jenis"
-                        :options="typeOptions"
-                        @change="onFilterChange"
-                    />
-                </div>
+                <FilterSelect
+                    id="filter-kat-aktifitas"
+                    v-model="categoryFilter"
+                    placeholder="Semua Kategori"
+                    :options="categoryOptions"
+                    @change="onFilterChange"
+                />
+
+                <FilterSelect
+                    id="filter-jenis-aktifitas"
+                    v-model="typeFilter"
+                    placeholder="Semua Jenis"
+                    :options="typeOptions"
+                    @change="onFilterChange"
+                />
 
                 <Button
                     v-if="hasActiveFilters"
                     type="button"
                     variant="outline"
                     size="sm"
-                    class="h-9 text-xs"
+                    class="h-8 px-2.5 text-xs sm:h-9 sm:px-3"
                     @click="resetFilters"
                 >
                     Reset
@@ -266,8 +245,8 @@ function onPerPageChange(newPerPage) {
                         <TableHead class="w-12 text-center text-xs"
                             >#</TableHead
                         >
-                        <TableHead>Aktifitas &amp; Keterangan</TableHead>
-                        <TableHead class="text-right w-40">Waktu</TableHead>
+                        <TableHead class="min-w-[280px] sm:min-w-[380px]">Aktifitas &amp; Keterangan</TableHead>
+                        <TableHead class="text-right w-40 whitespace-nowrap">Waktu</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>

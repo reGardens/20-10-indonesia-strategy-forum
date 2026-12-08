@@ -227,7 +227,8 @@ describe("HukumView.vue", () => {
         expect(root.textContent).toContain("Timeline Kasus Hukum Besar");
         expect(root.textContent).toContain("Glosarium Hukum Nasional");
         expect(root.textContent).toContain("Uji Artikel Putusan MK");
-        expect(root.querySelector('section[aria-labelledby="headline-hukum"] .grid.grid-cols-2')).not.toBeNull();
+        expect(root.querySelector('section[aria-labelledby="headline-hukum"] .divide-y.lg\\:hidden')).not.toBeNull();
+        expect(root.querySelector('section[aria-labelledby="headline-hukum"] .grid.grid-cols-4')).not.toBeNull();
         const hukumKickers = Array.from(root.querySelectorAll('section[aria-labelledby="headline-hukum"] .isf-kicker')).map((n) => n.textContent.trim());
         expect(hukumKickers).toContain("putusan");
         expect(hukumKickers.some((k) => k.includes("Hukum ·"))).toBe(false);

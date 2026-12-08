@@ -2177,74 +2177,26 @@ class PublicContentController extends Controller
      */
     public function search(Request $request): JsonResponse
     {
-        // Batasi panjang kata kunci, lalu escape wildcard LIKE (% _ \) agar dicari sebagai teks biasa.
+        // Batasi panjang kata kunci untuk pencarian aman lintas tabel.
         $query = mb_substr(trim((string) $request->input('q', '')), 0, 100);
-        $like = '%' . addcslashes($query, '%_\\') . '%';
+        $tokens = $this->tokenizeSearchQuery($query);
         $type = strtolower(trim((string) $request->input('type', 'semua')));
 
-        $suggestions = [
-            'Politik' => [
-                'RUU Perampasan Aset',
-                'Koalisi Partai',
-                'Reshuffle Kabinet',
-                'Pilkada Serentak',
-                'Pemilu',
-                'Ambang Batas Parlemen',
-            ],
-            'Hukum' => [
-                'Mahkamah Konstitusi',
-                'Mahkamah Agung',
-                'Praperadilan',
-                'UU ITE',
-                'Penegakan Tipikor',
-                'Reformasi Kepolisian',
-            ],
-            'Kebijakan' => [
-                'Hilirisasi Nikel',
-                'Transisi Energi Hijau',
-                'Defisit APBN',
-                'Pajak PPN 12%',
-                'Subsidi Tepat Sasaran',
-                'IKN Nusantara',
-            ],
-            'Geopolitik' => [
-                'Diplomasi ASEAN',
-                'Aksesi OECD',
-                'Keanggotaan BRICS',
-                'Laut Natuna Utara',
-                'Ketahanan Pangan',
-            ],
-            'Tokoh' => [
-                'Prabowo Subianto',
-                'Gibran Rakabuming',
-                'Sri Mulyani',
-                'Erick Thohir',
-                'Puan Maharani',
-                'Mahfud MD',
-            ],
-        ];
-
-        $popularKeywords = [
-            'RUU Perampasan Aset',
-            'Hilirisasi Nikel',
-            'Mahkamah Konstitusi',
-            'Transisi Energi Hijau',
-            'Prabowo Subianto',
-            'IKN Nusantara',
-            'Koalisi Partai',
-            'Pajak PPN 12%',
-        ];
+        ['suggestions' => $suggestions, 'popularKeywords' => $popularKeywords] = $this->buildDynamicSearchMetadata();
 
         // 1. Artikel
         $articleQuery = Article::query()->terbit();
-        if ($query !== '') {
-            $articleQuery->where(function ($w) use ($like) {
-                $w->where('title', 'like', $like)
-                    ->orWhere('summary', 'like', $like)
-                    ->orWhere('body', 'like', $like)
-                    ->orWhere('category', 'like', $like)
-                    ->orWhere('author_name', 'like', $like);
-            });
+        if (! empty($tokens)) {
+            $this->applyTokenSearch($articleQuery, [
+                'title',
+                'summary',
+                'body',
+                'category',
+                'subcategory',
+                'author_name',
+                'author_role',
+                'expert_name',
+            ], $tokens);
         }
         $articles = $articleQuery->orderByDesc('published_at')->orderByDesc('id')->take(100)->get()->map(function (Article $a) use ($query) {
             $summary = $a->summary ?: 'Analisis mendalam kebijakan dan regulasi strategis nasional.';
@@ -2273,16 +2225,22 @@ class PublicContentController extends Controller
 
         // 2. Profil Tokoh
         $tokohQuery = Tokoh::query()->terbit();
-        if ($query !== '') {
-            $tokohQuery->where(function ($w) use ($like) {
-                $w->where('name', 'like', $like)
-                    ->orWhere('position', 'like', $like)
-                    ->orWhere('teaser', 'like', $like)
-                    ->orWhere('skor_explanation', 'like', $like);
-            });
+        if (! empty($tokens)) {
+            $this->applyTokenSearch($tokohQuery, [
+                'name',
+                'position',
+                'teaser',
+                'summary_analysis',
+                'bio',
+                'skor_explanation',
+                'role_category',
+                'issues',
+                'aliases',
+                'affiliations',
+            ], $tokens);
         }
         $tokohs = $tokohQuery->orderByDesc('updated_at')->take(60)->get()->map(function (Tokoh $t) use ($query) {
-            $summary = $t->teaser ?: ($t->skor_explanation ?: ($t->position ?: 'Profil tokoh publik dan pembuat kebijakan strategis.'));
+            $summary = $t->teaser ?: ($t->summary_analysis ?: ($t->skor_explanation ?: ($t->position ?: 'Profil tokoh publik dan pembuat kebijakan strategis.')));
             return [
                 'id' => (string) $t->id,
                 'type' => 'tokoh',
@@ -2295,18 +2253,19 @@ class PublicContentController extends Controller
                 'publishedAt' => null,
                 'author' => 'Redaksi ISF',
                 'imageUrl' => $t->photo_url ?: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=800&auto=format&fit=crop',
-                'to' => '/tokoh/' . $t->slug,
+                'to' => '/sosok/' . $t->slug,
                 'readingMinutes' => null,
             ];
         });
 
         // 3. Infografik
         $infographicQuery = Infographic::query()->terbit();
-        if ($query !== '') {
-            $infographicQuery->where(function ($w) use ($like) {
-                $w->where('title', 'like', $like)
-                    ->orWhere('category', 'like', $like);
-            });
+        if (! empty($tokens)) {
+            $this->applyTokenSearch($infographicQuery, [
+                'title',
+                'category',
+                'image_alt',
+            ], $tokens);
         }
         $infographics = $infographicQuery->orderByDesc('published_at')->take(60)->get()->map(function (Infographic $inf) use ($query) {
             $summary = 'Infografik dan visualisasi data: ' . $inf->title;
@@ -2329,13 +2288,15 @@ class PublicContentController extends Controller
 
         // 4. Briefing
         $briefingQuery = Briefing::query()->terbit();
-        if ($query !== '') {
-            $briefingQuery->where(function ($w) use ($like) {
-                $w->where('ringkasan_judul', 'like', $like)
-                    ->orWhere('ringkasan_catatan', 'like', $like)
-                    ->orWhere('pembuka', 'like', $like)
-                    ->orWhere('penutup', 'like', $like);
-            });
+        if (! empty($tokens)) {
+            $this->applyTokenSearch($briefingQuery, [
+                'ringkasan_judul',
+                'ringkasan_catatan',
+                'pembuka',
+                'penutup',
+                'penerima',
+                'organisasi',
+            ], $tokens);
         }
         $briefings = $briefingQuery->orderByDesc('tanggal')->take(60)->get()->map(function (Briefing $b) use ($query) {
             $summary = $b->ringkasan_catatan ?: ($b->pembuka ?: 'Briefing intelijen kebijakan dan regulasi strategis.');
@@ -2365,14 +2326,21 @@ class PublicContentController extends Controller
         }
 
         $videos = collect($activeMedia);
-        if ($query !== '') {
-            $videos = $videos->filter(function ($item) use ($query) {
-                $q = mb_strtolower($query);
-                return str_contains(mb_strtolower($item['title'] ?? ''), $q)
-                    || str_contains(mb_strtolower($item['summary'] ?? ''), $q)
-                    || str_contains(mb_strtolower($item['content'] ?? ''), $q)
-                    || str_contains(mb_strtolower($item['category'] ?? ''), $q)
-                    || str_contains(mb_strtolower($item['author'] ?? ''), $q);
+        if (! empty($tokens)) {
+            $videos = $videos->filter(function ($item) use ($tokens) {
+                $haystack = mb_strtolower(implode(' ', [
+                    $item['title'] ?? '',
+                    $item['summary'] ?? '',
+                    $item['content'] ?? '',
+                    $item['category'] ?? '',
+                    $item['author'] ?? '',
+                ]));
+                foreach ($tokens as $token) {
+                    if (! str_contains($haystack, mb_strtolower($token))) {
+                        return false;
+                    }
+                }
+                return true;
             });
         }
         $videos = $videos->take(60)->map(function ($item) use ($query) {
@@ -2392,6 +2360,38 @@ class PublicContentController extends Controller
                 'to' => '/media/' . ($item['id'] ?? '1'),
                 'readingMinutes' => null,
                 'duration' => $item['duration'] ?? '15:20',
+            ];
+        });
+
+        // 6. Survei Opini Publik
+        $surveyQuery = Survey::query()->terbit();
+        if (! empty($tokens)) {
+            $this->applyTokenSearch($surveyQuery, [
+                'title',
+                'institution',
+                'topic',
+                'region',
+                'editorial_intro',
+                'summary',
+                'expert_analysis',
+            ], $tokens);
+        }
+        $surveys = $surveyQuery->orderByDesc('release_date')->orderByDesc('id')->take(30)->get()->map(function (Survey $s) use ($query) {
+            $summary = $s->editorial_intro ?: ($s->summary ?: 'Dashboard hasil survei opini publik nasional dan regional.');
+            return [
+                'id' => 'survei-' . $s->id,
+                'type' => 'survei',
+                'typeLabel' => 'Survei',
+                'title' => $s->title,
+                'kicker' => strtoupper($s->topic ?: 'SURVEI OPINI PUBLIK'),
+                'category' => 'Survei',
+                'summary' => $summary,
+                'snippet' => $this->buildSnippet($summary, $query),
+                'publishedAt' => $s->release_date ? $s->release_date->format('Y-m-d') : null,
+                'author' => $s->institution ?: 'Tim Survei ISF',
+                'imageUrl' => $s->thumbnail_url ?: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=800&auto=format&fit=crop',
+                'to' => '/survei/' . $s->slug,
+                'readingMinutes' => null,
             ];
         });
 
@@ -2416,18 +2416,20 @@ class PublicContentController extends Controller
         }
 
         $counts = [
-            'semua' => $articles->count() + $tokohs->count() + $infographics->count() + $briefings->count() + $videos->count(),
+            'semua' => $articles->count() + $tokohs->count() + $infographics->count() + $briefings->count() + $videos->count() + $surveys->count(),
             'artikel' => $articles->count(),
             'tokoh' => $tokohs->count(),
             'infografik' => $infographics->count(),
             'briefing' => $briefings->count(),
             'video' => $videos->count(),
+            'survei' => $surveys->count(),
         ];
 
         $results = collect();
         if ($type === 'semua' || $type === '') {
             $results = $results->concat($articles)
                 ->concat($tokohs)
+                ->concat($surveys)
                 ->concat($infographics)
                 ->concat($briefings)
                 ->concat($videos);
@@ -2441,6 +2443,8 @@ class PublicContentController extends Controller
             $results = $briefings;
         } elseif ($type === 'video') {
             $results = $videos;
+        } elseif ($type === 'survei') {
+            $results = $surveys;
         }
 
         return response()->json([
@@ -2452,6 +2456,182 @@ class PublicContentController extends Controller
             'suggestions' => $suggestions,
             'popularKeywords' => $popularKeywords,
         ]);
+    }
+
+    /**
+     * Pecah kueri pencarian menjadi token kata unik yang aman.
+     *
+     * @return string[]
+     */
+    private function tokenizeSearchQuery(string $query): array
+    {
+        if ($query === '') {
+            return [];
+        }
+
+        $parts = preg_split('/\s+/u', trim($query)) ?: [];
+
+        return array_values(array_filter(array_unique($parts), fn (string $t) => $t !== ''));
+    }
+
+    /**
+     * Terapkan pencarian case-insensitive berbasis token ke banyak kolom (setiap token wajib cocok minimal 1 kolom).
+     * Memakai ESCAPE '!' agar konsisten di MySQL, SQLite, dan PostgreSQL.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $builder
+     * @param string[] $columns
+     * @param string[] $tokens
+     */
+    private function applyTokenSearch($builder, array $columns, array $tokens): void
+    {
+        $builder->where(function ($outer) use ($columns, $tokens) {
+            foreach ($tokens as $token) {
+                $likeToken = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($token)) . '%';
+                $outer->where(function ($inner) use ($columns, $likeToken) {
+                    foreach ($columns as $idx => $col) {
+                        $expr = "LOWER(COALESCE({$col}, '')) LIKE ? ESCAPE '!'";
+                        if ($idx === 0) {
+                            $inner->whereRaw($expr, [$likeToken]);
+                        } else {
+                            $inner->orWhereRaw($expr, [$likeToken]);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * Bangun rekomendasi kata kunci & topik populer secara dinamis dari konten terbit di database.
+     *
+     * @return array{suggestions: array<string, string[]>, popularKeywords: string[]}
+     */
+    private function buildDynamicSearchMetadata(): array
+    {
+        $extractKeywordsForCategories = function (array $categories, int $limit = 6): array {
+            $items = Article::query()->terbit()
+                ->whereIn('category', $categories)
+                ->orderByDesc('is_popular')
+                ->orderByDesc('published_at')
+                ->orderByDesc('id')
+                ->take($limit * 2)
+                ->get(['title', 'subcategory']);
+
+            $keywords = [];
+            foreach ($items as $art) {
+                $cand = $this->extractSearchablePhrase((string) $art->title);
+                if ($cand !== '' && ! in_array($cand, $keywords, true)) {
+                    $keywords[] = $cand;
+                }
+                if (count($keywords) >= $limit) {
+                    break;
+                }
+            }
+
+            return $keywords;
+        };
+
+        $politikKeywords = $extractKeywordsForCategories(IsfRubrik::categories('politik'));
+        $hukumKeywords = $extractKeywordsForCategories(IsfRubrik::categories('hukum'));
+        $kebijakanKeywords = $extractKeywordsForCategories(IsfRubrik::categories('kebijakan'));
+        $opiniKeywords = $extractKeywordsForCategories(IsfRubrik::categories('opini'));
+
+        // Tokoh terbit di database (dibersihkan dari gelar agar ringkas dan cocok saat diklik)
+        $tokohKeywords = Tokoh::query()->terbit()
+            ->orderByDesc('is_featured')
+            ->orderByDesc('is_influential_weekly')
+            ->orderByDesc('influence_score')
+            ->orderByDesc('id')
+            ->take(10)
+            ->pluck('name')
+            ->map(fn ($name) => $this->extractTokohKeyword((string) $name))
+            ->filter(fn ($k) => $k !== '')
+            ->unique()
+            ->take(6)
+            ->values()
+            ->all();
+
+        $suggestions = [
+            'Politik' => $politikKeywords,
+            'Hukum' => $hukumKeywords,
+            'Kebijakan' => $kebijakanKeywords,
+            'Opini Publik' => $opiniKeywords,
+            'Tokoh' => $tokohKeywords,
+        ];
+
+        $popularPool = [];
+        // Prioritaskan artikel populer & terbaru, lalu tokoh & survei & infografik aktif
+        $popularArticles = Article::query()->terbit()
+            ->orderByDesc('is_popular')
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->take(6)
+            ->pluck('title');
+        foreach ($popularArticles as $title) {
+            $phrase = $this->extractSearchablePhrase((string) $title);
+            if ($phrase !== '') {
+                $popularPool[] = $phrase;
+            }
+        }
+        foreach ($tokohKeywords as $tk) {
+            $popularPool[] = $tk;
+        }
+        $latestSurveys = Survey::query()->terbit()->orderByDesc('release_date')->take(3)->pluck('title');
+        foreach ($latestSurveys as $st) {
+            $phrase = $this->extractSearchablePhrase((string) $st);
+            if ($phrase !== '') {
+                $popularPool[] = $phrase;
+            }
+        }
+        $latestInfographics = Infographic::query()->terbit()->orderByDesc('published_at')->take(3)->pluck('title');
+        foreach ($latestInfographics as $it) {
+            $phrase = $this->extractSearchablePhrase((string) $it);
+            if ($phrase !== '') {
+                $popularPool[] = $phrase;
+            }
+        }
+
+        $popularKeywords = array_values(array_slice(array_values(array_unique(array_filter($popularPool))), 0, 8));
+
+        return [
+            'suggestions' => $suggestions,
+            'popularKeywords' => $popularKeywords,
+        ];
+    }
+
+    /**
+     * Ringkas judul menjadi frasa pencarian pendek yang tetap cocok dengan judul aslinya saat dicari per token.
+     */
+    private function extractSearchablePhrase(string $title): string
+    {
+        $clean = trim(preg_replace('/\s+/u', ' ', $title) ?? '');
+        if ($clean === '') {
+            return '';
+        }
+
+        // Ambil bagian sebelum tanda pemisah utama jika cukup deskriptif
+        $parts = preg_split('/\s*[:|–—]\s*/u', $clean);
+        $head = trim((string) ($parts[0] ?? $clean));
+        $candidate = mb_strlen($head) >= 6 ? $head : $clean;
+
+        $words = preg_split('/\s+/u', $candidate) ?: [];
+        if (count($words) > 4) {
+            $candidate = implode(' ', array_slice($words, 0, 4));
+        }
+
+        return trim($candidate, " \t\n\r\0\x0B.,;:-");
+    }
+
+    /**
+     * Ambil nama inti tokoh tanpa gelar akademik/kehormatan agar rapi sebagai kata kunci pencarian.
+     */
+    private function extractTokohKeyword(string $name): string
+    {
+        $clean = preg_replace('/\b(Dr\.|Prof\.|Ir\.|H\.|Hj\.|KH\.|K\.H\.|M\.Si\.|M\.Hum\.|M\.H\.|S\.H\.|S\.Sos\.|S\.E\.|S\.T\.|S\.IP\.|Ph\.D\.|M\.Sc\.|M\.M\.|M\.B\.A\.)/iu', '', $name) ?? $name;
+        $clean = preg_replace('/\(\s*H\.C\.\s*\)/iu', '', $clean) ?? $clean;
+        $clean = trim(preg_replace('/[\s,]+/u', ' ', $clean) ?? '');
+
+        return $clean !== '' ? $clean : trim($name);
     }
 
     /**

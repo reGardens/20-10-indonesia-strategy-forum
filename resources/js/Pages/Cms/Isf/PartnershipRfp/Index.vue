@@ -153,31 +153,31 @@ onMounted(() => {
 <template>
   <Head title="Kelola Permintaan Kemitraan — Indonesia Strategy Forum" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header & Action Buttons -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
           <span>Kelola Permintaan Kemitraan (RFP)</span>
           <Badge class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs">
             {{ items.length }} Total
           </Badge>
         </h1>
-        <p class="text-sm text-muted-foreground mt-1">
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
           Daftar pengajuan kemitraan strategis, advertorial, display banner, dan event dari institusi &amp; korporasi.
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
         <a :href="exportUrl" download>
-          <Button variant="outline" class="font-medium text-sm inline-flex items-center gap-1.5 h-9">
-            <IconComponent name="Download" :size="16" />
+          <Button variant="outline" class="font-medium text-xs sm:text-sm inline-flex items-center gap-1.5 h-8 px-2.5 sm:h-9 sm:px-3.5">
+            <IconComponent name="Download" :size="15" />
             <span>Export CSV</span>
           </Button>
         </a>
         <Link href="/cms/kemitraan/create">
-          <Button class="bg-red-600 hover:bg-red-700 text-white font-medium text-sm shadow-sm inline-flex items-center gap-1.5 h-9">
-            <IconComponent name="Plus" :size="16" />
+          <Button class="bg-red-600 hover:bg-red-700 text-white font-medium text-xs sm:text-sm shadow-sm inline-flex items-center gap-1.5 h-8 px-2.5 sm:h-9 sm:px-4">
+            <IconComponent name="Plus" :size="15" />
             <span>Tambah Kemitraan</span>
           </Button>
         </Link>
@@ -200,83 +200,27 @@ onMounted(() => {
         />
       </div>
 
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 w-full sm:w-auto justify-start py-0.5">
-        <div class="flex items-center gap-2">
-          <label for="filter-saluran" class="text-xs text-muted-foreground whitespace-nowrap">Saluran:</label>
-          <FilterSelect
-            id="filter-saluran"
-            v-model="typeFilter"
-            placeholder="Semua Saluran"
-            :options="typeOptions"
-            @change="onTypeChange"
-          />
-        </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start py-0.5">
+        <FilterSelect
+          id="filter-saluran"
+          v-model="typeFilter"
+          placeholder="Semua Saluran"
+          :options="typeOptions"
+          @change="onTypeChange"
+        />
 
-        <div class="flex items-center gap-2 overflow-x-auto justify-start">
-          <span class="text-xs text-muted-foreground whitespace-nowrap">Status:</span>
-          <div class="flex gap-1">
-            <button
-              type="button"
-              @click="onStatusChange('')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === ''
-                  ? 'bg-red-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Semua
-            </button>
-            <button
-              type="button"
-              @click="onStatusChange('baru')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === 'baru'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Baru
-            </button>
-            <button
-              type="button"
-              @click="onStatusChange('dihubungi')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === 'dihubungi'
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Dihubungi
-            </button>
-            <button
-              type="button"
-              @click="onStatusChange('selesai')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === 'selesai'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Selesai
-            </button>
-            <button
-              type="button"
-              @click="onStatusChange('ditolak')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === 'ditolak'
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Ditolak
-            </button>
-          </div>
-        </div>
+        <FilterSelect
+          id="filter-status-rfp"
+          v-model="statusFilter"
+          placeholder="Semua Status"
+          :options="[
+            { value: 'baru', label: 'Baru' },
+            { value: 'dihubungi', label: 'Dihubungi' },
+            { value: 'selesai', label: 'Selesai' },
+            { value: 'ditolak', label: 'Ditolak' }
+          ]"
+          @change="onStatusChange"
+        />
       </div>
     </div>
 

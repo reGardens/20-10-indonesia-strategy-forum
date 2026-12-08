@@ -193,11 +193,11 @@ function saveDefaultAclRole() {
 <template>
     <Head title="ACL - Hak Akses Role & Default ACL" />
 
-    <div class="p-6 space-y-6">
+    <div class="p-4 sm:p-6 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
-                    <IconComponent name="Lock" :size="24" class="text-red-500" />
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
+                    <IconComponent name="Lock" :size="22" class="text-red-500 shrink-0" />
                     <span>ACL (Access Control List)</span>
                 </h1>
                 <p class="text-muted-foreground text-xs mt-0.5">
@@ -207,11 +207,11 @@ function saveDefaultAclRole() {
 
             <Button
                 type="button"
-                class="bg-red-600 hover:bg-red-700 text-white dark:bg-red-600 dark:hover:bg-red-700 text-xs font-semibold h-9 px-4 shadow-sm inline-flex items-center gap-2 shrink-0"
+                class="bg-red-600 hover:bg-red-700 text-white dark:bg-red-600 dark:hover:bg-red-700 text-xs font-semibold h-8 px-2.5 sm:h-9 sm:px-4 shadow-sm inline-flex items-center gap-2 shrink-0 w-fit"
                 :disabled="roles.length === 0"
                 @click="openDefaultAclModal()"
             >
-                <IconComponent name="Shield" :size="16" />
+                <IconComponent name="Shield" :size="15" />
                 <span>Set Default ACL Role</span>
             </Button>
         </div>

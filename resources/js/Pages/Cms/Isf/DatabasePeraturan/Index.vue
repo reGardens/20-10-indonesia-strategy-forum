@@ -109,23 +109,23 @@ onMounted(() => {
 <template>
   <Head title="Database Peraturan & Rekomendasi Kebijakan — Indonesia Strategy Forum" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
           <span>Database Peraturan & Rekomendasi</span>
           <Badge class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs">
             {{ items.length }} Total
           </Badge>
         </h1>
-        <p class="text-sm text-muted-foreground mt-1">
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
           Koleksi dinamis rujukan perundang-undangan (UU, PP, Perpres, Permen) dan naskah rekomendasi kebijakan (rujukan resmi peraturan.bpk.go.id).
         </p>
       </div>
-      <Link href="/cms/database-peraturan/create">
-        <Button class="bg-red-600 hover:bg-red-700 text-white font-medium text-sm shadow-sm inline-flex items-center gap-1.5">
-          <IconComponent name="Plus" :size="16" />
+      <Link href="/cms/database-peraturan/create" class="shrink-0">
+        <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5">
+          <IconComponent name="Plus" :size="15" />
           <span>Tambah Peraturan</span>
         </Button>
       </Link>
@@ -147,59 +147,25 @@ onMounted(() => {
         />
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
-        <!-- Filter Kategori -->
-        <div class="flex items-center gap-1.5 text-xs">
-          <span class="text-muted-foreground font-medium">Kategori:</span>
-          <FilterSelect
-            :model-value="kategoriFilter"
-            :options="KATEGORI_OPTIONS"
-            @update:model-value="onKategoriChange"
-          />
-        </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <FilterSelect
+          id="filter-kategori-peraturan"
+          :model-value="kategoriFilter"
+          placeholder="Semua Kategori"
+          :options="KATEGORI_OPTIONS"
+          @update:model-value="onKategoriChange"
+        />
 
-        <!-- Filter Status -->
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-muted-foreground whitespace-nowrap">Status:</span>
-          <div class="flex gap-1">
-            <button
-              type="button"
-              @click="onStatusChange('')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === ''
-                  ? 'bg-red-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Semua
-            </button>
-            <button
-              type="button"
-              @click="onStatusChange('terbit')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === 'terbit'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Terbit
-            </button>
-            <button
-              type="button"
-              @click="onStatusChange('draf')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === 'draf'
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Draf
-            </button>
-          </div>
-        </div>
+        <FilterSelect
+          id="filter-status-peraturan"
+          v-model="statusFilter"
+          placeholder="Semua Status"
+          :options="[
+            { value: 'terbit', label: 'Terbit' },
+            { value: 'draf', label: 'Draf' }
+          ]"
+          @change="onStatusChange"
+        />
       </div>
     </div>
 

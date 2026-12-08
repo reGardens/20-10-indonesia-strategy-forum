@@ -446,9 +446,25 @@ describe('ISF Ads Unit Tests (Issue #38)', () => {
             const states = Array.from(root.querySelectorAll('[data-testid="iklan-display-state"]')).map((el) => el.textContent.trim());
             expect(states).toEqual(['Terjadwal', 'Di Luar Jam Tayang', 'Dijeda', 'Selesai']);
 
-            // Filter status "Dijeda"
-            Array.from(root.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Dijeda').click();
+            // Filter status "Dijeda" melalui dropdown FilterSelect
+            const statusTrigger = root.querySelector('#filter-status-iklan');
+            expect(statusTrigger).not.toBeNull();
+            expect(statusTrigger.textContent).toContain('Semua Status');
+
+            statusTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
             await nextTick();
+            await new Promise((r) => setTimeout(r, 30));
+
+            const pausedOpt = Array.from(document.body.querySelectorAll('[role="option"]')).find(
+                (el) => el.textContent.trim() === 'Dijeda',
+            );
+            expect(pausedOpt).toBeTruthy();
+            pausedOpt.focus();
+            pausedOpt.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+            pausedOpt.dispatchEvent(new Event('pointerup', { bubbles: true }));
+            pausedOpt.click();
+            await nextTick();
+            await new Promise((r) => setTimeout(r, 20));
             const rows = root.querySelectorAll('[data-testid="iklan-row"]');
             expect(rows.length).toBe(1);
             expect(rows[0].textContent).toContain('C');

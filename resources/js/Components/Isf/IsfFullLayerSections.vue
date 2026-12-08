@@ -495,7 +495,7 @@ const videoData = computed(() => {
                     :to="item.to || '#'"
                     :class="[linkClass, fourColCardClass]"
                     ><div
-                        class="w-28 shrink-0 overflow-hidden bg-neutral-100 lg:w-full"
+                        class="w-20 shrink-0 overflow-hidden bg-neutral-100 lg:w-full"
                     >
                         <ImagePlaceholder
                             :label="item.title"
@@ -503,17 +503,18 @@ const videoData = computed(() => {
                             aspect="photo"
                             bare
                             :priority="idx === 0"
+                            class="[&_img]:max-lg:aspect-square [&>div]:max-lg:aspect-square"
                         />
                     </div>
                     <div class="min-w-0 flex-1 flex flex-col lg:w-full">
                         <span
                             v-if="item.displayKicker"
-                            class="isf-kicker block leading-none lg:mt-2.5"
+                            class="isf-kicker isf-kicker--compact lg:text-[10px] block leading-none lg:mt-2.5"
                             >{{ item.displayKicker }}</span
                         >
                         <h3
                             :class="[
-                                'isf-headline line-clamp-3 text-[16px] leading-[1.16] group-hover:text-isf-red lg:line-clamp-none lg:text-[17px] lg:leading-[1.16] xl:text-[19px]',
+                                'isf-headline line-clamp-3 text-[17px] leading-[1.18] group-hover:text-isf-red lg:line-clamp-none lg:text-[18px] lg:leading-[1.18] xl:text-[19px]',
                                 item.displayKicker
                                     ? 'mt-0.5 lg:mt-1'
                                     : 'lg:mt-2.5',
@@ -522,14 +523,14 @@ const videoData = computed(() => {
                             {{ item.title }}
                         </h3>
                         <div
-                            class="isf-byline mt-1 lg:mt-auto lg:pt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500"
+                            class="isf-byline isf-byline--compact mt-1.5 lg:mt-auto lg:pt-1.5 flex items-center justify-between gap-2 text-neutral-500"
                         >
                             <span
-                                class="truncate font-medium text-neutral-700 max-w-full sm:max-w-[55%]"
+                                class="min-w-0 truncate font-medium text-neutral-700"
                             >
                                 {{ getAuthorName(item) }}
                             </span>
-                            <time :datetime="item.publishedAt" class="shrink-0">
+                            <time :datetime="item.publishedAt" class="isf-date shrink-0">
                                 {{ formatDate(item.publishedAt) }}
                             </time>
                         </div>
@@ -596,42 +597,27 @@ const videoData = computed(() => {
                         <div
                             class="pointer-events-none absolute inset-0 flex flex-col justify-end overflow-hidden bg-gradient-to-t from-black/90 via-black/45 to-transparent p-4 sm:p-5"
                         >
-                            <p
-                                v-if="hukumLead.displayKicker || hukumLead.publishedAt"
-                                class="isf-byline !text-neutral-200"
+                            <span
+                                v-if="hukumLead.displayKicker"
+                                class="isf-kicker block leading-none !text-[#f87171]"
                             >
-                                <template v-if="hukumLead.displayKicker">
-                                    <span class="isf-kicker !text-[#f87171]">{{
-                                        hukumLead.displayKicker
-                                    }}</span>
-                                    <template v-if="hukumLead.publishedAt">
-                                        /
-                                    </template>
-                                </template>
-                                <time
-                                    v-if="hukumLead.publishedAt"
-                                    :datetime="hukumLead.publishedAt"
-                                    >{{
-                                        formatDate(hukumLead.publishedAt)
-                                    }}</time
-                                >
-                            </p>
+                                {{ hukumLead.displayKicker }}
+                            </span>
                             <h3
                                 :class="[
                                     'isf-headline font-zilla-slab text-[24px] leading-[1.08] !text-white sm:text-[30px] xl:text-[34px]',
-                                    hukumLead.displayKicker || hukumLead.publishedAt
-                                        ? 'mt-1'
-                                        : '',
+                                    hukumLead.displayKicker ? 'mt-1' : '',
                                 ]"
                             >
                                 {{ hukumLead.title }}
                             </h3>
-                            <p
-                                v-if="hukumLead.summary"
-                                class="mt-1.5 font-serif text-[14px] leading-[1.4] text-neutral-200 line-clamp-2 lg:text-[15px] lg:leading-[1.45] xl:text-[16px]"
+                            <time
+                                v-if="hukumLead.publishedAt"
+                                :datetime="hukumLead.publishedAt"
+                                class="isf-byline isf-date mt-1.5 block !text-neutral-200"
                             >
-                                {{ hukumLead.summary }}
-                            </p>
+                                {{ formatDate(hukumLead.publishedAt) }}
+                            </time>
                         </div></IsfLink
                     >
                     <template v-else>
@@ -653,50 +639,45 @@ const videoData = computed(() => {
                                 {{ hukumLead.title }}
                             </IsfLink>
                         </h3>
-                        <p
-                            v-if="hukumLead.summary"
-                            class="mt-1.5 lg:mt-2 font-serif text-[15px] leading-[1.42] text-neutral-600 line-clamp-2 lg:text-[16px] lg:leading-[1.45] xl:text-[17px]"
-                        >
-                            {{ hukumLead.summary }}
-                        </p>
                         <time
+                            v-if="hukumLead.publishedAt"
                             :datetime="hukumLead.publishedAt"
-                            class="isf-byline mt-2 block border-t border-neutral-200 pt-1.5"
+                            class="isf-byline isf-date mt-2 block border-t border-neutral-200 pt-1.5"
                         >
                             {{ formatDate(hukumLead.publishedAt) }}
                         </time>
                     </template>
                 </article>
 
-                <!-- KANAN: 4 baris (2 kolom di mobile, 1 kolom di desktop) -->
+                <!-- KANAN: 4 baris (list 1 kolom di mobile, 1 kolom di desktop) -->
                 <div
                     v-if="hukumRight.length"
-                    class="order-2 grid grid-cols-2 lg:grid-cols-1 min-w-0 border-t border-neutral-300 lg:order-3 lg:border-t-0"
+                    class="order-2 grid grid-cols-1 divide-y divide-neutral-300 min-w-0 border-t border-neutral-300 lg:divide-y-0 lg:order-3 lg:border-t-0"
                 >
                     <article
                         v-for="(item, idx) in hukumRight"
                         :key="item.id || idx"
                         :class="[
-                            'border-b border-neutral-300 px-3 py-3 [&:nth-child(odd)]:border-r [&:nth-last-child(-n+2)]:border-b-0 lg:border-b lg:border-r-0 lg:last:border-b-0 lg:py-3.5',
+                            'px-3 py-2.5 lg:border-b lg:border-neutral-300 lg:last:border-b-0 lg:py-3.5',
                             cellPad,
                         ]"
                     >
                         <div
                             :class="
                                 item.imageUrl
-                                    ? 'flex flex-col-reverse gap-1.5 lg:grid lg:grid-cols-[minmax(0,1fr)_4.5rem] lg:items-start lg:gap-3'
-                                    : 'flex flex-col-reverse gap-1.5 lg:block'
+                                    ? 'flex items-start gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_4.5rem] lg:items-start lg:gap-3'
+                                    : 'flex items-start gap-3 lg:block'
                             "
                         >
-                            <div class="min-w-0">
+                            <div class="order-2 min-w-0 flex-1 flex flex-col lg:order-1">
                                 <span
                                     v-if="item.displayKicker"
-                                    class="isf-kicker block leading-none text-isf-red"
+                                    class="isf-kicker isf-kicker--compact lg:text-[10px] block leading-none text-isf-red"
                                     >{{ item.displayKicker }}</span
                                 >
                                 <h3
                                     :class="[
-                                        'isf-headline line-clamp-3 text-[15px] leading-[1.16] sm:text-[16px] sm:leading-[1.16] lg:line-clamp-none xl:text-[17px]',
+                                        'isf-headline line-clamp-3 text-[17px] leading-[1.18] sm:text-[18px] lg:line-clamp-none xl:text-[18px]',
                                         item.displayKicker ? 'mt-0.5 lg:mt-1' : '',
                                     ]"
                                 >
@@ -712,14 +693,14 @@ const videoData = computed(() => {
                                 </h3>
                                 <time
                                     :datetime="item.publishedAt"
-                                    class="isf-byline mt-1 block text-[10px] sm:text-[11px]"
+                                    class="isf-byline isf-date mt-1 block"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
                             </div>
                             <div
                                 :class="[
-                                    'w-full overflow-hidden bg-neutral-100 lg:w-auto',
+                                    'order-1 w-20 shrink-0 aspect-square overflow-hidden bg-neutral-100 lg:order-2 lg:w-auto',
                                     !item.imageUrl ? 'lg:hidden' : '',
                                 ]"
                             >
@@ -728,51 +709,50 @@ const videoData = computed(() => {
                                     :src="item.imageUrl || ''"
                                     aspect="square"
                                     bare
-                                    class="[&_img]:max-lg:aspect-[16/10] [&>div]:max-lg:aspect-[16/10]"
                                 />
                             </div>
                         </div>
                     </article>
                 </div>
 
-                <!-- KIRI: 2 baris (Mobile: 2 kolom seragam teks di luar gambar, height gambar sejajar 16:10; Desktop: overlay) -->
+                <!-- KIRI: 2 baris (Mobile: list 1 kolom kotak/persegi; Desktop: overlay tanpa description) -->
                 <div
                     v-if="hukumLeft.length"
-                    class="order-3 grid grid-cols-2 lg:grid-cols-1 min-w-0 border-t border-neutral-300 lg:order-1 lg:border-t-0"
+                    class="order-3 grid grid-cols-1 divide-y divide-neutral-300 min-w-0 border-t border-neutral-300 lg:divide-y-0 lg:order-1 lg:border-t-0"
                 >
                     <article
                         v-for="(item, idx) in hukumLeft"
                         :key="item.id || idx"
                         :class="[
-                            'border-neutral-300 px-3 py-3 [&:nth-child(odd)]:border-r lg:border-b lg:border-r-0 lg:last:border-b-0 lg:py-3.5',
+                            'px-3 py-2.5 lg:border-b lg:border-neutral-300 lg:last:border-b-0 lg:py-3.5',
                             cellPad,
                         ]"
                     >
-                        <!-- Mobile (< lg): seragam dengan hukumRight — gambar 16:10 di atas, deskripsi di luar gambar -->
-                        <div class="flex flex-col gap-1.5 lg:hidden">
+                        <!-- Mobile (< lg): list dengan thumbnail kotak di kiri, judul + tanggal di kanan -->
+                        <div class="flex items-start gap-3 lg:hidden">
                             <IsfLink
                                 :to="item.to || '#'"
                                 :class="[
                                     linkClass,
-                                    'block w-full overflow-hidden bg-neutral-100',
+                                    'block w-20 shrink-0 aspect-square overflow-hidden bg-neutral-100',
                                 ]"
                             >
                                 <ImagePlaceholder
                                     :label="item.title"
                                     :src="item.imageUrl || ''"
-                                    aspect="news"
+                                    aspect="square"
                                     bare
                                 />
                             </IsfLink>
-                            <div class="min-w-0">
+                            <div class="min-w-0 flex-1 flex flex-col">
                                 <span
                                     v-if="item.displayKicker"
-                                    class="isf-kicker block leading-none text-isf-red"
+                                    class="isf-kicker isf-kicker--compact block leading-none text-isf-red"
                                     >{{ item.displayKicker }}</span
                                 >
                                 <h3
                                     :class="[
-                                        'isf-headline line-clamp-3 text-[15px] leading-[1.16] sm:text-[16px]',
+                                        'isf-headline line-clamp-3 text-[17px] leading-[1.18] sm:text-[18px]',
                                         item.displayKicker ? 'mt-0.5' : '',
                                     ]"
                                 >
@@ -788,14 +768,14 @@ const videoData = computed(() => {
                                 </h3>
                                 <time
                                     :datetime="item.publishedAt"
-                                    class="isf-byline mt-1 block text-[10px] sm:text-[11px]"
+                                    class="isf-byline isf-date mt-1 block"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
                             </div>
                         </div>
 
-                        <!-- Desktop (lg+): Teks di dalam gambar (= kartu Infografik Terbaru) -->
+                        <!-- Desktop (lg+): Teks di dalam gambar tanpa description, tanggal di bawah judul -->
                         <div class="hidden lg:block">
                             <IsfLink
                                 v-if="item.imageUrl"
@@ -814,43 +794,27 @@ const videoData = computed(() => {
                                 <div
                                     class="pointer-events-none absolute inset-0 flex flex-col justify-end overflow-hidden bg-gradient-to-t from-black/90 via-black/55 to-transparent p-3 xl:p-4"
                                 >
-                                    <p
-                                        v-if="item.displayKicker || item.publishedAt"
-                                        class="isf-byline text-[11px] !text-neutral-200"
+                                    <span
+                                        v-if="item.displayKicker"
+                                        class="isf-kicker block leading-none !text-[#f87171]"
                                     >
-                                        <template v-if="item.displayKicker">
-                                            <span
-                                                class="isf-kicker !text-[#f87171]"
-                                                >{{ item.displayKicker }}</span
-                                            >
-                                            <template v-if="item.publishedAt">
-                                                /
-                                            </template>
-                                        </template>
-                                        <time
-                                            v-if="item.publishedAt"
-                                            :datetime="item.publishedAt"
-                                            >{{
-                                                formatDate(item.publishedAt)
-                                            }}</time
-                                        >
-                                    </p>
+                                        {{ item.displayKicker }}
+                                    </span>
                                     <h3
                                         :class="[
                                             'isf-headline text-[17px] leading-[1.15] !text-white line-clamp-3 xl:text-[19px]',
-                                            item.displayKicker || item.publishedAt
-                                                ? 'mt-0.5'
-                                                : '',
+                                            item.displayKicker ? 'mt-0.5' : '',
                                         ]"
                                     >
                                         {{ item.title }}
                                     </h3>
-                                    <p
-                                        v-if="item.summary"
-                                        class="mt-1 font-serif text-[13px] leading-[1.38] text-neutral-200 line-clamp-2"
+                                    <time
+                                        v-if="item.publishedAt"
+                                        :datetime="item.publishedAt"
+                                        class="isf-byline isf-date mt-1 block !text-neutral-200"
                                     >
-                                        {{ item.summary }}
-                                    </p>
+                                        {{ formatDate(item.publishedAt) }}
+                                    </time>
                                 </div></IsfLink
                             >
                             <template v-else>
@@ -875,15 +839,10 @@ const videoData = computed(() => {
                                         {{ item.title }}
                                     </IsfLink>
                                 </h3>
-                                <p
-                                    v-if="item.summary"
-                                    class="mt-1.5 font-serif text-[14px] leading-[1.42] text-neutral-600 line-clamp-2"
-                                >
-                                    {{ item.summary }}
-                                </p>
                                 <time
+                                    v-if="item.publishedAt"
                                     :datetime="item.publishedAt"
-                                    class="isf-byline mt-2 block border-t border-neutral-200 pt-1.5 text-[11px]"
+                                    class="isf-byline isf-date mt-2 block border-t border-neutral-200 pt-1.5"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
@@ -931,7 +890,7 @@ const videoData = computed(() => {
                     :class="[linkClass, fourColCardClass]"
                 >
                     <div
-                        class="w-28 shrink-0 overflow-hidden bg-neutral-100 lg:w-full"
+                        class="w-20 shrink-0 overflow-hidden bg-neutral-100 lg:w-full"
                     >
                         <ImagePlaceholder
                             :label="item.title"
@@ -939,17 +898,18 @@ const videoData = computed(() => {
                             aspect="photo"
                             bare
                             :priority="idx === 0"
+                            class="[&_img]:max-lg:aspect-square [&>div]:max-lg:aspect-square"
                         />
                     </div>
                     <div class="min-w-0 flex-1 flex flex-col lg:w-full">
                         <span
                             v-if="item.displayKicker"
-                            class="isf-kicker block leading-none lg:mt-2.5 text-isf-red"
+                            class="isf-kicker isf-kicker--compact lg:text-[10px] block leading-none lg:mt-2.5 text-isf-red"
                             >{{ item.displayKicker }}</span
                         >
                         <h3
                             :class="[
-                                'isf-headline line-clamp-3 text-[16px] leading-[1.16] group-hover:text-isf-red lg:line-clamp-none lg:text-[17px] lg:leading-[1.16] xl:text-[19px]',
+                                'isf-headline line-clamp-3 text-[17px] leading-[1.18] group-hover:text-isf-red lg:line-clamp-none lg:text-[18px] lg:leading-[1.18] xl:text-[19px]',
                                 item.displayKicker
                                     ? 'mt-0.5 lg:mt-1'
                                     : 'lg:mt-2.5',
@@ -964,14 +924,14 @@ const videoData = computed(() => {
                             {{ item.summary }}
                         </p>
                         <div
-                            class="isf-byline mt-1 lg:mt-auto lg:pt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500"
+                            class="isf-byline isf-byline--compact mt-1.5 lg:mt-auto lg:pt-1.5 flex items-center justify-between gap-2 text-neutral-500"
                         >
                             <span
-                                class="truncate font-medium text-neutral-700 max-w-full sm:max-w-[55%]"
+                                class="min-w-0 truncate font-medium text-neutral-700"
                             >
                                 {{ getAuthorName(item) }}
                             </span>
-                            <time :datetime="item.publishedAt" class="shrink-0">
+                            <time :datetime="item.publishedAt" class="isf-date shrink-0">
                                 {{ formatDate(item.publishedAt) }}
                             </time>
                         </div>
@@ -1067,12 +1027,12 @@ const videoData = computed(() => {
                         </p>
 
                         <div
-                            class="mt-2 lg:mt-3.5 flex items-center justify-between text-xs text-neutral-400 font-ui"
+                            class="mt-2 lg:mt-3.5 flex items-center justify-between text-[8px] text-neutral-400 font-ui"
                         >
                             <span>{{
                                 videoData.featured.author || "Dewan Pakar ISF"
                             }}</span>
-                            <time :datetime="videoData.featured.publishedAt">{{
+                            <time :datetime="videoData.featured.publishedAt" class="isf-date text-[8px]">{{
                                 formatDate(videoData.featured.publishedAt)
                             }}</time>
                         </div>
@@ -1102,7 +1062,7 @@ const videoData = computed(() => {
                             ]"
                         >
                             <div
-                                class="relative w-28 shrink-0 aspect-video overflow-hidden bg-neutral-900"
+                                class="relative w-20 aspect-square lg:w-28 lg:aspect-video shrink-0 overflow-hidden bg-neutral-900"
                             >
                                 <img
                                     :src="item.imageUrl"
@@ -1111,21 +1071,21 @@ const videoData = computed(() => {
                                     loading="lazy"
                                 />
                                 <div
-                                    class="absolute bottom-1 right-1 bg-black/85 text-[10px] text-white px-1.5 py-0.2 rounded font-ui font-semibold"
+                                    class="absolute bottom-1 right-1 bg-black/85 text-[9px] text-white px-1 py-0.2 rounded font-ui font-semibold"
                                 >
                                     {{ item.duration }}
                                 </div>
                             </div>
-                            <div class="min-w-0 flex-1">
+                            <div class="min-w-0 flex-1 flex flex-col">
                                 <span
                                     v-if="item.displayCategory"
-                                    class="text-[10px] font-bold uppercase tracking-wider text-red-400 font-ui block leading-none"
+                                    class="text-[9px] font-bold uppercase tracking-wider text-red-400 font-ui block leading-none"
                                 >
                                     {{ item.displayCategory }}
                                 </span>
                                 <h4
                                     :class="[
-                                        'text-xs sm:text-[13px] font-semibold leading-snug text-white group-hover:text-red-300 transition-colors line-clamp-2',
+                                        'text-[15px] sm:text-[16px] lg:text-[14px] font-bold leading-snug text-white group-hover:text-red-300 transition-colors line-clamp-3',
                                         item.displayCategory ? 'mt-0.5' : '',
                                     ]"
                                 >
@@ -1133,7 +1093,7 @@ const videoData = computed(() => {
                                 </h4>
                                 <time
                                     :datetime="item.publishedAt"
-                                    class="text-[10px] text-neutral-400 font-ui mt-0.5 lg:mt-1 block"
+                                    class="isf-date text-[8px] text-neutral-400 font-ui mt-0.5 lg:mt-1 block"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>

@@ -6,6 +6,7 @@ import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import {
   Button,
@@ -170,44 +171,15 @@ onMounted(() => {
 <template>
   <Head :title="isEdit ? 'Edit Policy Brief — Indonesia Strategy Forum' : 'Tambah Policy Brief — Indonesia Strategy Forum'" />
 
-  <div class="p-6 space-y-6 w-full">
-    <!-- Header with Back Button -->
-    <div class="flex items-center justify-between pb-4 border-b border-border">
-      <div class="flex items-center gap-3">
-        <Link href="/cms/policy-brief">
-          <Button variant="outline" size="sm" class="h-8 w-8 p-0">
-            <IconComponent name="ChevronLeft" :size="16" />
-          </Button>
-        </Link>
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-foreground">
-            {{ isEdit ? 'Edit Policy Brief' : 'Tambah Policy Brief' }}
-          </h1>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            {{ isEdit ? `Mengubah data risalah kebijakan #${props.id}` : 'Ringkasan eksekutif riset kebijakan, rekomendasi strategis, dan dokumen PDF resmi.' }}
-          </p>
-        </div>
-      </div>
-
-      <!-- Action buttons -->
-      <div class="flex items-center gap-2">
-        <Link href="/cms/policy-brief">
-          <Button variant="outline" size="sm" class="h-9 text-xs">
-            Batal
-          </Button>
-        </Link>
-        <Button
-          type="button"
-          @click="handleSubmit"
-          :disabled="saving"
-          class="h-9 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 shadow-sm"
-        >
-          <IconComponent v-if="saving" name="Refresh" :size="14" class="mr-1.5 animate-spin" />
-          <IconComponent v-else name="Check" :size="14" class="mr-1.5" />
-          {{ saving ? 'Menyimpan...' : (isEdit ? 'Perbarui Policy Brief' : 'Simpan Policy Brief') }}
-        </Button>
-      </div>
-    </div>
+  <div class="p-4 sm:p-6 space-y-6 w-full">
+    <CmsFormHeader
+      back-href="/cms/policy-brief"
+      :title="isEdit ? 'Edit Policy Brief' : 'Tambah Policy Brief'"
+      :subtitle="isEdit ? `Mengubah data risalah kebijakan #${props.id}` : 'Ringkasan eksekutif riset kebijakan, rekomendasi strategis, dan dokumen PDF resmi.'"
+      :save-label="isEdit ? 'Perbarui Policy Brief' : 'Simpan Policy Brief'"
+      :saving="saving"
+      @save="handleSubmit"
+    />
 
     <LoadingIndicator v-if="loading" text="Memuat formulir policy brief..." />
     <ErrorMessage

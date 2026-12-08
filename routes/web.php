@@ -30,7 +30,7 @@ Route::get('/infografik/{slug}', [SpaController::class, 'index'])->name('isf.inf
 Route::redirect('/tokoh/{slug}', '/sosok/{slug}', 301);
 Route::get('/media/{id}', [SpaController::class, 'index'])->name('isf.media.show');
 Route::get('/politik', [SpaController::class, 'index'])->name('isf.politik');
-Route::get('/politik/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['pemilu', 'parlemen', 'pemerintahan', 'partai'])->name('isf.politik.subkategori');
+Route::get('/politik/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['pemilu', 'parlemen', 'pemerintahan', 'partai', 'sorotan', 'eksekutif', 'legislatif', 'dinamika-partai', 'pemilu-pilkada', 'kegiatan-istana'])->name('isf.politik.subkategori');
 Route::get('/hukum', [SpaController::class, 'index'])->name('isf.hukum');
 Route::get('/hukum/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['regulasi', 'putusan', 'kasus', 'penegakkan-hukum', 'glosarium'])->name('isf.hukum.subkategori');
 Route::get('/kebijakan-publik', [SpaController::class, 'index'])->name('isf.kebijakan-publik');

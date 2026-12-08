@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
                         :to="slide.to || '#'"
                         :title="slide.imageLabel || slide.title || 'Buka tautan banner'"
                         :aria-label="`Buka banner: ${slide.imageLabel || slide.title || 'Banner Sorotan'}`"
-                        class="group block relative w-full overflow-hidden h-[clamp(180px,26vh,250px)] sm:h-[clamp(240px,33vh,340px)] lg:h-[clamp(280px,40vh,430px)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2 select-none"
+                        class="group block relative w-full overflow-hidden h-[clamp(140px,20vh,190px)] sm:h-[clamp(220px,31vh,320px)] lg:h-[clamp(280px,40vh,430px)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2 select-none"
                     >
                         <ImagePlaceholder
                             :label="slide.imageLabel || slide.title || 'Banner Sorotan'"

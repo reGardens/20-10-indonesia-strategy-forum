@@ -115,25 +115,25 @@ onMounted(loadData)
 <template>
   <Head title="Kelola Kursi Parlemen — Indonesia Strategy Forum" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <IconComponent name="BuildingBank" :size="24" class="text-red-500" />
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+          <IconComponent name="BuildingBank" :size="22" class="text-red-500 shrink-0" />
           Peta Kursi Parlemen
         </h1>
         <p class="text-xs text-muted-foreground mt-0.5">
           Kelola komposisi kursi DPR RI per partai/fraksi, logo resmi, warna partai, serta urutan infografis interaktif.
         </p>
       </div>
-      <div>
+      <div class="shrink-0">
         <Link href="/cms/kursi-parlemen/create">
           <Button
             type="button"
-            class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-9 px-4 shadow-sm inline-flex items-center gap-1.5"
+            class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-8 px-2.5 sm:h-9 sm:px-4 shadow-sm inline-flex items-center gap-1.5"
           >
-            <IconComponent name="Plus" :size="16" />
+            <IconComponent name="Plus" :size="15" />
             <span>Tambah Kursi Parlemen</span>
           </Button>
         </Link>

@@ -239,17 +239,19 @@ describe("ISF alur E2E (frontend)", () => {
         const heroTitle = root.querySelector("#hero-title");
         expect(heroTitle).not.toBeNull();
         expect(heroTitle.textContent).toContain(beranda.hero.title);
+        expect(heroTitle.className).toContain("text-center");
+        expect(heroTitle.className).toContain("font-bold");
         const heroSummary = heroTitle.nextElementSibling;
         expect(heroSummary?.className).toContain("line-clamp-3");
+        const heroByline = heroSummary?.nextElementSibling;
+        expect(heroByline?.className).toContain("isf-byline--hero");
         const heroCard = heroTitle.closest(".relative")?.parentElement;
-        expect(heroCard?.className).toContain("bg-isf-navy");
-        expect(heroCard?.className).toContain("justify-end");
+        expect(heroCard?.className).not.toContain("bg-isf-navy");
 
-        const infografikMobileGrid = root.querySelector(
-            'section[aria-labelledby="infografik-terbaru"] > div.grid-cols-2',
+        const infografikMobileList = root.querySelector(
+            'section[aria-labelledby="infografik-terbaru"] > div.divide-y.lg\\:hidden',
         );
-        expect(infografikMobileGrid).not.toBeNull();
-        expect(infografikMobileGrid?.className).toContain("lg:hidden");
+        expect(infografikMobileList).not.toBeNull();
 
         const pekanIniHeading = root
             .querySelector('h2#pekan-ini')

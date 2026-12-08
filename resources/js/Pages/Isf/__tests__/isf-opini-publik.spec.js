@@ -237,8 +237,27 @@ describe("Rubrik Opini Publik ISF", () => {
         }
 
         expect(el.textContent).toContain("OPINI PUBLIK");
-        expect(el.querySelector('section[aria-labelledby="headline-opini"] .grid.grid-cols-2')).not.toBeNull();
-        expect(el.querySelector('section[aria-labelledby="daftar-artikel-opini"] .divide-y')).not.toBeNull();
+        expect(el.textContent).toContain("Login untuk Buat Artikel");
+        expect(el.textContent).not.toContain("Daftar untuk Buat Artikel");
+        expect(el.querySelector('section[aria-labelledby="headline-opini"] .divide-y.lg\\:hidden')).not.toBeNull();
+        expect(el.querySelector('section[aria-labelledby="headline-opini"] .grid.grid-cols-4')).not.toBeNull();
+        const latestSection = el.querySelector('section[aria-labelledby="daftar-artikel-opini"]');
+        expect(latestSection.querySelector(".divide-y.lg\\:hidden")).not.toBeNull();
+        expect(latestSection.querySelector(".grid.grid-cols-4")).not.toBeNull();
+        expect(latestSection.querySelector('nav[aria-label="Pagination"]')).toBeNull();
+
+        const lihatSemuaBtn = Array.from(latestSection.querySelectorAll("button")).find(
+            (b) => b.textContent.trim() === "Lihat semua",
+        );
+        expect(lihatSemuaBtn).toBeDefined();
+        expect(lihatSemuaBtn.className).toContain("text-isf-red");
+
+        lihatSemuaBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 20));
+        expect(
+            Array.from(latestSection.querySelectorAll("button")).find((b) => b.textContent.trim() === "Lihat semua"),
+        ).toBeUndefined();
     });
 });
 

@@ -203,15 +203,15 @@ describe("IsfFullLayerSections", () => {
         expect(hrefs).toContain("/media/11");
     });
 
-    it("uses mobile list for politik and kebijakan publik, and unified 2-column grid for hukum", async () => {
+    it("uses mobile list for politik, kebijakan publik, and hukum cards below lead, and omits hukum lead/left descriptions", async () => {
         const { root } = await renderSections({
             sections: {
                 hukum: {
                     items: [
-                        { id: 1, title: "H1", kicker: "K1", summary: "S1", to: "/beranda" },
-                        { id: 2, title: "H2", kicker: "K2", summary: "S2", to: "/beranda" },
-                        { id: 3, title: "H3", kicker: "K3", summary: "S3", to: "/beranda" },
-                        { id: 4, title: "H4", kicker: "K4", summary: "S4", to: "/beranda" },
+                        { id: 1, title: "H1", kicker: "K1", summary: "Desc Kiri 1", imageUrl: "https://example.com/1.jpg", to: "/beranda" },
+                        { id: 2, title: "H2", kicker: "K2", summary: "Desc Kiri 2", imageUrl: "https://example.com/2.jpg", to: "/beranda" },
+                        { id: 3, title: "H3", kicker: "K3", summary: "Desc Tengah", imageUrl: "https://example.com/3.jpg", to: "/beranda" },
+                        { id: 4, title: "H4", kicker: "K4", summary: "Desc Kanan", imageUrl: "https://example.com/4.jpg", to: "/beranda" },
                     ],
                 },
             },
@@ -228,8 +228,12 @@ describe("IsfFullLayerSections", () => {
         expect(kebijakanList?.className).toContain("lg:grid-cols-4");
         expect(kebijakanList?.className).not.toContain("grid-cols-2");
 
-        const hukumGrids = root.querySelectorAll('section[aria-labelledby="section-hukum"] .grid-cols-2');
-        expect(hukumGrids.length).toBeGreaterThanOrEqual(2);
+        const hukumSection = root.querySelector('section[aria-labelledby="section-hukum"]');
+        const hukumLists = hukumSection.querySelectorAll(".grid-cols-1.divide-y");
+        expect(hukumLists.length).toBeGreaterThanOrEqual(2);
+        expect(hukumSection.querySelectorAll(".grid-cols-2").length).toBe(0);
+        expect(hukumSection.textContent).not.toContain("Desc Kiri 1");
+        expect(hukumSection.textContent).not.toContain("Desc Tengah");
     });
 
     it("hides card kickers that duplicate the enclosing section heading", async () => {

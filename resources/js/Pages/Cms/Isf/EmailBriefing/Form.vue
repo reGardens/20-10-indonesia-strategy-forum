@@ -8,6 +8,7 @@ import { STATUSES } from '@/Pages/Cms/Isf/options'
 import RepeatableRows from '@/Pages/Cms/components/shared/RepeatableRows.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import {
   Button,
@@ -80,36 +81,24 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
 <template>
   <Head :title="(isEdit ? 'Edit Email Briefing' : 'Buat Email Briefing') + ' — Indonesia Strategy Forum'" />
 
-  <div class="p-6 space-y-6 w-full">
-    <!-- Header -->
-    <div class="flex items-center justify-between pb-4 border-b border-border">
-      <div class="flex items-center gap-3">
-        <Link href="/cms/email-briefing">
-          <Button variant="outline" size="sm" class="h-8 w-8 p-0">
-            <IconComponent name="ChevronLeft" :size="16" />
-          </Button>
-        </Link>
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-foreground">
-            {{ isEdit ? 'Edit Email Briefing' : 'Buat Email Briefing Baru' }}
-          </h1>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            Format email briefing HTML elegan yang dikirimkan kepada pembuat keputusan.
-          </p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
+    <CmsFormHeader
+      back-href="/cms/email-briefing"
+      :title="isEdit ? 'Edit Email Briefing' : 'Buat Email Briefing Baru'"
+      subtitle="Format email briefing HTML elegan yang dikirimkan kepada pembuat keputusan."
+    >
+      <template #actions>
         <a
           v-if="isEdit"
           :href="`/cms/email-briefing/${props.id}/preview`"
           target="_blank"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-border bg-card text-foreground hover:bg-accent transition"
+          class="inline-flex items-center gap-1.5 px-2.5 h-8 sm:h-9 sm:px-3 rounded-md text-xs font-medium border border-border bg-card text-foreground hover:bg-accent transition"
         >
           <IconComponent name="ExternalLink" :size="14" />
           <span>Pratinjau Email</span>
         </a>
         <Link href="/cms/email-briefing">
-          <Button variant="outline" size="sm" class="h-9 text-xs">
+          <Button variant="outline" size="sm" class="h-8 px-2.5 text-xs sm:h-9 sm:px-3">
             Batal
           </Button>
         </Link>
@@ -117,14 +106,14 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
           type="button"
           @click="save"
           :disabled="saving"
-          class="h-9 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 shadow-sm"
+          class="h-8 px-3 text-xs sm:h-9 sm:px-4 bg-red-600 hover:bg-red-700 text-white font-semibold shadow-sm"
         >
           <IconComponent v-if="saving" name="Refresh" :size="14" class="mr-1.5 animate-spin" />
           <IconComponent v-else name="Check" :size="14" class="mr-1.5" />
           {{ saving ? 'Menyimpan...' : 'Simpan Briefing' }}
         </Button>
-      </div>
-    </div>
+      </template>
+    </CmsFormHeader>
 
     <!-- Loading / Error states -->
     <LoadingIndicator v-if="loading" text="Memuat data briefing..." />

@@ -6,6 +6,7 @@ import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import {
   Button,
   Input,
@@ -135,32 +136,19 @@ onMounted(() => {
 <template>
   <Head :title="isEdit ? 'Moderasi Surat Pembaca · CMS ISF' : 'Tambah Surat Manual · CMS ISF'" />
 
-  <div class="p-6 space-y-6 w-full">
-    <!-- Header -->
-    <div class="flex items-center justify-between pb-4 border-b border-border">
-      <div class="flex items-center gap-3">
-        <Link href="/cms/surat-pembaca">
-          <Button variant="outline" size="sm" class="h-8 w-8 p-0">
-            <IconComponent name="ChevronLeft" :size="16" />
-          </Button>
-        </Link>
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-foreground">
-            {{ isEdit ? 'Moderasi Surat Pembaca' : 'Tambah Surat Pembaca' }}
-          </h1>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            Review isi naskah, lakukan penyuntingan editorial bila perlu, dan tentukan status tayang.
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
+    <CmsFormHeader
+      back-href="/cms/surat-pembaca"
+      :title="isEdit ? 'Moderasi Surat Pembaca' : 'Tambah Surat Pembaca'"
+      subtitle="Review isi naskah, lakukan penyuntingan editorial bila perlu, dan tentukan status tayang."
+    >
+      <template #actions>
         <template v-if="isEdit">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            class="h-9 border-emerald-600 text-emerald-600 hover:bg-emerald-50 text-xs inline-flex items-center gap-1.5"
+            class="h-8 px-2.5 sm:h-9 sm:px-3 border-emerald-600 text-emerald-600 hover:bg-emerald-50 text-xs inline-flex items-center gap-1.5"
             :disabled="saving || form.status === 'disetujui'"
             @click="handleSetStatus('disetujui')"
           >
@@ -171,7 +159,7 @@ onMounted(() => {
             type="button"
             variant="outline"
             size="sm"
-            class="h-9 border-amber-600 text-amber-600 hover:bg-amber-50 text-xs inline-flex items-center gap-1.5"
+            class="h-8 px-2.5 sm:h-9 sm:px-3 border-amber-600 text-amber-600 hover:bg-amber-50 text-xs inline-flex items-center gap-1.5"
             :disabled="saving || form.status === 'ditolak'"
             @click="handleSetStatus('ditolak')"
           >
@@ -180,7 +168,7 @@ onMounted(() => {
           </Button>
         </template>
         <Link href="/cms/surat-pembaca">
-          <Button variant="outline" size="sm" class="h-9 text-xs">
+          <Button variant="outline" size="sm" class="h-8 px-2.5 text-xs sm:h-9 sm:px-3">
             Batal
           </Button>
         </Link>
@@ -188,14 +176,14 @@ onMounted(() => {
           type="button"
           @click="handleSubmit"
           :disabled="saving"
-          class="h-9 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 shadow-sm inline-flex items-center gap-1.5"
+          class="h-8 px-3 text-xs sm:h-9 sm:px-4 bg-red-600 hover:bg-red-700 text-white font-semibold shadow-sm inline-flex items-center gap-1.5"
         >
           <IconComponent v-if="saving" name="Refresh" :size="14" class="animate-spin" />
           <IconComponent v-else name="Check" :size="14" />
           {{ saving ? 'Menyimpan...' : (isEdit ? 'Simpan Moderasi' : 'Tambah Surat') }}
         </Button>
-      </div>
-    </div>
+      </template>
+    </CmsFormHeader>
 
     <LoadingIndicator v-if="loading" text="Memuat naskah surat..." />
     <ErrorMessage

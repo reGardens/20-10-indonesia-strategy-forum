@@ -27,14 +27,14 @@ const emit = defineEmits(['update:modelValue'])
 
 <template>
   <!-- Pills variant -->
-  <div v-if="variant === 'pills'" class="flex items-center border border-border rounded-lg overflow-hidden w-fit">
+  <div v-if="variant === 'pills'" class="flex items-center border border-border rounded-lg overflow-x-auto max-w-full w-fit">
     <button
       v-for="tab in tabs"
       :key="tab.key"
       type="button"
       @click="emit('update:modelValue', tab.key)"
       :class="[
-        'flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors select-none',
+        'flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 text-xs font-medium transition-colors select-none whitespace-nowrap shrink-0',
         modelValue === tab.key
           ? 'bg-red-600 text-white'
           : 'bg-card text-muted-foreground hover:bg-accent'
@@ -46,14 +46,14 @@ const emit = defineEmits(['update:modelValue'])
   </div>
 
   <!-- Underline variant -->
-  <div v-else class="flex items-center border-b border-border gap-0">
+  <div v-else class="flex items-center border-b border-border gap-0 overflow-x-auto max-w-full">
     <button
       v-for="tab in tabs"
       :key="tab.key"
       type="button"
       @click="emit('update:modelValue', tab.key)"
       :class="[
-        'flex items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors select-none border-b-2 -mb-px',
+        'flex items-center gap-1.5 px-3 py-2 sm:px-4 text-xs font-medium transition-colors select-none border-b-2 -mb-px whitespace-nowrap shrink-0',
         modelValue === tab.key
           ? 'border-red-600 text-red-600 dark:text-red-400'
           : 'border-transparent text-muted-foreground hover:text-foreground'

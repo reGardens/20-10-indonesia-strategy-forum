@@ -195,7 +195,7 @@ function closeImage() {
                         <time
                             v-if="item.publishedAt"
                             :datetime="item.publishedAt"
-                            class="isf-byline block text-xs text-neutral-500"
+                            class="isf-byline isf-date block text-neutral-500"
                         >
                             {{ formatDate(item.publishedAt) }}
                         </time>

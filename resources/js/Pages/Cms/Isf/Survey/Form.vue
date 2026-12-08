@@ -6,6 +6,7 @@ import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import ImageUploadTab from '@/Components/Cms/ImageUploadTab.vue'
 import {
@@ -371,43 +372,16 @@ onMounted(() => {
 <template>
   <Head :title="`${isEdit ? 'Edit' : 'Tambah'} Survei — CMS ISF`" />
 
-  <div class="p-6 space-y-6 w-full">
-    <!-- Header -->
-    <div class="flex items-center justify-between pb-4 border-b border-border">
-      <div class="flex items-center gap-3">
-        <Link href="/cms/survei">
-          <Button variant="outline" size="sm" class="h-8 w-8 p-0">
-            <IconComponent name="ChevronLeft" :size="16" />
-          </Button>
-        </Link>
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-foreground">
-            {{ isEdit ? 'Edit Survei Opini Publik' : 'Tambah Survei Baru' }}
-          </h1>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            Kelola data survei opini publik, metodologi riset, visualisasi grafik, dan ulasan analis ISF.
-          </p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2">
-        <Link href="/cms/survei">
-          <Button variant="outline" size="sm" class="h-9 text-xs">
-            Batal
-          </Button>
-        </Link>
-        <Button
-          type="button"
-          size="sm"
-          class="h-9 text-xs bg-red-700 hover:bg-red-800 text-white"
-          :disabled="saving || loading"
-          @click="handleSubmit"
-        >
-          <IconComponent v-if="saving" name="Loader2" :size="14" class="mr-1.5 animate-spin" />
-          <IconComponent v-else name="Check" :size="14" class="mr-1.5" />
-          {{ saving ? 'Menyimpan...' : 'Simpan Data' }}
-        </Button>
-      </div>
-    </div>
+  <div class="p-4 sm:p-6 space-y-6 w-full">
+    <CmsFormHeader
+      back-href="/cms/survei"
+      :title="isEdit ? 'Edit Survei Opini Publik' : 'Tambah Survei Baru'"
+      subtitle="Kelola data survei opini publik, metodologi riset, visualisasi grafik, dan ulasan analis ISF."
+      save-label="Simpan Data"
+      :saving="saving"
+      :disabled="loading"
+      @save="handleSubmit"
+    />
 
     <LoadingIndicator v-if="loading" label="Memuat formulir survei..." />
     <ErrorMessage v-else-if="loadError" :message="loadError" />

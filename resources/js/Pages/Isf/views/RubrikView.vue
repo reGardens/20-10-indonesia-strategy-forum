@@ -137,7 +137,7 @@ watch(
                     </ol>
                 </nav>
                 <h1
-                    class="isf-headline mt-4 font-headline text-[30px] leading-[1.1] sm:text-[40px]"
+                    class="isf-headline isf-rubrik-hero-title mt-4 font-headline text-[32px] leading-[1.1] sm:text-[42px]"
                 >
                     {{ rubrik.title }}
                 </h1>
@@ -233,7 +233,7 @@ watch(
                             >{{ meta.total }} artikel</template
                         >
                     </SectionHeading>
-                    <!-- 2 kolom: gambar (ukuran kartu sebelumnya) di kiri, judul + ringkasan di kanan -->
+                    <!-- 2 kolom: gambar persegi di kiri, judul + ringkasan + tanggal di kanan -->
                     <div class="grid grid-cols-1 lg:grid-cols-2">
                         <IsfLink
                             v-for="item in rest"
@@ -241,32 +241,27 @@ watch(
                             :to="item.to"
                             :class="[
                                 linkClass,
-                                'group grid min-w-0 grid-cols-[8rem_minmax(0,1fr)] items-start gap-4 border-b border-neutral-300 px-3 py-4 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-5 lg:px-4 lg:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r',
+                                'group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 border-b border-neutral-300 px-3 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-5 lg:px-4 lg:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r',
                             ]"
                         >
                             <ImagePlaceholder
                                 :label="item.imageAlt"
                                 :src="item.imageUrl || ''"
-                                aspect="photo"
+                                aspect="square"
                                 bare
                             />
-                            <span class="min-w-0">
-                            <span class="isf-kicker">{{
+                            <span class="min-w-0 flex flex-col">
+                            <span class="isf-kicker isf-kicker--compact">{{
                                 item.category
                             }}</span>
                             <span
-                                class="isf-headline mt-1 block text-[19px] leading-[1.2] group-hover:text-isf-red xl:text-[22px]"
+                                class="isf-headline isf-headline--bold mt-0.5 block text-[17px] leading-[1.2] group-hover:text-isf-red sm:mt-1 sm:text-[19px] xl:text-[22px] line-clamp-3"
                                 >{{ item.title }}</span
-                            >
-                            <span
-                                v-if="item.summary"
-                                class="mt-2 block font-serif text-[14px] leading-[1.45] text-neutral-600 line-clamp-2"
-                                >{{ item.summary }}</span
                             >
                             <time
                                 v-if="item.publishedAt"
                                 :datetime="item.publishedAt"
-                                class="isf-byline mt-3 block"
+                                class="isf-byline isf-date mt-1.5 block sm:mt-2"
                                 >{{ formatDate(item.publishedAt) }}</time
                             >
                             </span>

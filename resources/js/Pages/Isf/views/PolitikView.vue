@@ -33,6 +33,7 @@ import {
 } from "@tabler/icons-vue";
 import {
     ImagePlaceholder,
+    IsfArticleListGrid,
     IsfLink,
     PetaKursiParlemen,
     SectionHeading,
@@ -367,7 +368,7 @@ watch(
                         <span>RUBRIK DINAMIKA POLITIK & PARLEMEN</span>
                     </div>
                     <h1
-                        class="font-headline text-xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-none text-white"
+                        class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white"
                     >
                         POLITIK
                     </h1>
@@ -509,7 +510,7 @@ watch(
                 </div>
             </div>
 
-            <!-- Kasus B Skeleton: Grid 2 Kolom Mobile / 4 Kolom Desktop -->
+            <!-- Kasus B Skeleton: List Mobile / Grid 4 Kolom Desktop -->
             <div
                 v-else
                 class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
@@ -519,10 +520,30 @@ watch(
                     eyebrow-width="w-24 sm:w-32"
                     :class="sectionPad"
                 />
-                <div class="p-3 sm:p-6 lg:p-8">
+                <!-- Mobile List Skeleton -->
+                <div class="divide-y divide-neutral-200 lg:hidden">
                     <div
-                        class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6"
+                        v-for="n in 4"
+                        :key="`mob-${n}`"
+                        class="flex items-start gap-3 px-3 py-3"
                     >
+                        <div
+                            class="w-20 aspect-square bg-neutral-200 shrink-0"
+                        ></div>
+                        <div class="flex-1 space-y-1.5 min-w-0">
+                            <div class="h-2.5 w-16 bg-neutral-200"></div>
+                            <div class="h-[18px] w-full bg-neutral-300"></div>
+                            <div class="h-[18px] w-4/5 bg-neutral-300"></div>
+                            <div class="flex items-center justify-between pt-1">
+                                <div class="h-2.5 w-20 bg-neutral-200"></div>
+                                <div class="h-2.5 w-14 bg-neutral-200"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Desktop Grid Skeleton -->
+                <div class="hidden lg:block p-6 lg:p-8">
+                    <div class="grid grid-cols-4 gap-6">
                         <div
                             v-for="n in 4"
                             :key="n"
@@ -530,29 +551,21 @@ watch(
                         >
                             <div class="aspect-[4/3] bg-neutral-200"></div>
                             <div
-                                class="p-2 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-1.5 sm:space-y-3"
+                                class="p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-3"
                             >
-                                <div class="space-y-1.5 sm:space-y-2">
+                                <div class="space-y-2">
+                                    <div class="h-3 w-20 bg-neutral-200"></div>
                                     <div
-                                        class="h-2.5 sm:h-3 w-16 sm:w-20 bg-neutral-200"
+                                        class="h-5 w-full bg-neutral-300"
                                     ></div>
-                                    <div
-                                        class="h-4 sm:h-5 w-full bg-neutral-300"
-                                    ></div>
-                                    <div class="h-4 sm:h-5 w-4/5 bg-neutral-300"></div>
-                                    <div
-                                        class="h-3 w-full bg-neutral-200 mt-1"
-                                    ></div>
-                                    <div class="h-3 w-3/4 bg-neutral-200"></div>
+                                    <div class="h-5 w-4/5 bg-neutral-300"></div>
                                 </div>
                                 <div
-                                    class="pt-1.5 sm:pt-3 border-t border-neutral-100 flex items-center justify-between text-xs mt-auto"
+                                    class="pt-3 border-t border-neutral-100 space-y-1.5 mt-auto"
                                 >
+                                    <div class="h-3 w-24 bg-neutral-200"></div>
                                     <div
-                                        class="h-2.5 sm:h-3 w-16 sm:w-24 bg-neutral-200"
-                                    ></div>
-                                    <div
-                                        class="h-2.5 sm:h-3 w-12 sm:w-16 bg-neutral-200"
+                                        class="h-2.5 w-16 bg-neutral-200"
                                     ></div>
                                 </div>
                             </div>
@@ -739,7 +752,7 @@ watch(
                                 ]"
                             >
                                 <div
-                                    class="relative w-28 shrink-0 aspect-video overflow-hidden bg-neutral-900"
+                                    class="relative w-20 aspect-square lg:w-28 lg:aspect-video shrink-0 overflow-hidden bg-neutral-900"
                                 >
                                     <img
                                         v-if="item.imageUrl"
@@ -758,14 +771,14 @@ watch(
                                 </div>
                                 <div class="min-w-0 flex-1">
                                     <h4
-                                        class="font-ui text-xs sm:text-sm font-bold leading-snug text-white group-hover:text-red-400 transition-colors line-clamp-2"
+                                        class="font-ui text-[15px] sm:text-base lg:text-sm font-bold leading-snug text-white group-hover:text-red-400 transition-colors line-clamp-3"
                                     >
                                         {{ item.title }}
                                     </h4>
                                     <time
                                         v-if="item.publishedAt"
                                         :datetime="item.publishedAt"
-                                        class="text-[10px] text-neutral-400 font-ui tabular-nums mt-1 block"
+                                        class="isf-date text-[8px] text-neutral-400 font-ui tabular-nums mt-1 block"
                                     >
                                         {{ formatDate(item.publishedAt) }}
                                     </time>
@@ -830,73 +843,12 @@ watch(
                     </button>
                 </div>
 
-                <!-- Grid 2 Kolom Mobile / 4 Kolom Desktop Artikel -->
-                <div v-else class="p-3 sm:p-6 lg:p-8">
-                    <div
-                        class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6"
-                    >
-                        <article
-                            v-for="(item, idx) in allListArticles"
-                            :key="item.slug || item.id || idx"
-                            class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 border border-neutral-200/90 overflow-hidden transition-all duration-300 sm:hover:shadow-md hover:border-isf-red/40"
-                        >
-                            <IsfLink
-                                :to="item.to"
-                                class="block relative aspect-[4/3] overflow-hidden bg-neutral-200"
-                            >
-                                <ImagePlaceholder
-                                    :label="item.imageAlt || item.title"
-                                    :src="item.imageUrl || ''"
-                                    aspect="card"
-                                    bare
-                                    :priority="idx === 0"
-                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                />
-                            </IsfLink>
-                            <div
-                                class="p-2 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-1.5 sm:space-y-3"
-                            >
-                                <div>
-                                    <span
-                                        v-if="item.subcategory"
-                                        class="isf-kicker text-isf-red block font-bold text-[10px] sm:text-xs leading-tight"
-                                    >
-                                        {{ item.subcategory }}
-                                    </span>
-                                    <h3
-                                        class="isf-headline mt-1 sm:mt-1.5 text-[15px] sm:text-[17px] lg:text-[18px] leading-[1.22] sm:leading-[1.25] group-hover:text-isf-red transition-colors line-clamp-2"
-                                    >
-                                        <IsfLink :to="item.to">
-                                            {{ item.title }}
-                                        </IsfLink>
-                                    </h3>
-                                    <p
-                                        v-if="item.summary"
-                                        class="mt-1 sm:mt-1.5 font-serif text-[10px] sm:text-[13px] leading-[1.35] sm:leading-[1.4] text-neutral-600 line-clamp-2"
-                                    >
-                                        {{ item.summary }}
-                                    </p>
-                                </div>
-                                <div
-                                    class="isf-byline pt-2 sm:pt-3 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] sm:text-xs text-neutral-500 mt-auto"
-                                >
-                                    <span
-                                        class="truncate font-medium text-neutral-700 max-w-full sm:max-w-[55%]"
-                                    >
-                                        {{ item.author || "Tim Redaksi ISF" }}
-                                    </span>
-                                    <time
-                                        v-if="item.publishedAt"
-                                        :datetime="item.publishedAt"
-                                        class="shrink-0 text-neutral-500"
-                                    >
-                                        {{ formatDate(item.publishedAt) }}
-                                    </time>
-                                </div>
-                            </div>
-                        </article>
-                    </div>
-                </div>
+                <!-- List Mobile / Grid 4 Kolom Desktop Artikel -->
+                <IsfArticleListGrid
+                    v-else
+                    :items="allListArticles"
+                    default-author="Tim Redaksi ISF"
+                />
 
                 <!-- Pagination -->
                 <div
