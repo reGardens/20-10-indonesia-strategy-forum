@@ -207,23 +207,23 @@ onMounted(async () => {
 <template>
   <Head title="Moderasi Artikel by Member — Indonesia Strategy Forum" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header (No Manual Add Button per requirement) -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
           <span>Moderasi Artikel by Member</span>
           <Badge class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs">
             {{ items.length }} Total
           </Badge>
         </h1>
-        <p class="text-sm text-muted-foreground mt-1">
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
           Antrean artikel opini dari kontribusi member terverifikasi. Hanya artikel berstatus disetujui yang tampil di portal publik ISF.
         </p>
       </div>
     </div>
 
-    <!-- Filters: Search + Kategori + Status Pill Buttons (Consistent with other CMS pages) -->
+    <!-- Filters: Search + Kategori + Status Dropdown -->
     <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
       <div class="relative w-full md:w-72">
         <Input
@@ -239,73 +239,26 @@ onMounted(async () => {
         />
       </div>
 
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 w-full md:w-auto justify-start md:justify-end py-0.5">
-        <!-- Filter Kategori (opsi sama dengan menu artikel) -->
-        <div class="flex items-center gap-2">
-          <label for="filter-kategori-letter" class="text-xs text-muted-foreground whitespace-nowrap">Kategori:</label>
-          <FilterSelect
-            id="filter-kategori-letter"
-            v-model="categoryFilter"
-            placeholder="Select Kategori"
-            :options="CATEGORIES"
-            @change="onCategoryChange"
-          />
-        </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto justify-start md:justify-end py-0.5">
+        <FilterSelect
+          id="filter-kategori-letter"
+          v-model="categoryFilter"
+          placeholder="Semua Kategori"
+          :options="CATEGORIES"
+          @change="onCategoryChange"
+        />
 
-        <!-- Pill Buttons for Status (Matches other CMS Index pages) -->
-        <div class="flex items-center gap-2 overflow-x-auto justify-start py-0.5">
-          <span class="text-xs text-muted-foreground whitespace-nowrap">Status:</span>
-          <div class="flex gap-1">
-            <button
-              type="button"
-              @click="onStatusChange('')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === ''
-                  ? 'bg-red-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Semua Status
-            </button>
-            <button
-              type="button"
-              @click="onStatusChange('pending')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === 'pending'
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Pending
-            </button>
-            <button
-              type="button"
-              @click="onStatusChange('disetujui')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === 'disetujui'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Disetujui
-            </button>
-            <button
-              type="button"
-              @click="onStatusChange('ditolak')"
-              :class="[
-                'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-                statusFilter === 'ditolak'
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-card text-muted-foreground hover:bg-accent border border-border'
-              ]"
-            >
-              Ditolak
-            </button>
-          </div>
-        </div>
+        <FilterSelect
+          id="filter-status-letter"
+          v-model="statusFilter"
+          placeholder="Semua Status"
+          :options="[
+            { value: 'pending', label: 'Pending' },
+            { value: 'disetujui', label: 'Disetujui' },
+            { value: 'ditolak', label: 'Ditolak' }
+          ]"
+          @change="onStatusChange"
+        />
       </div>
     </div>
 

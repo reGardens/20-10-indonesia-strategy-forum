@@ -263,12 +263,16 @@ describe("PolitikView.vue", () => {
         expect(root.textContent).toContain("Profil Tokoh Politik");
         expect(root.textContent).toContain("Budi Santoso");
 
-        // Article list (2-col mobile grid, 4-col desktop) & centered section heading count + pagination
+        // Article list (mobile list + 4-col desktop grid) & centered section heading count + pagination
         expect(root.textContent).toContain("Uji Artikel Politik Pertama");
         expect(root.textContent).toContain("Uji Artikel Politik Kedua");
-        const politikGrid = root.querySelector(
-            'section[aria-labelledby="daftar-artikel-politik-heading"] .grid.grid-cols-2',
+        const politikList = root.querySelector(
+            'section[aria-labelledby="daftar-artikel-politik-heading"] .divide-y.lg\\:hidden',
         );
+        const politikGrid = root.querySelector(
+            'section[aria-labelledby="daftar-artikel-politik-heading"] .grid.grid-cols-4',
+        );
+        expect(politikList).not.toBeNull();
         expect(politikGrid).not.toBeNull();
         expect(
             root.querySelector(

@@ -259,7 +259,7 @@ watch(
             <span class="isf-dot-outline" style="width: 0.5rem; height: 0.5rem" aria-hidden="true"></span>
             <span>DIREKTORI TOKOH &amp; AKTOR STRATEGIS</span>
           </div>
-          <h1 class="font-headline text-xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight text-white">
+          <h1 class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-tight text-white">
             SOSOK
           </h1>
           <p class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-relaxed line-clamp-3">

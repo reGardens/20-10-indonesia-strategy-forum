@@ -16,7 +16,8 @@ import {
   TableBody,
   TableRow,
   TableHead,
-  TableCell
+  TableCell,
+  FilterSelect
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -127,25 +128,25 @@ onMounted(loadData)
 <template>
   <Head title="Kelola Media Sorotan — Indonesia Strategy Forum" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <IconComponent name="Video" :size="24" class="text-red-500" />
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
+          <IconComponent name="Video" :size="22" class="text-red-500 shrink-0" />
           Kelola Media Sorotan (YouTube / Instagram)
         </h1>
         <p class="text-xs text-muted-foreground mt-0.5">
           Kelola video/konten multimedia yang tampil di sebelah kanan Beranda artikel ISF (maksimal 2 sorotan aktif).
         </p>
       </div>
-      <div>
+      <div class="shrink-0">
         <Link href="/cms/media-sorotan/create">
           <Button
             type="button"
-            class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-9 px-4 shadow-sm inline-flex items-center gap-1.5"
+            class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 bg-red-600 hover:bg-red-700 text-white font-semibold shadow-sm inline-flex items-center gap-1.5"
           >
-            <IconComponent name="Plus" :size="16" />
+            <IconComponent name="Plus" :size="15" />
             <span>Tambah Media Sorotan</span>
           </Button>
         </Link>
@@ -164,46 +165,17 @@ onMounted(loadData)
         />
       </div>
 
-      <div class="flex items-center gap-2 overflow-x-auto w-full sm:w-auto justify-start py-0.5">
-        <span class="text-xs text-muted-foreground whitespace-nowrap">Status:</span>
-        <div class="flex gap-1">
-          <button
-            type="button"
-            @click="onStatusChange('')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-              statusFilter === ''
-                ? 'bg-red-600/20 text-red-400 border border-red-500/40'
-                : 'bg-card text-muted-foreground hover:bg-muted/40 border border-border'
-            ]"
-          >
-            Semua
-          </button>
-          <button
-            type="button"
-            @click="onStatusChange('terbit')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-              statusFilter === 'terbit'
-                ? 'bg-red-600/20 text-red-400 border border-red-500/40'
-                : 'bg-card text-muted-foreground hover:bg-muted/40 border border-border'
-            ]"
-          >
-            Terbit
-          </button>
-          <button
-            type="button"
-            @click="onStatusChange('draf')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-              statusFilter === 'draf'
-                ? 'bg-red-600/20 text-red-400 border border-red-500/40'
-                : 'bg-card text-muted-foreground hover:bg-muted/40 border border-border'
-            ]"
-          >
-            Draft
-          </button>
-        </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto justify-start py-0.5">
+        <FilterSelect
+          id="filter-status-media"
+          v-model="statusFilter"
+          placeholder="Semua Status"
+          :options="[
+            { value: 'terbit', label: 'Terbit' },
+            { value: 'draf', label: 'Draft' }
+          ]"
+          @change="onStatusChange"
+        />
       </div>
     </div>
 

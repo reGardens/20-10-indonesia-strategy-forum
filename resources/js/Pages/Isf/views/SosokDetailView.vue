@@ -427,11 +427,11 @@ watch(
             <span>DIREKTORI TOKOH & AKTOR STRATEGIS</span>
           </div>
 
-          <!-- Hero Profile 12-Column Grid -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-start">
+          <!-- Hero Profile Grid (Compact horizontal top row on mobile, 12-Col on md+) -->
+          <div class="grid grid-cols-[6.25rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)] md:grid-cols-12 gap-x-3.5 gap-y-3 sm:gap-x-5 sm:gap-y-4 md:gap-x-6 lg:gap-x-8 items-start">
             <!-- Left: Foto Tokoh Portrait -->
-            <div class="md:col-span-4 lg:col-span-3">
- <div class="relative aspect-[3/4] overflow-hidden border border-neutral-700/80 shadow-md bg-neutral-900">
+            <div class="md:col-span-4 lg:col-span-3 md:row-span-2">
+              <div class="relative aspect-[3/4] overflow-hidden border border-neutral-700/80 shadow-md bg-neutral-900 rounded-xs md:rounded-none">
                 <img
                   v-if="tokoh.photo_url"
                   :src="tokoh.photo_url"
@@ -439,89 +439,92 @@ watch(
                   class="w-full h-full object-cover object-top"
                 />
                 <div v-else class="w-full h-full flex items-center justify-center text-neutral-600">
-                  <IconUser class="w-20 h-20 opacity-30" />
+                  <IconUser class="w-12 h-12 md:w-20 md:h-20 opacity-30" />
                 </div>
 
                 <div
                   v-if="tokoh.is_influential_weekly"
-                  class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded bg-isf-red text-white text-[10px] font-ui tabular-nums font-bold tracking-wider uppercase shadow-xs"
+                  class="absolute bottom-1.5 left-1.5 right-1.5 md:bottom-2.5 md:left-2.5 md:right-auto text-center md:text-left px-1.5 py-0.5 md:px-2.5 rounded bg-isf-red text-white text-[8px] md:text-[10px] font-ui tabular-nums font-bold tracking-wider uppercase shadow-xs"
                 >
                   Tokoh Pekan Ini
                 </div>
               </div>
             </div>
 
-            <!-- Right: Identitas, Kategori, Skor Pengaruh, Analisis, & Tombol Aksi -->
-            <div class="md:col-span-8 lg:col-span-9 flex flex-col justify-between h-full">
-              <div>
-                <!-- Badges & Skor -->
-                <div class="flex flex-wrap items-center gap-2 mb-2.5">
-                  <span class="px-2.5 py-0.5 rounded bg-isf-red text-white text-xs font-ui tabular-nums font-bold uppercase tracking-wider">
-                    {{ tokoh.role_category_label || tokoh.role_category }}
-                  </span>
+            <!-- Right Top: Category, Rating, Nama & Jabatan -->
+            <div class="min-w-0 md:col-span-8 lg:col-span-9">
+              <!-- Badges & Skor -->
+              <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1.5 md:mb-2.5">
+                <span class="px-2 py-0.5 md:px-2.5 rounded bg-isf-red text-white text-[10px] md:text-xs font-ui tabular-nums font-bold uppercase tracking-wider">
+                  {{ tokoh.role_category_label || tokoh.role_category }}
+                </span>
 
-                  <button
-                    type="button"
-                    @click="switchTab('analisis')"
-                    class="px-2.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white text-xs font-ui tabular-nums font-bold flex items-center gap-1.5 border border-white/20 shadow-2xs transition-colors cursor-pointer"
-                    title="Lihat Rating Pembaca"
-                  >
-                    <span class="text-amber-400">★</span>
-                    <span>Rating Pembaca {{ ratingDisplay }}/5</span>
-                  </button>
+                <button
+                  type="button"
+                  @click="switchTab('analisis')"
+                  class="px-2 py-0.5 md:px-2.5 rounded bg-white/10 hover:bg-white/20 text-white text-[10px] md:text-xs font-ui tabular-nums font-bold flex items-center gap-1 border border-white/20 shadow-2xs transition-colors cursor-pointer"
+                  title="Lihat Rating Pembaca"
+                >
+                  <span class="text-amber-400">★</span>
+                  <span>Rating Pembaca {{ ratingDisplay }}/5</span>
+                </button>
+              </div>
 
-                  <span
-                    v-for="isu in tokoh.issues"
-                    :key="isu"
-                    class="px-2 py-0.5 rounded bg-white/10 text-neutral-300 text-[10px] font-ui tabular-nums capitalize border border-white/10"
-                  >
-                    #{{ isu }}
-                  </span>
+              <!-- Tokoh Name & Position -->
+              <h1 class="font-headline text-xl sm:text-3xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.12] text-white mb-1 md:mb-2">
+                {{ tokoh.name }}
+              </h1>
+              <p class="text-xs sm:text-sm md:text-lg text-neutral-300 font-ui font-medium leading-snug">
+                {{ tokoh.position }}
+              </p>
+            </div>
+
+            <!-- Issues tags, Ringkasan Profil, & Action Buttons -->
+            <div class="col-span-2 md:col-span-8 lg:col-span-9 md:col-start-5 lg:col-start-4 flex flex-col justify-between">
+              <div v-if="tokoh.issues && tokoh.issues.length" class="flex flex-wrap items-center gap-1.5 mb-3 md:mb-4">
+                <span
+                  v-for="isu in tokoh.issues"
+                  :key="isu"
+                  class="px-2 py-0.5 rounded bg-white/10 text-neutral-300 text-[10px] font-ui tabular-nums capitalize border border-white/10"
+                >
+                  #{{ isu }}
+                </span>
+              </div>
+
+              <!-- Ringkasan Profil Singkat (Editorial Dark Box) -->
+              <div class="p-3 sm:p-4 md:p-5 bg-white/5 border border-white/10 mb-3.5 md:mb-6 backdrop-blur-2xs">
+                <div class="text-[10px] font-ui tabular-nums font-bold uppercase tracking-wider text-isf-red mb-1">
+                  Profil Singkat
                 </div>
-
-                <!-- Tokoh Name & Position -->
-                <h1 class="font-headline text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-tight text-white mb-2">
-                  {{ tokoh.name }}
-                </h1>
-                <p class="text-sm sm:text-base md:text-lg text-neutral-300 font-ui font-medium mb-4">
-                  {{ tokoh.position }}
+                <p class="text-xs sm:text-sm md:text-[15px] text-neutral-200 font-serif italic leading-relaxed">
+                  "{{ tokoh.summary_analysis || tokoh.bio }}"
                 </p>
-
-                <!-- Ringkasan Profil Singkat (Editorial Dark Box) -->
- <div class="p-4 sm:p-5 bg-white/5 border border-white/10 mb-6 backdrop-blur-2xs">
-                  <div class="text-[10px] font-ui tabular-nums font-bold uppercase tracking-wider text-isf-red mb-1">
-                    Profil Singkat
-                  </div>
-                  <p class="text-xs sm:text-sm md:text-[15px] text-neutral-200 font-serif italic leading-relaxed">
-                    "{{ tokoh.summary_analysis || tokoh.bio }}"
-                  </p>
-                </div>
               </div>
 
               <!-- Action Buttons: Ikuti Tokoh & Bagikan -->
-              <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-neutral-800">
+              <div class="flex flex-wrap items-center gap-2 sm:gap-3 pt-2.5 md:pt-3 border-t border-neutral-800">
                 <button
                   type="button"
                   @click="toggleFollow"
                   :class="[
-                    'inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-bold font-ui transition-all cursor-pointer shadow-xs',
+                    'inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-lg text-xs sm:text-sm font-bold font-ui transition-all cursor-pointer shadow-xs',
                     isFollowing
                       ? 'bg-neutral-800 text-white border border-neutral-700'
                       : 'bg-isf-red text-white hover:bg-red-700'
                   ]"
                   :aria-pressed="isFollowing"
                 >
-                  <IconCheck v-if="isFollowing" class="w-4 h-4 text-emerald-400" />
-                  <IconHeart v-else class="w-4 h-4 text-white" />
+                  <IconCheck v-if="isFollowing" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
+                  <IconHeart v-else class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
                   <span>{{ isFollowing ? 'Mengikuti Tokoh' : 'Ikuti Pembaruan Tokoh' }}</span>
                 </button>
 
                 <button
                   type="button"
                   @click="shareUrl"
-                  class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-neutral-700 bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold font-ui cursor-pointer transition-colors"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-lg border border-neutral-700 bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold font-ui cursor-pointer transition-colors"
                 >
-                  <IconShare class="w-4 h-4 text-neutral-300" />
+                  <IconShare class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-300" />
                   <span>Bagikan Profil</span>
                 </button>
               </div>
@@ -1081,27 +1084,27 @@ watch(
               :to="item.to || `/artikel/${item.slug}`"
               :class="[
                 linkClass,
-                'group grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[10rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-200 px-4 py-3.5 sm:px-4 sm:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0'
+                'group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-200 px-3 py-3 sm:px-4 sm:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0'
               ]"
             >
               <ImagePlaceholder
                 :label="item.imageAlt || item.title"
                 :src="item.imageUrl || ''"
-                aspect="photo"
+                aspect="square"
                 bare
               />
-              <div class="min-w-0">
-                <span class="isf-kicker text-isf-red text-[10px] sm:text-xs">
+              <div class="min-w-0 flex flex-col">
+                <span class="isf-kicker isf-kicker--compact text-isf-red">
                   {{ item.category }}{{ item.subcategory ? ` · ${item.subcategory}` : '' }}
                 </span>
-                <span class="isf-headline mt-1 block text-[17px] sm:text-[19px] leading-[1.22] group-hover:text-isf-red xl:text-[22px] transition-colors line-clamp-2">
+                <span class="isf-headline isf-headline--bold mt-0.5 block text-[17px] sm:text-[19px] leading-[1.2] group-hover:text-isf-red xl:text-[22px] transition-colors line-clamp-3">
                   {{ item.title }}
                 </span>
-                <p v-if="item.summary" class="mt-1.5 block font-serif text-[13px] sm:text-[14px] leading-[1.45] text-neutral-600 line-clamp-2">
+                <p v-if="item.summary" class="mt-1 block font-serif text-[13px] sm:text-[14px] leading-[1.45] text-neutral-600 line-clamp-2">
                   {{ item.summary }}
                 </p>
-                <div class="isf-byline mt-2 sm:mt-3 flex items-center gap-2 text-[10px] sm:text-xs">
-                  <time v-if="item.publishedAt" :datetime="item.publishedAt">
+                <div class="isf-byline mt-1.5 sm:mt-2.5 flex items-center gap-2">
+                  <time v-if="item.publishedAt" :datetime="item.publishedAt" class="isf-date">
                     {{ formatDate(item.publishedAt) }}
                   </time>
                   <span v-if="item.readingMinutes" class="text-neutral-400">• {{ item.readingMinutes }} mnt</span>

@@ -17,7 +17,8 @@ import {
   TableBody,
   TableRow,
   TableHead,
-  TableCell
+  TableCell,
+  FilterSelect
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -180,12 +181,12 @@ onMounted(loadData)
 <template>
   <Head title="Kelola Kategori — Indonesia Strategy Forum" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <IconComponent name="Category" :size="24" class="text-red-500" />
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
+          <IconComponent name="Category" :size="22" class="text-red-500 shrink-0" />
           <span>Kelola Kategori Konten</span>
           <Badge class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs">
             {{ groupedCategories.length }} Kategori Utama
@@ -195,13 +196,13 @@ onMounted(loadData)
           Kelola daftar kategori dan sub-kategori hierarki yang digunakan pada Artikel, Infografik, Isu Mingguan, dan Banner.
         </p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <Link href="/cms/kategori/create">
           <Button
             type="button"
-            class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-9 px-4 shadow-sm inline-flex items-center gap-1.5"
+            class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 bg-red-600 hover:bg-red-700 text-white font-semibold shadow-sm inline-flex items-center gap-1.5"
           >
-            <IconComponent name="Plus" :size="16" />
+            <IconComponent name="Plus" :size="15" />
             <span>Tambah Kategori</span>
           </Button>
         </Link>
@@ -248,46 +249,17 @@ onMounted(loadData)
         </div>
       </div>
 
-      <div class="flex items-center gap-2 overflow-x-auto w-full lg:w-auto justify-start py-0.5">
-        <span class="text-xs text-muted-foreground whitespace-nowrap">Status:</span>
-        <div class="flex gap-1">
-          <button
-            type="button"
-            @click="onStatusChange('')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-              statusFilter === ''
-                ? 'bg-red-600/20 text-red-400 border border-red-500/40'
-                : 'bg-card text-muted-foreground hover:bg-muted/40 border border-border'
-            ]"
-          >
-            Semua
-          </button>
-          <button
-            type="button"
-            @click="onStatusChange('terbit')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-              statusFilter === 'terbit'
-                ? 'bg-red-600/20 text-red-400 border border-red-500/40'
-                : 'bg-card text-muted-foreground hover:bg-muted/40 border border-border'
-            ]"
-          >
-            Terbit
-          </button>
-          <button
-            type="button"
-            @click="onStatusChange('draf')"
-            :class="[
-              'px-2.5 py-1 text-xs rounded-md font-medium transition-colors',
-              statusFilter === 'draf'
-                ? 'bg-red-600/20 text-red-400 border border-red-500/40'
-                : 'bg-card text-muted-foreground hover:bg-muted/40 border border-border'
-            ]"
-          >
-            Draft
-          </button>
-        </div>
+      <div class="flex items-center gap-2 w-full lg:w-auto justify-start py-0.5">
+        <FilterSelect
+          id="filter-status-kategori"
+          v-model="statusFilter"
+          placeholder="Semua Status"
+          :options="[
+            { value: 'terbit', label: 'Terbit' },
+            { value: 'draf', label: 'Draft' }
+          ]"
+          @change="onStatusChange"
+        />
       </div>
     </div>
 

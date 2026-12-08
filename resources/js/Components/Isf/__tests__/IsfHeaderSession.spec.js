@@ -43,7 +43,7 @@ async function renderAt(path, { flushSession = true } = {}) {
     return root;
 }
 
-const loginLinks = (root) => [...root.querySelectorAll('a[href="/login"]')];
+const loginLinks = (root) => [...root.querySelectorAll('a[href^="/login"]')];
 const click = (el) => el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
 beforeEach(() => {
@@ -135,7 +135,7 @@ describe("IsfHeader — status login", { timeout: 90000 }, () => {
         session.value = { authenticated: false, name: null, initials: null };
         const root = await renderAt("/anggota");
         expect(root.textContent).not.toContain("Anindya Putri");
-        expect(root.querySelector('a[href="/login"]')).not.toBeNull();
+        expect(root.querySelector('a[href^="/login"]')).not.toBeNull();
         expect(root.querySelector('[data-testid="profile-menu-trigger"]')).toBeNull();
     });
 });

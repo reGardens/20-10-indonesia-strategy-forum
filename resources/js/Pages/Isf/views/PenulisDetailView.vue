@@ -312,22 +312,18 @@ function formatDate(val) {
                   </span>
                 </div>
 
-                <h3 class="font-headline font-bold text-[17px] sm:text-[18px] leading-snug text-neutral-900 group-hover:text-isf-red transition-colors line-clamp-2">
+                <h3 class="isf-headline isf-headline--bold text-[17px] sm:text-[18px] leading-snug text-neutral-900 group-hover:text-isf-red transition-colors line-clamp-3">
                   <IsfLink :to="card.to || `/artikel/${card.slug}`">
                     {{ card.title }}
                   </IsfLink>
                 </h3>
-
-                <p v-if="card.summary || card.excerpt" class="text-neutral-600 text-xs leading-relaxed line-clamp-2 font-serif">
-                  {{ card.summary || card.excerpt }}
-                </p>
               </div>
 
               <!-- Footer with Date & CTA -->
               <div class="pt-3 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-500 mt-auto">
-                <span class="text-[10px] font-ui tabular-nums">
+                <time v-if="card.publishedAt" :datetime="card.publishedAt" class="isf-byline isf-date font-ui tabular-nums">
                   {{ formatDate(card.publishedAt) }}
-                </span>
+                </time>
                 <IsfLink
                   :to="card.to || `/artikel/${card.slug}`"
                   class="text-isf-red font-semibold hover:underline inline-flex items-center gap-1"

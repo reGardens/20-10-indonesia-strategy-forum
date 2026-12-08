@@ -158,16 +158,16 @@ function handleTouchEnd(e) {
 <template>
     <section
         aria-labelledby="top-rank-title"
-        :class="['isf-top-rank-module relative border-t border-neutral-300 pt-5', props.class]"
+        :class="['isf-top-rank-module relative border-t border-neutral-300 pt-0 lg:pt-5', props.class]"
         @mouseenter="isHovered = true"
         @mouseleave="isHovered = false"
         @touchstart="handleTouchStart"
         @touchend="handleTouchEnd"
     >
         <!-- Single Column Header (sama persis dengan format ISF Insight) -->
-        <div :class="['isf-col-head flex items-center justify-between', cellPad]">
-            <p id="top-rank-title" class="isf-label">
-                <span>TOP ARTIKEL</span>
+        <div :class="['isf-col-head isf-col-head--section flex items-center justify-between', cellPad]">
+            <p id="top-rank-title" class="isf-label isf-label--section">
+                <span>Top Artikel</span>
             </p>
 
             <!-- Controls (Prev / Next & Counter) selaras ISF Insight (Desktop carousel) -->
@@ -198,19 +198,19 @@ function handleTouchEnd(e) {
             </div>
         </div>
 
-        <!-- Mobile: daftar list Top Artikel seperti tab Latest -->
+        <!-- Mobile: daftar list Top Artikel seperti tab Latest dengan thumbnail kotak -->
         <div :class="cellPad">
             <ol class="divide-y divide-neutral-300 lg:hidden">
                 <li
                     v-for="item in slides"
                     :key="`mob-top-${item.rank}-${item.title}`"
-                    class="py-2.5"
+                    class="py-2 first:pt-1.5 last:pb-1.5"
                 >
                     <IsfLink
                         :to="item.to"
                         class="group flex items-start gap-3"
                     >
-                        <div class="relative w-28 shrink-0 overflow-hidden bg-neutral-100 aspect-video">
+                        <div class="relative w-20 shrink-0 overflow-hidden bg-neutral-100 aspect-square">
                             <img
                                 v-if="item.imageUrl"
                                 :src="item.imageUrl"
@@ -226,7 +226,7 @@ function handleTouchEnd(e) {
                             </div>
                             <span
                                 :class="[
-                                    'pointer-events-none absolute bottom-1 left-1 rounded px-1.5 py-0.5 font-ui text-[9px] font-bold uppercase tracking-wider shadow-xs',
+                                    'pointer-events-none absolute bottom-1 left-1 rounded px-1 py-0.5 font-ui text-[8px] font-bold uppercase tracking-wider shadow-xs',
                                     item.rank === 1
                                         ? 'bg-amber-400 text-neutral-950'
                                         : item.rank === 2
@@ -237,17 +237,17 @@ function handleTouchEnd(e) {
                                 ★ TOP {{ item.rank }}
                             </span>
                         </div>
-                        <div class="min-w-0 flex-1">
-                            <span class="isf-kicker block leading-none text-isf-red truncate">
+                        <div class="min-w-0 flex-1 flex flex-col">
+                            <span class="isf-kicker isf-kicker--compact block leading-none text-isf-red truncate">
                                 {{ item.author }}
                             </span>
-                            <h3 class="isf-headline mt-0.5 line-clamp-3 text-[15px] leading-[1.2] transition-colors group-hover:text-isf-red">
+                            <h3 class="isf-headline mt-0.5 line-clamp-3 text-[17px] leading-[1.18] transition-colors group-hover:text-isf-red">
                                 {{ item.title }}
                             </h3>
                             <time
                                 v-if="item.publishedAt"
                                 :datetime="item.publishedAt"
-                                class="isf-byline mt-0.5 block text-neutral-500"
+                                class="isf-byline isf-date mt-0.5 block text-neutral-500"
                             >
                                 {{ formatDate(item.publishedAt) }}
                             </time>
@@ -315,7 +315,7 @@ function handleTouchEnd(e) {
                         class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent flex flex-col justify-end p-3 sm:p-4 text-white"
                     >
                         <!-- Judul Artikel -->
-                        <h3 class="font-ui text-[13.5px] sm:text-[14.5px] font-bold leading-snug text-white group-hover:text-amber-200 transition-colors line-clamp-2">
+                        <h3 class="font-ui text-[13.5px] sm:text-[14.5px] font-bold leading-snug text-white group-hover:text-amber-200 transition-colors line-clamp-3">
                             {{ currentSlide.title }}
                         </h3>
 
@@ -328,11 +328,11 @@ function handleTouchEnd(e) {
                         </p>
 
                         <!-- Nama Penulis dan Tanggal di Dasar Bagian Dalam Image -->
-                        <div class="mt-2 pt-1.5 border-t border-white/20 flex items-center justify-between text-[10px] sm:text-[10.5px] text-neutral-300 font-ui">
+                        <div class="mt-2 pt-1.5 border-t border-white/20 flex items-center justify-between text-[8px] text-neutral-300 font-ui">
                             <span class="truncate font-medium max-w-[65%] text-neutral-200">
                                 {{ currentSlide.author }}
                             </span>
-                            <span v-if="currentSlide.publishedAt" class="shrink-0 text-neutral-400 font-ui tabular-nums text-[10px]">
+                            <span v-if="currentSlide.publishedAt" class="shrink-0 text-neutral-400 font-ui tabular-nums text-[8px]">
                                 {{ formatDate(currentSlide.publishedAt) }}
                             </span>
                         </div>

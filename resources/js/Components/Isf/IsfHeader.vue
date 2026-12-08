@@ -27,6 +27,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useIsfHeaderLayout } from "@/Composables/useIsfHeaderLayout";
 import { useIsfHeaderFont } from "@/Composables/useIsfHeaderFont";
 import { logout } from "@/api/services/isfSessionService";
+import { searchContent } from "@/api/services/isfPublicService";
 import { useIsfSession } from "@/Composables/useIsfSession";
 import IsfProfileMenu from "@/Components/Isf/IsfProfileMenu.vue";
 import IsfNotificationMenu from "@/Components/Isf/IsfNotificationMenu.vue";
@@ -118,12 +119,17 @@ const expandThreshold = 20;
 
 function handleScroll() {
     if (typeof window === "undefined" || scrollTicking) return;
+    // Jangan tutup menu hamburger atau ubah header saat drawer menu sedang terbuka
+    if (menuOpen.value) return;
     scrollTicking = true;
     window.requestAnimationFrame(() => {
+        if (menuOpen.value) {
+            scrollTicking = false;
+            return;
+        }
         const y = window.scrollY;
         if (!isScrolled.value && y > collapseThreshold) {
             isScrolled.value = true;
-            menuOpen.value = false;
             searchOpen.value = false;
         } else if (isScrolled.value && y <= expandThreshold) {
             isScrolled.value = false;
@@ -160,25 +166,114 @@ const menuOpen = ref(false);
 const menuId = "isf-menu-panel";
 const menuToggle = ref(null);
 
-const quickSuggestions = [
-    "RUU Perampasan Aset",
-    "Hilirisasi Nikel",
-    "Mahkamah Konstitusi",
-    "Transisi Energi Hijau",
-    "Prabowo Subianto",
-    "IKN Nusantara",
-];
+const quickSuggestions = ref([]);
+let suggestionsLoaded = false;
+
+async function loadQuickSuggestions() {
+    if (suggestionsLoaded) return;
+    suggestionsLoaded = true;
+    try {
+        const res = await searchContent({ q: "" });
+        if (Array.isArray(res?.popularKeywords) && res.popularKeywords.length) {
+            quickSuggestions.value = res.popularKeywords.slice(0, 6);
+        } else {
+            suggestionsLoaded = false;
+        }
+    } catch {
+        suggestionsLoaded = false;
+    }
+}
 
 const NAV_LINKS = [
     { label: "Beranda", to: "/beranda", group: "rubrik" },
-    { label: "Politik", to: "/politik", group: "rubrik" },
-    { label: "Hukum", to: "/hukum", group: "rubrik" },
-    { label: "Kebijakan Publik", to: "/kebijakan-publik", group: "rubrik" },
-    { label: "Sosok", to: "/sosok", group: "rubrik" },
-    { label: "Opini Publik", to: "/opini-publik", group: "rubrik" },
+    {
+        label: "Politik",
+        to: "/politik",
+        group: "rubrik",
+        children: [
+            { label: "Semua Artikel Politik", to: "/politik" },
+            { label: "Sorotan", to: "/politik/sorotan" },
+            { label: "Eksekutif", to: "/politik/eksekutif" },
+            { label: "Legislatif", to: "/politik/legislatif" },
+            { label: "Dinamika Partai", to: "/politik/dinamika-partai" },
+            { label: "Pemilu Pilkada", to: "/politik/pemilu-pilkada" },
+            { label: "Kegiatan Istana", to: "/politik/kegiatan-istana" },
+        ],
+    },
+    {
+        label: "Hukum",
+        to: "/hukum",
+        group: "rubrik",
+        children: [
+            { label: "Semua Artikel Hukum", to: "/hukum" },
+            { label: "Regulasi & Perundang-undangan", to: "/hukum/regulasi" },
+            { label: "Putusan Peradilan", to: "/hukum/putusan" },
+            { label: "Kasus Hukum", to: "/hukum/kasus" },
+            { label: "Penegakkan Hukum", to: "/hukum/penegakkan-hukum" },
+            { label: "Glosarium A–Z", to: "/hukum/glosarium" },
+        ],
+    },
+    {
+        label: "Kebijakan Publik",
+        to: "/kebijakan-publik",
+        group: "rubrik",
+        children: [
+            { label: "Semua Kebijakan", to: "/kebijakan-publik" },
+            { label: "Politik", to: "/kebijakan-publik/politik" },
+            { label: "Hukum", to: "/kebijakan-publik/hukum" },
+            { label: "Korupsi", to: "/kebijakan-publik/korupsi" },
+            { label: "Ekonomi", to: "/kebijakan-publik/ekonomi" },
+            { label: "Pemilu", to: "/kebijakan-publik/pemilu" },
+            { label: "Pendidikan", to: "/kebijakan-publik/pendidikan" },
+            { label: "Policy Brief", to: "/kebijakan-publik/policy-brief" },
+            { label: "Monitoring Kebijakan", to: "/kebijakan-publik/monitoring" },
+            { label: "ISF Insight", to: "/kebijakan-publik/isf-insight" },
+            { label: "Database Peraturan", to: "/kebijakan-publik/database-peraturan" },
+        ],
+    },
+    {
+        label: "Sosok",
+        to: "/sosok",
+        group: "rubrik",
+        children: [
+            { label: "Semua Tokoh", to: "/sosok" },
+            { label: "Politisi", to: "/sosok/politisi" },
+            { label: "Akademisi", to: "/sosok/akademisi" },
+            { label: "Pengamat", to: "/sosok/pengamat" },
+            { label: "Aktivis", to: "/sosok/aktivis" },
+            { label: "Tokoh Masyarakat", to: "/sosok/tokoh-masyarakat" },
+        ],
+    },
+    {
+        label: "Opini Publik",
+        to: "/opini-publik",
+        group: "rubrik",
+        children: [
+            { label: "Semua Opini", to: "/opini-publik" },
+            { label: "Op-Ed & Analisis Pakar", to: "/opini-publik/op-ed" },
+            { label: "Editorial ISF", to: "/opini-publik/editorial" },
+            { label: "Surat Pembaca", to: "/opini-publik/surat-pembaca" },
+            { label: "Jajak Pendapat", to: "/opini-publik/polling" },
+            { label: "Kutipan Publik", to: "/opini-publik/kutipan" },
+        ],
+    },
     { label: "Survei", to: "/survei", group: "rubrik" },
     { label: "Portal Anggota", to: "/anggota", group: "fitur" },
 ];
+
+const openSubmenus = ref({});
+
+function toggleSubmenu(label) {
+    openSubmenus.value = {
+        ...openSubmenus.value,
+        [label]: !openSubmenus.value[label],
+    };
+}
+
+function isNavItemActive(link) {
+    const path = route?.path || "";
+    return path === link.to || path.startsWith(link.to + "/");
+}
 
 const NAV_GROUPS = computed(() => [
     NAV_LINKS.filter((l) => l.group === "rubrik"),
@@ -194,6 +289,7 @@ async function toggleSearch() {
     searchPending.value = false;
     if (searchOpen.value) {
         menuOpen.value = false;
+        loadQuickSuggestions();
         await nextTick();
         searchInput.value?.$el?.focus();
     }
@@ -217,7 +313,13 @@ function selectSuggestion(keyword) {
 
 function toggleMenu() {
     menuOpen.value = !menuOpen.value;
-    if (menuOpen.value) searchOpen.value = false;
+    if (menuOpen.value) {
+        searchOpen.value = false;
+        const activeLink = NAV_LINKS.find((l) => l.children?.length && isNavItemActive(l));
+        if (activeLink) {
+            openSubmenus.value = { ...openSubmenus.value, [activeLink.label]: true };
+        }
+    }
 }
 
 function closeMenu() {
@@ -252,9 +354,21 @@ onMounted(() => {
     // Seed initial state without waiting for a scroll event
     handleScroll();
     loadSession();
+    loadQuickSuggestions();
+});
+
+function setBodyScrollLock(locked) {
+    if (typeof document === "undefined") return;
+    document.documentElement.style.overflow = locked ? "hidden" : "";
+    document.body.style.overflow = locked ? "hidden" : "";
+}
+
+watch(menuOpen, (isOpen) => {
+    setBodyScrollLock(isOpen);
 });
 
 onBeforeUnmount(() => {
+    setBodyScrollLock(false);
     window.removeEventListener("keydown", handleGlobalKeydown);
     window.removeEventListener("scroll", handleScroll);
     window.removeEventListener("resize", updateSpacerHeight);
@@ -290,6 +404,15 @@ defineExpose({
             transition: 'height 0.3s ease',
             overflowAnchor: 'none',
         }"
+    ></div>
+
+    <div
+        v-if="menuOpen"
+        aria-hidden="true"
+        data-testid="isf-menu-backdrop"
+        class="fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px]"
+        @click="closeMenu"
+        @touchmove.prevent
     ></div>
 
     <!--
@@ -451,7 +574,7 @@ defineExpose({
                     </template>
                     <template v-else>
                         <a
-                            href="/login"
+                            href="/login?redirect=/beranda"
                             :class="['hidden whitespace-nowrap font-ui text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] rounded-md border border-white/30 px-2.5 py-1 text-white transition-all hover:border-isf-red hover:bg-isf-red hover:text-white sm:inline shadow-2xs', focusRing]"
                         >Masuk</a>
                     </template>
@@ -478,23 +601,71 @@ defineExpose({
         <div
             v-show="menuOpen"
             :id="menuId"
-            class="w-full border-b border-neutral-800 bg-isf-navy text-white shadow-md"
+            class="w-full max-h-[calc(100vh-4rem)] overflow-y-auto overscroll-contain border-b border-neutral-800 bg-isf-navy text-white shadow-md"
             @keydown.esc="closeMenu"
         >
             <nav aria-label="Menu lengkap" class="w-full px-4 py-4 sm:px-6 md:px-8 xl:px-12">
-                <ul class="grid grid-cols-2 gap-x-6 gap-y-2 font-ui text-[14px] font-semibold sm:grid-cols-4">
-                    <li v-for="link in NAV_LINKS" :key="link.label">
-                        <router-link
-                            v-if="link.to.startsWith('/')"
-                            :to="link.to"
-                            :class="['inline-block py-1 hover:text-isf-red transition-colors', focusRing]"
-                            active-class="!text-isf-red"
-                        >{{ link.label }}</router-link>
-                        <a
-                            v-else href="#" aria-disabled="true" title="Halaman belum tersedia"
-                            :class="['inline-block py-1 hover:text-isf-red transition-colors', focusRing]"
-                            @click.prevent
-                        >{{ link.label }}</a>
+                <ul class="grid grid-cols-1 gap-x-6 gap-y-1.5 font-ui text-[14px] font-semibold sm:grid-cols-2 lg:grid-cols-4 lg:gap-y-2.5">
+                    <li
+                        v-for="link in NAV_LINKS"
+                        :key="link.label"
+                        class="border-b border-white/10 pb-1.5 sm:border-b-0 sm:pb-0"
+                    >
+                        <div class="flex items-center justify-between gap-2">
+                            <router-link
+                                v-if="link.to.startsWith('/')"
+                                :to="link.to"
+                                :class="[
+                                    'inline-block py-1 hover:text-isf-red transition-colors',
+                                    isNavItemActive(link) ? 'text-isf-red font-bold' : 'text-white',
+                                    focusRing,
+                                ]"
+                                active-class="!text-isf-red"
+                            >{{ link.label }}</router-link>
+                            <a
+                                v-else href="#" aria-disabled="true" title="Halaman belum tersedia"
+                                :class="['inline-block py-1 hover:text-isf-red transition-colors', focusRing]"
+                                @click.prevent
+                            >{{ link.label }}</a>
+
+                            <button
+                                v-if="link.children?.length"
+                                type="button"
+                                :aria-expanded="openSubmenus[link.label] ? 'true' : 'false'"
+                                :aria-controls="`submenu-${link.label}`"
+                                :aria-label="`Tampilkan sub menu ${link.label}`"
+                                :class="['inline-flex h-7 w-7 items-center justify-center rounded border border-white/15 text-neutral-300 hover:border-isf-red hover:text-white transition-colors cursor-pointer shrink-0', focusRing]"
+                                @click="toggleSubmenu(link.label)"
+                            >
+                                <svg
+                                    class="h-4 w-4 transition-transform duration-200"
+                                    :class="openSubmenus[link.label] ? 'rotate-180 text-isf-red' : ''"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    aria-hidden="true"
+                                >
+                                    <polyline points="6 9 12 15 18 9" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <ul
+                            v-if="link.children?.length && openSubmenus[link.label]"
+                            :id="`submenu-${link.label}`"
+                            class="mt-1 ml-2.5 border-l border-isf-red/50 pl-3 space-y-1 py-1 text-[12px] font-medium text-neutral-300"
+                        >
+                            <li v-for="sub in link.children" :key="sub.to">
+                                <router-link
+                                    :to="sub.to"
+                                    :class="['block py-0.5 hover:text-white transition-colors', focusRing]"
+                                    active-class="text-isf-red font-bold"
+                                >
+                                    {{ sub.label }}
+                                </router-link>
+                            </li>
+                        </ul>
                     </li>
                 </ul>
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-800 pt-3">
@@ -518,7 +689,7 @@ defineExpose({
                         <template v-else>
                             <router-link to="/anggota" :class="['font-ui text-[10px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors', focusRing]">Portal Anggota</router-link>
                             <span class="text-neutral-500">|</span>
-                            <a href="/login" :class="['font-ui text-[10px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors', focusRing]">Masuk</a>
+                            <a href="/login?redirect=/beranda" :class="['font-ui text-[10px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors', focusRing]">Masuk</a>
                         </template>
                     </div>
                 </div>
@@ -539,7 +710,8 @@ defineExpose({
                             id="isf-search-input"
                             ref="searchInput"
                             v-model="searchQuery"
-                            type="search"
+                            type="text"
+                            inputmode="search"
                             placeholder="Cari artikel, isu, tokoh, infografik, briefing, atau video..."
                             class="font-ui focus-visible:ring-isf-red !bg-isf-navy border-neutral-700 text-white placeholder:text-neutral-400 w-full pr-8"
                             style="background-color: #0B1220;"
@@ -557,7 +729,7 @@ defineExpose({
                     <button type="submit" :class="['rounded-md bg-isf-red px-4 py-2 font-ui text-[10px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-isf-red-dark shadow-2xs shrink-0', focusRing]">Cari</button>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+                <div v-if="quickSuggestions.length" class="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
                     <span class="text-neutral-400 font-ui text-[10px] font-semibold flex items-center gap-1.5 shrink-0">
                         <span class="h-1.5 w-1.5 rounded-full bg-isf-red"></span>
                         Tren Pencarian:

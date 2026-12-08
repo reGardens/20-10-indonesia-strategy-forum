@@ -205,12 +205,21 @@ describe("ISF Global Search (Pencarian Terpadu)", () => {
         document.body.innerHTML = "";
     });
 
-    it("merender halaman /pencarian dengan input pencarian dan AI suggestions 5 pilar", async () => {
+    it("merender halaman /pencarian dengan input pencarian dan rekomendasi kata kunci tanpa label usang", async () => {
         await setup("/pencarian");
 
         const text = root.textContent;
-        expect(text).toContain("Pencarian Lintas Konten Strategis");
-        expect(text).toContain("Rekomendasi Kata Kunci Populer (AI Suggestions)");
+        expect(text).toContain("Pencarian Konten");
+        expect(text).toContain("Rekomendasi Kata Kunci Populer");
+        expect(text).not.toContain("Mesin Indeks Pencarian ISF");
+        expect(text).not.toContain("Pencarian Lintas Konten Strategis");
+        expect(text).not.toContain("Pencarian Konten Strategis");
+        expect(text).not.toContain("(AI Suggestions)");
+        expect(text).not.toContain("Pencarian Terpadu");
+
+        // Input menggunakan type=text agar tidak muncul dua tombol silang
+        const searchInput = root.querySelector("#search-page-input");
+        expect(searchInput?.getAttribute("type")).toBe("text");
 
         // 5 pilar strategis tampil
         expect(text).toContain("Politik");
@@ -226,16 +235,14 @@ describe("ISF Global Search (Pencarian Terpadu)", () => {
         expect(text).toContain("Prabowo Subianto");
     });
 
-    it("menampilkan filter tab tipe konten dengan badge jumlah", async () => {
+    it("tidak lagi merender CTA tab kategori dan menampilkan status hasil di bawah kotak pencarian", async () => {
         await setup("/pencarian?q=kuhp");
 
         const filterPills = root.querySelectorAll(".isf-search-page button");
         const pillTexts = Array.from(filterPills).map((p) => p.textContent.trim());
 
-        expect(pillTexts.some((t) => t.includes("Semua Konten"))).toBe(true);
-        expect(pillTexts.some((t) => t.includes("Artikel"))).toBe(true);
-        expect(pillTexts.some((t) => t.includes("Profil Tokoh"))).toBe(true);
-        expect(pillTexts.some((t) => t.includes("Infografik"))).toBe(true);
+        expect(pillTexts.some((t) => t.includes("Semua Konten"))).toBe(false);
+        expect(root.textContent).toContain("Menampilkan 3 dari 3 hasil");
     });
 
     it("menampilkan cuplikan (snippet), kategori, dan tautan hasil pencarian", async () => {

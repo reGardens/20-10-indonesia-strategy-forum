@@ -22,6 +22,7 @@ import {
     TableRow,
     TableHead,
     TableCell,
+    FilterSelect,
 } from "@/Components/UI";
 import IconComponent from "@/Components/IconComponent/IconComponent.vue";
 
@@ -62,29 +63,10 @@ const reordering = ref(false);
 const isFiltered = computed(() => Boolean(search.value || statusFilter.value));
 const isPopupTab = computed(() => activeTab.value === "popup");
 
-const statusFilters = [
-    {
-        value: "",
-        label: "Semua",
-        activeClass: "bg-red-600/20 text-red-400 border border-red-500/40",
-    },
-    {
-        value: "active",
-        label: "Aktif",
-        activeClass:
-            "bg-emerald-600/20 text-emerald-400 border border-emerald-500/40",
-    },
-    {
-        value: "paused",
-        label: "Dijeda",
-        activeClass:
-            "bg-neutral-600/20 text-neutral-400 border border-neutral-500/40",
-    },
-    {
-        value: "expired",
-        label: "Selesai",
-        activeClass: "bg-rose-600/20 text-rose-400 border border-rose-500/40",
-    },
+const statusDropdownOptions = [
+    { value: "active", label: "Aktif" },
+    { value: "paused", label: "Dijeda" },
+    { value: "expired", label: "Selesai" },
 ];
 
 // Status tampilan dihitung server (waktu server, Asia/Jakarta).
@@ -311,16 +293,16 @@ onMounted(loadData);
 <template>
     <Head title="Kelola Iklan & Monetisasi — Indonesia Strategy Forum" />
 
-    <div class="p-6 space-y-6 w-full">
+    <div class="p-4 sm:p-6 space-y-6 w-full">
         <!-- Header -->
         <div
             class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border"
         >
             <div>
                 <h1
-                    class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2"
+                    class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2"
                 >
-                    <IconComponent name="Tag" :size="24" class="text-red-500" />
+                    <IconComponent name="Tag" :size="22" class="text-red-500 shrink-0" />
                     Kelola Iklan &amp; Monetisasi
                 </h1>
                 <p class="text-xs text-muted-foreground mt-0.5">
@@ -330,13 +312,13 @@ onMounted(loadData);
             </div>
 
             <!-- Button Tambah Iklan (Navigasi ke Form Create) -->
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
                 <Link href="/cms/iklan/create">
                     <Button
                         type="button"
-                        class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-9 px-4 shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
+                        class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-8 px-2.5 sm:h-9 sm:px-4 shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                        <IconComponent name="Plus" :size="16" />
+                        <IconComponent name="Plus" :size="15" />
                         <span>Tambah Iklan</span>
                     </Button>
                 </Link>
@@ -344,19 +326,19 @@ onMounted(loadData);
         </div>
 
         <!-- 2 Tab Pemisah Tabel Iklan -->
-        <div class="flex items-center gap-2 border-b border-border pb-3">
+        <div class="flex items-center gap-2 border-b border-border pb-3 overflow-x-auto">
             <button
                 type="button"
                 @click="activeTab = 'body'"
                 :class="[
-                    'px-4 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-2',
+                    'px-3 py-1.5 sm:px-4 sm:py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0',
                     activeTab === 'body'
                         ? 'bg-red-600 text-white shadow-sm'
                         : 'bg-card text-muted-foreground hover:bg-muted/40 hover:text-foreground border border-border',
                 ]"
             >
-                <IconComponent name="Layout" :size="15" />
-                <span>Iklan Body (Spanduk Beranda)</span>
+                <IconComponent name="Layout" :size="14" />
+                <span>Iklan Body<span class="hidden sm:inline"> (Spanduk Beranda)</span></span>
                 <span
                     :class="[
                         'px-1.5 py-0.5 text-[10px] rounded-full font-mono font-bold',
@@ -373,14 +355,14 @@ onMounted(loadData);
                 type="button"
                 @click="activeTab = 'popup'"
                 :class="[
-                    'px-4 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-2',
+                    'px-3 py-1.5 sm:px-4 sm:py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0',
                     activeTab === 'popup'
                         ? 'bg-red-600 text-white shadow-sm'
                         : 'bg-card text-muted-foreground hover:bg-muted/40 hover:text-foreground border border-border',
                 ]"
             >
-                <IconComponent name="ExternalLink" :size="15" />
-                <span>Iklan Popup (Modal Popup)</span>
+                <IconComponent name="ExternalLink" :size="14" />
+                <span>Iklan Popup<span class="hidden sm:inline"> (Modal Popup)</span></span>
                 <span
                     :class="[
                         'px-1.5 py-0.5 text-[10px] rounded-full font-mono font-bold',
@@ -411,26 +393,13 @@ onMounted(loadData);
                 />
             </div>
 
-            <div class="flex items-center gap-1.5 overflow-x-auto py-0.5">
-                <span class="text-xs text-muted-foreground whitespace-nowrap"
-                    >Status:</span
-                >
-                <div class="flex gap-1">
-                    <button
-                        v-for="opt in statusFilters"
-                        :key="opt.value"
-                        type="button"
-                        @click="statusFilter = opt.value"
-                        :class="[
-                            'px-2.5 py-1 text-xs rounded-md font-medium transition-colors cursor-pointer whitespace-nowrap',
-                            statusFilter === opt.value
-                                ? opt.activeClass
-                                : 'bg-card text-muted-foreground hover:bg-muted/40 border border-border',
-                        ]"
-                    >
-                        {{ opt.label }}
-                    </button>
-                </div>
+            <div class="flex items-center gap-2 py-0.5">
+                <FilterSelect
+                    id="filter-status-iklan"
+                    v-model="statusFilter"
+                    placeholder="Semua Status"
+                    :options="statusDropdownOptions"
+                />
             </div>
         </div>
 

@@ -84,11 +84,11 @@ onMounted(loadData)
 <template>
   <Head title="Kategori Istilah Hukum — Indonesia Strategy Forum" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
           <span>Kategori Istilah Hukum</span>
           <Badge class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs">
             {{ items.length }} Kategori
@@ -98,9 +98,9 @@ onMounted(loadData)
           Kelola master kategori kata/istilah hukum yang digunakan sebagai pilihan dropdown pada Glosarium Hukum.
         </p>
       </div>
-      <Link href="/cms/istilah-hukum/create">
-        <Button class="bg-red-600 hover:bg-red-700 text-white font-semibold text-xs h-9 px-4 shadow-sm inline-flex items-center gap-1.5">
-          <IconComponent name="Plus" :size="16" />
+      <Link href="/cms/istilah-hukum/create" class="shrink-0">
+        <Button class="bg-red-600 hover:bg-red-700 text-white font-semibold text-xs h-8 px-2.5 sm:h-9 sm:px-4 shadow-sm inline-flex items-center gap-1.5">
+          <IconComponent name="Plus" :size="15" />
           <span>Tambah Istilah</span>
         </Button>
       </Link>

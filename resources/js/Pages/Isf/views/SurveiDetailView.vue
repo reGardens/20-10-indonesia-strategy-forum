@@ -374,7 +374,7 @@ watch(
               <IconArrowRight class="w-4 h-4" />
             </a>
             <a
-              href="/register"
+              :href="`/register?redirect=${encodeURIComponent(route.fullPath)}`"
  class="inline-flex items-center px-6 py-3 border border-neutral-300 bg-neutral-50 hover:bg-neutral-100 text-neutral-800 font-semibold text-sm transition-colors"
             >
               Daftar Akun

@@ -2,23 +2,22 @@
 /**
  * SearchView.vue
  *
- * Halaman Mesin Pencarian Terpadu (Global Search) Lintas Konten ISF:
- * - Mengagregasi: Artikel, Profil Tokoh, Infografik, Briefing, dan Video.
- * - Filter cepat per tipe konten dengan counter badges.
- * - Rekomendasi Kata Kunci Populer (AI Suggestions) 5 pilar strategis:
- *   (Politik, Hukum, Kebijakan, Geopolitik, Tokoh).
+ * Halaman Pencarian Konten Strategis ISF:
+ * - Mengagregasi: Artikel, Profil Tokoh, Survei, Infografik, Briefing, dan Video.
+ * - Rekomendasi Kata Kunci Populer dinamis dari konten aktif di database.
  * - Tampilan kartu hasil dengan cuplikan (snippet), kicker, byline, dan gambar.
  */
 import { ref, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { searchContent } from "@/api/services/isfPublicService";
 import { formatDate } from "@/Utils/formatters";
-import { ImagePlaceholder, IsfLink } from "@/Components/Isf";
+import { IsfLink } from "@/Components/Isf";
 
 const route = useRoute();
 const router = useRouter();
 
 const inputQuery = ref((route.query.q || "").toString());
+const executedQuery = ref((route.query.q || "").toString());
 const activeType = ref((route.query.type || "semua").toString().toLowerCase());
 const loading = ref(false);
 const searchPerformed = ref(false);
@@ -30,83 +29,21 @@ const displayedResults = computed(() => results.value.slice(0, visibleCount.valu
 function loadMore() {
     visibleCount.value += 10;
 }
-const counts = ref({
-    semua: 0,
-    artikel: 0,
-    tokoh: 0,
-    infografik: 0,
-    briefing: 0,
-    video: 0,
+
+const suggestions = ref({});
+const popularKeywords = ref([]);
+const visibleSuggestions = computed(() => {
+    const out = {};
+    for (const [category, tags] of Object.entries(suggestions.value || {})) {
+        if (Array.isArray(tags) && tags.length > 0) {
+            out[category] = tags;
+        }
+    }
+    return out;
 });
+const hasSuggestions = computed(() => Object.keys(visibleSuggestions.value).length > 0);
 
-const defaultSuggestions = {
-    Politik: [
-        "RUU Perampasan Aset",
-        "Koalisi Partai",
-        "Reshuffle Kabinet",
-        "Pilkada Serentak",
-        "Pemilu",
-        "Ambang Batas Parlemen",
-    ],
-    Hukum: [
-        "Mahkamah Konstitusi",
-        "Mahkamah Agung",
-        "Praperadilan",
-        "UU ITE",
-        "Penegakan Tipikor",
-        "Reformasi Kepolisian",
-    ],
-    Kebijakan: [
-        "Hilirisasi Nikel",
-        "Transisi Energi Hijau",
-        "Defisit APBN",
-        "Pajak PPN 12%",
-        "Subsidi Tepat Sasaran",
-        "IKN Nusantara",
-    ],
-    Geopolitik: [
-        "Diplomasi ASEAN",
-        "Aksesi OECD",
-        "Keanggotaan BRICS",
-        "Laut Natuna Utara",
-        "Ketahanan Pangan",
-    ],
-    Tokoh: [
-        "Prabowo Subianto",
-        "Gibran Rakabuming",
-        "Sri Mulyani",
-        "Erick Thohir",
-        "Puan Maharani",
-        "Mahfud MD",
-    ],
-};
-
-const suggestions = ref(defaultSuggestions);
-const popularKeywords = ref([
-    "RUU Perampasan Aset",
-    "Hilirisasi Nikel",
-    "Mahkamah Konstitusi",
-    "Transisi Energi Hijau",
-    "Prabowo Subianto",
-    "IKN Nusantara",
-    "Koalisi Partai",
-    "Pajak PPN 12%",
-]);
-
-const filterTabs = computed(() => [
-    { key: "semua", label: "Semua Konten", count: counts.value.semua || 0 },
-    { key: "artikel", label: "Artikel", count: counts.value.artikel || 0 },
-    { key: "tokoh", label: "Profil Tokoh", count: counts.value.tokoh || 0 },
-    {
-        key: "infografik",
-        label: "Infografik",
-        count: counts.value.infografik || 0,
-    },
-    { key: "briefing", label: "Briefing", count: counts.value.briefing || 0 },
-    { key: "video", label: "Video Analisis", count: counts.value.video || 0 },
-]);
-
-// Hanya respons dari permintaan terakhir yang dipakai (ganti kata kunci/filter cepat tidak menampilkan hasil lama).
+// Hanya respons dari permintaan terakhir yang dipakai (ganti kata kunci cepat tidak menampilkan hasil lama).
 let latestRequest = 0;
 const loadError = ref(false);
 
@@ -122,14 +59,12 @@ async function fetchResults(q, type) {
         if (requestId !== latestRequest) return;
 
         results.value = res?.data || [];
+        executedQuery.value = q || "";
         visibleCount.value = 15;
-        if (res?.counts) {
-            counts.value = res.counts;
-        }
-        if (res?.suggestions) {
+        if (res?.suggestions && typeof res.suggestions === "object") {
             suggestions.value = res.suggestions;
         }
-        if (res?.popularKeywords?.length) {
+        if (Array.isArray(res?.popularKeywords)) {
             popularKeywords.value = res.popularKeywords;
         }
         searchPerformed.value = true;
@@ -144,6 +79,11 @@ async function fetchResults(q, type) {
 
 function handleSearchSubmit() {
     const q = inputQuery.value.trim();
+    const sameQuery = q === (route.query.q || "").toString();
+    if (sameQuery) {
+        fetchResults(q, activeType.value);
+        return;
+    }
     router.push({
         path: "/pencarian",
         query: {
@@ -153,20 +93,13 @@ function handleSearchSubmit() {
     });
 }
 
-function setFilterType(type) {
-    activeType.value = type;
-    const q = inputQuery.value.trim();
-    router.push({
-        path: "/pencarian",
-        query: {
-            ...(q ? { q } : {}),
-            ...(type !== "semua" ? { type } : {}),
-        },
-    });
-}
-
 function applyKeyword(keyword) {
     inputQuery.value = keyword;
+    const sameQuery = keyword === (route.query.q || "").toString();
+    if (sameQuery) {
+        fetchResults(keyword, activeType.value);
+        return;
+    }
     router.push({
         path: "/pencarian",
         query: {
@@ -178,6 +111,10 @@ function applyKeyword(keyword) {
 
 function clearQuery() {
     inputQuery.value = "";
+    if (!route.query.q) {
+        fetchResults("", activeType.value);
+        return;
+    }
     router.push({
         path: "/pencarian",
         query: activeType.value !== "semua" ? { type: activeType.value } : {},
@@ -190,6 +127,8 @@ function getTypeBadgeClass(type) {
             return "bg-red-50 text-red-700 border-red-200";
         case "tokoh":
             return "bg-blue-50 text-blue-700 border-blue-200";
+        case "survei":
+            return "bg-purple-50 text-purple-700 border-purple-200";
         case "infografik":
             return "bg-emerald-50 text-emerald-700 border-emerald-200";
         case "briefing":
@@ -216,45 +155,21 @@ watch(
 </script>
 
 <template>
-    <div class="isf-search-page w-full bg-neutral-50/40 min-h-screen">
-        <!-- Top Breadcrumb & Heading Bar -->
+    <div class="isf-theme font-ui isf-search-page w-full bg-neutral-50/40 min-h-screen">
+        <!-- Top Heading & Search Bar -->
         <div class="border-b border-neutral-300 bg-white">
-            <div class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-8">
-                <!-- Breadcrumb -->
-                <nav
-                    aria-label="Breadcrumb"
-                    class="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-500 font-ui"
-                >
-                    <router-link
-                        to="/beranda"
-                        class="hover:text-isf-red transition-colors"
-                        >Beranda</router-link
-                    >
-                    <span class="text-neutral-400 select-none">/</span>
-                    <span class="text-neutral-900 font-bold"
-                        >Pencarian Terpadu</span
-                    >
-                </nav>
-
+            <div class="isf-mobile-gutter w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-8">
                 <div class="max-w-4xl">
-                    <div
- class="inline-flex items-center gap-2 bg-isf-red/10 border border-isf-red/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-isf-red font-ui mb-2"
-                    >
-                        <span
-                            class="h-1.5 w-1.5 rounded-full bg-isf-red animate-pulse"
-                        ></span>
-                        Mesin Indeks Pencarian ISF
-                    </div>
                     <h1
-                        class="font-headline text-2xl sm:text-3xl lg:text-4xl leading-tight text-neutral-950 font-bold"
+                        class="isf-headline font-zilla-slab text-2xl sm:text-3xl lg:text-4xl leading-tight text-neutral-950 font-bold"
                     >
-                        Pencarian Lintas Konten Strategis
+                        Pencarian Konten
                     </h1>
                     <p
                         class="mt-2 font-serif text-sm sm:text-base text-neutral-600 leading-relaxed max-w-3xl"
                     >
                         Akses menyeluruh ke seluruh arsip artikel analisis,
-                        profil tokoh, infografik data, briefing regulasi, dan
+                        profil tokoh, survei, infografik data, briefing regulasi, dan
                         video investigatif Indonesia Strategy Forum.
                     </p>
                 </div>
@@ -292,15 +207,16 @@ watch(
                             <input
                                 id="search-page-input"
                                 v-model="inputQuery"
-                                type="search"
+                                type="text"
+                                inputmode="search"
                                 placeholder="Cari isu, undang-undang, nama tokoh, kebijakan, atau topik..."
- class="w-full border border-neutral-300 bg-white py-3 pl-11 pr-10 text-sm font-ui text-neutral-900 placeholder:text-neutral-400 shadow-xs focus:border-isf-red focus:outline-none focus:ring-2 focus:ring-isf-red/20 transition-all"
+                                class="w-full border border-neutral-300 bg-white py-3 pl-11 pr-10 text-sm font-ui text-neutral-900 placeholder:text-neutral-400 shadow-xs focus:border-isf-red focus:outline-none focus:ring-2 focus:ring-isf-red/20 transition-all"
                             />
                             <button
                                 v-if="inputQuery"
                                 type="button"
                                 @click="clearQuery"
-                                class="absolute inset-y-0 right-0 flex items-center pr-3 text-neutral-400 hover:text-neutral-700"
+                                class="absolute inset-y-0 right-0 flex items-center pr-3 text-neutral-400 hover:text-neutral-700 cursor-pointer"
                                 aria-label="Hapus kata kunci"
                             >
                                 <svg
@@ -343,99 +259,67 @@ watch(
                             Cari Konten
                         </button>
                     </form>
-                </div>
-            </div>
-        </div>
 
-        <!-- Filter Tabs & Content Section -->
-        <main class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-8 space-y-8">
-            <!-- Filter Tabs (Kategori / Tipe Konten) -->
-            <div class="border-b border-neutral-300 pb-3">
-                <div class="flex items-center justify-between gap-4 flex-wrap">
-                    <div
-                        class="flex items-center gap-2 overflow-x-auto isf-no-scrollbar py-1"
-                    >
-                        <button
-                            v-for="tab in filterTabs"
-                            :key="tab.key"
-                            type="button"
-                            @click="setFilterType(tab.key)"
-                            :class="[
-                                'inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold font-ui uppercase tracking-wider transition-all cursor-pointer border',
-                                activeType === tab.key
-                                    ? 'bg-isf-navy text-white border-isf-navy shadow-xs'
-                                    : 'bg-white text-neutral-600 border-neutral-300 hover:border-neutral-400 hover:bg-neutral-100',
-                            ]"
-                        >
-                            <span>{{ tab.label }}</span>
-                            <span
-                                :class="[
-                                    'inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none',
-                                    activeType === tab.key
-                                        ? 'bg-isf-red text-white'
-                                        : 'bg-neutral-200 text-neutral-700',
-                                ]"
-                            >
-                                {{ tab.count }}
-                            </span>
-                        </button>
-                    </div>
-
+                    <!-- Status Jumlah Hasil di Bawah Input Pencarian -->
                     <div
                         v-if="searchPerformed"
-                        class="text-xs text-neutral-500 font-ui"
+                        class="mt-3.5 text-sm sm:text-[15px] text-neutral-600 font-ui leading-relaxed"
                     >
                         Menampilkan
-                        <strong class="text-neutral-900 font-bold">{{
+                        <strong class="text-neutral-950 font-bold">{{
                             displayedResults.length
                         }}</strong>
                         dari
-                        <strong class="text-neutral-900 font-bold">{{
+                        <strong class="text-neutral-950 font-bold">{{
                             results.length
                         }}</strong>
                         hasil
-                        <span v-if="inputQuery">
-                            untuk "<strong class="text-neutral-900 font-bold">{{
-                                inputQuery
+                        <span v-if="executedQuery">
+                            untuk "<strong class="text-neutral-950 font-bold">{{
+                                executedQuery
                             }}</strong
                             >"</span
                         >
                     </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Rekomendasi Kata Kunci Populer (AI Suggestions) -->
+        <!-- Content Section -->
+        <main class="isf-mobile-gutter w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-8 space-y-6 sm:space-y-8">
+            <!-- Rekomendasi Kata Kunci Populer -->
             <section
-                aria-labelledby="ai-suggestions-heading"
- class="border border-neutral-200 bg-white p-5 shadow-xs"
+                v-if="hasSuggestions"
+                aria-labelledby="popular-keywords-heading"
+                class="border border-neutral-200 bg-white p-4 sm:p-5 shadow-xs"
             >
                 <div
                     class="flex items-center justify-between border-b border-neutral-200 pb-3 mb-4"
                 >
                     <div class="flex items-center gap-2">
-                        <span class="h-2 w-2 rounded-full bg-isf-red"></span>
+                        <span class="isf-dot-outline" aria-hidden="true"></span>
                         <h2
-                            id="ai-suggestions-heading"
-                            class="font-ui text-xs font-bold uppercase tracking-[0.14em] text-neutral-900"
+                            id="popular-keywords-heading"
+                            class="font-ui text-xs sm:text-[13px] font-bold uppercase tracking-[0.12em] text-neutral-900"
                         >
-                            Rekomendasi Kata Kunci Populer (AI Suggestions)
+                            Rekomendasi Kata Kunci Populer
                         </h2>
                     </div>
                     <span
-                        class="text-[10px] text-neutral-500 font-ui hidden sm:inline"
+                        class="text-[11px] text-neutral-500 font-ui hidden sm:inline"
                     >
                         Klik kata kunci untuk pencarian instan
                     </span>
                 </div>
 
-                <!-- Grid 5 Kolom Rekomendasi berdasarkan Pilar Strategis ISF -->
+                <!-- Grid Kolom Rekomendasi berdasarkan Konten Aktif -->
                 <div
-                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4"
                 >
                     <div
-                        v-for="(tags, category) in suggestions"
+                        v-for="(tags, category) in visibleSuggestions"
                         :key="category"
- class="border border-neutral-200/80 bg-neutral-50/50 p-3 flex flex-col justify-between"
+                        class="border border-neutral-200/80 bg-neutral-50/50 p-3 flex flex-col justify-between"
                     >
                         <div>
                             <div
@@ -450,7 +334,7 @@ watch(
                                     type="button"
                                     @click="applyKeyword(tag)"
                                     :class="[
-'px-2 py-1 text-[10px] font-ui transition-all text-left cursor-pointer border',
+                                        'px-2 py-1 text-[11px] font-ui transition-all text-left cursor-pointer border',
                                         inputQuery.toLowerCase() ===
                                         tag.toLowerCase()
                                             ? 'bg-isf-red text-white border-isf-red font-bold shadow-xs'
@@ -467,20 +351,27 @@ watch(
             </section>
 
             <!-- Loading Skeleton -->
-            <div v-if="loading" class="space-y-4">
+            <div v-if="loading" class="space-y-4 animate-pulse" aria-busy="true">
                 <div
                     v-for="n in 4"
                     :key="n"
- class="border border-neutral-200 bg-white p-5 shadow-xs animate-pulse flex flex-col sm:flex-row gap-5"
+                    class="border border-neutral-200 bg-white p-4 sm:p-5 shadow-xs flex flex-row gap-3 sm:gap-5 items-start"
                 >
                     <div
- class="w-full sm:w-48 h-28 bg-neutral-200 shrink-0"
+                        class="w-20 sm:w-32 md:w-36 aspect-square bg-neutral-200 shrink-0"
                     ></div>
-                    <div class="flex-1 space-y-3">
- <div class="h-4 w-28 bg-neutral-200"></div>
- <div class="h-6 w-3/4 bg-neutral-200"></div>
- <div class="h-4 w-full bg-neutral-100"></div>
- <div class="h-4 w-1/2 bg-neutral-100"></div>
+                    <div class="flex-1 space-y-2.5 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <div class="h-4 w-16 bg-neutral-200"></div>
+                            <div class="h-3 w-20 bg-neutral-200"></div>
+                        </div>
+                        <div class="h-5 sm:h-6 w-11/12 bg-neutral-300"></div>
+                        <div class="h-5 sm:h-6 w-2/3 bg-neutral-300"></div>
+                        <div class="h-3.5 w-full bg-neutral-100"></div>
+                        <div class="pt-2 border-t border-neutral-100 flex items-center justify-between">
+                            <div class="h-3 w-28 bg-neutral-200"></div>
+                            <div class="h-3 w-20 bg-neutral-200"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -489,10 +380,10 @@ watch(
             <div
                 v-else-if="loadError"
                 role="alert"
- class="border border-dashed border-neutral-300 bg-white p-10 text-center shadow-xs"
+                class="border border-dashed border-neutral-300 bg-white p-10 text-center shadow-xs"
             >
                 <h3
-                    class="font-headline text-lg sm:text-xl font-bold text-neutral-900"
+                    class="isf-headline font-headline text-lg sm:text-xl font-bold text-neutral-900"
                 >
                     Pencarian gagal dimuat
                 </h3>
@@ -513,10 +404,10 @@ watch(
             <!-- Empty Results State -->
             <div
                 v-else-if="searchPerformed && results.length === 0"
- class="border border-dashed border-neutral-300 bg-white p-10 text-center shadow-xs"
+                class="border border-dashed border-neutral-300 bg-white p-8 sm:p-10 text-center shadow-xs"
             >
                 <div
- class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-neutral-100 text-neutral-400 mb-4"
+                    class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-neutral-100 text-neutral-400 mb-4"
                 >
                     <svg
                         class="h-7 w-7"
@@ -533,7 +424,7 @@ watch(
                     </svg>
                 </div>
                 <h3
-                    class="font-headline text-lg sm:text-xl font-bold text-neutral-900"
+                    class="isf-headline font-headline text-lg sm:text-xl font-bold text-neutral-900"
                 >
                     Tidak Ditemukan Konten
                 </h3>
@@ -542,10 +433,11 @@ watch(
                 >
                     Tidak ada arsip ISF yang sesuai dengan kata kunci "<strong
                         class="font-bold text-neutral-900"
-                        >{{ inputQuery }}</strong
-                    >" pada kategori ini.
+                        >{{ executedQuery }}</strong
+                    >".
                 </p>
                 <div
+                    v-if="popularKeywords.length > 0"
                     class="mt-6 flex flex-wrap items-center justify-center gap-2"
                 >
                     <span class="text-xs text-neutral-500 font-ui font-medium"
@@ -570,11 +462,11 @@ watch(
                     :key="item.id + item.type"
  class="group border border-neutral-200 bg-white p-5 shadow-xs hover:border-neutral-400 hover:shadow-sm transition-all"
                 >
-                    <div class="flex flex-col sm:flex-row gap-5 items-start">
-                        <!-- Thumbnail Image (if exists) -->
+                    <div class="flex flex-row gap-3 sm:gap-5 items-start">
+                        <!-- Thumbnail Image (kotak di kiri pada layout list) -->
                         <div
                             v-if="item.imageUrl"
-                            class="w-full sm:w-44 md:w-52 aspect-video sm:aspect-4/3 shrink-0 overflow-hidden bg-neutral-100 border border-neutral-200"
+                            class="w-20 sm:w-32 md:w-36 aspect-square shrink-0 overflow-hidden bg-neutral-100 border border-neutral-200"
                         >
                             <img
                                 :src="item.imageUrl"
@@ -591,7 +483,7 @@ watch(
                             <div>
                                 <!-- Top Badges -->
                                 <div
-                                    class="flex flex-wrap items-center gap-2 mb-2 font-ui"
+                                    class="flex flex-wrap items-center gap-2 mb-1.5 font-ui"
                                 >
                                     <span
                                         :class="[
@@ -607,18 +499,11 @@ watch(
                                     >
                                         {{ item.kicker }}
                                     </span>
-                                    <time
-                                        v-if="item.publishedAt"
-                                        :datetime="item.publishedAt"
-                                        class="text-xs text-neutral-400"
-                                    >
-                                        • {{ formatDate(item.publishedAt) }}
-                                    </time>
                                 </div>
 
                                 <!-- Title Linked -->
                                 <h3
-                                    class="font-headline text-[19px] sm:text-[22px] font-bold leading-snug text-neutral-900 group-hover:text-isf-red transition-colors"
+                                    class="isf-headline isf-headline--bold text-[17px] sm:text-[20px] leading-snug text-neutral-900 group-hover:text-isf-red transition-colors line-clamp-3"
                                 >
                                     <IsfLink :to="item.to || '/beranda'">
                                         {{ item.title }}
@@ -628,47 +513,56 @@ watch(
                                 <!-- Snippet / Excerpt (maks 2 baris) -->
                                 <p
                                     v-if="item.snippet || item.summary"
-                                    class="mt-2 font-serif text-sm text-neutral-600 leading-relaxed line-clamp-2"
+                                    class="mt-1.5 font-serif text-xs sm:text-sm text-neutral-600 leading-relaxed line-clamp-2"
                                 >
                                     {{ item.snippet || item.summary }}
                                 </p>
                             </div>
 
-                            <!-- Byline & Action Footer -->
+                            <!-- Byline, Date (di bawah deskripsi) & Action Footer -->
                             <div
-                                class="mt-4 pt-3 border-t border-neutral-100 flex flex-wrap items-center justify-between text-xs text-neutral-500 font-ui gap-2"
+                                class="mt-3 pt-2.5 border-t border-neutral-100 flex flex-wrap items-center justify-between text-[8px] text-neutral-500 font-ui gap-2"
                             >
-                                <div class="flex items-center gap-2">
+                                <div class="flex flex-1 min-w-0 items-center justify-between gap-2">
                                     <span
                                         v-if="item.author"
-                                        class="font-semibold text-neutral-800"
+                                        class="truncate font-semibold text-neutral-800"
                                     >
                                         {{ item.author }}
                                     </span>
-                                    <span
-                                        v-if="item.readingMinutes"
-                                        class="text-neutral-400"
-                                    >
-                                        • {{ item.readingMinutes }} mnt baca
-                                    </span>
-                                    <span
-                                        v-if="item.duration"
-                                        class="inline-flex items-center gap-1 text-neutral-700 font-medium"
-                                    >
-                                        <svg
-                                            class="w-3.5 h-3.5 text-isf-red"
-                                            fill="currentColor"
-                                            viewBox="0 0 24 24"
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <time
+                                            v-if="item.publishedAt"
+                                            :datetime="item.publishedAt"
+                                            class="isf-date text-[8px] text-neutral-500"
                                         >
-                                            <path d="M8 5v14l11-7z" />
-                                        </svg>
-                                        {{ item.duration }}
-                                    </span>
+                                            {{ formatDate(item.publishedAt) }}
+                                        </time>
+                                        <span
+                                            v-if="item.readingMinutes"
+                                            class="text-neutral-400"
+                                        >
+                                            • {{ item.readingMinutes }} mnt
+                                        </span>
+                                        <span
+                                            v-if="item.duration"
+                                            class="inline-flex items-center gap-1 text-neutral-700 font-medium"
+                                        >
+                                            <svg
+                                                class="w-3.5 h-3.5 text-isf-red"
+                                                fill="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path d="M8 5v14l11-7z" />
+                                            </svg>
+                                            {{ item.duration }}
+                                        </span>
+                                    </div>
                                 </div>
 
                                 <IsfLink
                                     :to="item.to || '/beranda'"
-                                    class="inline-flex items-center gap-1 font-bold text-isf-red hover:text-isf-red-dark transition-colors"
+                                    class="inline-flex items-center gap-1 text-[11px] font-bold text-isf-red hover:text-isf-red-dark transition-colors shrink-0"
                                 >
                                     <span>Buka Konten</span>
                                     <span class="text-sm">›</span>

@@ -244,7 +244,7 @@ watch(
           <span class="isf-dot-outline" style="width: 0.5rem; height: 0.5rem" aria-hidden="true"></span>
           <span>SURVEI OPINI PUBLIK</span>
         </div>
-        <h1 class="font-headline text-xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight text-white">
+        <h1 class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-tight text-white">
           SURVEI
         </h1>
         <p class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-2xl leading-relaxed line-clamp-3">
@@ -496,7 +496,7 @@ watch(
               <IconArrowRight class="w-4 h-4" />
             </a>
             <a
-              href="/register"
+              href="/register?redirect=/survei"
               class="inline-flex items-center px-4 py-2.5 rounded-md border border-neutral-300 bg-neutral-50 hover:bg-neutral-100 text-neutral-800 font-semibold text-sm transition-colors"
             >
               Daftar

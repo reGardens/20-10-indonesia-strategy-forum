@@ -96,12 +96,12 @@ function onPerPageChange(val) {
 <template>
   <div
     :class="cn(
-      'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3 border-t border-border bg-card/60 text-xs text-muted-foreground select-none',
+      'flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-3 p-3.5 sm:px-4 sm:py-3 border-t border-border bg-card/60 text-xs text-muted-foreground select-none',
       props.class
     )"
   >
     <!-- Sebelah Kiri: Show 10, 25, 50, 75, 100 -->
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1">
       <span class="text-muted-foreground font-medium">Show</span>
       <Select :model-value="String(perPage)" @update:model-value="onPerPageChange">
         <SelectTrigger class="h-8 w-18 px-2.5 py-1 text-xs font-semibold bg-background border-input shadow-2xs focus:ring-1 focus:ring-ring">
@@ -119,13 +119,13 @@ function onPerPageChange(val) {
         </SelectContent>
       </Select>
       <span class="text-muted-foreground font-medium">entries</span>
-      <span v-if="total > 0" class="text-muted-foreground/75 text-[11px] ml-1">
+      <span v-if="total > 0" class="text-muted-foreground/75 text-[11px] sm:ml-1 text-center sm:text-left">
         (Menampilkan {{ startItem }} - {{ endItem }} dari {{ total }} data)
       </span>
     </div>
 
-    <!-- Sebelah Kanan: Pagination buttons (Previous, Page Numbers, Next) -->
-    <div class="flex items-center gap-1 self-end sm:self-auto">
+    <!-- Sebelah Kanan / Bawah (Mobile Center): Pagination buttons (Previous, Page Numbers, Next) -->
+    <div class="flex items-center justify-center gap-1 self-center sm:self-auto">
       <button
         type="button"
         :disabled="currentPage <= 1"

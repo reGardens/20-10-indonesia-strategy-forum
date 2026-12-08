@@ -167,12 +167,12 @@ async function handleLocalBrowserTest() {
 <template>
   <Head title="Test Push Notifikasi — CMS ISF" />
 
-  <div class="p-6 space-y-6 w-full max-w-5xl mx-auto">
+  <div class="p-4 sm:p-6 space-y-6 w-full max-w-5xl mx-auto">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <IconComponent name="Send" :size="24" class="text-red-700" />
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+          <IconComponent name="Send" :size="22" class="text-red-700 shrink-0" />
           Uji Coba & Diagnostik Push Notifikasi
         </h1>
         <p class="text-xs text-muted-foreground mt-0.5">
@@ -183,7 +183,7 @@ async function handleLocalBrowserTest() {
       <Button
         variant="outline"
         size="sm"
-        class="h-9 text-xs inline-flex items-center gap-1.5"
+        class="h-8 px-2.5 text-xs sm:h-9 sm:px-3 inline-flex items-center gap-1.5 w-fit shrink-0"
         :disabled="loadingStatus"
         @click="loadDiagnostics"
       >

@@ -8,6 +8,7 @@ import { useCmsForm } from '@/Composables/useCmsForm'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import ImageUploadTab from '@/Components/Cms/ImageUploadTab.vue'
 import IklanCalendarPicker from './IklanCalendarPicker.vue'
 import {
@@ -189,44 +190,15 @@ defineExpose({
 <template>
   <Head :title="(isEdit ? 'Edit Iklan' : 'Tambah Iklan Baru') + ' — Indonesia Strategy Forum'" />
 
-  <div class="p-6 space-y-6 w-full">
-    <!-- Header -->
-    <div class="flex items-center justify-between pb-4 border-b border-border">
-      <div class="flex items-center gap-3">
-        <Link href="/cms/iklan">
-          <Button variant="outline" size="sm" class="h-8 w-8 p-0 cursor-pointer">
-            <IconComponent name="ChevronLeft" :size="16" />
-          </Button>
-        </Link>
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-foreground">
-            {{ isEdit ? 'Edit Iklan' : 'Tambah Iklan Baru' }}
-          </h1>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            {{ isEdit ? `Mengubah data iklan #${props.id}` : 'Tambahkan kampanye iklan untuk penempatan Spanduk Beranda atau Modal Popup.' }}
-          </p>
-        </div>
-      </div>
-
-      <!-- Action buttons -->
-      <div class="flex items-center gap-2">
-        <Link href="/cms/iklan">
-          <Button variant="outline" size="sm" class="h-9 text-xs cursor-pointer">
-            Batal
-          </Button>
-        </Link>
-        <Button
-          type="button"
-          @click="handleSave"
-          :disabled="saving"
-          class="h-9 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 shadow-sm inline-flex items-center cursor-pointer"
-        >
-          <IconComponent v-if="saving" name="Refresh" :size="14" class="mr-1.5 animate-spin" />
-          <IconComponent v-else name="Check" :size="14" class="mr-1.5" />
-          {{ saving ? 'Menyimpan...' : 'Simpan Iklan' }}
-        </Button>
-      </div>
-    </div>
+  <div class="p-4 sm:p-6 space-y-6 w-full">
+    <CmsFormHeader
+      back-href="/cms/iklan"
+      :title="isEdit ? 'Edit Iklan' : 'Tambah Iklan Baru'"
+      :subtitle="isEdit ? `Mengubah data iklan #${props.id}` : 'Tambahkan kampanye iklan untuk penempatan Spanduk Beranda atau Modal Popup.'"
+      save-label="Simpan Iklan"
+      :saving="saving"
+      @save="handleSave"
+    />
 
     <!-- Loading / Error states -->
     <LoadingIndicator v-if="loading" text="Memuat data iklan..." />

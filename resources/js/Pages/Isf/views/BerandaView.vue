@@ -388,8 +388,8 @@ function showInfografikCategory(item) {
                             aria-labelledby="hero-title"
                             class="isf-accent-top order-1 min-w-0 lg:order-2 lg:border-x lg:border-neutral-300"
                         >
-                            <div :class="['isf-col-head', cellPad]">
-                                <p class="isf-label">Top News</p>
+                            <div :class="['isf-col-head isf-col-head--section', cellPad]">
+                                <p class="isf-label isf-label--section">Top News</p>
                             </div>
                             <div
                                 :class="[
@@ -398,10 +398,10 @@ function showInfografikCategory(item) {
                                 ]"
                             >
                                 <div
-                                    class="relative flex min-h-[260px] flex-col justify-end overflow-hidden bg-isf-navy sm:min-h-[340px] lg:block lg:min-h-0 lg:overflow-visible lg:bg-transparent"
+                                    class="relative block bg-transparent"
                                 >
                                     <div
-                                        class="relative z-10 p-4 text-center sm:p-5 lg:p-0"
+                                        class="relative p-0 text-center"
                                     >
                                         <div
                                             class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1"
@@ -414,10 +414,10 @@ function showInfografikCategory(item) {
                                                     )
                                                 "
                                                 :category="hero.category"
-                                                class="!text-[#f87171] lg:!text-isf-red"
+                                                class="!text-isf-red"
                                             /><time
                                                 :datetime="hero.publishedAt"
-                                                class="isf-byline !text-neutral-200 lg:!text-[#525252]"
+                                                class="isf-byline isf-date !text-[#525252]"
                                                 >{{
                                                     formatDate(hero.publishedAt)
                                                 }}</time
@@ -425,14 +425,14 @@ function showInfografikCategory(item) {
                                         </div>
                                         <h1
                                             id="hero-title"
-                                            class="isf-headline font-zilla-slab mt-1 text-center text-[26px] leading-[1.08] !text-white sm:text-[34px] lg:mt-1.5 lg:text-[40px] lg:!text-[#0a0a0a] xl:text-[46px]"
+                                            class="isf-headline font-zilla-slab mt-1 text-center text-[24px] leading-[1.12] font-bold !text-[#0a0a0a] sm:text-[30px] lg:mt-1.5 lg:text-[40px] xl:text-[46px]"
                                         >
                                             <IsfLink
                                                 v-if="hero.to"
                                                 :to="hero.to"
                                                 :class="[
                                                     linkClass,
-                                                    'hover:text-red-300 lg:hover:text-isf-red',
+                                                    'hover:text-isf-red',
                                                 ]"
                                                 >{{ hero.title }}</IsfLink
                                             ><template v-else>{{
@@ -440,7 +440,7 @@ function showInfografikCategory(item) {
                                             }}</template>
                                         </h1>
                                         <p
-                                            class="mx-auto mt-2 max-w-[40rem] text-center font-serif text-[14px] leading-[1.42] !text-neutral-200 line-clamp-3 sm:text-[16px] lg:mt-2.5 lg:line-clamp-none lg:!text-neutral-600 lg:leading-[1.45] xl:text-[17px]"
+                                            class="mx-auto mt-2 max-w-[40rem] text-center font-serif text-[13.5px] leading-[1.42] !text-neutral-600 line-clamp-3 sm:text-[15px] lg:mt-2.5 lg:line-clamp-none lg:leading-[1.45] lg:text-[16px] xl:text-[17px]"
                                         >
                                             {{ hero.summary }}
                                         </p>
@@ -449,7 +449,7 @@ function showInfografikCategory(item) {
                                                 hero.author?.name ||
                                                 hero.readingMinutes
                                             "
-                                            class="isf-byline mt-1.5 text-center sm:mt-2 !text-neutral-300 [&_strong]:!text-white lg:mt-2 lg:!text-[#525252] lg:[&_strong]:!text-[#525252]"
+                                            class="isf-byline isf-byline--hero mt-1.5 text-center sm:mt-2 !text-[#525252] [&_strong]:!text-[#525252] lg:mt-2"
                                         >
                                             <template v-if="hero.author?.name"
                                                 >Oleh
@@ -472,15 +472,11 @@ function showInfografikCategory(item) {
                                             >
                                         </p>
                                     </div>
-                                    <div
-                                        aria-hidden="true"
-                                        class="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/90 via-black/55 to-black/15 lg:hidden"
-                                    ></div>
                                     <ImagePlaceholder
                                         :label="hero.infographicAlt"
                                         :src="hero.imageUrl || ''"
                                         aspect="photo"
-                                        class="mt-0 max-lg:absolute max-lg:inset-0 max-lg:z-0 max-lg:h-full max-lg:w-full [&_img]:max-lg:h-full [&_img]:max-lg:aspect-auto [&>div]:max-lg:h-full [&>div]:max-lg:aspect-auto lg:mt-4"
+                                        class="mt-3 lg:mt-4"
                                     />
                                 </div>
                                 <div
@@ -504,10 +500,10 @@ function showInfografikCategory(item) {
                         <div
                             class="order-2 min-w-0 border-t border-neutral-300 lg:order-3 lg:border-t-0"
                         >
-                            <!-- Tab Navigation: POPULAR & LATEST (default POPULAR) -->
+                            <!-- Tab Navigation: POPULAR & LATEST (mobile kanan untuk kemudahan jangkauan tangan, desktop kiri) -->
                             <div
                                 :class="[
-                                    'isf-col-head flex items-center gap-4',
+                                    'isf-col-head flex items-center justify-end lg:justify-start gap-4',
                                     cellPad,
                                 ]"
                             >
@@ -515,7 +511,7 @@ function showInfografikCategory(item) {
                                     type="button"
                                     @click="activeMediaTab = 'popular'"
                                     :class="[
-                                        'cursor-pointer py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px]',
+                                        'cursor-pointer py-2 lg:py-2.5 text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px]',
                                         activeMediaTab === 'popular'
                                             ? 'border-isf-red text-neutral-900 font-extrabold'
                                             : 'border-transparent text-neutral-500 hover:text-neutral-800',
@@ -527,7 +523,7 @@ function showInfografikCategory(item) {
                                     type="button"
                                     @click="activeMediaTab = 'latest'"
                                     :class="[
-                                        'cursor-pointer py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px]',
+                                        'cursor-pointer py-2 lg:py-2.5 text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px]',
                                         activeMediaTab === 'latest'
                                             ? 'border-isf-red text-neutral-900 font-extrabold'
                                             : 'border-transparent text-neutral-500 hover:text-neutral-800',
@@ -553,11 +549,11 @@ function showInfografikCategory(item) {
                                         :key="item.id || item.title"
                                         :class="
                                             activeMediaTab === 'latest'
-                                                ? 'py-2.5 lg:py-3'
-                                                : 'py-2.5 lg:py-3.5'
+                                                ? 'py-2 first:pt-1.5 last:pb-1.5 lg:py-3'
+                                                : 'py-2 first:pt-1.5 last:pb-1.5 lg:py-3.5'
                                         "
                                     >
-                                        <!-- LATEST & mobile POPULAR: baris list kompak -->
+                                        <!-- LATEST & mobile POPULAR: baris list kompak dengan thumbnail kotak -->
                                         <IsfLink
                                             :to="getMediaLink(item)"
                                             :class="[
@@ -568,34 +564,34 @@ function showInfografikCategory(item) {
                                             ]"
                                         >
                                             <div
-                                                class="relative w-28 shrink-0 overflow-hidden bg-neutral-100 lg:w-20 xl:w-24"
+                                                class="relative w-20 shrink-0 aspect-square overflow-hidden bg-neutral-100 lg:w-20 xl:w-24"
                                             >
                                                 <ImagePlaceholder
                                                     :label="item.title"
                                                     :src="
                                                         getMediaThumbnail(item)
                                                     "
-                                                    aspect="video"
+                                                    aspect="square"
                                                     bare
                                                     class="transition-transform duration-300 group-hover:scale-105"
                                                 />
                                                 <span
                                                     v-if="item.duration"
-                                                    class="pointer-events-none absolute bottom-1 right-1 rounded bg-black/85 px-1.5 font-ui text-[10px] font-semibold text-white"
+                                                    class="pointer-events-none absolute bottom-1 right-1 rounded bg-black/85 px-1.5 font-ui text-[9px] font-semibold text-white"
                                                 >
                                                     {{ item.duration }}
                                                 </span>
                                             </div>
-                                            <div class="min-w-0 flex-1">
+                                            <div class="min-w-0 flex-1 flex flex-col">
                                                 <span
                                                     v-if="getMediaBadge(item)"
-                                                    class="isf-kicker block leading-none text-isf-red"
+                                                    class="isf-kicker isf-kicker--compact block leading-none text-isf-red"
                                                 >
                                                     {{ getMediaBadge(item) }}
                                                 </span>
                                                 <h3
                                                     :class="[
-                                                        'isf-headline line-clamp-3 text-[16px] leading-[1.16] transition-colors group-hover:text-isf-red lg:text-[17px]',
+                                                        'isf-headline line-clamp-3 text-[17px] leading-[1.18] transition-colors group-hover:text-isf-red lg:text-[18px]',
                                                         getMediaBadge(item)
                                                             ? 'mt-0.5'
                                                             : '',
@@ -612,7 +608,7 @@ function showInfografikCategory(item) {
                                                         item.publishedAt ||
                                                         item.published_at
                                                     "
-                                                    class="isf-byline mt-1 block text-neutral-500"
+                                                    class="isf-byline isf-date mt-0.5 block text-neutral-500"
                                                 >
                                                     {{
                                                         formatDate(
@@ -680,7 +676,7 @@ function showInfografikCategory(item) {
                                                         item.publishedAt ||
                                                         item.published_at
                                                     "
-                                                    class="isf-byline mt-1 block text-neutral-500"
+                                                    class="isf-byline isf-date mt-1 block text-neutral-500"
                                                 >
                                                     {{
                                                         formatDate(
@@ -710,6 +706,7 @@ function showInfografikCategory(item) {
                             <IsfInsightSlider
                                 :insights="insightList"
                                 :cell-pad="cellPad"
+                                :hide-description="true"
                             />
                             <!-- Top Rank Artikel 1 s/d 3 of the Week di bawah ISF Insight -->
                             <IsfTopRankCarousel
@@ -748,52 +745,57 @@ function showInfografikCategory(item) {
                             ></template
                         ></SectionHeading
                     >
-                    <!-- Mobile: semua infografik seragam grid 2 kolom, teks di luar card -->
+                    <!-- Mobile: layout list dengan gambar persegi di kiri, kategori/judul/tanggal di kanan -->
                     <div
                         v-if="infografik.length"
-                        :class="[
-                            'grid grid-cols-2 gap-3 py-4 sm:gap-4 lg:hidden',
-                            sectionPad,
-                        ]"
+                        class="divide-y divide-neutral-300 lg:hidden"
                     >
                         <IsfLink
                             v-for="item in infografik"
                             :key="`mob-${item.title}`"
                             :to="item.to || '#'"
-                            :class="[linkClass, 'group block min-w-0']"
-                            ><ImagePlaceholder
-                                :label="item.alt"
-                                :src="item.imageUrl || ''"
-                                aspect="photo"
-                                bare
-                            />
-                            <p
-                                v-if="
-                                    showInfografikCategory(item) ||
-                                    item.publishedAt
-                                "
-                                class="isf-byline mt-1.5 text-[10px] leading-tight"
+                            :class="[
+                                linkClass,
+                                'group flex items-start gap-3 px-3 py-2.5 sm:px-6',
+                            ]"
+                        >
+                            <div
+                                class="w-20 shrink-0 aspect-square overflow-hidden bg-neutral-100"
                             >
-                                <template v-if="showInfografikCategory(item)">
-                                    <CategoryLabel :category="item.category" />
-                                    <template v-if="item.publishedAt">
-                                        /
-                                    </template>
-                                </template>
+                                <ImagePlaceholder
+                                    :label="item.alt"
+                                    :src="item.imageUrl || ''"
+                                    aspect="square"
+                                    bare
+                                />
+                            </div>
+                            <div class="min-w-0 flex-1 flex flex-col">
+                                <CategoryLabel
+                                    v-if="showInfografikCategory(item)"
+                                    :category="item.category"
+                                    class="isf-kicker--compact block leading-none"
+                                />
+                                <h3
+                                    :class="[
+                                        'isf-headline line-clamp-3 text-[17px] leading-[1.18] group-hover:text-isf-red',
+                                        showInfografikCategory(item)
+                                            ? 'mt-0.5'
+                                            : '',
+                                    ]"
+                                >
+                                    {{ item.title }}
+                                </h3>
                                 <time
                                     v-if="item.publishedAt"
                                     :datetime="item.publishedAt"
-                                    >{{ formatDate(item.publishedAt) }}</time
+                                    class="isf-byline isf-date mt-0.5 block text-neutral-500"
                                 >
-                            </p>
-                            <h3
-                                class="isf-headline mt-0.5 line-clamp-3 text-[14px] leading-[1.18] group-hover:text-isf-red"
-                            >
-                                {{ item.title }}
-                            </h3></IsfLink
-                        >
+                                    {{ formatDate(item.publishedAt) }}
+                                </time>
+                            </div>
+                        </IsfLink>
                     </div>
-                    <!-- Desktop Baris 1: 2 kartu utama, teks di atas gambar -->
+                    <!-- Desktop Baris 1: 2 kartu utama, teks di atas gambar (tanggal di bawah judul/deskripsi) -->
                     <div
                         :class="[
                             'hidden lg:grid lg:grid-cols-2 lg:gap-5 lg:pt-5',
@@ -818,41 +820,32 @@ function showInfografikCategory(item) {
                             <div
                                 class="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/85 via-black/35 to-transparent p-5"
                             >
-                                <p
-                                    v-if="
-                                        showInfografikCategory(item) ||
-                                        item.publishedAt
-                                    "
-                                    class="isf-byline text-[10px] !text-neutral-200"
-                                >
-                                    <template
-                                        v-if="showInfografikCategory(item)"
-                                    >
-                                        <CategoryLabel
-                                            :category="item.category"
-                                            class="!text-[#f87171]"
-                                        />
-                                        <template v-if="item.publishedAt">
-                                            /
-                                        </template>
-                                    </template>
-                                    <time
-                                        v-if="item.publishedAt"
-                                        :datetime="item.publishedAt"
-                                        >{{
-                                            formatDate(item.publishedAt)
-                                        }}</time
-                                    >
-                                </p>
+                                <CategoryLabel
+                                    v-if="showInfografikCategory(item)"
+                                    :category="item.category"
+                                    class="block leading-none !text-[#f87171]"
+                                />
                                 <h3
-                                    class="isf-headline font-zilla-slab mt-1 text-[26px] leading-[1.1] !text-white xl:text-[30px]"
+                                    :class="[
+                                        'isf-headline font-zilla-slab text-[26px] leading-[1.1] !text-white xl:text-[30px]',
+                                        showInfografikCategory(item)
+                                            ? 'mt-1'
+                                            : '',
+                                    ]"
                                 >
                                     {{ item.title }}
                                 </h3>
+                                <time
+                                    v-if="item.publishedAt"
+                                    :datetime="item.publishedAt"
+                                    class="isf-byline isf-date mt-1.5 block !text-neutral-200"
+                                >
+                                    {{ formatDate(item.publishedAt) }}
+                                </time>
                             </div></IsfLink
                         >
                     </div>
-                    <!-- Desktop Baris 2: kartu kecil, gambar di atas, teks di bawah -->
+                    <!-- Desktop Baris 2: kartu kecil, gambar di atas, teks di bawah (tanggal di bawah judul/deskripsi) -->
                     <div
                         v-if="infografik.length > 2"
                         :class="[
@@ -871,30 +864,28 @@ function showInfografikCategory(item) {
                                 aspect="photo"
                                 bare
                             />
-                            <p
-                                v-if="
-                                    showInfografikCategory(item) ||
-                                    item.publishedAt
-                                "
-                                class="isf-byline mt-2 text-[10px]"
-                            >
-                                <template v-if="showInfografikCategory(item)">
-                                    <CategoryLabel :category="item.category" />
-                                    <template v-if="item.publishedAt">
-                                        /
-                                    </template>
-                                </template>
-                                <time
-                                    v-if="item.publishedAt"
-                                    :datetime="item.publishedAt"
-                                    >{{ formatDate(item.publishedAt) }}</time
-                                >
-                            </p>
+                            <CategoryLabel
+                                v-if="showInfografikCategory(item)"
+                                :category="item.category"
+                                class="mt-2 block leading-none"
+                            />
                             <h3
-                                class="isf-headline mt-1 text-[17px] leading-[1.16] group-hover:text-isf-red xl:text-[19px]"
+                                :class="[
+                                    'isf-headline text-[17px] leading-[1.16] group-hover:text-isf-red xl:text-[19px]',
+                                    showInfografikCategory(item)
+                                        ? 'mt-1'
+                                        : 'mt-2',
+                                ]"
                             >
                                 {{ item.title }}
-                            </h3></IsfLink
+                            </h3>
+                            <time
+                                v-if="item.publishedAt"
+                                :datetime="item.publishedAt"
+                                class="isf-byline isf-date mt-1.5 block text-neutral-500"
+                            >
+                                {{ formatDate(item.publishedAt) }}
+                            </time></IsfLink
                         >
                     </div>
                     <div

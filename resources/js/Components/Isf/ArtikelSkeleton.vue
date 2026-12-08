@@ -144,15 +144,16 @@ defineProps({
             <section class="border border-neutral-300 bg-[#fbf9f4]">
                 <SectionHeadingSkeleton title-width="w-40 sm:w-48" :with-eyebrow="false" class="px-3 lg:px-4 xl:px-[30px]" />
                 <div class="grid grid-cols-1 lg:grid-cols-2">
-                    <div v-for="n in 4" :key="n" class="grid grid-cols-[8rem_minmax(0,1fr)] sm:grid-cols-[14rem_minmax(0,1fr)] items-start gap-4 sm:gap-5 border-b border-neutral-300 px-3 py-4 lg:px-4 lg:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r">
-                        <div class="aspect-[4/3] bg-neutral-200"></div>
-                        <div class="space-y-2.5 min-w-0">
+                    <div v-for="n in 4" :key="n" class="grid grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-300 px-3 py-3 lg:px-4 lg:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r">
+                        <div class="aspect-square bg-neutral-200"></div>
+                        <div class="space-y-2 min-w-0">
                             <div class="h-3 w-16 bg-neutral-300"></div>
-                            <div class="h-5 w-full bg-neutral-300"></div>
-                            <div class="h-5 w-3/4 bg-neutral-300"></div>
-                            <div class="h-3.5 w-full bg-neutral-200"></div>
-                            <div class="h-3.5 w-5/6 bg-neutral-200"></div>
-                            <div class="h-3 w-20 bg-neutral-200 pt-1"></div>
+                            <div class="h-[18px] w-full bg-neutral-300"></div>
+                            <div class="h-[18px] w-3/4 bg-neutral-300"></div>
+                            <div class="flex items-center justify-between pt-1">
+                                <div class="h-2.5 w-20 bg-neutral-200"></div>
+                                <div class="h-2.5 w-14 bg-neutral-200"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -164,8 +165,12 @@ defineProps({
             v-else-if="variant === 'artikel' || variant === 'infografik'"
             class="space-y-10"
         >
-            <div class="h-11 border-b border-neutral-300">
-                <div class="mt-4 h-3 w-40 bg-neutral-300"></div>
+            <div class="h-11 border-b border-neutral-300 flex items-center gap-2">
+                <div class="h-3 w-16 bg-neutral-300"></div>
+                <div class="h-3 w-3 bg-neutral-200"></div>
+                <div class="h-3 w-20 bg-neutral-300"></div>
+                <div class="h-3 w-3 bg-neutral-200"></div>
+                <div class="h-3 w-28 bg-neutral-300"></div>
             </div>
             <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">
                 <div class="grid grid-cols-1 gap-12 lg:col-span-8">
@@ -188,13 +193,13 @@ defineProps({
                     <section class="border border-neutral-300 border-t border-t-isf-red bg-white">
                         <SectionHeadingSkeleton title-width="w-28" :with-eyebrow="false" class="px-3 lg:px-4 xl:px-[30px]" />
                         <div class="divide-y divide-neutral-200 px-3 lg:px-4 xl:px-[30px]">
-                            <div v-for="n in 4" :key="n" class="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-3 py-3">
+                            <div v-for="n in 4" :key="n" class="grid grid-cols-[5rem_minmax(0,1fr)] gap-3 py-3">
+                                <div class="aspect-square bg-neutral-200"></div>
                                 <div class="space-y-2">
                                     <div class="h-3 w-16 bg-neutral-300"></div>
                                     <div class="h-4 w-full bg-neutral-200"></div>
                                     <div class="h-4 w-3/4 bg-neutral-200"></div>
                                 </div>
-                                <div class="aspect-square bg-neutral-200"></div>
                             </div>
                         </div>
                     </section>

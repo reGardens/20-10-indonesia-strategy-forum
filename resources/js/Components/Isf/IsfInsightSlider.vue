@@ -124,12 +124,12 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
         <div
             v-if="!hideTitle || canSlide"
             :class="[
-                hideTitle ? 'flex items-center justify-between pt-3' : 'isf-col-head flex items-center justify-between',
+                hideTitle ? 'flex items-center justify-between pt-2.5 lg:pt-3' : 'isf-col-head isf-col-head--section flex items-center justify-between',
                 cellPad,
             ]"
         >
-            <p v-if="!hideTitle" id="insight-title" class="isf-label">
-                <span><span class="text-isf-red">ISF</span><span class="ml-1 text-neutral-900">INSIGHT</span></span>
+            <p v-if="!hideTitle" id="insight-title" class="isf-label isf-label--section">
+                <span><span class="text-isf-red">ISF</span><span class="ml-1.5 text-neutral-900">Insight</span></span>
             </p>
             <span v-else class="font-ui text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
                 Grafik Interaktif
@@ -164,7 +164,7 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
         </div>
 
         <!-- Main Card: Politico Poll Styled Box -->
-        <div :class="['py-4', cellPad]">
+        <div :class="['py-2.5 lg:py-4', cellPad]">
             <figure
                 data-testid="insight-chart"
  class="isf-chart-compact border border-neutral-300 bg-[#FAFAFA] p-4 sm:p-5 transition-all"

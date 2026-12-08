@@ -148,18 +148,18 @@ onMounted(fetchLetter)
 <template>
   <Head :title="item ? `${item.title} — Detail Artikel by Member` : 'Detail Artikel by Member'" />
 
-  <div class="p-6 space-y-6 w-full">
+  <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header / Actions (Identik dengan Detail Artikel di modul Artikel) -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
-      <div class="flex items-center gap-3">
-        <Link href="/cms/surat-pembaca">
-          <Button variant="outline" size="sm" class="h-9 gap-1.5 text-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pb-4 border-b border-border">
+      <div class="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
+        <Link href="/cms/surat-pembaca" class="shrink-0 mt-0.5 sm:mt-0">
+          <Button variant="outline" size="sm" class="h-8 px-2.5 sm:h-9 sm:px-3 gap-1.5 text-xs">
             <IconComponent name="ChevronLeft" :size="14" />
             Kembali
           </Button>
         </Link>
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap leading-tight">
             <span>Detail Artikel</span>
             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
               by member
@@ -172,7 +172,7 @@ onMounted(fetchLetter)
       </div>
 
       <!-- Action Buttons: Setujui, Tolak, Hapus -->
-      <div v-if="item" class="flex items-center gap-2">
+      <div v-if="item" class="flex flex-wrap items-center gap-2 shrink-0">
         <template v-if="isPending">
           <Button
             v-if="canApprove"
@@ -180,7 +180,7 @@ onMounted(fetchLetter)
             size="sm"
             :disabled="actionLoading"
             @click="handleApprove"
-            class="h-9 text-xs font-semibold px-4 bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 shadow-xs"
+            class="h-8 px-3 sm:h-9 sm:px-4 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 shadow-xs"
           >
             <IconComponent name="Check" :size="14" />
             {{ actionLoading ? 'Memproses...' : 'Setujui & Terbitkan' }}
@@ -191,7 +191,7 @@ onMounted(fetchLetter)
             size="sm"
             :disabled="actionLoading"
             @click="openRejectModal"
-            class="h-9 text-xs font-semibold px-4 gap-1.5"
+            class="h-8 px-3 sm:h-9 sm:px-4 text-xs font-semibold gap-1.5"
           >
             <IconComponent name="X" :size="14" />
             Tolak Naskah

@@ -557,20 +557,17 @@ function shareWhatsApp() {
                     />
                   </div>
 
-                  <!-- Text: Category, Date, Headline -->
+                  <!-- Text: Category, Headline, Date below -->
                   <div class="min-w-0 flex-1 space-y-1">
-                    <div class="flex items-center gap-1.5 text-[10.5px]">
-                      <span class="font-bold uppercase tracking-wider text-isf-red font-ui">
-                        {{ art.category || 'Kebijakan' }}
-                      </span>
-                      <span class="text-neutral-300">•</span>
-                      <time v-if="art.published_at" class="text-neutral-500 font-ui tabular-nums">
-                        {{ formatDate(art.published_at) }}
-                      </time>
-                    </div>
+                    <span class="block text-[9px] font-bold uppercase tracking-wider text-isf-red font-ui leading-none">
+                      {{ art.category || 'Kebijakan' }}
+                    </span>
                     <h4 class="font-headline text-[13.5px] leading-snug font-bold text-neutral-900 group-hover:text-isf-red transition-colors line-clamp-2">
                       {{ art.title }}
                     </h4>
+                    <time v-if="art.published_at" class="isf-date text-[9px] text-neutral-500 font-ui tabular-nums block">
+                      {{ formatDate(art.published_at) }}
+                    </time>
                   </div>
                 </router-link>
               </li>
@@ -592,8 +589,8 @@ function shareWhatsApp() {
                   :to="'/media/' + rel.id"
                   class="group flex items-start gap-3"
                 >
-                  <!-- 16:9 Thumbnail -->
- <div class="relative w-24 shrink-0 aspect-video overflow-hidden bg-neutral-100 border border-neutral-300">
+                  <!-- Square Thumbnail di mobile, 16:9 di desktop -->
+ <div class="relative w-20 aspect-square lg:w-24 lg:aspect-video shrink-0 overflow-hidden bg-neutral-100 border border-neutral-300">
                     <img
                       v-if="getThumbnailUrl(rel)"
                       :src="getThumbnailUrl(rel)"
@@ -619,7 +616,7 @@ function shareWhatsApp() {
                     <h4 class="text-xs font-bold text-neutral-900 leading-snug group-hover:text-isf-red transition-colors line-clamp-2">
                       {{ rel.title }}
                     </h4>
-                    <time v-if="rel.publishedAt" class="text-[10px] text-neutral-500 block font-ui tabular-nums">
+                    <time v-if="rel.publishedAt" class="isf-date text-[9px] text-neutral-500 block font-ui tabular-nums">
                       {{ formatDate(rel.publishedAt) }}
                     </time>
                   </div>

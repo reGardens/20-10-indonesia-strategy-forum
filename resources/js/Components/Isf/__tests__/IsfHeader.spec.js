@@ -80,7 +80,7 @@ describe("IsfHeader", () => {
 
     it("menggunakan teks wording bahasa Indonesia yang baku (Masuk, bukan Login)", async () => {
         const { root } = await renderHeader();
-        const loginLinks = root.querySelectorAll('a[href="/login"]');
+        const loginLinks = root.querySelectorAll('a[href^="/login"]');
         expect(loginLinks.length).toBeGreaterThan(0);
         loginLinks.forEach((link) => {
             expect(link.textContent.trim()).toBe("Masuk");

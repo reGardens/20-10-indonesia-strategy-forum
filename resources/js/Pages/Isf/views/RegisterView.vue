@@ -1,13 +1,11 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
-import { useRouter } from "vue-router";
+import { ref, reactive, computed } from "vue";
 import { currentRedirect, withRedirect } from "@/Utils/authRedirect";
 import http from "@/api/http";
 import { alertSuccess, alertError } from "@/Composables/useAlert";
+import { validateEmailAddress } from "@/Utils/emailValidation";
 import { Button, Input, Label } from "@/Components/UI";
 import { IsfSlidePuzzleCaptcha } from "@/Components/Isf";
-
-const router = useRouter();
 
 // ?redirect=/tokoh/... (dari login → "Daftar di sini"): diteruskan ke halaman login setelah daftar,
 // supaya pengguna kembali ke halaman asal (mis. form ulasan Indeks Tokoh). Tanpa parameter: tidak berubah.
@@ -30,9 +28,6 @@ const errors = ref({});
 const loading = ref(false);
 const showPassword = ref(false);
 const showConfirmPassword = ref(false);
-const registrationSuccess = ref(false);
-const registeredEmail = ref("");
-const resendLoading = ref(false);
 
 const captchaKey = ref("");
 const puzzleRef = ref(null);
@@ -71,6 +66,16 @@ function clearError(field) {
     }
 }
 
+function validateEmailOnBlur() {
+    if (!form.email.trim()) return;
+    const emailErr = validateEmailAddress(form.email);
+    if (emailErr) {
+        errors.value = { ...errors.value, email: [emailErr] };
+    } else {
+        clearError("email");
+    }
+}
+
 function onPuzzleVerified({ key, answer }) {
     captchaKey.value = key;
     form.captcha_answer = answer;
@@ -80,21 +85,6 @@ function onPuzzleVerified({ key, answer }) {
 function onPuzzleReset() {
     captchaKey.value = "";
     form.captcha_answer = "";
-}
-
-async function handleResendVerification() {
-    if (!registeredEmail.value || resendLoading.value) return;
-    resendLoading.value = true;
-    try {
-        const response = await http.post("/isf/email/resend-verification", {
-            email: registeredEmail.value,
-        });
-        alertSuccess(response.data?.message || "Tautan verifikasi baru telah dikirim.");
-    } catch (err) {
-        alertError(err.response?.data?.message || "Gagal mengirim ulang email verifikasi.");
-    } finally {
-        resendLoading.value = false;
-    }
 }
 
 async function handleSubmit() {
@@ -110,7 +100,8 @@ async function handleSubmit() {
     else if (!/^(\+?62|0)8[1-9][0-9]{6,11}$/.test(wa))
         newErrors.whatsapp = ["Gunakan nomor seluler Indonesia aktif, contoh 0812xxxxxxxx."];
     if (!form.age_requirement) newErrors.age_requirement = ["Anda harus menyatakan berusia 18 tahun atau lebih."];
-    if (!form.email.trim()) newErrors.email = ["Alamat email wajib diisi."];
+    const emailError = validateEmailAddress(form.email);
+    if (emailError) newErrors.email = [emailError];
     if (!form.password) newErrors.password = ["Kata sandi wajib diisi."];
     else if (form.password.length < 8) newErrors.password = ["Kata sandi minimal 8 karakter."];
     else if (!/^(?=.*[a-zA-Z])(?=.*\d)/.test(form.password)) {
@@ -132,7 +123,7 @@ async function handleSubmit() {
 
     loading.value = true;
     try {
-        const response = await http.post("/isf/register", {
+        await http.post("/isf/register", {
             first_name: form.first_name.trim(),
             last_name: form.last_name.trim(),
             whatsapp: form.whatsapp.trim(),
@@ -145,9 +136,10 @@ async function handleSubmit() {
             redirect: redirectTo || undefined,
         });
 
-        registeredEmail.value = form.email.trim().toLowerCase();
-        registrationSuccess.value = true;
-        alertSuccess(response.data?.message || "Pendaftaran akun anggota berhasil!");
+        alertSuccess(
+            "Pendaftaran member berhasil!\nEmail verifikasi sudah dikirimkan ke email Anda.",
+        );
+        window.location.href = loginRegisteredHref;
     } catch (err) {
         // Refresh puzzle on failed attempt
         puzzleRef.value?.refresh();
@@ -193,69 +185,8 @@ async function handleSubmit() {
                     </div>
                 </header>
 
-                <!-- Success Banner (Issue #74: Konfirmasi Verifikasi Email) -->
-                <div
-                    v-if="registrationSuccess"
- class="mt-6 bg-white border border-emerald-200 p-6 sm:p-8 text-center shadow-xs"
-                    role="alert"
-                >
-                    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 mb-4 ring-8 ring-emerald-50">
-                        <svg class="h-9 w-9 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                    </div>
-                    <h2 class="text-xl sm:text-2xl font-bold text-neutral-900 font-editorial">
-                        Pendaftaran Berhasil! Cek Email Anda
-                    </h2>
-                    <p class="mt-2 text-sm text-neutral-600 max-w-lg mx-auto leading-relaxed">
-                        Kami telah mengirimkan tautan verifikasi ke <strong class="text-neutral-900 font-semibold">{{ registeredEmail }}</strong>. Silakan periksa kotak masuk (inbox) atau folder spam email Anda, lalu klik tautan aktivasi untuk mengaktifkan akun Portal Anggota ISF Anda.
-                    </p>
-
- <div class="mt-4 p-3.5 bg-neutral-50 border border-neutral-200 max-w-md mx-auto text-xs text-neutral-600 leading-normal text-left">
-                        <div class="font-semibold text-neutral-800 mb-1 flex items-center gap-1.5">
-                            <span class="text-emerald-600 font-bold">✓</span>
-                            <span>Langkah Selanjutnya:</span>
-                        </div>
-                        <ol class="list-decimal list-inside space-y-1 text-neutral-600">
-                            <li>Buka email verifikasi dari <strong>Indonesia Strategy Forum</strong>.</li>
-                            <li>Klik tombol <strong>"Verifikasi Email Saya"</strong>.</li>
-                            <li>Anda akan langsung diarahkan ke Portal Anggota dalam status aktif.</li>
-                        </ol>
-                    </div>
-
-                    <!-- Resend option -->
-                    <div class="mt-4 text-xs text-neutral-500">
-                        Tidak menerima email?
-                        <button
-                            type="button"
-                            :disabled="resendLoading"
-                            class="font-semibold text-isf-red hover:underline ml-1 cursor-pointer disabled:opacity-50"
-                            @click="handleResendVerification"
-                        >
-                            {{ resendLoading ? 'Mengirim ulang...' : 'Kirim Ulang Tautan Verifikasi' }}
-                        </button>
-                    </div>
-
-                    <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-                        <a
-                            :href="loginRegisteredHref"
- class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 bg-neutral-900 text-white text-xs font-semibold tracking-wide uppercase hover:bg-neutral-800 transition-colors shadow-xs"
-                        >
-                            Ke Halaman Masuk
-                        </a>
-                        <button
-                            type="button"
-                            class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-semibold tracking-wide uppercase hover:bg-neutral-50 transition-colors"
-                            @click="router.push('/beranda')"
-                        >
-                            Kembali ke Beranda
-                        </button>
-                    </div>
-                </div>
-
                 <!-- Registration Form -->
                 <form
-                    v-else
                     class="mt-8 space-y-8"
                     novalidate
                     @submit.prevent="handleSubmit"
@@ -385,6 +316,7 @@ async function handleSubmit() {
                                 :disabled="loading"
                                 :class="errors.email ? 'border-red-500 focus-visible:ring-red-500' : ''"
                                 @input="clearError('email')"
+                                @blur="validateEmailOnBlur"
                             />
                             <p v-if="errors.email" class="text-xs text-red-600 font-medium">
                                 {{ errors.email[0] }}

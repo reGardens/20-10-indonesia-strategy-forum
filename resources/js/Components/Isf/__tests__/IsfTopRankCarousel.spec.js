@@ -67,11 +67,10 @@ afterEach(() => {
 })
 
 describe('IsfTopRankCarousel.vue', () => {
-    it('merender judul section TOP ARTIKEL dan kartu awal peringkat 1 dengan badge gold', async () => {
+    it('merender judul section Top Artikel dan kartu awal peringkat 1 dengan badge gold', async () => {
         const { root } = await renderCarousel()
 
-        expect(root.textContent).toContain('TOP')
-        expect(root.textContent).toContain('ARTIKEL')
+        expect(root.textContent).toMatch(/Top Artikel/i)
         expect(root.textContent).toContain('TOP 1')
         expect(root.textContent).toContain('Artikel Peringkat Pertama')
         expect(root.textContent).toContain('Penulis Satu')

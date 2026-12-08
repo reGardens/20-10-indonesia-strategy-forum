@@ -51,7 +51,7 @@ const emit = defineEmits(['ad-click']);
             </span>
         </div>
 
-        <div :class="['pt-0.5 pb-3', cellPad]">
+        <div :class="['pt-0.5 pb-2 lg:pb-3', cellPad]">
             <!-- Iklan Aktif dengan Gambar Banner -->
             <a
                 v-if="hasActiveAd && imageUrl"

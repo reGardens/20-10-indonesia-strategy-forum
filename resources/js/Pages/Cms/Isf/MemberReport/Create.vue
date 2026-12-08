@@ -106,23 +106,21 @@ async function handleSubmit() {
 <template>
   <Head title="Kirim Laporan & Pengaduan — CMS ISF" />
 
-  <div class="p-6 max-w-4xl mx-auto space-y-6 w-full">
+  <div class="p-4 sm:p-6 max-w-4xl mx-auto space-y-6 w-full">
     <!-- Header -->
-    <div class="flex items-center justify-between pb-4 border-b border-border">
-      <div class="flex items-center gap-3">
-        <Link href="/anggota">
-          <Button variant="outline" size="sm" class="h-8 w-8 p-0">
-            <IconComponent name="ChevronLeft" :size="16" />
-          </Button>
-        </Link>
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-foreground">
-            Pusat Pengaduan & Lapor Masalah
-          </h1>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            Sampaikan kendala teknis, sanggahan data, atau masukan strategis. Laporan otomatis masuk ke antrean admin dan email resmi ISF.
-          </p>
-        </div>
+    <div class="flex items-start sm:items-center gap-2.5 sm:gap-3 pb-4 border-b border-border">
+      <Link href="/anggota" class="shrink-0 mt-0.5 sm:mt-0">
+        <Button variant="outline" size="sm" class="h-8 w-8 p-0">
+          <IconComponent name="ChevronLeft" :size="16" />
+        </Button>
+      </Link>
+      <div class="min-w-0">
+        <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-foreground leading-tight">
+          Pusat Pengaduan & Lapor Masalah
+        </h1>
+        <p class="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+          Sampaikan kendala teknis, sanggahan data, atau masukan strategis. Laporan otomatis masuk ke antrean admin dan email resmi ISF.
+        </p>
       </div>
     </div>
 

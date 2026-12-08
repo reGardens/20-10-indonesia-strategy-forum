@@ -12,7 +12,6 @@
 import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
-    IconArrowLeft,
     IconCalendarEvent,
     IconClock,
     IconUser,
@@ -55,8 +54,23 @@ const hasBody = computed(() =>
     ),
 );
 
-// Kategori artikel {key, title, to: /artikel/{kategori}} untuk breadcrumb.
-const kategori = computed(() => article.value?.kategori ?? null);
+// Kategori artikel {key, title, to} untuk breadcrumb; arahkan langsung ke rubrik utama agar klik tidak kembali ke Beranda.
+const kategori = computed(() => {
+    const k = article.value?.kategori ?? null;
+    if (!k) return null;
+    const rubrikPathMap = {
+        politik: "/politik",
+        hukum: "/hukum",
+        kebijakan: "/kebijakan-publik",
+        opini: "/opini-publik",
+        "opini-publik": "/opini-publik",
+        survei: "/survei",
+    };
+    return {
+        ...k,
+        to: rubrikPathMap[k.key] || k.to,
+    };
+});
 
 // Samakan URL dengan URL kanonis artikel (mis. /artikel/{slug} → /artikel/hukum/{slug}).
 watch(
@@ -120,7 +134,7 @@ watch(
         </div>
 
         <div v-else class="space-y-10">
-            <!-- Breadcrumb -->
+            <!-- Breadcrumb (Beranda / Kategori / Detail Artikel — berlaku semua viewport) -->
             <nav aria-label="Breadcrumb" class="isf-col-head">
                 <ol
                     class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-ui text-[12px] font-bold uppercase tracking-[0.12em]"
@@ -130,10 +144,9 @@ watch(
                             to="/beranda"
                             :class="[
                                 linkClass,
-                                'inline-flex items-center gap-1 text-neutral-600 hover:text-isf-red',
+                                'text-neutral-600 hover:text-isf-red',
                             ]"
                         >
-                            <IconArrowLeft class="h-4 w-4" aria-hidden="true" />
                             Beranda
                         </router-link>
                     </li>
@@ -143,14 +156,18 @@ watch(
                             :to="kategori.to"
                             :class="[
                                 linkClass,
-                                'text-isf-red hover:text-isf-red-dark',
+                                'text-neutral-700 hover:text-isf-red',
                             ]"
                         >
                             {{ kategori.title }}
                         </router-link>
                     </li>
-                    <li v-else class="text-isf-red">
+                    <li v-else class="text-neutral-700">
                         {{ article.category }}
+                    </li>
+                    <li aria-hidden="true" class="text-neutral-400">/</li>
+                    <li class="text-isf-red" aria-current="page">
+                        Detail Artikel
                     </li>
                 </ol>
             </nav>
@@ -361,32 +378,32 @@ watch(
                                     :to="item.to"
                                     :class="[
                                         linkClass,
-                                        'group grid grid-cols-[minmax(0,1fr)_5.5rem] items-start gap-3 py-3',
+                                        'group grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 py-3',
                                     ]"
                                 >
-                                    <span class="min-w-0">
-                                        <span class="isf-kicker">{{
-                                            item.category
-                                        }}</span>
-                                        <span
-                                            class="isf-headline mt-1 block text-[16px] leading-snug group-hover:text-isf-red"
-                                            >{{ item.title }}</span
-                                        >
-                                        <time
-                                            v-if="item.publishedAt"
-                                            :datetime="item.publishedAt"
-                                            class="isf-byline mt-1 block"
-                                            >{{
-                                                formatDate(item.publishedAt)
-                                            }}</time
-                                        >
-                                    </span>
                                     <ImagePlaceholder
                                         :label="item.imageAlt"
                                         :src="item.imageUrl || ''"
                                         aspect="square"
                                         bare
                                     />
+                                    <span class="min-w-0">
+                                        <span class="isf-kicker">{{
+                                            item.category
+                                        }}</span>
+                                        <span
+                                            class="isf-headline isf-headline--bold mt-1 block text-[17px] leading-snug group-hover:text-isf-red"
+                                            >{{ item.title }}</span
+                                        >
+                                        <time
+                                            v-if="item.publishedAt"
+                                            :datetime="item.publishedAt"
+                                            class="isf-byline isf-date mt-1 block"
+                                            >{{
+                                                formatDate(item.publishedAt)
+                                            }}</time
+                                        >
+                                    </span>
                                 </IsfLink>
                             </li>
                         </ul>
