@@ -47,7 +47,7 @@ class IsfSearchTest extends TestCase
             'calendar_events' => [],
             'is_featured' => true,
             'is_influential_weekly' => true,
-            'influence_score' => 999,
+            'influence_score' => 99,
             'status' => 'terbit',
         ]);
     }
