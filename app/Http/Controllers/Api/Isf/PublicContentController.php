@@ -2627,8 +2627,9 @@ class PublicContentController extends Controller
      */
     private function extractTokohKeyword(string $name): string
     {
-        $clean = preg_replace('/\b(Dr\.|Prof\.|Ir\.|H\.|Hj\.|KH\.|K\.H\.|M\.Si\.|M\.Hum\.|M\.H\.|S\.H\.|S\.Sos\.|S\.E\.|S\.T\.|S\.IP\.|Ph\.D\.|M\.Sc\.|M\.M\.|M\.B\.A\.)/iu', '', $name) ?? $name;
-        $clean = preg_replace('/\(\s*H\.C\.\s*\)/iu', '', $clean) ?? $clean;
+        $clean = preg_replace('/\(\s*H\.?\s*C\.?\s*\)/iu', '', $name) ?? $name;
+        $clean = preg_replace('/\(\s*Purn\.?\s*\)/iu', '', $clean) ?? $clean;
+        $clean = preg_replace('/\b(Dr\.|Prof\.|Ir\.|Hj\.|H\.|KH\.|K\.H\.|Letjen|Jend\.|TNI|M\.Si\.|M\.Hum\.|M\.H\.|M\.Ec\.|S\.H\.|S\.Sos\.|S\.E\.|S\.T\.|S\.IP\.|Ph\.D\.|M\.Sc\.|M\.M\.|M\.B\.A\.)/iu', '', $clean) ?? $clean;
         $clean = trim(preg_replace('/[\s,]+/u', ' ', $clean) ?? '');
 
         return $clean !== '' ? $clean : trim($name);
