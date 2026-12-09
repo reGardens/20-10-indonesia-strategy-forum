@@ -54,13 +54,23 @@ const titleClasses = computed(() =>
 
 <template>
     <div :class="classes">
-        <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-1">
-            <component :is="tag" :id="id" :class="titleClasses">{{
-                title
-            }}</component>
+        <div
+            :class="[
+                'isf-heading-group min-w-0 flex-1',
+                size === 'lg'
+                    ? 'pl-[1.125rem] sm:pl-[1.325rem]'
+                    : 'pl-[1.125rem] sm:pl-[1.25rem]',
+            ]"
+        >
+            <component
+                :is="tag"
+                :id="id"
+                :class="[titleClasses, 'isf-label--flow']"
+                >{{ title }}</component
+            >
             <span
                 v-if="eyebrow || $slots.eyebrow"
-                class="isf-byline inline-flex items-center leading-none"
+                class="isf-byline isf-heading-eyebrow"
                 ><slot name="eyebrow">{{ eyebrow }}</slot></span
             >
         </div>

@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
+import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
@@ -77,15 +78,9 @@ async function loadSectors() {
   } catch {}
 }
 
-function autoSlug() {
-  if (!isEdit.value && form.value.title && !form.value.slug) {
-    form.value.slug = form.value.title
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/[\s_-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-  }
+function autoSlug(e) {
+  const source = e?.target?.value ?? form.value.title
+  form.value.slug = generateSlug(source)
 }
 
 function addRecommendation() {
@@ -131,6 +126,10 @@ async function loadData() {
 async function handleSubmit() {
   saving.value = true
   errors.value = {}
+
+  if (!form.value.slug && form.value.title) {
+    form.value.slug = generateSlug(form.value.title)
+  }
 
   const cleanRecommendations = form.value.key_recommendations
     .map((r) => r.trim())
@@ -206,7 +205,7 @@ onMounted(() => {
             <Input
               id="title"
               v-model="form.title"
-              @blur="autoSlug"
+              @input="autoSlug"
               placeholder="Contoh: Transisi Energi Berkeadilan: Evaluasi Pensiun Dini PLTU Batubara"
               required
               class="text-xs"
@@ -223,8 +222,9 @@ onMounted(() => {
               <Input
                 id="slug"
                 v-model="form.slug"
-                placeholder="transisi-energi-berkeadilan"
-                class="font-mono text-xs"
+                disabled
+                placeholder="Otomatis dibuat dari judul riset..."
+                class="font-mono text-xs bg-muted/50 text-muted-foreground"
               />
               <p v-if="errors.slug" class="text-xs text-red-600 font-medium">{{ errors.slug[0] }}</p>
             </div>

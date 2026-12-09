@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { useCmsForm } from '@/Composables/useCmsForm'
+import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
@@ -40,16 +41,16 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
   }
 })
 
-function autoSlug() {
-  const source = form.nama || ''
-  if (!isEdit.value && source && !form.slug) {
-    form.slug = source
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/[\s_-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
+function autoSlug(e) {
+  const source = e?.target?.value ?? form.nama ?? ''
+  form.slug = generateSlug(source)
+}
+
+async function handleSave() {
+  if (!form.slug && form.nama) {
+    form.slug = generateSlug(form.nama)
   }
+  await save()
 }
 </script>
 
@@ -63,7 +64,7 @@ function autoSlug() {
       :subtitle="isEdit ? `Mengubah data kategori istilah hukum #${props.id}` : 'Tambahkan kategori/istilah hukum baru untuk pilihan dropdown Glosarium Hukum.'"
       :save-label="isEdit ? 'Perbarui Istilah' : 'Simpan Istilah'"
       :saving="saving"
-      @save="save"
+      @save="handleSave"
     />
 
     <!-- Loading / Error states -->
@@ -71,7 +72,7 @@ function autoSlug() {
     <ErrorMessage v-else-if="loadError" :message="loadError" @retry="load" />
 
     <!-- Form Content in Card -->
-    <form v-else @submit.prevent="save" class="space-y-6">
+    <form v-else @submit.prevent="handleSave" class="space-y-6">
       <Card class="bg-card border-border shadow-sm">
         <CardHeader class="pb-4">
           <CardTitle class="text-base font-semibold text-foreground">Informasi Kategori Istilah</CardTitle>
@@ -87,7 +88,7 @@ function autoSlug() {
               <Input
                 id="nama"
                 v-model="form.nama"
-                @blur="autoSlug"
+                @input="autoSlug"
                 placeholder="Contoh: Habeas Corpus, Judicial Review..."
                 class="h-9 text-xs font-medium"
                 required
@@ -103,8 +104,9 @@ function autoSlug() {
               <Input
                 id="slug"
                 v-model="form.slug"
-                placeholder="habeas-corpus (otomatis)"
-                class="h-9 text-xs font-mono text-muted-foreground"
+                disabled
+                placeholder="Otomatis dibuat dari nama istilah..."
+                class="h-9 text-xs font-mono bg-muted/50 text-muted-foreground"
               />
               <p v-if="err('slug')" class="text-xs text-red-400 mt-1">{{ err('slug') }}</p>
             </div>

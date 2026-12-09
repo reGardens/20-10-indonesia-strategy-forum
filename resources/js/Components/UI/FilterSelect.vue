@@ -109,7 +109,7 @@ function handleSelect(val) {
 </script>
 
 <template>
-  <div :class="['relative inline-block min-w-[130px]', $props.class]">
+  <div :class="['relative inline-block min-w-[165px]', $props.class]">
     <Select
       :model-value="internalValue"
       :disabled="disabled"

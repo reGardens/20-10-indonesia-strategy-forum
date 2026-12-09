@@ -130,10 +130,10 @@ watch(
 <template>
   <div class="isf-content-layer min-h-screen bg-white text-neutral-900 pb-20">
     <!-- ═══ 1. HEADER HERO RUBRIK (NAVY EDITORIAL RINGKAS) ═════════════════════ -->
-    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 lg:pt-8 pb-4 sm:pb-6">
+    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
         <!-- Breadcrumb Nav -->
-        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0">
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 select-none min-w-0 leading-none">
           <RouterLink to="/beranda" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Beranda</RouterLink>
           <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
           <RouterLink
@@ -298,7 +298,7 @@ watch(
         <div class="border-b border-neutral-200">
           <SectionHeading
             id="headline-hukum"
-            :title="activeSubkategoriName ? `Sorotan Hukum · ${activeSubkategoriName}` : 'Sorotan Hukum'"
+            :title="activeSubkategoriName ? `Daftar Artikel ${activeSubkategoriName}` : 'Sorotan Hukum'"
             size="lg"
             :class="sectionPad"
           >
@@ -345,7 +345,10 @@ watch(
           size="lg"
           :class="sectionPad"
         >
-          <template #eyebrow>Alur Peristiwa Yuridis · Perkara Peradilan &amp; Peristiwa Konstitusi</template>
+          <template #eyebrow>
+            <span class="sm:hidden">({{ timelineKasus.length }})</span>
+            <span class="hidden sm:inline">{{ timelineKasus.length }} Kasus</span>
+          </template>
         </SectionHeading>
 
         <div :class="[sectionPad, 'py-4 sm:py-6']">
@@ -366,7 +369,10 @@ watch(
             size="lg"
             :class="sectionPad"
           >
-            <template #eyebrow>Kajian & Analisis Akademisi</template>
+            <template #eyebrow>
+              <span class="sm:hidden">({{ opiniPakar.length }})</span>
+              <span class="hidden sm:inline">{{ opiniPakar.length }} Opini Pakar</span>
+            </template>
           </SectionHeading>
         </div>
 
@@ -443,7 +449,10 @@ watch(
             size="lg"
             :class="sectionPad"
           >
-            <template #eyebrow>Kamus Istilah & Terminologi A–Z</template>
+            <template #eyebrow>
+              <span class="sm:hidden">({{ glosarium.length }})</span>
+              <span class="hidden sm:inline">{{ glosarium.length }} Istilah</span>
+            </template>
           </SectionHeading>
         </div>
 

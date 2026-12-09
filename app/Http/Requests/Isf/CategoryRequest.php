@@ -15,6 +15,13 @@ class CategoryRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('status') || trim((string) $this->input('status')) === '') {
+            $this->merge(['status' => 'terbit']);
+        }
+    }
+
     public function rules(): array
     {
         $id = $this->route('category')?->id ?? $this->route('category') ?? $this->route('kategori')?->id ?? $this->route('kategori');

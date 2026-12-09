@@ -11,6 +11,7 @@ import ArticleDetailView from "@/Pages/Isf/views/ArticleDetailView.vue";
 import RegisterView from "@/Pages/Isf/views/RegisterView.vue";
 import { validateEmailAddress } from "@/Utils/emailValidation";
 import IsfHeader from "@/Components/Isf/IsfHeader.vue";
+import SosokCard from "@/Components/Isf/SosokCard.vue";
 import appRouter from "@/router/index.js";
 
 const mockArtikelResponse = vi.hoisted(() => ({
@@ -252,5 +253,45 @@ describe("ISF Latest Fixes", { timeout: 60000 }, () => {
         expect(root.textContent).toContain("gmail.cm");
         expect(root.textContent).toContain("gmail.com");
         expect(postMock).not.toHaveBeenCalled();
+    });
+
+    it("SosokCard menampilkan multiple badge kategori lembaga dengan ukuran badge yang lebih kecil", async () => {
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: [{ path: "/:pathMatch(.*)*", component: { render: () => h("div") } }],
+        });
+        await router.push("/sosok");
+        await router.isReady();
+
+        app = createApp({
+            render: () =>
+                h(SosokCard, {
+                    tokoh: {
+                        id: 1,
+                        slug: "prof-multi-peran",
+                        name: "Prof. Dr. Multi Peran",
+                        position: "Anggota DPR & Guru Besar",
+                        role_category: "politisi",
+                        role_category_label: "Politisi",
+                        role_categories: ["politisi", "akademisi"],
+                        role_category_labels: ["Politisi", "Akademisi"],
+                        issues: ["politik", "pendidikan"],
+                        rating_average: 4.5,
+                    },
+                }),
+        });
+        app.use(router);
+        app.mount(root);
+        await nextTick();
+
+        expect(root.textContent).toContain("Politisi");
+        expect(root.textContent).toContain("Akademisi");
+
+        const badges = Array.from(root.querySelectorAll("span")).filter((el) =>
+            ["Politisi", "Akademisi"].includes(el.textContent.trim()),
+        );
+        expect(badges.length).toBe(2);
+        expect(badges[0].className).toContain("text-[8px]");
+        expect(badges[0].className).toContain("sm:text-[9px]");
     });
 });

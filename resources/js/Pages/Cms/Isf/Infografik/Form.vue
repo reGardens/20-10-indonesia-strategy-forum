@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { useCmsForm } from '@/Composables/useCmsForm'
+import { generateSlug } from '@/Utils/slugify'
 import { activeCategories as CATEGORIES, STATUSES, loadCategories } from '@/Pages/Cms/Isf/options'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -51,31 +52,15 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
   }
 })
 
-let slugTouched = false
-
-function generateSlug(val) {
-  return val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')
-}
-
 function onTitleInput(e) {
-  // Edit: slug tidak ikut berubah dari judul (URL infografik yang sudah terbit tetap).
-  if (isEdit.value) return
-  const val = e.target.value
-  if (!val || !val.trim()) {
-    form.slug = ''
-    return
-  }
-  if (!slugTouched) {
-    form.slug = generateSlug(val)
-  }
+  form.slug = generateSlug(e?.target?.value ?? form.title)
 }
 
-function onSlugInput(e) {
-  slugTouched = true
-  if (!e.target.value || !e.target.value.trim()) {
-    slugTouched = false
-    form.slug = form.title ? generateSlug(form.title) : ''
+async function handleSave() {
+  if (!form.slug && form.title) {
+    form.slug = generateSlug(form.title)
   }
+  await save()
 }
 
 onMounted(loadCategories)
@@ -91,7 +76,7 @@ onMounted(loadCategories)
       :subtitle="isEdit ? `Mengubah data infografik #${props.id}` : 'Isi formulir berikut untuk menerbitkan infografik baru.'"
       save-label="Simpan Infografik"
       :saving="saving"
-      @save="save"
+      @save="handleSave"
     />
 
     <!-- Loading / Error states -->
@@ -99,7 +84,7 @@ onMounted(loadCategories)
     <ErrorMessage v-else-if="loadError" :message="loadError" @retry="load" />
 
     <!-- Form Content -->
-    <form v-else @submit.prevent="save" class="space-y-6">
+    <form v-else @submit.prevent="handleSave" class="space-y-6">
       <Card class="border border-border/80 shadow-xs">
         <CardHeader class="pb-3">
           <CardTitle class="text-base font-semibold">Informasi Infografik</CardTitle>
@@ -124,11 +109,11 @@ onMounted(loadCategories)
               <Input
                 id="slug"
                 v-model="form.slug"
-                @input="onSlugInput"
+                disabled
                 placeholder="Dibuat otomatis dari judul..."
-                class="h-9 font-mono text-xs"
+                class="h-9 font-mono text-xs bg-muted/50 text-muted-foreground"
               />
-              <p class="text-[11px] text-muted-foreground">Otomatis dari judul. Bisa diubah manual.</p>
+              <p class="text-[11px] text-muted-foreground">Otomatis dibuat dari judul infografik.</p>
               <p v-if="err('slug')" class="text-xs text-red-500 font-medium">{{ err('slug') }}</p>
             </div>
 

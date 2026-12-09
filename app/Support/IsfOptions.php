@@ -19,4 +19,39 @@ final class IsfOptions
 
     /** Publish status: only "terbit" content is served by the public API. */
     public const STATUSES = ['draf', 'terbit', 'ditolak'];
+
+    /** Legacy Politik subcategory slug aliases -> canonical slugs. */
+    public const SUBCATEGORY_FILTER_ALIASES = [
+        'eksekutif' => ['eksekutif', 'pemerintahan', 'presiden'],
+        'legislatif' => ['legislatif', 'parlemen', 'dpr', 'dpd', 'mpr'],
+        'dinamika-partai' => ['dinamika-partai', 'partai'],
+        'pemilu-pilkada' => ['pemilu-pilkada', 'pemilu'],
+        'kegiatan-istana' => ['kegiatan-istana', 'istana'],
+    ];
+
+    /**
+     * Expand a canonical/prefixed subcategory slug into all matching DB variants for CMS filtering.
+     *
+     * @return string[]
+     */
+    public static function expandSubcategoryFilterCandidates(string $subcategory): array
+    {
+        $raw = trim($subcategory);
+        if ($raw === '') {
+            return [];
+        }
+
+        $stripped = (string) preg_replace('/^(politik|hukum|kebijakan|opini)-/', '', strtolower($raw));
+        $baseVariants = self::SUBCATEGORY_FILTER_ALIASES[$stripped] ?? [$stripped];
+        $candidates = [$raw];
+
+        foreach ($baseVariants as $variant) {
+            $candidates[] = $variant;
+            foreach (['politik', 'hukum', 'kebijakan', 'opini'] as $prefix) {
+                $candidates[] = "{$prefix}-{$variant}";
+            }
+        }
+
+        return array_values(array_unique(array_filter($candidates)));
+    }
 }

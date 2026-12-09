@@ -47,14 +47,15 @@ function closeImage() {
     <InfografikSkeleton v-if="status === 'loading'" />
     <div
         v-else
-        class="isf-mobile-gutter mx-auto w-full max-w-[1400px] px-4 py-8 lg:px-6 sm:py-10"
+        class="isf-mobile-gutter mx-auto w-full max-w-[1400px] px-4 py-3 lg:px-6 sm:py-8 lg:py-10"
     >
         <!-- Breadcrumb & Back -->
         <div
-            class="mb-6 flex items-center justify-between border-b border-neutral-300 pb-3"
+            class="mb-3 sm:mb-6 flex items-center justify-between border-b border-neutral-300 pb-2 sm:pb-3"
         >
-            <div
-                class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-500"
+            <nav
+                aria-label="Breadcrumb"
+                class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-500 leading-none"
             >
                 <router-link
                     to="/beranda"
@@ -63,7 +64,7 @@ function closeImage() {
                 >
                 <span>/</span>
                 <span class="text-neutral-900 font-bold">Infografik</span>
-            </div>
+            </nav>
             <router-link
                 to="/beranda"
                 class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-isf-red hover:text-isf-red-dark transition-colors"

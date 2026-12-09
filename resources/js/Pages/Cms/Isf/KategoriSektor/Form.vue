@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
+import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
@@ -44,15 +45,9 @@ const saving = ref(false)
 const loadError = ref('')
 const errors = ref({})
 
-function autoSlug() {
-  if (!isEdit.value && form.value.nama && !form.value.slug) {
-    form.value.slug = form.value.nama
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/[\s_-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-  }
+function autoSlug(e) {
+  const source = e?.target?.value ?? form.value.nama
+  form.value.slug = generateSlug(source)
 }
 
 async function loadData() {
@@ -78,6 +73,10 @@ async function loadData() {
 async function handleSubmit() {
   saving.value = true
   errors.value = {}
+
+  if (!form.value.slug && form.value.nama) {
+    form.value.slug = generateSlug(form.value.nama)
+  }
 
   const payload = {
     ...form.value,
@@ -143,7 +142,7 @@ onMounted(() => {
               <Input
                 id="nama"
                 v-model="form.nama"
-                @blur="autoSlug"
+                @input="autoSlug"
                 placeholder="Contoh: Politik"
                 required
                 class="text-xs"
@@ -157,9 +156,9 @@ onMounted(() => {
               <Input
                 id="slug"
                 v-model="form.slug"
-                placeholder="Contoh: ekonomi"
-                required
-                class="text-xs font-mono"
+                disabled
+                placeholder="Otomatis dibuat dari nama sektor..."
+                class="text-xs font-mono bg-muted/50 text-muted-foreground"
               />
               <p v-if="errors.slug" class="text-xs text-red-600 font-medium">{{ errors.slug[0] }}</p>
             </div>

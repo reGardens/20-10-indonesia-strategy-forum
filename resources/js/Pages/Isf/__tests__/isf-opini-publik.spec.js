@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import ReaderPollCard from "@/Components/Isf/ReaderPollCard.vue";
 import KutipanPublikCard from "@/Components/Isf/KutipanPublikCard.vue";
 import SuratPembacaForm from "@/Components/Isf/SuratPembacaForm.vue";
+import { getSubcategoriesFor, allCategories } from "@/Pages/Cms/Isf/options";
 import OpiniPublikView from "@/Pages/Isf/views/OpiniPublikView.vue";
 import appRouter from "@/router/index.js";
 import * as isfPublicService from "@/api/services/isfPublicService";
@@ -239,6 +240,18 @@ describe("Rubrik Opini Publik ISF", () => {
         expect(el.textContent).toContain("OPINI PUBLIK");
         expect(el.textContent).toContain("Login untuk Buat Artikel");
         expect(el.textContent).not.toContain("Daftar untuk Buat Artikel");
+        const tablist = el.querySelector('[role="tablist"]');
+        expect(tablist).not.toBeNull();
+        const tabLabels = Array.from(tablist.querySelectorAll("button")).map((b) => b.textContent.trim());
+        expect(tabLabels).toEqual([
+            "Semua Artikel",
+            "Politik",
+            "Hukum",
+            "Korupsi",
+            "Ekonomi",
+            "Pemilu",
+            "Pendidikan",
+        ]);
         expect(el.querySelector('section[aria-labelledby="headline-opini"] .divide-y.lg\\:hidden')).not.toBeNull();
         expect(el.querySelector('section[aria-labelledby="headline-opini"] .grid.grid-cols-4')).not.toBeNull();
         const latestSection = el.querySelector('section[aria-labelledby="daftar-artikel-opini"]');
@@ -258,6 +271,46 @@ describe("Rubrik Opini Publik ISF", () => {
         expect(
             Array.from(latestSection.querySelectorAll("button")).find((b) => b.textContent.trim() === "Lihat semua"),
         ).toBeUndefined();
+
+        const pendidikanBtn = Array.from(tablist.querySelectorAll("button")).find(
+            (b) => b.textContent.trim() === "Pendidikan",
+        );
+        expect(pendidikanBtn).toBeDefined();
+        pendidikanBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 30));
+        expect(el.querySelector("#headline-opini")?.textContent.trim()).toBe("Sorotan Pendidikan");
+        expect(el.querySelector("#daftar-artikel-opini")?.textContent.trim()).toBe("Daftar Artikel Pendidikan");
+    });
+
+    it("CMS options menyediakan 6 subkategori identik termasuk Pendidikan untuk Kebijakan Publik dan Opini Publik", () => {
+        allCategories.value = [
+            { id: 3, parent_id: null, value: "kebijakan", label: "Kebijakan" },
+            { id: 4, parent_id: null, value: "opini", label: "Opini Publik" },
+            { id: 31, parent_id: 3, value: "kebijakan-politik", label: "Politik" },
+            { id: 32, parent_id: 3, value: "kebijakan-hukum", label: "Hukum" },
+            { id: 33, parent_id: 3, value: "kebijakan-korupsi", label: "Korupsi" },
+            { id: 34, parent_id: 3, value: "kebijakan-ekonomi", label: "Ekonomi" },
+            { id: 35, parent_id: 3, value: "kebijakan-pemilu", label: "Pemilu" },
+            { id: 36, parent_id: 3, value: "kebijakan-pendidikan", label: "Pendidikan" },
+            { id: 41, parent_id: 4, value: "opini-politik", label: "Politik" },
+            { id: 42, parent_id: 4, value: "opini-hukum", label: "Hukum" },
+            { id: 43, parent_id: 4, value: "opini-korupsi", label: "Korupsi" },
+            { id: 44, parent_id: 4, value: "opini-ekonomi", label: "Ekonomi" },
+            { id: 45, parent_id: 4, value: "opini-pemilu", label: "Pemilu" },
+            { id: 46, parent_id: 4, value: "opini-pendidikan", label: "Pendidikan" },
+        ];
+
+        const expected = [
+            { value: "politik", label: "Politik" },
+            { value: "hukum", label: "Hukum" },
+            { value: "korupsi", label: "Korupsi" },
+            { value: "ekonomi", label: "Ekonomi" },
+            { value: "pemilu", label: "Pemilu" },
+            { value: "pendidikan", label: "Pendidikan" },
+        ];
+        expect(getSubcategoriesFor("kebijakan")).toEqual(expected);
+        expect(getSubcategoriesFor("opini")).toEqual(expected);
     });
 });
 

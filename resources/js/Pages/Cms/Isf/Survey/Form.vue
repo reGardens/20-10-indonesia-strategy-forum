@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
+import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
@@ -127,15 +128,9 @@ const saving = ref(false)
 const loadError = ref('')
 const errors = ref({})
 
-function autoSlug() {
-  if (!isEdit.value && form.value.title && !form.value.slug) {
-    form.value.slug = form.value.title
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/[\s_-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-  }
+function autoSlug(e) {
+  const source = e?.target?.value ?? form.value.title
+  form.value.slug = generateSlug(source)
 }
 
 function formatJson() {
@@ -322,6 +317,10 @@ async function handleSubmit() {
   errors.value = {}
   jsonError.value = ''
 
+  if (!form.value.slug && form.value.title) {
+    form.value.slug = generateSlug(form.value.title)
+  }
+
   let parsedChart = null
   if (rawChartJson.value.trim()) {
     try {
@@ -408,7 +407,7 @@ onMounted(() => {
               class="mt-1"
               :class="{ 'border-red-500': errors.title }"
               required
-              @blur="autoSlug"
+              @input="autoSlug"
             />
             <p v-if="errors.title" class="text-xs text-red-500 mt-1">{{ errors.title[0] }}</p>
           </div>
@@ -419,10 +418,10 @@ onMounted(() => {
               <Input
                 id="slug"
                 v-model="form.slug"
-                placeholder="e.g. evaluasi-publik-100-hari-kabinet"
-                class="mt-1"
+                disabled
+                placeholder="Otomatis dibuat dari judul survei..."
+                class="mt-1 font-mono text-xs bg-muted/50 text-muted-foreground"
                 :class="{ 'border-red-500': errors.slug }"
-                required
               />
               <p v-if="errors.slug" class="text-xs text-red-500 mt-1">{{ errors.slug[0] }}</p>
             </div>

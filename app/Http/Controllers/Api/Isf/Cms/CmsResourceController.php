@@ -65,11 +65,7 @@ abstract class CmsResourceController extends Controller
             $query->where('status', $status);
         }
 
-        foreach ($this->filterColumns as $column) {
-            if (($value = $request->query($column)) !== null && $value !== '') {
-                $query->where($column, $value);
-            }
-        }
+        $this->applyFilters($query, $request);
 
         $liveId = $this->liveId();
         if ($this->liveFirst && $liveId) {
@@ -89,6 +85,15 @@ abstract class CmsResourceController extends Controller
             $query->paginate($perPage)->withQueryString()->toArray(),
             ['live_id' => $liveId],
         ));
+    }
+
+    protected function applyFilters(Builder $query, Request $request): void
+    {
+        foreach ($this->filterColumns as $column) {
+            if (($value = $request->query($column)) !== null && $value !== '') {
+                $query->where($column, $value);
+            }
+        }
     }
 
     /**

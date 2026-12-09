@@ -70,32 +70,47 @@ function getStageBadgeClass(tahap) {
       <h3>Timeline Kasus Hukum Besar</h3>
     </div>
 
-    <!-- 1. Case Switcher Tabs (jika ada lebih dari 1 kasus) -->
-    <div v-if="timelines.length > 1" class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 sm:overflow-x-auto isf-no-scrollbar pb-0.5">
-      <button
-        v-for="tc in timelines"
-        :key="tc.id"
-        type="button"
-        @click="activeTimelineId = tc.id"
+    <!-- 1. Case Switcher Tabs & Active Case Summary -->
+    <div v-if="activeCase">
+      <div
+        v-if="timelines.length > 1"
+        role="tablist"
+        aria-label="Pilih Kasus Hukum"
         :class="[
-          'max-w-full truncate px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-semibold text-left transition-all sm:shrink-0 cursor-pointer',
-          activeTimelineId === tc.id
-            ? 'bg-isf-red text-white shadow-xs'
-            : isDark
-              ? 'bg-white/10 text-neutral-300 hover:bg-white/15 hover:text-white'
-              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+          'flex items-stretch gap-2 sm:gap-4 overflow-x-auto isf-no-scrollbar border-b mb-3 sm:mb-4',
+          isDark ? 'border-neutral-800' : 'border-neutral-200'
         ]"
       >
-        {{ tc.kategori_kasus ? `${tc.kategori_kasus}: ` : '' }}{{ tc.judul_kasus }}
-      </button>
-    </div>
+        <button
+          v-for="(tc, tIdx) in timelines"
+          :key="tc.id"
+          type="button"
+          role="tab"
+          :aria-selected="activeTimelineId === tc.id"
+          :title="tc.judul_kasus"
+          @click="activeTimelineId = tc.id"
+          :class="[
+            'flex-1 min-w-[140px] max-w-[220px] sm:max-w-[260px] shrink-0 px-2.5 sm:px-3 py-2 sm:py-2.5 text-[11px] sm:text-xs font-ui font-semibold text-left transition-colors cursor-pointer border-b-2 flex items-start',
+            activeTimelineId === tc.id
+              ? (isDark
+                  ? 'border-isf-red text-white bg-white/5'
+                  : 'border-isf-red text-neutral-950 bg-neutral-100/70')
+              : (isDark
+                  ? 'border-transparent text-neutral-400 hover:text-white hover:bg-white/5'
+                  : 'border-transparent text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100/50')
+          ]"
+        >
+          <span class="line-clamp-3 leading-snug">
+            {{ tc.judul_kasus || `Kasus ${tIdx + 1}` }}
+          </span>
+        </button>
+      </div>
 
-    <!-- 2. Active Case Summary Header -->
-    <div
-      v-if="activeCase"
- class="p-3.5 sm:p-5 border transition-colors font-ui"
-      :class="isDark ? 'bg-neutral-900/50 border-neutral-800' : 'bg-neutral-50 border-neutral-200'"
-    >
+      <!-- 2. Active Case Summary Header -->
+      <div
+        class="p-3.5 sm:p-5 border transition-colors font-ui"
+        :class="isDark ? 'bg-neutral-900/50 border-neutral-800' : 'bg-neutral-50 border-neutral-200'"
+      >
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div class="flex items-center gap-2 flex-wrap min-w-0">
           <span
@@ -115,7 +130,7 @@ function getStageBadgeClass(tahap) {
       </div>
 
       <h3
-        class="font-headline text-[15px] sm:text-lg lg:text-xl font-bold leading-snug tracking-tight"
+        class="font-headline text-[15px] sm:text-lg lg:text-xl font-bold leading-snug tracking-tight cursor-default select-text"
         :class="isDark ? 'text-white' : 'text-neutral-900'"
       >
         {{ activeCase.judul_kasus }}
@@ -127,6 +142,7 @@ function getStageBadgeClass(tahap) {
       >
         {{ activeCase.deskripsi }}
       </p>
+      </div>
     </div>
 
     <!-- 3. Shadcn Style Vertical Timeline Track -->
@@ -160,7 +176,7 @@ function getStageBadgeClass(tahap) {
             <!-- Standard Event Dot -->
             <span
               v-else
-              class="w-2.5 h-2.5 sm:w-3 sm:h-3 isf-dot-round border-2 transition-transform duration-200 group-hover:scale-125"
+              class="w-2.5 h-2.5 sm:w-3 sm:h-3 isf-dot-round border-2"
               :class="isDark ? 'bg-neutral-800 border-neutral-500 ring-4 ring-[#0B1220]' : 'bg-white border-neutral-400 ring-4 ring-white'"
             ></span>
           </div>
@@ -185,10 +201,10 @@ function getStageBadgeClass(tahap) {
               </span>
             </div>
 
-            <!-- Event Title -->
+            <!-- Event Title (statis, bukan tautan yang bisa diklik) -->
             <h4
-              class="font-ui font-bold text-xs sm:text-base leading-snug tracking-tight"
-              :class="isDark ? 'text-white group-hover:text-red-400 transition-colors' : 'text-neutral-900 group-hover:text-isf-red transition-colors'"
+              class="font-ui font-bold text-xs sm:text-base leading-snug tracking-tight cursor-default select-text"
+              :class="isDark ? 'text-white' : 'text-neutral-900'"
             >
               {{ event.judul }}
             </h4>

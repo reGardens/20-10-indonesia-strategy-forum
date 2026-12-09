@@ -192,7 +192,7 @@ const routes = [
         meta: { title: 'Opini Publik · Indonesia Strategy Forum' }
       },
       {
-        path: ':subkategori(op-ed|editorial|surat-pembaca|polling|kutipan)',
+        path: ':subkategori(politik|hukum|korupsi|ekonomi|pemilu|pendidikan|op-ed|editorial|surat-pembaca|polling|kutipan)',
         name: 'isf-opini-publik-subkategori',
         component: () => import('../Pages/Isf/views/OpiniPublikView.vue'),
         meta: { title: 'Opini Publik · Indonesia Strategy Forum' }

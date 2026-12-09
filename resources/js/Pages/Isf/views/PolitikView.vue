@@ -294,6 +294,7 @@ watch(
         route.query.page,
     ],
     () => {
+        accumulatedArticles.value = [];
         searchQuery.value = route.query.q || "";
         selectedDate.value = route.query.date || "";
         currentPage.value = Math.max(1, parseInt(route.query.page) || 1);
@@ -323,13 +324,13 @@ watch(
     >
         <!-- ═══ 1. HEADER HERO RUBRIK POLITIK (Gaya Editorial Navy Ringkas) ═══ -->
         <header
-            class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 lg:pt-8 pb-4 sm:pb-6"
+            class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6"
         >
             <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
                 <!-- Breadcrumb Nav -->
                 <nav
                     aria-label="Breadcrumb"
-                    class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0"
+                    class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 select-none min-w-0 leading-none"
                 >
                     <router-link
                         to="/beranda"
@@ -713,12 +714,13 @@ watch(
                             <div
                                 class="mt-3.5 flex items-center justify-between text-xs text-neutral-400 font-ui tabular-nums"
                             >
-                                <span class="font-medium text-neutral-300">{{
+                                <span class="font-semibold text-neutral-300">{{
                                     allListArticles[0].author || "Tim Riset ISF"
                                 }}</span>
                                 <time
                                     v-if="allListArticles[0].publishedAt"
                                     :datetime="allListArticles[0].publishedAt"
+                                    class="font-semibold"
                                 >
                                     {{
                                         formatDate(
@@ -917,7 +919,14 @@ watch(
                         size="lg"
                         :class="sectionPad"
                     >
-                        <template #eyebrow>Aktor & Pembuat Kebijakan</template>
+                        <template #eyebrow>
+                            <span class="sm:hidden"
+                                >({{ tokohPolitik.length }})</span
+                            >
+                            <span class="hidden sm:inline"
+                                >{{ tokohPolitik.length }} Tokoh</span
+                            >
+                        </template>
                     </SectionHeading>
                 </div>
 

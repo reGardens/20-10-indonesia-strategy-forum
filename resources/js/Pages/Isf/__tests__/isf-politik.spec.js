@@ -276,7 +276,7 @@ describe("PolitikView.vue", () => {
         expect(politikGrid).not.toBeNull();
         expect(
             root.querySelector(
-                'section[aria-labelledby="daftar-artikel-politik-heading"] .isf-col-head .items-center',
+                'section[aria-labelledby="daftar-artikel-politik-heading"] .isf-col-head .isf-heading-group .isf-heading-eyebrow',
             ),
         ).not.toBeNull();
         expect(

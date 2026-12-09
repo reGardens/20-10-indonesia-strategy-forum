@@ -401,10 +401,10 @@ watch(
 <template>
   <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- ═══ 1. HEADER HERO RUBRIK SOSOK (GAYA EDITORIAL NAVY KONSISTEN) ═════ -->
-    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-8 sm:pt-10 pb-0">
+    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-0">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
         <!-- Breadcrumb Nav: Responsive with anti-breaking letter classes -->
-        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-400 mb-6 select-none min-w-0">
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-2.5 sm:mb-5 select-none min-w-0 leading-none">
           <router-link to="/beranda" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Beranda</router-link>
           <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
           <router-link to="/sosok" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Sosok</router-link>
@@ -454,8 +454,20 @@ watch(
             <!-- Right Top: Category, Rating, Nama & Jabatan -->
             <div class="min-w-0 md:col-span-8 lg:col-span-9">
               <!-- Badges & Skor -->
-              <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1.5 md:mb-2.5">
-                <span class="px-2 py-0.5 md:px-2.5 rounded bg-isf-red text-white text-[10px] md:text-xs font-ui tabular-nums font-bold uppercase tracking-wider">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1.5 md:mb-2.5">
+                <template v-if="Array.isArray(tokoh.role_category_labels) && tokoh.role_category_labels.length > 0">
+                  <span
+                    v-for="(label, bIdx) in tokoh.role_category_labels"
+                    :key="tokoh.role_categories?.[bIdx] || bIdx"
+                    class="px-1.5 py-0.5 rounded bg-isf-red text-white text-[9px] md:text-[10px] font-ui tabular-nums font-bold uppercase tracking-wider leading-tight"
+                  >
+                    {{ label }}
+                  </span>
+                </template>
+                <span
+                  v-else
+                  class="px-1.5 py-0.5 rounded bg-isf-red text-white text-[9px] md:text-[10px] font-ui tabular-nums font-bold uppercase tracking-wider leading-tight"
+                >
                   {{ tokoh.role_category_label || tokoh.role_category }}
                 </span>
 

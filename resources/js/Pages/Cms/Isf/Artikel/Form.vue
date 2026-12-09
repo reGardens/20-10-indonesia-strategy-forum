@@ -4,7 +4,8 @@ import { Head, Link, usePage } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { useCmsForm } from '@/Composables/useCmsForm'
-import { activeCategories as CATEGORIES, loadCategories, getSubcategoriesFor } from '@/Pages/Cms/Isf/options'
+import { generateSlug } from '@/Utils/slugify'
+import { activeCategories as CATEGORIES, loadCategories, getSubcategoriesFor, normalizeCanonicalSubcategory } from '@/Pages/Cms/Isf/options'
 import RepeatableRows from '@/Pages/Cms/components/shared/RepeatableRows.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -47,9 +48,6 @@ const props = defineProps({
 })
 
 const isEdit = computed(() => Boolean(props.id))
-
-// Track whether the user has manually edited the slug (to stop auto-gen)
-let slugTouched = false
 
 const factBlockFields = [
   { key: 'claim', label: 'Klaim / Poin Fakta', type: 'textarea', span: 'sm:col-span-2 lg:col-span-3', required: true, placeholder: 'Klaim atau ringkasan data penting...' },
@@ -94,7 +92,6 @@ const { form, errors, err, loading, loadError, saving, save, load } = useCmsForm
   }
 })
 
-const isSlugManual = ref(false)
 function getAuthorInitials(name) {
   if (!name) return 'M'
   return name
@@ -112,39 +109,21 @@ function getCanonicalDetailUrl(cat, slug) {
   return `/artikel/${c}/${slug}`
 }
 
-function generateSlug(val) {
-  if (!val) return ''
-  return val
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)+/g, '')
-}
-
-function onTitleInput() {
-  if (isEdit.value) return
-  if (!form.title || !form.title.trim()) {
+function onTitleInput(e) {
+  const val = e?.target?.value ?? form.title
+  if (!val || !String(val).trim()) {
     form.slug = ''
-    isSlugManual.value = false
     form.link_url = ''
     return
   }
-  if (!isSlugManual.value || !form.slug) {
-    form.slug = generateSlug(form.title)
-  }
-  form.link_url = getCanonicalDetailUrl(form.category, form.slug)
-}
-
-function onSlugInput() {
-  if (!form.slug || !form.slug.trim()) {
-    isSlugManual.value = false
-    form.slug = form.title ? generateSlug(form.title) : ''
-  } else {
-    isSlugManual.value = form.slug !== generateSlug(form.title)
-  }
+  form.slug = generateSlug(val)
   form.link_url = getCanonicalDetailUrl(form.category, form.slug)
 }
 
 async function handleSave() {
+  if (!form.slug && form.title) {
+    form.slug = generateSlug(form.title)
+  }
   if (isMember.value) {
     if (!form.author_name) form.author_name = authUser.value?.name || ''
     if (!form.author_role) form.author_role = authUser.value?.author_role || 'Member ISF'
@@ -192,8 +171,18 @@ const subcategoryValue = computed({
 })
 
 watch(
+  () => loading.value,
+  (isLoading) => {
+    if (!isLoading && form.subcategory) {
+      form.subcategory = normalizeCanonicalSubcategory(form.category, form.subcategory)
+    }
+  }
+)
+
+watch(
   () => form.category,
   (newCat) => {
+    if (loading.value) return
     const validValues = availableSubcategories.value.map((s) => s.value)
     if (form.subcategory && !validValues.includes(form.subcategory)) {
       form.subcategory = ''
@@ -205,26 +194,9 @@ watch(
 )
 
 watch(
-  () => form.title,
-  (newVal) => {
-    if (isEdit.value) return
-    if (!newVal || !newVal.trim()) {
-      form.slug = ''
-      isSlugManual.value = false
-      form.link_url = ''
-      return
-    }
-    if (!isSlugManual.value || !form.slug) {
-      form.slug = generateSlug(newVal)
-    }
-    form.link_url = getCanonicalDetailUrl(form.category, form.slug)
-  }
-)
-
-watch(
   [() => form.slug, () => form.category],
   ([newSlug, newCat]) => {
-    if (!isEdit.value && newSlug) {
+    if (newSlug) {
       form.link_url = getCanonicalDetailUrl(newCat, newSlug)
     }
   }
@@ -275,11 +247,11 @@ watch(
               <Input
                 id="slug"
                 v-model="form.slug"
-                @input="onSlugInput"
+                disabled
                 placeholder="Dibuat otomatis dari judul..."
-                class="h-9 font-mono text-xs"
+                class="h-9 font-mono text-xs bg-muted/50 text-muted-foreground"
               />
-              <p class="text-[11px] text-muted-foreground">Otomatis dari judul. Bisa diubah manual.</p>
+              <p class="text-[11px] text-muted-foreground">Otomatis dibuat dari judul artikel.</p>
               <p v-if="err('slug')" class="text-xs text-red-500 font-medium">{{ err('slug') }}</p>
             </div>
 

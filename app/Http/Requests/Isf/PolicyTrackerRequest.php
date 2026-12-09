@@ -27,7 +27,7 @@ class PolicyTrackerRequest extends FormRequest
 
     public function rules(): array
     {
-        $param = $this->route('monitoringKebijakan') ?? $this->route('monitoring_kebijakan') ?? $this->route('policyTracker') ?? $this->route('policy_tracker');
+        $param = $this->route('policyMonitoring') ?? $this->route('monitoringKebijakan') ?? $this->route('monitoring_kebijakan') ?? $this->route('policyTracker') ?? $this->route('policy_tracker');
         $id = is_object($param) ? $param->id : (is_numeric($param) ? (int) $param : null);
 
         $allowedSectors = ['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'];

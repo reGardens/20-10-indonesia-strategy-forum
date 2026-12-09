@@ -6,6 +6,7 @@ use App\Http\Requests\Isf\ArticleRequest;
 use App\Models\Isf\Article;
 use App\Models\Isf\Letter;
 use App\Services\Isf\IsfCacheService;
+use App\Support\IsfOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
@@ -122,11 +123,15 @@ class ArticleController extends CmsResourceController
         }
 
         if ($category = $request->query('category')) {
-            $query->where('category', $category);
+            if ($category === 'kebijakan') {
+                $query->whereIn('category', ['kebijakan', 'ekonomi']);
+            } else {
+                $query->where('category', $category);
+            }
         }
 
-        if ($subcategory = $request->query('subcategory')) {
-            $query->where('subcategory', $subcategory);
+        if ($subcategory = trim((string) $request->query('subcategory', ''))) {
+            $query->whereIn('subcategory', IsfOptions::expandSubcategoryFilterCandidates($subcategory));
         }
 
         if ($date = $request->query('date')) {

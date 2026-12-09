@@ -534,7 +534,7 @@ watch(
                                         <time
                                             v-if="item.publishedAt"
                                             :datetime="item.publishedAt"
-                                            class="isf-date text-[8px] text-neutral-500"
+                                            class="isf-date font-semibold text-[8px] text-neutral-600"
                                         >
                                             {{ formatDate(item.publishedAt) }}
                                         </time>

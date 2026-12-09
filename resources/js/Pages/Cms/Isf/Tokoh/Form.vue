@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { useCmsForm } from '@/Composables/useCmsForm'
 import { cmsResources } from '@/api/services/isfCmsService'
+import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
@@ -20,11 +21,7 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem
+  MultiSelect
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -84,13 +81,13 @@ const relatedArticleFields = [
 const { form, loading, saving, loadError, err, load, save } = useCmsForm({
   resource: cmsResources.tokoh,
   id: props.id,
-  listPath: '/cms/tokoh',
-  entityName: 'Sosok',
+  indexHref: '/cms/tokoh',
   defaults: {
     slug: '',
     name: '',
     position: '',
     role_category: 'politisi',
+    role_categories: ['politisi'],
     issues: ['politik', 'hukum'],
     summary_analysis: '',
     bio: '',
@@ -131,46 +128,41 @@ onMounted(() => {
   }
 })
 
-const slugCustomized = ref(false)
-
-function generateSlug(val) {
-  if (!val) return ''
-  return val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')
-}
-
 function onNameInput(e) {
-  if (props.id) return
-  const val = e.target.value
-  if (!val || !val.trim()) {
-    form.slug = ''
-    slugCustomized.value = false
-    return
-  }
-  if (!slugCustomized.value) {
-    form.slug = generateSlug(val)
-  }
+  form.slug = generateSlug(e?.target?.value ?? form.name)
 }
 
-function onSlugInput(e) {
-  if (!e.target.value || !e.target.value.trim()) {
-    slugCustomized.value = false
-    form.slug = form.name ? generateSlug(form.name) : ''
-  } else {
-    slugCustomized.value = form.slug !== generateSlug(form.name)
+async function handleSave() {
+  if (!form.slug && form.name) {
+    form.slug = generateSlug(form.name)
   }
+  await save()
 }
+
+const roleCategoriesModel = computed({
+  get() {
+    if (Array.isArray(form.role_categories) && form.role_categories.length > 0) {
+      return form.role_categories
+    }
+    return form.role_category ? [form.role_category] : []
+  },
+  set(next) {
+    const cleaned = Array.isArray(next) ? Array.from(new Set(next.filter(Boolean))) : []
+    form.role_categories = cleaned
+    form.role_category = cleaned[0] || ''
+  }
+})
 
 watch(
-  () => form.name,
-  (newVal) => {
-    if (props.id) return
-    if (!newVal || !newVal.trim()) {
-      form.slug = ''
-      slugCustomized.value = false
-      return
-    }
-    if (!slugCustomized.value || !form.slug) {
-      form.slug = generateSlug(newVal)
+  () => loading.value,
+  (isLoading) => {
+    if (!isLoading && props.id) {
+      if (!Array.isArray(form.role_categories) || form.role_categories.length === 0) {
+        form.role_categories = form.role_category ? [form.role_category] : ['politisi']
+      }
+      if (!form.role_category && form.role_categories.length > 0) {
+        form.role_category = form.role_categories[0]
+      }
     }
   }
 )
@@ -219,7 +211,7 @@ function onMatrixColumnsChange(newColumns) {
       :subtitle="isEdit ? `Mengubah profil ${form.name || ''}` : 'Isi formulir berikut untuk menerbitkan figur pembuat kebijakan pada Rubrik Sosok.'"
       save-label="Simpan Sosok"
       :saving="saving"
-      @save="save"
+      @save="handleSave"
     />
 
     <!-- Loading / Error states -->
@@ -227,7 +219,7 @@ function onMatrixColumnsChange(newColumns) {
     <ErrorMessage v-else-if="loadError" :message="loadError" @retry="load" />
 
     <!-- Form Content -->
-    <form v-else @submit.prevent="save" class="space-y-6">
+    <form v-else @submit.prevent="handleSave" class="space-y-6">
       <!-- 1. Identitas & Klasifikasi Sosok -->
       <Card class="border border-border/80 shadow-xs">
         <CardHeader class="pb-3">
@@ -253,36 +245,32 @@ function onMatrixColumnsChange(newColumns) {
               <Input
                 id="slug"
                 v-model="form.slug"
-                @input="onSlugInput"
-                placeholder="budi-santoso"
-                class="h-9 font-mono text-xs"
+                disabled
+                placeholder="Otomatis dibuat dari nama..."
+                class="h-9 font-mono text-xs bg-muted/50 text-muted-foreground"
               />
-              <p class="text-[11px] text-muted-foreground">URL profil publik: <code>/sosok/{{ form.slug || 'nama-tokoh' }}</code></p>
+              <p class="text-[11px] text-muted-foreground">URL profil publik (otomatis dari nama): <code>/sosok/{{ form.slug || 'nama-tokoh' }}</code></p>
               <p v-if="err('slug')" class="text-xs text-red-500 font-medium">{{ err('slug') }}</p>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="space-y-1.5">
-              <Label for="role_category" class="text-xs font-medium">Kategori Lembaga <span class="text-red-500">*</span></Label>
-              <Select v-model="form.role_category">
-                <SelectTrigger id="role_category" class="h-9 text-xs font-medium bg-background border-input">
-                  <SelectValue placeholder="Pilih Kategori Lembaga..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem
-                    v-for="opt in lembagaOptions"
-                    :key="opt.value"
-                    :value="opt.value"
-                    class="text-xs font-medium cursor-pointer"
-                  >
-                    {{ opt.label }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <p v-if="err('role_category')" class="text-xs text-red-500 font-medium">{{ err('role_category') }}</p>
-            </div>
+          <div class="space-y-1.5">
+            <Label for="role-categories-select" class="text-xs font-medium">
+              Kategori Lembaga <span class="text-red-500">*</span>
+              <span class="text-[11px] font-normal text-muted-foreground ml-1">(Pilih 1 atau lebih)</span>
+            </Label>
+            <MultiSelect
+              id="role-categories-select"
+              v-model="roleCategoriesModel"
+              :options="lembagaOptions"
+              placeholder="Pilih kategori lembaga..."
+            />
+            <p v-if="err('role_categories') || err('role_category')" class="text-xs text-red-500 font-medium">
+              {{ err('role_categories') || err('role_category') }}
+            </p>
+          </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="space-y-1.5">
               <Label for="position" class="text-xs font-medium">Jabatan / Posisi Formal <span class="text-red-500">*</span></Label>
               <Input

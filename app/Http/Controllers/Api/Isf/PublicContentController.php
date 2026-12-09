@@ -40,8 +40,10 @@ use App\Models\Isf\Tokoh;
 use App\Services\Isf\IsfCacheService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -713,6 +715,30 @@ class PublicContentController extends Controller
     }
 
     /**
+     * Normalisasi tampilan slug subkategori pada kartu publik
+     * (menghapus prefiks rubrik seperti kebijakan- / opini- agar konsisten).
+     */
+    private function normalizeCardSubcategory(?string $subcategory): ?string
+    {
+        if ($subcategory === null) {
+            return null;
+        }
+
+        $trimmed = trim($subcategory);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        foreach (['politik-', 'hukum-', 'kebijakan-', 'opini-'] as $prefix) {
+            if (str_starts_with($trimmed, $prefix)) {
+                return substr($trimmed, strlen($prefix));
+            }
+        }
+
+        return $trimmed;
+    }
+
+    /**
      * Bentuk kartu artikel publik (detail terkait, sidebar, rubrik).
      */
     private function articleCardMapper(\Closure $categoryLabel): \Closure
@@ -721,7 +747,7 @@ class PublicContentController extends Controller
             'slug' => $a->slug,
             'title' => $a->title,
             'category' => $a->categoryKey() ? IsfRubrik::label($a->categoryKey()) : $categoryLabel($a->category),
-            'subcategory' => $a->subcategory,
+            'subcategory' => $this->normalizeCardSubcategory($a->subcategory),
             'summary' => $a->summary ?? '',
             'publishedAt' => $a->published_at?->format('Y-m-d'),
             'readingMinutes' => $a->reading_minutes,
@@ -769,35 +795,31 @@ class PublicContentController extends Controller
         });
 
         if ($subkategori && !in_array($subkategori, ['all', 'semua'])) {
-            $subQuery = (clone $query)->where(function ($q) use ($subkategori) {
+            $query->where(function ($q) use ($subkategori) {
                 if ($subkategori === 'sorotan') {
                     $q->where('is_hero', true)
+                        ->orWhereIn('subcategory', ['sorotan', 'politik-sorotan'])
                         ->orWhere('subcategory', 'like', '%sorotan%');
                 } elseif ($subkategori === 'eksekutif' || $subkategori === 'pemerintahan') {
-                    $q->whereIn('subcategory', ['eksekutif', 'pemerintahan'])
+                    $q->whereIn('subcategory', ['eksekutif', 'pemerintahan', 'politik-eksekutif', 'politik-pemerintahan'])
                         ->orWhere('category', 'eksekutif');
                 } elseif ($subkategori === 'legislatif' || $subkategori === 'parlemen') {
-                    $q->whereIn('subcategory', ['legislatif', 'parlemen', 'dpr', 'dpd', 'mpr'])
+                    $q->whereIn('subcategory', ['legislatif', 'parlemen', 'politik-legislatif', 'politik-parlemen', 'dpr', 'dpd', 'mpr'])
                         ->orWhere('category', 'legislatif');
                 } elseif ($subkategori === 'dinamika-partai' || $subkategori === 'partai') {
-                    $q->whereIn('subcategory', ['dinamika-partai', 'partai'])
+                    $q->whereIn('subcategory', ['dinamika-partai', 'partai', 'politik-dinamika-partai', 'politik-partai'])
                         ->orWhere('subcategory', 'like', '%partai%');
                 } elseif ($subkategori === 'pemilu-pilkada' || $subkategori === 'pemilu') {
-                    $q->whereIn('subcategory', ['pemilu-pilkada', 'pemilu'])
+                    $q->whereIn('subcategory', ['pemilu-pilkada', 'pemilu', 'politik-pemilu-pilkada', 'politik-pemilu'])
                         ->orWhere('subcategory', 'like', '%pemilu%');
                 } elseif ($subkategori === 'kegiatan-istana' || $subkategori === 'istana') {
-                    $q->whereIn('subcategory', ['kegiatan-istana', 'istana'])
+                    $q->whereIn('subcategory', ['kegiatan-istana', 'istana', 'politik-kegiatan-istana', 'politik-istana'])
                         ->orWhere('subcategory', 'like', '%istana%');
                 } else {
-                    $q->where('subcategory', $subkategori)
+                    $q->whereIn('subcategory', [$subkategori, "politik-{$subkategori}"])
                         ->orWhere('category', $subkategori);
                 }
             });
-
-            // Terapkan jika artikel dengan subkategori tersebut ada; jika belum ada, fallback ke artikel politik umum agar tidak kosong
-            if ($subQuery->count() > 0) {
-                $query = $subQuery;
-            }
         }
 
         // Filter full date (YYYY-MM-DD)
@@ -996,15 +1018,10 @@ class PublicContentController extends Controller
         $query = Article::query()->terbit()->whereIn('category', ['hukum', 'ruu']);
 
         if ($subkategori && $subkategori !== 'semua' && $subkategori !== 'glosarium') {
-            $subQuery = (clone $query)->where(function ($q) use ($subkategori) {
-                $q->where('subcategory', $subkategori)
+            $query->where(function ($q) use ($subkategori) {
+                $q->whereIn('subcategory', [$subkategori, "hukum-{$subkategori}"])
                     ->orWhere('category', $subkategori);
             });
-            // Jika ada artikel dengan subkategori tersebut, terapkan filternya.
-            // Jika subkategori belum memiliki artikel khusus, fallback menampilkan artikel hukum terbaru agar tidak kosong.
-            if ($subQuery->count() > 0) {
-                $query = $subQuery;
-            }
         }
 
         $total = (clone $query)->count();
@@ -1268,15 +1285,10 @@ class PublicContentController extends Controller
             ->orderByDesc('id');
 
         if ($subkategori && in_array($subkategori, $allowedSubcategories, true)) {
-            $subQuery = (clone $query)->where(function ($q) use ($subkategori) {
-                $q->where('subcategory', $subkategori)
+            $query->where(function ($q) use ($subkategori) {
+                $q->whereIn('subcategory', [$subkategori, "kebijakan-{$subkategori}"])
                     ->orWhere('category', $subkategori);
             });
-            // Jika ada artikel dengan subkategori tersebut, terapkan filternya.
-            // Jika belum ada artikel khusus, fallback menampilkan artikel terbaru kebijakan agar filter tidak kosong.
-            if ($subQuery->count() > 0) {
-                $query = $subQuery;
-            }
         }
 
         $total = (clone $query)->count();
@@ -1582,33 +1594,41 @@ class PublicContentController extends Controller
         $page = max(1, (int) $request->input('page', 1));
         $limit = min(48, max(1, (int) $request->input('limit', 12)));
 
-        // Subkategori Opini Publik
-        $parent = Category::query()->terbit()->where('slug', 'opini')->first();
-        $subcategories = [];
+        // Subkategori Opini Publik diselaraskan dengan 6 topik Kebijakan Publik
+        $defaultOpiniSubcategories = [
+            'politik' => ['slug' => 'politik', 'name' => 'Politik', 'description' => 'Opini dan diskursus dinamika politik nasional serta tata kelola pemerintahan.'],
+            'hukum' => ['slug' => 'hukum', 'name' => 'Hukum', 'description' => 'Analisis opini terkait regulasi, penegakan hukum, dan peradilan.'],
+            'korupsi' => ['slug' => 'korupsi', 'name' => 'Korupsi', 'description' => 'Opini publik mengenai pemberantasan korupsi dan integritas tata kelola.'],
+            'ekonomi' => ['slug' => 'ekonomi', 'name' => 'Ekonomi', 'description' => 'Gagasan kebijakan ekonomi, APBN, pasar, dan kesejahteraan rakyat.'],
+            'pemilu' => ['slug' => 'pemilu', 'name' => 'Pemilu', 'description' => 'Pandangan kritis seputar pemilu, pilkada, dan demokrasi elektoral.'],
+            'pendidikan' => ['slug' => 'pendidikan', 'name' => 'Pendidikan', 'description' => 'Pemikiran strategis tentang kurikulum, riset, dan kualitas SDM nasional.'],
+        ];
+        $retiredOpiniSlugs = ['op-ed', 'editorial', 'surat-pembaca'];
+        $subcategoriesMap = $defaultOpiniSubcategories;
+
+        $parent = Category::query()->terbit()->whereIn('slug', ['opini', 'opini-publik'])->first();
         if ($parent) {
-            $subcategories = Category::query()
+            $dbSubs = Category::query()
                 ->terbit()
                 ->where('parent_id', $parent->id)
                 ->orderBy('order', 'asc')
                 ->orderBy('id', 'asc')
-                ->get(['id', 'name', 'slug', 'description'])
-                ->map(fn (Category $c) => [
+                ->get(['id', 'name', 'slug', 'description']);
+
+            foreach ($dbSubs as $c) {
+                $cleanSlug = $this->normalizeCardSubcategory($c->slug) ?? $c->slug;
+                if (in_array($cleanSlug, $retiredOpiniSlugs, true)) {
+                    continue;
+                }
+                $subcategoriesMap[$cleanSlug] = [
                     'id' => $c->id,
                     'name' => $c->name,
-                    'slug' => $c->slug,
-                    'description' => $c->description,
-                ])
-                ->values()
-                ->all();
+                    'slug' => $cleanSlug,
+                    'description' => $c->description ?: ($defaultOpiniSubcategories[$cleanSlug]['description'] ?? ''),
+                ];
+            }
         }
-
-        if (empty($subcategories)) {
-            $subcategories = [
-                ['name' => 'Op-Ed & Analisis Pakar', 'slug' => 'op-ed', 'description' => 'Tulisan gagasan dan analisis mendalam dari akademisi dan pakar.'],
-                ['name' => 'Editorial ISF', 'slug' => 'editorial', 'description' => 'Pandangan resmi Dewan Redaksi Indonesia Strategy Forum.'],
-                ['name' => 'Surat Pembaca', 'slug' => 'surat-pembaca', 'description' => 'Aspirasi dan kontribusi pemikiran langsung dari pembaca.'],
-            ];
-        }
+        $subcategories = array_values($subcategoriesMap);
 
         // Query artikel opini
         $query = Article::query()
@@ -1617,16 +1637,11 @@ class PublicContentController extends Controller
             ->orderByDesc('published_at')
             ->orderByDesc('id');
 
-        if ($subkategori && in_array($subkategori, ['op-ed', 'editorial', 'surat-pembaca'], true)) {
-            $subQuery = (clone $query)->where(function ($q) use ($subkategori) {
-                $q->where('subcategory', $subkategori)
+        if ($subkategori && in_array($subkategori, ['op-ed', 'editorial', 'surat-pembaca', 'politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'], true)) {
+            $query->where(function ($q) use ($subkategori) {
+                $q->whereIn('subcategory', [$subkategori, "opini-{$subkategori}"])
                     ->orWhere('category', $subkategori);
             });
-            // Jika ada artikel dengan subkategori tersebut, terapkan filternya.
-            // Jika subkategori belum memiliki artikel khusus, fallback menampilkan artikel terbaru opini agar filter tidak kosong.
-            if ($subQuery->count() > 0) {
-                $query = $subQuery;
-            }
         }
 
         $total = (clone $query)->count();
@@ -1727,8 +1742,13 @@ class PublicContentController extends Controller
                 'published_at_formatted' => $l->published_at ? \Carbon\Carbon::parse($l->published_at)->locale('id')->isoFormat('D MMMM Y') : '',
             ])->values()->all();
 
-        // Artikel Sorotan Member (terbaru yang dibuat/disetujui member, mendukung grid 4x3 dan pagination)
-        $memberArticles = Article::query()->terbit()->where('is_by_member', true)
+        // Artikel Sorotan Member (terbaru yang dibuat/disetujui member, mendukung grid 4x3 dan filter CTA subkategori)
+        $allowedOpiniSubcategories = ['op-ed', 'editorial', 'surat-pembaca', 'politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'];
+        $memberArticlesQuery = Article::query()->terbit()->where('is_by_member', true);
+        if ($subkategori && in_array($subkategori, $allowedOpiniSubcategories, true)) {
+            $memberArticlesQuery->whereIn('subcategory', [$subkategori, "opini-{$subkategori}"]);
+        }
+        $memberArticles = $memberArticlesQuery
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->take(48)
@@ -1745,8 +1765,12 @@ class PublicContentController extends Controller
         })->values()->all();
 
         $existingSlugs = collect($sorotanMember)->pluck('slug')->all();
-        $extraLetters = Letter::query()->disetujui()->terbit()
-            ->whereNotIn('slug', $existingSlugs)
+        $extraLettersQuery = Letter::query()->disetujui()->terbit()
+            ->whereNotIn('slug', $existingSlugs);
+        if ($subkategori && in_array($subkategori, $allowedOpiniSubcategories, true)) {
+            $extraLettersQuery->whereIn('subcategory', [$subkategori, "opini-{$subkategori}"]);
+        }
+        $extraLetters = $extraLettersQuery
             ->orderBy('order', 'asc')
             ->orderByDesc('published_at')
             ->take(48)
@@ -1756,7 +1780,7 @@ class PublicContentController extends Controller
                 'slug' => $l->slug,
                 'title' => $l->title,
                 'category' => $l->category ?? 'Opini',
-                'subcategory' => $l->subcategory ?? 'Artikel Member',
+                'subcategory' => $this->normalizeCardSubcategory($l->subcategory) ?? 'politik',
                 'summary' => $l->summary ?? Str::limit(strip_tags($l->body), 150),
                 'publishedAt' => $l->published_at?->format('Y-m-d'),
                 'readingMinutes' => $l->reading_minutes ?? 5,
@@ -3635,29 +3659,64 @@ HTML;
     }
 
     /**
+     * Peta label kategori lembaga [slug => nama] dari database (fallback Tokoh::ROLE_CATEGORIES).
+     *
+     * @return array<string, string>
+     */
+    private function lembagaLabelMap(): array
+    {
+        $map = Tokoh::ROLE_CATEGORIES;
+        if (Schema::hasTable('isf_kategori_lembagas')) {
+            $dbLabels = DB::table('isf_kategori_lembagas')
+                ->whereNotNull('slug')
+                ->pluck('nama', 'slug')
+                ->all();
+            foreach ($dbLabels as $slug => $label) {
+                $key = strtolower(trim((string) $slug));
+                if ($key !== '' && trim((string) $label) !== '') {
+                    $map[$key] = (string) $label;
+                }
+            }
+        }
+
+        return $map;
+    }
+
+    /**
      * Map model Tokoh ke kartu representasi Sosok publik.
      */
     private function sosokCardMapper(): \Closure
     {
-        return fn(Tokoh $t) => [
-            'id' => $t->id,
-            'slug' => $t->slug,
-            'name' => $t->name,
-            'position' => $t->position,
-            'role_category' => $t->role_category ?? 'politisi',
-            'role_category_label' => Tokoh::ROLE_CATEGORIES[$t->role_category] ?? ucfirst($t->role_category ?? 'Tokoh'),
-            'issues' => $t->issues ?? [],
-            'summary_analysis' => $t->summary_analysis ?? $t->teaser ?? '',
-            'bio' => $t->bio ?? $t->teaser ?? '',
-            'photo_url' => $t->photo_url,
-            'photo_alt' => $t->photo_alt ?: "Foto profil {$t->name}",
-            'influence_score' => $t->influence_score ?? $t->skor_value ?? 75,
-            'skor_value' => $t->skor_value ?? 75,
-            'rating_average' => $t->rating_average !== null ? round((float) $t->rating_average, 1) : null,
-            'rating_count' => (int) ($t->rating_count ?? 0),
-            'is_influential_weekly' => (bool) ($t->is_influential_weekly || $t->is_featured),
-            'to' => "/sosok/{$t->slug}",
-        ];
+        $labelMap = $this->lembagaLabelMap();
+
+        return function (Tokoh $t) use ($labelMap) {
+            $categories = $t->resolvedRoleCategories();
+            $labels = $t->roleCategoryLabels($labelMap);
+            $primaryCategory = $categories[0] ?? 'politisi';
+            $primaryLabel = $labels[0] ?? ($labelMap[$primaryCategory] ?? ucfirst($primaryCategory));
+
+            return [
+                'id' => $t->id,
+                'slug' => $t->slug,
+                'name' => $t->name,
+                'position' => $t->position,
+                'role_category' => $primaryCategory,
+                'role_category_label' => $primaryLabel,
+                'role_categories' => $categories,
+                'role_category_labels' => $labels,
+                'issues' => $t->issues ?? [],
+                'summary_analysis' => $t->summary_analysis ?? $t->teaser ?? '',
+                'bio' => $t->bio ?? $t->teaser ?? '',
+                'photo_url' => $t->photo_url,
+                'photo_alt' => $t->photo_alt ?: "Foto profil {$t->name}",
+                'influence_score' => $t->influence_score ?? $t->skor_value ?? 75,
+                'skor_value' => $t->skor_value ?? 75,
+                'rating_average' => $t->rating_average !== null ? round((float) $t->rating_average, 1) : null,
+                'rating_count' => (int) ($t->rating_count ?? 0),
+                'is_influential_weekly' => (bool) ($t->is_influential_weekly || $t->is_featured),
+                'to' => "/sosok/{$t->slug}",
+            ];
+        };
     }
 
     /**
@@ -3718,20 +3777,35 @@ HTML;
         $lastPage = max(1, (int) ceil($total / $limit));
         $cardMapper = $this->sosokCardMapper();
 
+        $kategoriOptions = [['slug' => 'semua', 'name' => 'Semua Tokoh']];
+        $dynamicLembaga = [];
+        if (Schema::hasTable('isf_kategori_lembagas')) {
+            $dynamicLembaga = DB::table('isf_kategori_lembagas')
+                ->where('status', 'terbit')
+                ->orderBy('urutan', 'asc')
+                ->orderBy('id', 'asc')
+                ->get(['slug', 'nama'])
+                ->map(fn ($row) => ['slug' => $row->slug, 'name' => $row->nama])
+                ->all();
+        }
+        if (empty($dynamicLembaga)) {
+            $dynamicLembaga = [
+                ['slug' => 'politisi', 'name' => 'Politisi'],
+                ['slug' => 'akademisi', 'name' => 'Akademisi'],
+                ['slug' => 'pengamat', 'name' => 'Pengamat'],
+                ['slug' => 'aktivis', 'name' => 'Aktivis'],
+                ['slug' => 'tokoh-masyarakat', 'name' => 'Tokoh Masyarakat'],
+            ];
+        }
+        $kategoriOptions = array_merge($kategoriOptions, $dynamicLembaga);
+
         return response()->json([
             'rubrik' => [
                 'key' => 'sosok',
                 'title' => 'Sosok',
                 'label' => 'Sosok',
                 'description' => 'Direktori komprehensif profil tokoh nasional, rekam jejak, skor pengaruh, dan pemetaan jejaring strategis.',
-                'kategoriOptions' => [
-                    ['slug' => 'semua', 'name' => 'Semua Tokoh'],
-                    ['slug' => 'politisi', 'name' => 'Politisi'],
-                    ['slug' => 'akademisi', 'name' => 'Akademisi'],
-                    ['slug' => 'pengamat', 'name' => 'Pengamat'],
-                    ['slug' => 'aktivis', 'name' => 'Aktivis'],
-                    ['slug' => 'tokoh-masyarakat', 'name' => 'Tokoh Masyarakat'],
-                ],
+                'kategoriOptions' => $kategoriOptions,
                 'activeKategori' => $kategori ?: 'semua',
                 'isuOptions' => [
                     ['slug' => 'semua', 'name' => 'Semua Isu'],
@@ -3867,12 +3941,17 @@ HTML;
             'publicQuotes' => $publicQuotes,
         ];
 
-        // Related Tokoh: serumpun & terbagi menjadi Tokoh Eksekutif dan Tokoh Legislatif
+        // Related Tokoh: serumpun (mendukung multi role_categories) & terbagi menjadi Tokoh Eksekutif dan Tokoh Legislatif
+        $tokohCategories = $tokoh->resolvedRoleCategories();
         $related = Tokoh::query()->terbit()
             ->withAvg('reviews as rating_average', 'rating')
             ->withCount('reviews as rating_count')
             ->where('id', '!=', $tokoh->id)
-            ->where('role_category', $tokoh->role_category)
+            ->where(function ($q) use ($tokohCategories) {
+                foreach ($tokohCategories as $cat) {
+                    $q->orWhere(fn ($sub) => $sub->roleCategory($cat));
+                }
+            })
             ->limit(4)
             ->get();
 

@@ -7,6 +7,7 @@ use App\Mail\ArticleRejectionMail;
 use App\Models\Isf\Article;
 use App\Models\Isf\Letter;
 use App\Services\Isf\IsfCacheService;
+use App\Support\IsfOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -31,7 +32,7 @@ class LetterController extends CmsResourceController
 
     protected array $searchColumns = ['sender_name', 'sender_email', 'title', 'body', 'summary', 'sender_city', 'author_role', 'category'];
 
-    protected array $filterColumns = ['moderation_status', 'status', 'category'];
+    protected array $filterColumns = ['moderation_status', 'status', 'category', 'subcategory'];
 
     protected array $order = ['created_at' => 'desc', 'id' => 'desc'];
 
@@ -42,6 +43,7 @@ class LetterController extends CmsResourceController
             'status' => ['nullable', 'string', 'max:50'],
             'moderation_status' => ['nullable', 'string', 'max:50'],
             'category' => ['nullable', 'string', 'max:50'],
+            'subcategory' => ['nullable', 'string', 'max:50'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 
@@ -68,6 +70,10 @@ class LetterController extends CmsResourceController
 
         if ($cat = $request->query('category')) {
             $query->where('category', $cat);
+        }
+
+        if ($sub = trim((string) $request->query('subcategory', ''))) {
+            $query->whereIn('subcategory', IsfOptions::expandSubcategoryFilterCandidates($sub));
         }
 
         foreach ($this->order as $column => $direction) {
@@ -193,7 +199,7 @@ class LetterController extends CmsResourceController
         }
 
         $category = $suratPembaca->category ?: 'opini';
-        $subcategory = $suratPembaca->subcategory ?: 'surat-pembaca';
+        $subcategory = $suratPembaca->subcategory ?: 'politik';
 
         Article::updateOrCreate(
             ['slug' => $slug],
@@ -271,7 +277,7 @@ class LetterController extends CmsResourceController
             $slug = 'artikel-member-'.$suratPembaca->id;
         }
         $category = $suratPembaca->category ?: 'opini';
-        $subcategory = $suratPembaca->subcategory ?: 'surat-pembaca';
+        $subcategory = $suratPembaca->subcategory ?: 'politik';
 
         $existingArt = Article::where(function ($q) use ($suratPembaca) {
             if ($suratPembaca->slug) {

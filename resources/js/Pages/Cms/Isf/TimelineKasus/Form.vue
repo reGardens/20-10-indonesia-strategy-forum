@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
+import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
@@ -47,6 +48,11 @@ const loading = ref(false)
 const saving = ref(false)
 const loadError = ref('')
 const errors = ref({})
+
+function autoSlug(e) {
+  const source = e?.target?.value ?? form.value.judul_kasus
+  form.value.slug = generateSlug(source)
+}
 
 function addEvent() {
   form.value.events.push({
@@ -110,6 +116,10 @@ async function loadData() {
 async function handleSubmit() {
   saving.value = true
   errors.value = {}
+
+  if (!form.value.slug && form.value.judul_kasus) {
+    form.value.slug = generateSlug(form.value.judul_kasus)
+  }
 
   const payload = {
     ...form.value,
@@ -186,6 +196,7 @@ onMounted(() => {
             <Input
               id="judul_kasus"
               v-model="form.judul_kasus"
+              @input="autoSlug"
               placeholder="Contoh: Uji Materiil Ambang Batas Parlemen di Mahkamah Konstitusi"
               required
             />
@@ -250,7 +261,9 @@ onMounted(() => {
             <Input
               id="slug"
               v-model="form.slug"
-              placeholder="Dihasilkan otomatis jika dikosongkan (contoh: ambang-batas-parlemen)"
+              disabled
+              placeholder="Otomatis dibuat dari judul kasus..."
+              class="font-mono text-xs bg-muted/50 text-muted-foreground"
             />
             <p v-if="errors.slug" class="text-xs text-red-600 mt-1">
               {{ errors.slug[0] }}
