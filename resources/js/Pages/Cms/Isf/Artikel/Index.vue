@@ -3,7 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
-import { activeCategories as CATEGORIES, loadCategories } from '@/Pages/Cms/Isf/options'
+import { activeCategories as CATEGORIES, loadCategories, getSubcategoriesFor, getAllSubcategories, getSubcategoryLabel } from '@/Pages/Cms/Isf/options'
 import { confirmDelete, alertSuccess, alertError } from '@/Composables/useAlert'
 import Swal from 'sweetalert2'
 import { useCmsPagination } from '@/Composables/useCmsPagination'
@@ -52,7 +52,14 @@ const search = ref('')
 const statusFilter = ref('')
 const byMemberFilter = ref(false)
 const categoryFilter = ref('')
+const subcategoryFilter = ref('')
 const page = useCmsPagination('/cms/artikel')
+
+const subcategoryFilterOptions = computed(() => {
+  return categoryFilter.value
+    ? getSubcategoriesFor(categoryFilter.value)
+    : getAllSubcategories()
+})
 
 const statusDropdownValue = computed(() => (byMemberFilter.value ? 'by_member' : statusFilter.value))
 const statusDropdownOptions = computed(() => [
@@ -74,7 +81,8 @@ async function loadData() {
       q: search.value || undefined,
       status: statusFilter.value || undefined,
       is_by_member: byMemberFilter.value ? 1 : undefined,
-      category: categoryFilter.value || undefined
+      category: categoryFilter.value || undefined,
+      subcategory: subcategoryFilter.value || undefined
     })
     if (res.last_page && page.value > res.last_page && res.last_page > 0) {
       page.value = res.last_page
@@ -118,6 +126,17 @@ function onStatusChange(val) {
 }
 
 function onCategoryChange() {
+  if (
+    subcategoryFilter.value &&
+    !subcategoryFilterOptions.value.some((s) => s.value === subcategoryFilter.value)
+  ) {
+    subcategoryFilter.value = ''
+  }
+  page.value = 1
+  loadData()
+}
+
+function onSubcategoryChange() {
   page.value = 1
   loadData()
 }
@@ -333,7 +352,17 @@ onMounted(() => {
           v-model="categoryFilter"
           placeholder="Semua Kategori"
           :options="CATEGORIES"
+          class="w-full sm:w-44 lg:w-48"
           @change="onCategoryChange"
+        />
+
+        <FilterSelect
+          id="filter-subkategori"
+          v-model="subcategoryFilter"
+          placeholder="Semua Sub-Kategori"
+          :options="subcategoryFilterOptions"
+          class="w-full sm:w-48 lg:w-52"
+          @change="onSubcategoryChange"
         />
 
         <FilterSelect
@@ -341,6 +370,7 @@ onMounted(() => {
           :model-value="statusDropdownValue"
           placeholder="Semua Status"
           :options="statusDropdownOptions"
+          class="w-full sm:w-44 lg:w-48"
           @change="onStatusChange"
         />
       </div>
@@ -475,7 +505,7 @@ onMounted(() => {
                   v-if="item.subcategory"
                   class="inline-block text-[9.5px] text-muted-foreground font-mono bg-muted/60 px-1 py-0.2 rounded whitespace-nowrap"
                 >
-                  /{{ item.subcategory }}
+                  /{{ getSubcategoryLabel(item.category, item.subcategory) }}
                 </span>
               </div>
             </TableCell>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Isf\Cms;
 use App\Http\Requests\Isf\TokohRequest;
 use App\Models\Isf\Tokoh;
 use App\Services\Isf\IsfCacheService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,11 +18,26 @@ class TokohController extends CmsResourceController
 {
     protected string $model = Tokoh::class;
 
-    protected array $listColumns = ['id', 'slug', 'name', 'position', 'role_category', 'photo_url', 'influence_score', 'is_featured', 'is_influential_weekly', 'show_in_politik', 'status', 'updated_at'];
+    protected array $listColumns = ['id', 'slug', 'name', 'position', 'role_category', 'role_categories', 'photo_url', 'influence_score', 'is_featured', 'is_influential_weekly', 'show_in_politik', 'status', 'updated_at'];
 
     protected array $searchColumns = ['name', 'slug', 'position', 'summary_analysis'];
 
     protected array $filterColumns = ['status', 'role_category', 'show_in_politik', 'is_influential_weekly'];
+
+    protected function applyFilters(Builder $query, Request $request): void
+    {
+        foreach ($this->filterColumns as $column) {
+            $value = $request->query($column);
+            if ($value === null || $value === '') {
+                continue;
+            }
+            if ($column === 'role_category') {
+                $query->roleCategory((string) $value);
+                continue;
+            }
+            $query->where($column, $value);
+        }
+    }
 
     /** Sosok aktif (Pekan Ini & Widget Politik) selalu berada di paling atas daftar */
     protected array $order = [

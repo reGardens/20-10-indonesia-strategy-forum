@@ -5,7 +5,6 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
-import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import {
@@ -17,8 +16,7 @@ import {
   TableBody,
   TableRow,
   TableHead,
-  TableCell,
-  FilterSelect
+  TableCell
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -28,7 +26,6 @@ const items = ref([])
 const loading = ref(true)
 const loadError = ref('')
 const search = ref('')
-const statusFilter = ref('')
 const currentPage = useCmsPagination()
 const perPage = ref(10)
 let searchTimeout = null
@@ -80,24 +77,13 @@ function onSearchInput() {
   }, 200)
 }
 
-function onStatusChange(status) {
-  statusFilter.value = status
-  currentPage.value = 1
-}
-
 const groupedCategories = computed(() => {
   const all = items.value || []
   const parents = all.filter(c => !c.parent_id)
   const q = search.value.trim().toLowerCase()
-  const st = statusFilter.value
 
   const groups = parents.map(parent => {
-    let children = all.filter(c => c.parent_id === parent.id)
-
-    // Filter children by status if active
-    if (st) {
-      children = children.filter(c => (c.status || 'terbit') === st)
-    }
+    const children = all.filter(c => c.parent_id === parent.id)
 
     return {
       ...parent,
@@ -108,31 +94,21 @@ const groupedCategories = computed(() => {
 
   // Handle any orphaned subcategories (whose parent_id is missing or doesn't match parents)
   const parentIds = new Set(parents.map(p => p.id))
-  let orphans = all.filter(c => c.parent_id && !parentIds.has(c.parent_id))
-  if (st) {
-    orphans = orphans.filter(c => (c.status || 'terbit') === st)
-  }
+  const orphans = all.filter(c => c.parent_id && !parentIds.has(c.parent_id))
   if (orphans.length > 0) {
     groups.push({
       id: '__orphans__',
       name: 'Sub-Kategori Lainnya (Tanpa Induk)',
       slug: '-',
       description: 'Daftar sub-kategori yang induk kategorinya tidak ditemukan.',
-      status: 'terbit',
       isOrphan: true,
       children: orphans,
       childCount: orphans.length
     })
   }
 
-  // Filter groups by status & search
+  // Filter groups by search
   return groups.filter(group => {
-    // If status filter is set, parent itself must match status OR have children matching status
-    if (st && (group.status || 'terbit') !== st && group.childCount === 0) {
-      return false
-    }
-
-    // Search query matching
     if (q) {
       const parentMatches = (group.name && group.name.toLowerCase().includes(q)) ||
                             (group.slug && group.slug.toLowerCase().includes(q)) ||
@@ -248,19 +224,6 @@ onMounted(loadData)
           </Button>
         </div>
       </div>
-
-      <div class="flex items-center gap-2 w-full lg:w-auto justify-start py-0.5">
-        <FilterSelect
-          id="filter-status-kategori"
-          v-model="statusFilter"
-          placeholder="Semua Status"
-          :options="[
-            { value: 'terbit', label: 'Terbit' },
-            { value: 'draf', label: 'Draft' }
-          ]"
-          @change="onStatusChange"
-        />
-      </div>
     </div>
 
     <!-- Loading / Error states -->
@@ -283,13 +246,12 @@ onMounted(loadData)
             <TableHead class="w-48 text-center text-xs">Sub-Kategori (Dropdown)</TableHead>
             <TableHead class="w-32 text-xs">Slug</TableHead>
             <TableHead class="text-xs">Deskripsi</TableHead>
-            <TableHead class="w-24 text-center text-xs">Status</TableHead>
             <TableHead class="w-48 text-right text-xs">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="paginatedCategories.length === 0">
-            <TableCell colspan="7" class="text-center py-12 text-xs text-muted-foreground">
+            <TableCell colspan="6" class="text-center py-12 text-xs text-muted-foreground">
               <div class="flex flex-col items-center justify-center gap-2">
                 <IconComponent name="Category" :size="32" class="text-muted-foreground/40" />
                 <p>Belum ada kategori yang sesuai.</p>
@@ -370,11 +332,6 @@ onMounted(loadData)
                 <div class="line-clamp-2">{{ parent.description || '-' }}</div>
               </TableCell>
 
-              <!-- Status -->
-              <TableCell class="text-center" @click.stop>
-                <StatusBadge :status="parent.status || 'terbit'" />
-              </TableCell>
-
               <!-- Aksi Parent -->
               <TableCell class="text-right" @click.stop>
                 <div class="flex items-center justify-end gap-1.5">
@@ -409,10 +366,10 @@ onMounted(loadData)
 
             <!-- Expanded Dropdown Panel: Nested Sub-Categories Table -->
             <TableRow v-if="isExpanded(parent.id)" class="bg-muted/10 border-b border-border/80">
-              <TableCell colspan="7" class="p-0">
+              <TableCell colspan="6" class="p-0">
                 <div class="border-l-4 border-l-red-600 bg-neutral-900/60 dark:bg-neutral-950/70 p-4 sm:p-5 space-y-3.5">
                   <!-- Header Dropdown Panel -->
-                  <div class="flex items-center justify-between pb-2.5 border-b border-border/60">
+                  <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border/60">
                     <div class="flex items-center gap-2">
                       <span class="w-2 h-2 rounded-full bg-red-500"></span>
                       <h4 class="text-xs font-bold text-foreground tracking-wide font-space-grotesk">
@@ -420,6 +377,21 @@ onMounted(loadData)
                         <span class="text-muted-foreground font-normal ml-1">({{ parent.children.length }} sub-kategori)</span>
                       </h4>
                     </div>
+
+                    <Link
+                      v-if="!parent.isOrphan"
+                      :href="`/cms/kategori/create?parent_id=${parent.id}`"
+                      class="shrink-0"
+                    >
+                      <Button
+                        type="button"
+                        size="sm"
+                        class="h-7 px-2.5 text-[11px] bg-red-600 hover:bg-red-700 text-white font-semibold shadow-xs inline-flex items-center gap-1"
+                      >
+                        <IconComponent name="Plus" :size="13" />
+                        <span>Tambah Sub-Kategori</span>
+                      </Button>
+                    </Link>
                   </div>
 
                   <!-- Empty State if Parent has no Children -->
@@ -439,7 +411,6 @@ onMounted(loadData)
                           <th class="px-3 py-2 min-w-[180px]">Nama Sub-Kategori</th>
                           <th class="w-32 px-3 py-2">Slug</th>
                           <th class="px-3 py-2">Deskripsi</th>
-                          <th class="w-24 px-3 py-2 text-center">Status</th>
                           <th class="w-32 px-3 py-2 text-right">Aksi</th>
                         </tr>
                       </thead>
@@ -463,9 +434,6 @@ onMounted(loadData)
                           </td>
                           <td class="px-3 py-2 text-muted-foreground max-w-sm truncate">
                             {{ sub.description || '-' }}
-                          </td>
-                          <td class="px-3 py-2 text-center">
-                            <StatusBadge :status="sub.status || 'terbit'" />
                           </td>
                           <td class="px-3 py-2 text-right">
                             <div class="flex items-center justify-end gap-1">

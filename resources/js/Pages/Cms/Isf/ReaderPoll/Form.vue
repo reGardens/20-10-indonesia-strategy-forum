@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
+import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
@@ -55,15 +56,9 @@ const saving = ref(false)
 const loadError = ref('')
 const errors = ref({})
 
-function autoSlug() {
-  if (!isEdit.value && form.value.question && !form.value.slug) {
-    form.value.slug = form.value.question
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/[\s_-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-  }
+function autoSlug(e) {
+  const source = e?.target?.value ?? form.value.question
+  form.value.slug = generateSlug(source)
 }
 
 function addOption() {
@@ -135,6 +130,9 @@ async function handleSubmit() {
   }
 
   saving.value = true
+  if (!form.value.slug && form.value.question) {
+    form.value.slug = generateSlug(form.value.question)
+  }
   try {
     const payload = {
       question: form.value.question.trim(),
@@ -246,7 +244,7 @@ onMounted(() => {
             id="question"
             v-model="form.question"
             placeholder="Contoh: Apakah Anda setuju dengan efisiensi anggaran Kementerian..."
-            @blur="autoSlug"
+            @input="autoSlug"
             :class="errors.question ? 'border-destructive' : ''"
           />
           <p v-if="errors.question" class="text-xs text-destructive mt-1">
@@ -260,8 +258,9 @@ onMounted(() => {
           <Input
             id="slug"
             v-model="form.slug"
-            placeholder="efisiensi-anggaran-kementerian"
-            :class="errors.slug ? 'border-destructive' : ''"
+            disabled
+            placeholder="Otomatis dibuat dari pertanyaan..."
+            :class="'font-mono text-xs bg-muted/50 text-muted-foreground ' + (errors.slug ? 'border-destructive' : '')"
           />
           <p v-if="errors.slug" class="text-xs text-destructive mt-1">
             {{ errors.slug[0] }}

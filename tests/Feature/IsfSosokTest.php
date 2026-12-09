@@ -90,7 +90,8 @@ class IsfSosokTest extends TestCase
         $resKategori = $this->getJson('/api/isf/sosok?kategori=politisi');
         $resKategori->assertStatus(200);
         foreach ($resKategori->json('items') as $item) {
-            $this->assertEquals('politisi', $item['role_category']);
+            $categories = $item['role_categories'] ?? [$item['role_category']];
+            $this->assertContains('politisi', $categories);
         }
 
         // Filter by issue
@@ -183,5 +184,60 @@ class IsfSosokTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['slug']);
+    }
+
+    public function test_tokoh_supports_multiple_role_categories_and_filter(): void
+    {
+        $admin = User::first() ?? User::create([
+            'name' => 'Admin Test',
+            'email' => 'admin-multi-tokoh-' . uniqid() . '@example.test',
+            'password' => bcrypt('password'),
+        ]);
+        $admin->allowed_features = array_values(array_unique(array_merge(
+            (array) ($admin->allowed_features ?? []),
+            ['tokoh']
+        )));
+        $admin->save();
+
+        $slug = 'tokoh-multi-lembaga-' . uniqid();
+        $resCreate = $this->actingAs($admin)->postJson('/api/cms/tokoh', [
+            'slug' => $slug,
+            'name' => 'Prof. Dr. Multi Lembaga',
+            'position' => 'Politisi & Guru Besar Hukum',
+            'role_categories' => ['politisi', 'akademisi'],
+            'issues' => ['politik', 'hukum'],
+            'matrix_columns' => ['Inisiasi'],
+            'matrix_rows' => [['kebijakan' => 'RUU Pendidikan Tinggi', 'tahap' => 'Pembahasan', 'involvement' => [true]]],
+            'related_articles' => [],
+            'status' => 'terbit',
+        ]);
+
+        $resCreate->assertStatus(201)
+            ->assertJsonPath('data.role_category', 'politisi')
+            ->assertJsonPath('data.role_categories', ['politisi', 'akademisi']);
+
+        $resAkademisi = $this->getJson('/api/isf/sosok?kategori=akademisi');
+        $resAkademisi->assertStatus(200)->assertJsonFragment(['slug' => $slug]);
+
+        $resDetail = $this->getJson("/api/isf/sosok/{$slug}");
+        $resDetail->assertStatus(200)
+            ->assertJsonPath('tokoh.role_categories', ['politisi', 'akademisi']);
+
+        // Edit & tambahkan kategori lembaga tambahan
+        $tokohId = $resCreate->json('data.id');
+        $resUpdate = $this->actingAs($admin)->putJson("/api/cms/tokoh/{$tokohId}", [
+            'slug' => $slug,
+            'name' => 'Prof. Dr. Multi Lembaga',
+            'position' => 'Politisi & Guru Besar Hukum',
+            'role_categories' => ['politisi', 'akademisi', 'pengamat'],
+            'issues' => ['politik', 'hukum'],
+            'matrix_columns' => ['Inisiasi'],
+            'matrix_rows' => [['kebijakan' => 'RUU Pendidikan Tinggi', 'tahap' => 'Pembahasan', 'involvement' => [true]]],
+            'related_articles' => [],
+            'status' => 'terbit',
+        ]);
+
+        $resUpdate->assertStatus(200)
+            ->assertJsonPath('data.role_categories', ['politisi', 'akademisi', 'pengamat']);
     }
 }

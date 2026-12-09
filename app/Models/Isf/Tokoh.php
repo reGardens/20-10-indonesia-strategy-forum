@@ -36,6 +36,7 @@ class Tokoh extends Model
         'name',
         'position',
         'role_category',
+        'role_categories',
         'issues',
         'summary_analysis',
         'bio',
@@ -71,6 +72,7 @@ class Tokoh extends Model
     protected function casts(): array
     {
         return [
+            'role_categories' => 'array',
             'issues' => 'array',
             'career_timeline' => 'array',
             'education' => 'array',
@@ -102,7 +104,50 @@ class Tokoh extends Model
     }
 
     /**
-     * Scope to filter by role category.
+     * Daftar slug kategori lembaga milik tokoh (unik, lowercase), fallback ke role_category.
+     *
+     * @return string[]
+     */
+    public function resolvedRoleCategories(): array
+    {
+        $items = is_array($this->role_categories) ? $this->role_categories : [];
+        $normalized = [];
+
+        foreach ($items as $item) {
+            $slug = strtolower(trim((string) $item));
+            if ($slug !== '' && ! in_array($slug, $normalized, true)) {
+                $normalized[] = $slug;
+            }
+        }
+
+        $primary = strtolower(trim((string) ($this->role_category ?? '')));
+        if ($primary !== '' && ! in_array($primary, $normalized, true)) {
+            if (empty($normalized)) {
+                $normalized[] = $primary;
+            }
+        }
+
+        return ! empty($normalized) ? $normalized : ['politisi'];
+    }
+
+    /**
+     * Label manusiawi terurut untuk setiap kategori lembaga tokoh.
+     *
+     * @param  array<string, string>  $labelMap
+     * @return string[]
+     */
+    public function roleCategoryLabels(array $labelMap = []): array
+    {
+        return array_map(
+            fn (string $slug) => $labelMap[$slug]
+                ?? self::ROLE_CATEGORIES[$slug]
+                ?? ucwords(str_replace('-', ' ', $slug)),
+            $this->resolvedRoleCategories()
+        );
+    }
+
+    /**
+     * Scope to filter by role category (supports primary column & role_categories JSON array).
      */
     public function scopeRoleCategory(Builder $query, ?string $category): Builder
     {
@@ -110,7 +155,12 @@ class Tokoh extends Model
             return $query;
         }
 
-        return $query->where('role_category', strtolower(trim($category)));
+        $term = strtolower(trim($category));
+
+        return $query->where(function (Builder $q) use ($term) {
+            $q->where('role_category', $term)
+                ->orWhereJsonContains('role_categories', $term);
+        });
     }
 
     /**

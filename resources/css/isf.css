@@ -576,9 +576,9 @@ html, body {
 
 /* Column/section label: "○ TOP NEWS" (red outlined circle + dark caps). */
 .isf-theme .isf-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.625rem;
+    position: relative;
+    display: inline-block;
+    padding-left: 1.125rem;
     font-family:
         "DINish",
         "Helvetica Neue",
@@ -594,14 +594,33 @@ html, body {
 }
 
 .isf-theme .isf-label::before {
+    position: absolute;
+    left: 0;
+    top: calc(0.62em - 0.3125rem);
     width: 0.625rem;
     height: 0.625rem;
-    flex: 0 0 auto;
     border: 2px solid #e10600;
     border-radius: 9999px;
-    /* Kompensasi metrik DINish (asc 1050, desc -248, cap 707) agar sejajar optik huruf kapital. */
-    transform: translateY(0.04em);
     content: "";
+}
+
+.isf-theme .isf-heading-group {
+    position: relative;
+    line-height: 1.15;
+}
+
+.isf-theme .isf-heading-group .isf-label.isf-label--flow {
+    position: static;
+    display: inline;
+    padding-left: 0;
+}
+
+.isf-theme .isf-heading-eyebrow {
+    display: inline;
+    margin-left: 0.45rem;
+    vertical-align: baseline;
+    line-height: 1.2;
+    white-space: normal;
 }
 
 /* Lingkaran merah berlubang & titik bulat agar tidak ter-reset menjadi kotak oleh :where(.rounded-full). */
@@ -681,7 +700,25 @@ html, body {
 .isf-theme time.isf-byline,
 .isf-theme .isf-byline time {
     font-size: 0.5rem;
+    font-weight: 600;
     line-height: 1.15;
+}
+
+/* Breadcrumb: sejajarkan teks & ikon secara optis tanpa gap berlebih di mobile. */
+.isf-theme nav[aria-label="Breadcrumb"],
+.isf-theme nav[aria-label="Breadcrumb"] ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.isf-theme nav[aria-label="Breadcrumb"] :where(a, span, li) {
+    line-height: 1.15;
+}
+
+.isf-theme nav[aria-label="Breadcrumb"] li {
+    display: inline-flex;
+    align-items: center;
 }
 
 /* Column-header row cell with a hairline beneath. */
@@ -907,7 +944,7 @@ html, body {
 }
 
 .isf-theme .isf-label.isf-label--section {
-    gap: 0.5rem;
+    padding-left: 1.125rem;
     font-family:
         "DINish",
         "Helvetica Neue",
@@ -924,19 +961,19 @@ html, body {
 .isf-theme .isf-label.isf-label--section::before {
     width: 0.625rem;
     height: 0.625rem;
-    /* DINish Title Case: titik tengah kap & x-height berada ~0.05em di bawah tengah line-box. */
-    transform: translateY(0.05em);
+    top: calc(0.64em - 0.3125rem);
 }
 
 @media (min-width: 640px) {
     .isf-theme .isf-label.isf-label--section {
-        gap: 0.625rem;
+        padding-left: 1.325rem;
         font-size: 1.375rem;
     }
 
     .isf-theme .isf-label.isf-label--section::before {
         width: 0.7rem;
         height: 0.7rem;
+        top: calc(0.64em - 0.35rem);
     }
 }
 

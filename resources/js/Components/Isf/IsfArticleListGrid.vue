@@ -62,15 +62,15 @@ defineProps({
                             </IsfLink>
                         </h3>
                         <div
-                            class="isf-byline isf-byline--compact mt-1.5 flex items-center justify-between gap-2 text-neutral-500"
+                            class="isf-byline isf-byline--compact mt-1.5 flex items-center justify-between gap-2 text-neutral-600"
                         >
-                            <span class="min-w-0 truncate font-medium text-neutral-700">
+                            <span class="min-w-0 truncate font-semibold text-neutral-700">
                                 {{ item.author || defaultAuthor }}
                             </span>
                             <time
                                 v-if="item.publishedAt"
                                 :datetime="item.publishedAt"
-                                class="isf-date shrink-0 text-neutral-500"
+                                class="isf-date shrink-0 font-semibold text-neutral-600"
                             >
                                 {{ formatDate(item.publishedAt) }}
                             </time>
@@ -120,14 +120,14 @@ defineProps({
                                 </IsfLink>
                             </h3>
                         </div>
-                        <div class="isf-byline isf-byline--compact pt-3 border-t border-neutral-100 flex items-center justify-between gap-2 text-neutral-500 mt-auto">
-                            <span class="min-w-0 truncate font-medium text-neutral-700">
+                        <div class="isf-byline isf-byline--compact pt-3 border-t border-neutral-100 flex items-center justify-between gap-2 text-neutral-600 mt-auto">
+                            <span class="min-w-0 truncate font-semibold text-neutral-700">
                                 {{ item.author || defaultAuthor }}
                             </span>
                             <time
                                 v-if="item.publishedAt"
                                 :datetime="item.publishedAt"
-                                class="isf-date shrink-0 text-neutral-500"
+                                class="isf-date shrink-0 font-semibold text-neutral-600"
                             >
                                 {{ formatDate(item.publishedAt) }}
                             </time>

@@ -64,6 +64,18 @@ async function loadLembagaOptions() {
   } catch (e) {}
 }
 
+function getItemRoleCategories(item) {
+  const list = Array.isArray(item?.role_categories) ? item.role_categories.filter(Boolean) : []
+  if (list.length > 0) return list
+  return item?.role_category ? [item.role_category] : ['politisi']
+}
+
+function getCategoryLabel(slug) {
+  const found = lembagaOptions.value.find((opt) => opt.value === slug)
+  if (found?.label) return found.label
+  return String(slug || 'Tokoh').replace(/-/g, ' ')
+}
+
 function getCategoryColor(cat) {
   switch (cat) {
     case 'politisi':
@@ -271,7 +283,7 @@ onMounted(() => {
             <TableHead class="w-12 text-center text-xs">#</TableHead>
             <TableHead class="w-16 text-center text-xs">Foto</TableHead>
             <TableHead class="min-w-[190px] w-[24%]">Sosok & Profil</TableHead>
-            <TableHead class="w-28">Lembaga</TableHead>
+            <TableHead class="w-40">Lembaga</TableHead>
             <TableHead class="min-w-[150px] w-[18%]">Jabatan / Posisi</TableHead>
             <TableHead class="w-20 text-center">Status</TableHead>
             <TableHead class="w-36 text-center">Sosok Pekan Ini</TableHead>
@@ -318,12 +330,16 @@ onMounted(() => {
               </div>
             </TableCell>
             <TableCell>
-              <span
-                class="text-[11px] font-semibold px-2 py-0.5 rounded border capitalize"
-                :class="getCategoryColor(item.role_category)"
-              >
-                {{ item.role_category || 'Tokoh' }}
-              </span>
+              <div class="flex flex-wrap gap-1">
+                <span
+                  v-for="catSlug in getItemRoleCategories(item)"
+                  :key="catSlug"
+                  class="text-[9px] font-semibold px-1.5 py-0.5 rounded border capitalize leading-tight whitespace-nowrap"
+                  :class="getCategoryColor(catSlug)"
+                >
+                  {{ getCategoryLabel(catSlug) }}
+                </span>
+              </div>
             </TableCell>
             <TableCell class="text-xs text-foreground font-medium">
               <div class="line-clamp-2">{{ item.position }}</div>

@@ -4,26 +4,19 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { useCmsForm } from '@/Composables/useCmsForm'
+import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
-import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import {
-  Button,
   Input,
   Label,
   Card,
   CardHeader,
   CardTitle,
   CardDescription,
-  CardContent,
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem
+  CardContent
 } from '@/Components/UI'
-import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 defineOptions({ layout: CmsLayout })
 
@@ -32,7 +25,6 @@ const props = defineProps({
 })
 
 const isEdit = computed(() => Boolean(props.id))
-let slugTouched = false
 const allCategories = ref([])
 
 const { form, err, loading, loadError, saving, save, load } = useCmsForm({
@@ -49,74 +41,60 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
   }
 })
 
+if (!props.id && typeof window !== 'undefined') {
+  const urlParams = new URLSearchParams(window.location.search)
+  if (urlParams.has('parent_id')) {
+    const pId = Number(urlParams.get('parent_id'))
+    if (!isNaN(pId) && pId > 0) {
+      form.parent_id = pId
+    }
+  }
+}
+
+const isSubcategoryMode = computed(() => Boolean(form.parent_id))
+const parentCategoryName = computed(() => {
+  if (!form.parent_id) return ''
+  const parent = allCategories.value.find((c) => Number(c.id) === Number(form.parent_id))
+  return parent?.name || ''
+})
+
 async function loadParentCategories() {
   try {
-    const res = await cmsResources.kategori.list({ per_page: 100 })
+    const res = await cmsResources.kategori.list({ per_page: 500 })
     allCategories.value = Array.isArray(res) ? res : (res?.data || [])
-    if (!props.id && typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search)
-      if (urlParams.has('parent_id')) {
-        const pId = Number(urlParams.get('parent_id'))
-        if (!isNaN(pId)) form.parent_id = pId
-      }
-    }
   } catch {}
+}
+
+async function handleSave() {
+  if (!form.slug && form.name) {
+    form.slug = generateSlug(form.name)
+  }
+  form.status = 'terbit'
+  await save()
 }
 
 onMounted(loadParentCategories)
 
-const availableParents = computed(() => {
-  return allCategories.value.filter(c => {
-    // Tidak boleh memilih dirinya sendiri atau sesama sub-kategori
-    if (props.id && c.id === props.id) return false
-    return !c.parent_id
-  })
-})
-
-const parentIdValue = computed({
-  get() {
-    return form.parent_id ? String(form.parent_id) : '__NONE__'
-  },
-  set(val) {
-    form.parent_id = (!val || val === '__NONE__') ? null : Number(val)
-  }
-})
-
-function generateSlug(val) {
-  if (!val) return ''
-  return val
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)+/g, '')
-}
-
 function onNameInput(e) {
-  const val = e.target.value
-  if (!val || !val.trim()) {
-    form.slug = ''
-    return
-  }
-  if (!slugTouched && !isEdit.value) {
-    form.slug = generateSlug(val)
-  }
-}
-
-function onSlugInput() {
-  slugTouched = true
+  form.slug = generateSlug(e?.target?.value ?? form.name)
 }
 </script>
 
 <template>
-  <Head :title="(isEdit ? 'Edit Kategori' : 'Tambah Kategori') + ' — Indonesia Strategy Forum'" />
+  <Head :title="(isEdit ? (isSubcategoryMode ? 'Edit Sub-Kategori' : 'Edit Kategori') : (isSubcategoryMode ? 'Tambah Sub-Kategori' : 'Tambah Kategori')) + ' — Indonesia Strategy Forum'" />
 
   <div class="p-4 sm:p-6 space-y-6 w-full">
     <CmsFormHeader
       back-href="/cms/kategori"
-      :title="isEdit ? 'Edit Kategori' : 'Tambah Kategori Baru'"
-      :subtitle="isEdit ? `Mengubah data kategori #${props.id}` : 'Tambahkan kategori baru untuk pengelompokan konten artikel, isu, infografik, dan banner.'"
-      save-label="Simpan Kategori"
+      :title="isEdit ? (isSubcategoryMode ? 'Edit Sub-Kategori' : 'Edit Kategori') : (isSubcategoryMode ? 'Tambah Sub-Kategori Baru' : 'Tambah Kategori Baru')"
+      :subtitle="isEdit
+        ? `Mengubah data ${isSubcategoryMode ? 'sub-kategori' : 'kategori'} #${props.id}${parentCategoryName ? ` di bawah kategori &quot;${parentCategoryName}&quot;` : ''}.`
+        : (isSubcategoryMode
+          ? `Tambahkan sub-kategori baru${parentCategoryName ? ` di bawah kategori &quot;${parentCategoryName}&quot;` : ''}. Otomatis aktif setelah disimpan.`
+          : 'Tambahkan kategori utama baru untuk pengelompokan konten. Otomatis aktif setelah disimpan.')"
+      :save-label="isSubcategoryMode ? 'Simpan Sub-Kategori' : 'Simpan Kategori'"
       :saving="saving"
-      @save="save"
+      @save="handleSave"
     />
 
     <!-- Loading / Error states -->
@@ -124,24 +102,30 @@ function onSlugInput() {
     <ErrorMessage v-else-if="loadError" :message="loadError" @retry="load" />
 
     <!-- Form Content -->
-    <form v-else @submit.prevent="save" class="space-y-6">
+    <form v-else @submit.prevent="handleSave" class="space-y-6">
       <Card class="bg-card border-border shadow-sm">
         <CardHeader class="pb-4">
-          <CardTitle class="text-base font-semibold text-foreground">Informasi Kategori</CardTitle>
+          <CardTitle class="text-base font-semibold text-foreground">
+            {{ isSubcategoryMode ? 'Informasi Sub-Kategori' : 'Informasi Kategori' }}
+          </CardTitle>
           <CardDescription class="text-xs text-muted-foreground">
-            Nama kategori, slug sistem, dan deskripsi kategori.
+            {{ isSubcategoryMode
+              ? `Nama sub-kategori${parentCategoryName ? ` untuk ${parentCategoryName}` : ''}, slug sistem, dan deskripsi.`
+              : 'Nama kategori, slug sistem, dan deskripsi kategori. (Kategori baru otomatis berstatus aktif.)' }}
           </CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Nama Kategori -->
             <div class="space-y-1.5">
-              <Label for="name" class="text-xs font-medium text-foreground">Nama Kategori *</Label>
+              <Label for="name" class="text-xs font-medium text-foreground">
+                {{ isSubcategoryMode ? 'Nama Sub-Kategori *' : 'Nama Kategori *' }}
+              </Label>
               <Input
                 id="name"
                 v-model="form.name"
                 @input="onNameInput"
-                placeholder="Contoh: Politik, Hukum, Kebijakan Publik..."
+                :placeholder="isSubcategoryMode ? 'Contoh: Pendidikan, Pemilu, Hukum...' : 'Contoh: Politik, Hukum, Kebijakan Publik...'"
                 class="h-9 text-xs font-medium"
               />
               <p v-if="err('name')" class="text-xs text-red-400 mt-1">{{ err('name') }}</p>
@@ -153,12 +137,12 @@ function onSlugInput() {
               <Input
                 id="slug"
                 v-model="form.slug"
-                @input="onSlugInput"
-                placeholder="Contoh: politik, hukum, kebijakan..."
-                class="h-9 text-xs font-mono"
+                disabled
+                placeholder="Otomatis dibuat dari nama..."
+                class="h-9 text-xs font-mono bg-muted/50 text-muted-foreground"
               />
               <p class="text-[11px] text-muted-foreground">
-                Pengenal unik kategori dalam sistem (huruf kecil dan tanda hubung).
+                Pengenal unik {{ isSubcategoryMode ? 'sub-kategori' : 'kategori' }} dalam sistem (otomatis dibuat dari nama).
               </p>
               <p v-if="err('slug')" class="text-xs text-red-400 mt-1">{{ err('slug') }}</p>
             </div>
@@ -166,7 +150,9 @@ function onSlugInput() {
 
           <!-- Deskripsi -->
           <div class="space-y-1.5">
-            <Label for="description" class="text-xs font-medium text-foreground">Deskripsi Kategori (Opsional)</Label>
+            <Label for="description" class="text-xs font-medium text-foreground">
+              {{ isSubcategoryMode ? 'Deskripsi Sub-Kategori (Opsional)' : 'Deskripsi Kategori (Opsional)' }}
+            </Label>
             <textarea
               id="description"
               v-model="form.description"
@@ -175,27 +161,6 @@ function onSlugInput() {
               class="w-full rounded-md border border-input bg-background px-3 py-2 text-xs text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             ></textarea>
             <p v-if="err('description')" class="text-xs text-red-400 mt-1">{{ err('description') }}</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      <!-- Status Card -->
-      <Card class="bg-card border-border shadow-sm">
-        <CardHeader class="pb-4">
-          <CardTitle class="text-base font-semibold text-foreground">Status Publikasi</CardTitle>
-          <CardDescription class="text-xs text-muted-foreground">
-            Hanya kategori berstatus "Terbit" yang muncul pada pilihan publik dan modul CMS lainnya.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div class="max-w-xs">
-            <StatusSelectWithBadge
-              id="status-kategori"
-              v-model="form.status"
-              label="Status Kategori"
-              :required="true"
-            />
-            <p v-if="err('status')" class="text-xs text-red-400 mt-1">{{ err('status') }}</p>
           </div>
         </CardContent>
       </Card>

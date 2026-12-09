@@ -213,13 +213,13 @@ watch(
     <div class="isf-content-layer min-h-screen bg-white text-neutral-900 pb-20">
         <!-- ═══ 1. HEADER HERO RUBRIK (NAVY EDITORIAL RINGKAS) ═════════════════════ -->
         <header
-            class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 lg:pt-8 pb-4 sm:pb-6"
+            class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6"
         >
             <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
                 <!-- Breadcrumb Nav -->
                 <nav
                     aria-label="Breadcrumb"
-                    class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0"
+                    class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 select-none min-w-0 leading-none"
                 >
                     <RouterLink
                         to="/beranda"
@@ -449,7 +449,7 @@ watch(
                         id="headline-kebijakan"
                         :title="
                             activeSubkategoriName
-                                ? `Sorotan Kebijakan Publik · ${activeSubkategoriName}`
+                                ? `Daftar Artikel ${activeSubkategoriName}`
                                 : 'Sorotan Kebijakan Publik'
                         "
                         size="lg"
@@ -521,9 +521,14 @@ watch(
                         size="lg"
                         :class="sectionPad"
                     >
-                        <template #eyebrow
-                            >Risalah Riset & Dokumen Resmi</template
-                        >
+                        <template #eyebrow>
+                            <span class="sm:hidden"
+                                >({{ policyBriefs.length }})</span
+                            >
+                            <span class="hidden sm:inline"
+                                >{{ policyBriefs.length }} Policy Brief</span
+                            >
+                        </template>
                     </SectionHeading>
                 </div>
 
@@ -560,9 +565,14 @@ watch(
                         size="lg"
                         :class="sectionPad"
                     >
-                        <template #eyebrow
-                            >Data &amp; Statistik Kebijakan Strategis</template
-                        >
+                        <template #eyebrow>
+                            <span class="sm:hidden"
+                                >({{ insightSlides.length }})</span
+                            >
+                            <span class="hidden sm:inline"
+                                >{{ insightSlides.length }} Insight</span
+                            >
+                        </template>
                     </SectionHeading>
                 </div>
 
@@ -589,11 +599,7 @@ watch(
                         title="Database Peraturan & Rekomendasi Kebijakan"
                         size="lg"
                         :class="sectionPad"
-                    >
-                        <template #eyebrow
-                            >Rujukan Resmi Regulasi & Dokumen Publik</template
-                        >
-                    </SectionHeading>
+                    />
                 </div>
 
                 <div :class="[sectionPad, 'py-6 sm:py-8 space-y-6']">

@@ -31,7 +31,8 @@ class PolicySectorRequest extends FormRequest
 
     public function rules(): array
     {
-        $sectorId = $this->route('kategori_sektor')?->id ?? $this->route('kategoriSector')?->id;
+        $param = $this->route('kategoriSektor') ?? $this->route('kategori_sektor') ?? $this->route('kategoriSector');
+        $sectorId = is_object($param) ? $param->id : (is_numeric($param) ? (int) $param : null);
 
         return [
             'nama' => $this->textRules(true, 150),

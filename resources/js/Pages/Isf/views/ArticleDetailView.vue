@@ -103,7 +103,7 @@ watch(
 
 <template>
     <div
-        class="isf-mobile-gutter w-full px-4 py-8 sm:px-6 sm:py-10 md:px-8 xl:px-12"
+        class="isf-mobile-gutter w-full px-4 py-3 sm:px-6 sm:py-8 lg:py-10 md:px-8 xl:px-12"
     >
         <ArtikelSkeleton v-if="status === 'loading'" variant="artikel" />
 
@@ -133,9 +133,9 @@ watch(
             </router-link>
         </div>
 
-        <div v-else class="space-y-10">
+        <div v-else class="space-y-4 sm:space-y-8 lg:space-y-10">
             <!-- Breadcrumb (Beranda / Kategori / Detail Artikel — berlaku semua viewport) -->
-            <nav aria-label="Breadcrumb" class="isf-col-head">
+            <nav aria-label="Breadcrumb" class="isf-col-head !min-h-0 py-1.5 sm:py-2">
                 <ol
                     class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-ui text-[12px] font-bold uppercase tracking-[0.12em]"
                 >

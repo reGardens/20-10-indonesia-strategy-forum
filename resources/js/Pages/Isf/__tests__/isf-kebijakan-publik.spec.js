@@ -238,7 +238,8 @@ describe("KebijakanPublikView.vue", () => {
         expect(root.textContent).toContain("KEBIJAKAN PUBLIK");
         expect(root.textContent).toContain("Uji Headline Sorotan Kebijakan Publik");
         expect(root.textContent).toContain("Policy Brief & Rekomendasi Kebijakan");
-        expect(root.textContent).toContain("Data & Statistik Kebijakan Strategis");
+        expect(root.textContent).toContain("ISF Insight (Grafik)");
+        expect(root.textContent).toContain("1 Insight");
         expect(root.textContent).toContain("Database Peraturan & Rekomendasi Kebijakan");
         expect(root.textContent).toContain("Uji Artikel Transformasi Kesehatan Nasional");
         expect(root.querySelector('section[aria-labelledby="headline-kebijakan"] .divide-y.lg\\:hidden')).not.toBeNull();
@@ -259,6 +260,15 @@ describe("KebijakanPublikView.vue", () => {
             "Pemilu",
             "Pendidikan",
         ]);
+
+        const pendidikanBtn = Array.from(tablist.querySelectorAll("button")).find(
+            (b) => b.textContent.trim() === "Pendidikan",
+        );
+        expect(pendidikanBtn).toBeDefined();
+        pendidikanBtn.click();
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 30));
+        expect(root.querySelector("#headline-kebijakan")?.textContent.trim()).toBe("Daftar Artikel Pendidikan");
     });
 });
 

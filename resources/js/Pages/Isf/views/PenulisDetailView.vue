@@ -321,7 +321,7 @@ function formatDate(val) {
 
               <!-- Footer with Date & CTA -->
               <div class="pt-3 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-500 mt-auto">
-                <time v-if="card.publishedAt" :datetime="card.publishedAt" class="isf-byline isf-date font-ui tabular-nums">
+                <time v-if="card.publishedAt" :datetime="card.publishedAt" class="isf-byline isf-date font-semibold text-neutral-600 font-ui tabular-nums">
                   {{ formatDate(card.publishedAt) }}
                 </time>
                 <IsfLink

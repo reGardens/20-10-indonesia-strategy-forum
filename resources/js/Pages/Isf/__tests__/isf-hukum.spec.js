@@ -236,5 +236,14 @@ describe("HukumView.vue", () => {
         expect(root.querySelector('nav[aria-label="pagination"] button')?.className).toContain("h-7");
         const tablist = root.querySelector('[role="tablist"]');
         expect(tablist?.textContent).toContain("Penegakkan Hukum");
+
+        const putusanBtn = Array.from(tablist.querySelectorAll("button")).find(
+            (b) => b.textContent.trim() === "Putusan",
+        );
+        expect(putusanBtn).toBeDefined();
+        putusanBtn.click();
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 30));
+        expect(root.querySelector("#headline-hukum")?.textContent.trim()).toBe("Daftar Artikel Putusan");
     });
 });

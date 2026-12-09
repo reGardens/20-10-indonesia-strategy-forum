@@ -134,11 +134,17 @@ function resetAllFilters() {
 }
 
 // Dynamic Page Title
+const activeKategoriName = computed(() => {
+  const cat = currentKategori.value
+  if (!cat || cat === 'semua') return null
+  const opt = rubrik.value.kategoriOptions?.find(o => o.slug === cat)
+  return opt?.name || cat
+})
+
 const pageTitle = computed(() => {
   const cat = currentKategori.value
   if (cat && cat !== 'semua') {
-    const opt = rubrik.value.kategoriOptions?.find(o => o.slug === cat)
-    const label = opt ? opt.name : cat.toUpperCase()
+    const label = activeKategoriName.value || cat.toUpperCase()
     return `Tokoh ${label} — Rubrik Sosok · Indonesia Strategy Forum`
   }
   return 'Sosok & Tokoh Berpengaruh Nasional · Indonesia Strategy Forum'
@@ -230,10 +236,10 @@ watch(
 <template>
   <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- ═══ 1. HEADER HERO RUBRIK SOSOK (Gaya Editorial Navy Ringkas) ═══ -->
-    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 lg:pt-8 pb-4 sm:pb-6">
+    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
         <!-- Breadcrumb Nav -->
-        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-2 sm:mb-3 select-none min-w-0">
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 select-none min-w-0 leading-none">
           <RouterLink to="/beranda" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Beranda</RouterLink>
           <IconChevronRight class="w-3 h-3 opacity-60 shrink-0" />
           <RouterLink
@@ -414,7 +420,7 @@ watch(
         <div class="border-b border-neutral-200">
           <SectionHeading
             id="direktori-tokoh-title"
-            :title="currentKategori !== 'semua' ? `Tokoh Klaster: ${currentKategori.toUpperCase()}` : 'Direktori Tokoh Nasional'"
+            :title="activeKategoriName ? (activeKategoriName.startsWith('Tokoh') ? `Daftar ${activeKategoriName}` : `Daftar Tokoh ${activeKategoriName}`) : 'Direktori Tokoh Nasional'"
             size="lg"
             :class="sectionPad"
           >

@@ -119,6 +119,7 @@ class IsfPolitikTest extends TestCase
             $titles->push($res->json('headline.title'));
         }
         $this->assertTrue($titles->contains('Uji Artikel Pemilu'));
+        $this->assertFalse($titles->contains('Uji Artikel Partai'));
 
         // Web routes for subcategories
         $this->get('/politik/pemilu')->assertOk();
@@ -234,6 +235,22 @@ class IsfPolitikTest extends TestCase
         ])->assertCreated()->json('data');
 
         $this->assertSame($parentCat['id'], $subCat['parent_id']);
+
+        // Update slug on parent & subcategory
+        $newParentSlug = 'politik-induk-upd-' . uniqid();
+        $this->putJson("/api/cms/kategori/{$parentCat['id']}", [
+            'name' => 'Politik Induk Updated',
+            'slug' => $newParentSlug,
+            'description' => 'Induk updated',
+        ])->assertOk()->assertJsonPath('data.slug', $newParentSlug);
+
+        $newSubSlug = 'sub-upd-' . uniqid();
+        $this->putJson("/api/cms/kategori/{$subCat['id']}", [
+            'parent_id' => $parentCat['id'],
+            'name' => 'Subkategori Updated',
+            'slug' => $newSubSlug,
+            'description' => 'Anak updated',
+        ])->assertOk()->assertJsonPath('data.slug', $newSubSlug);
 
         // Article with subcategory
         $art = $this->postJson('/api/cms/artikel', [

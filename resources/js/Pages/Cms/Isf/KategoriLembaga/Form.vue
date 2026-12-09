@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
+import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
@@ -44,15 +45,9 @@ const saving = ref(false)
 const loadError = ref('')
 const errors = ref({})
 
-function autoSlug() {
-  if (!isEdit.value && form.value.nama && !form.value.slug) {
-    form.value.slug = form.value.nama
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/[\s_-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-  }
+function autoSlug(e) {
+  const source = e?.target?.value ?? form.value.nama
+  form.value.slug = generateSlug(source)
 }
 
 async function loadData() {
@@ -78,6 +73,10 @@ async function loadData() {
 async function handleSubmit() {
   saving.value = true
   errors.value = {}
+
+  if (!form.value.slug && form.value.nama) {
+    form.value.slug = generateSlug(form.value.nama)
+  }
 
   const payload = {
     ...form.value,
@@ -144,7 +143,7 @@ onMounted(() => {
               placeholder="e.g. Legislatif, Eksekutif, Pakar & Akademisi"
               class="h-9 text-xs"
               required
-              @blur="autoSlug"
+              @input="autoSlug"
             />
             <p v-if="errors.nama" class="text-xs text-red-500 font-medium">{{ errors.nama[0] }}</p>
           </div>
@@ -156,12 +155,12 @@ onMounted(() => {
               id="slug"
               v-model="form.slug"
               type="text"
-              placeholder="e.g. legislatif, eksekutif, pakar"
-              class="h-9 text-xs font-mono"
-              required
+              disabled
+              placeholder="Otomatis dibuat dari nama lembaga..."
+              class="h-9 text-xs font-mono bg-muted/50 text-muted-foreground"
             />
             <p class="text-[11px] text-muted-foreground">
-              Slug unik digunakan sebagai nilai klasifikasi internal (contoh: legislatif, eksekutif, pakar).
+              Slug unik otomatis dibuat dari nama lembaga (contoh: legislatif, eksekutif, pakar).
             </p>
             <p v-if="errors.slug" class="text-xs text-red-500 font-medium">{{ errors.slug[0] }}</p>
           </div>

@@ -232,9 +232,9 @@ watch(
 <template>
   <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- ═══ HEADER HERO RUBRIK SURVEI ═══ -->
-    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-3.5 sm:pt-6 lg:pt-8 pb-4 sm:pb-6">
+    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6">
       <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
-        <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[10px] sm:text-xs text-neutral-400 mb-2 sm:mb-3">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 leading-none">
           <RouterLink to="/beranda" class="hover:text-white transition-colors">Beranda</RouterLink>
           <IconChevronRight class="w-3 h-3 opacity-60" />
           <span class="text-white font-bold">Survei</span>

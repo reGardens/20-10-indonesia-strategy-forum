@@ -523,14 +523,14 @@ const videoData = computed(() => {
                             {{ item.title }}
                         </h3>
                         <div
-                            class="isf-byline isf-byline--compact mt-1.5 lg:mt-auto lg:pt-1.5 flex items-center justify-between gap-2 text-neutral-500"
+                            class="isf-byline isf-byline--compact mt-1.5 lg:mt-auto lg:pt-1.5 flex items-center justify-between gap-2 text-neutral-600"
                         >
                             <span
-                                class="min-w-0 truncate font-medium text-neutral-700"
+                                class="min-w-0 truncate font-semibold text-neutral-700"
                             >
                                 {{ getAuthorName(item) }}
                             </span>
-                            <time :datetime="item.publishedAt" class="isf-date shrink-0">
+                            <time :datetime="item.publishedAt" class="isf-date shrink-0 font-semibold text-neutral-600">
                                 {{ formatDate(item.publishedAt) }}
                             </time>
                         </div>
@@ -919,19 +919,19 @@ const videoData = computed(() => {
                         </h3>
                         <p
                             v-if="item.summary"
-                            class="mt-0.5 font-serif text-[12px] leading-[1.35] text-neutral-600 line-clamp-2 lg:mt-1.5 lg:leading-[1.4] lg:text-[13px]"
+                            class="hidden lg:block lg:mt-1.5 font-serif lg:text-[13px] lg:leading-[1.4] text-neutral-600 line-clamp-2"
                         >
                             {{ item.summary }}
                         </p>
                         <div
-                            class="isf-byline isf-byline--compact mt-1.5 lg:mt-auto lg:pt-1.5 flex items-center justify-between gap-2 text-neutral-500"
+                            class="isf-byline isf-byline--compact mt-1.5 lg:mt-auto lg:pt-1.5 flex items-center justify-between gap-2 text-neutral-600"
                         >
                             <span
-                                class="min-w-0 truncate font-medium text-neutral-700"
+                                class="min-w-0 truncate font-semibold text-neutral-700"
                             >
                                 {{ getAuthorName(item) }}
                             </span>
-                            <time :datetime="item.publishedAt" class="isf-date shrink-0">
+                            <time :datetime="item.publishedAt" class="isf-date shrink-0 font-semibold text-neutral-600">
                                 {{ formatDate(item.publishedAt) }}
                             </time>
                         </div>
@@ -1027,12 +1027,12 @@ const videoData = computed(() => {
                         </p>
 
                         <div
-                            class="mt-2 lg:mt-3.5 flex items-center justify-between text-[8px] text-neutral-400 font-ui"
+                            class="mt-2 lg:mt-3.5 flex items-center justify-between text-[8px] font-semibold text-neutral-400 font-ui"
                         >
                             <span>{{
                                 videoData.featured.author || "Dewan Pakar ISF"
                             }}</span>
-                            <time :datetime="videoData.featured.publishedAt" class="isf-date text-[8px]">{{
+                            <time :datetime="videoData.featured.publishedAt" class="isf-date font-semibold text-[8px]">{{
                                 formatDate(videoData.featured.publishedAt)
                             }}</time>
                         </div>
@@ -1093,7 +1093,7 @@ const videoData = computed(() => {
                                 </h4>
                                 <time
                                     :datetime="item.publishedAt"
-                                    class="isf-date text-[8px] text-neutral-400 font-ui mt-0.5 lg:mt-1 block"
+                                    class="isf-date font-semibold text-[8px] text-neutral-400 font-ui mt-0.5 lg:mt-1 block"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>

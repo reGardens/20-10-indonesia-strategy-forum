@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
-import { activeCategories as CATEGORIES, loadCategories } from '@/Pages/Cms/Isf/options'
+import { activeCategories as CATEGORIES, loadCategories, getSubcategoriesFor, getAllSubcategories, getSubcategoryLabel } from '@/Pages/Cms/Isf/options'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
 import Swal from 'sweetalert2'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
@@ -51,9 +51,16 @@ const loadError = ref('')
 const search = ref('')
 const statusFilter = ref('')
 const categoryFilter = ref('')
+const subcategoryFilter = ref('')
 const currentPage = ref(1)
 const perPage = ref(10)
 let searchTimeout = null
+
+const subcategoryFilterOptions = computed(() => {
+  return categoryFilter.value
+    ? getSubcategoriesFor(categoryFilter.value)
+    : getAllSubcategories()
+})
 
 const paginatedItems = computed(() => {
   const start = (currentPage.value - 1) * perPage.value
@@ -68,6 +75,7 @@ async function loadData() {
       q: search.value || undefined,
       status: statusFilter.value || undefined,
       category: categoryFilter.value || undefined,
+      subcategory: subcategoryFilter.value || undefined,
     })
     items.value = res.data?.data || res.data || []
   } catch (err) {
@@ -92,6 +100,17 @@ function onStatusChange(status) {
 }
 
 function onCategoryChange() {
+  if (
+    subcategoryFilter.value &&
+    !subcategoryFilterOptions.value.some((s) => s.value === subcategoryFilter.value)
+  ) {
+    subcategoryFilter.value = ''
+  }
+  currentPage.value = 1
+  loadData()
+}
+
+function onSubcategoryChange() {
   currentPage.value = 1
   loadData()
 }
@@ -245,7 +264,17 @@ onMounted(async () => {
           v-model="categoryFilter"
           placeholder="Semua Kategori"
           :options="CATEGORIES"
+          class="w-full sm:w-44 lg:w-48"
           @change="onCategoryChange"
+        />
+
+        <FilterSelect
+          id="filter-subkategori-letter"
+          v-model="subcategoryFilter"
+          placeholder="Semua Sub-Kategori"
+          :options="subcategoryFilterOptions"
+          class="w-full sm:w-48 lg:w-52"
+          @change="onSubcategoryChange"
         />
 
         <FilterSelect
@@ -257,6 +286,7 @@ onMounted(async () => {
             { value: 'disetujui', label: 'Disetujui' },
             { value: 'ditolak', label: 'Ditolak' }
           ]"
+          class="w-full sm:w-44 lg:w-48"
           @change="onStatusChange"
         />
       </div>
@@ -362,7 +392,7 @@ onMounted(async () => {
                       {{ item.category || 'Kebijakan' }}
                     </span>
                     <span v-if="item.subcategory" class="text-[10px] text-muted-foreground font-mono">
-                      · {{ item.subcategory }}
+                      · {{ getSubcategoryLabel(item.category, item.subcategory) }}
                     </span>
                     <span v-if="item.reading_minutes" class="text-[10px] text-muted-foreground">
                       · {{ item.reading_minutes }} mnt baca

@@ -40,7 +40,7 @@ Route::get('/sosok/{kategori}', [SpaController::class, 'index'])->whereIn('kateg
 Route::get('/sosok/{slug}', [SpaController::class, 'index'])->name('isf.sosok.show');
 Route::get('/sosok/{slug}/{tab}', [SpaController::class, 'index'])->whereIn('tab', ['profil', 'analisis', 'jejaring', 'berita', 'kontroversi'])->name('isf.sosok.tab');
 Route::get('/opini-publik', [SpaController::class, 'index'])->name('isf.opini-publik');
-Route::get('/opini-publik/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['op-ed', 'editorial', 'surat-pembaca', 'polling', 'kutipan'])->name('isf.opini-publik.subkategori');
+Route::get('/opini-publik/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan', 'op-ed', 'editorial', 'surat-pembaca', 'polling', 'kutipan'])->name('isf.opini-publik.subkategori');
 Route::get('/penulis/{slug}', [SpaController::class, 'index'])->name('isf.penulis.show');
 Route::get('/survei', [SpaController::class, 'index'])->name('isf.survei');
 Route::get('/survei/{slug}', [SpaController::class, 'index'])->name('isf.survei.show');

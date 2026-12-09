@@ -5,6 +5,8 @@ namespace App\Http\Requests\Isf;
 use App\Http\Requests\Isf\Concerns\IsfRules;
 use App\Models\Isf\Tokoh;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class TokohRequest extends FormRequest
@@ -48,9 +50,50 @@ class TokohRequest extends FormRequest
         if (!$this->has('skor_explanation') || $this->input('skor_explanation') === null || $this->input('skor_explanation') === '') {
             $merge['skor_explanation'] = '-';
         }
+
+        // Sinkronisasi multi-kategori lembaga (role_categories) dan kolom utama role_category
+        $rawList = $this->input('role_categories');
+        $rawSingle = strtolower(trim((string) $this->input('role_category', '')));
+
+        if ($this->has('role_categories') && is_array($rawList)) {
+            $cleaned = array_values(array_unique(array_filter(array_map(
+                fn ($item) => strtolower(trim((string) $item)),
+                $rawList
+            ), fn ($item) => $item !== '')));
+            $merge['role_categories'] = $cleaned;
+            $merge['role_category'] = $cleaned[0] ?? ($rawSingle !== '' ? $rawSingle : null);
+        } elseif ($rawSingle !== '') {
+            $merge['role_category'] = $rawSingle;
+            $merge['role_categories'] = [$rawSingle];
+        } else {
+            $merge['role_category'] = 'politisi';
+            $merge['role_categories'] = ['politisi'];
+        }
+
         if (!empty($merge)) {
             $this->merge($merge);
         }
+    }
+
+    /**
+     * Daftar slug kategori lembaga yang sah (gabungan default + CMS Kategori Lembaga).
+     *
+     * @return string[]
+     */
+    private function allowedRoleCategories(): array
+    {
+        $allowed = Tokoh::RESERVED_CATEGORIES;
+        if (Schema::hasTable('isf_kategori_lembagas')) {
+            $dbSlugs = DB::table('isf_kategori_lembagas')
+                ->whereNotNull('slug')
+                ->pluck('slug')
+                ->map(fn ($s) => strtolower(trim((string) $s)))
+                ->filter(fn ($s) => $s !== '')
+                ->all();
+            $allowed = array_values(array_unique(array_merge($allowed, $dbSlugs)));
+        }
+
+        return $allowed;
     }
 
     public function rules(): array
@@ -58,6 +101,7 @@ class TokohRequest extends FormRequest
         // Every matrix row has one involvement flag per column.
         $columnCount = count((array) $this->input('matrix_columns', []));
         $tokohId = $this->route('tokoh')?->id ?? $this->route('id');
+        $allowedCategories = $this->allowedRoleCategories();
 
         return [
             'slug' => [
@@ -70,7 +114,9 @@ class TokohRequest extends FormRequest
             ],
             'name' => $this->textRules(),
             'position' => $this->textRules(),
-            'role_category' => ['nullable', 'string', 'in:politisi,akademisi,pengamat,aktivis,tokoh-masyarakat'],
+            'role_category' => ['nullable', 'string', Rule::in($allowedCategories)],
+            'role_categories' => ['required', 'array', 'min:1'],
+            'role_categories.*' => ['required', 'string', Rule::in($allowedCategories)],
             'issues' => ['nullable', 'array'],
             'summary_analysis' => ['nullable', 'string', 'max:500'],
             'bio' => ['nullable', 'string'],

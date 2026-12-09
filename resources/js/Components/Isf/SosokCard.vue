@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import ImagePlaceholder from '@/Components/Isf/ImagePlaceholder.vue'
-import { IconUser, IconTrendingUp, IconAward, IconArrowRight } from '@tabler/icons-vue'
+import { IconUser } from '@tabler/icons-vue'
 
 const props = defineProps({
   tokoh: {
@@ -23,22 +22,21 @@ const ratingDisplay = computed(() => {
   return avg > 0 ? avg.toFixed(1) : '0.0'
 })
 
-const categoryBadgeColor = computed(() => {
-  const cat = (props.tokoh.role_category || '').toLowerCase()
-  switch (cat) {
-    case 'politisi':
-      return 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border-red-200 dark:border-red-900'
-    case 'akademisi':
-      return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900'
-    case 'pengamat':
-      return 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-900'
-    case 'aktivis':
-      return 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-900'
-    case 'tokoh-masyarakat':
-      return 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border-purple-200 dark:border-purple-900'
-    default:
-      return 'bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700'
-  }
+const BADGE_CLASS = 'bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700'
+
+const roleCategoryBadges = computed(() => {
+  const rawSlugs = Array.isArray(props.tokoh.role_categories) && props.tokoh.role_categories.length > 0
+    ? props.tokoh.role_categories
+    : [props.tokoh.role_category || 'tokoh']
+  const rawLabels = Array.isArray(props.tokoh.role_category_labels) ? props.tokoh.role_category_labels : []
+
+  return rawSlugs.map((slug, idx) => ({
+    slug,
+    label: rawLabels[idx]
+      || (idx === 0 && props.tokoh.role_category_label ? props.tokoh.role_category_label : null)
+      || String(slug).replace(/-/g, ' '),
+    colorClass: BADGE_CLASS,
+  }))
 })
 </script>
 
@@ -51,22 +49,30 @@ const categoryBadgeColor = computed(() => {
   >
     <!-- Photo Area -->
     <div :class="['relative overflow-hidden bg-neutral-100 dark:bg-neutral-800', featured ? 'md:w-2/5 aspect-[4/3] md:aspect-auto' : 'aspect-[4/3]']">
-      <img
-        v-if="tokoh.photo_url"
-        :src="tokoh.photo_url"
-        :alt="tokoh.photo_alt || tokoh.name"
-        class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-        loading="lazy"
-      />
-      <div v-else class="w-full h-full flex items-center justify-center p-6 text-neutral-400">
-        <IconUser class="w-16 h-16 opacity-40" />
-      </div>
+      <router-link :to="targetUrl" class="block w-full h-full">
+        <img
+          v-if="tokoh.photo_url"
+          :src="tokoh.photo_url"
+          :alt="tokoh.photo_alt || tokoh.name"
+          class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+          loading="lazy"
+        />
+        <div v-else class="w-full h-full flex items-center justify-center p-6 text-neutral-400">
+          <IconUser class="w-16 h-16 opacity-40" />
+        </div>
+      </router-link>
 
       <!-- Top Badges Overlay -->
-      <div class="absolute top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 flex items-center justify-between gap-1.5 pointer-events-none">
-        <span :class="['px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-[9px] sm:text-[10px] font-bold font-ui tabular-nums uppercase tracking-wider border shadow-xs truncate max-w-[55%]', categoryBadgeColor]">
-          {{ tokoh.role_category_label || tokoh.role_category || 'Tokoh' }}
-        </span>
+      <div class="absolute top-2 left-2 right-2 sm:top-2.5 sm:left-2.5 sm:right-2.5 flex items-start justify-between gap-1.5 pointer-events-none">
+        <div class="flex flex-wrap items-center gap-1 max-w-[68%]">
+          <span
+            v-for="badge in roleCategoryBadges"
+            :key="badge.slug"
+            :class="['px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-bold font-ui tabular-nums uppercase tracking-wide border shadow-xs leading-none truncate max-w-full', badge.colorClass]"
+          >
+            {{ badge.label }}
+          </span>
+        </div>
 
         <span
           class="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-[#0B1220]/90 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-ui tabular-nums font-bold flex items-center gap-0.5 sm:gap-1 shadow-xs border border-white/10 shrink-0"
@@ -112,20 +118,6 @@ const categoryBadgeColor = computed(() => {
             #{{ isu }}
           </span>
         </div>
-      </div>
-
-      <!-- Footer Action -->
-      <div class="pt-2.5 mt-2.5 sm:pt-4 sm:mt-4 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between gap-2">
-        <span class="hidden sm:inline text-[10px] text-neutral-400 font-ui tabular-nums truncate">
-          Rekam Jejak &amp; Ulasan
-        </span>
-        <router-link
-          :to="targetUrl"
-          class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold text-isf-red hover:text-red-700 transition-colors font-ui"
-        >
-          <span>Eksplorasi Profil</span>
-          <IconArrowRight class="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:translate-x-0.5 transition-transform" />
-        </router-link>
       </div>
     </div>
   </div>

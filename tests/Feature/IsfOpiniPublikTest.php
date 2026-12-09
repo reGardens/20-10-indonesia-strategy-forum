@@ -43,9 +43,10 @@ class IsfOpiniPublikTest extends TestCase
         $web = $this->get('/opini-publik');
         $web->assertOk();
 
-        // 2. Subcategory web route
-        $webSub = $this->get('/opini-publik/op-ed');
-        $webSub->assertOk();
+        // 2. Subcategory web routes (termasuk CTA topik yang selaras dengan Kebijakan Publik)
+        foreach (['op-ed', 'politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'] as $sub) {
+            $this->get("/opini-publik/{$sub}")->assertOk();
+        }
 
         // 3. Public API
         $res = $this->getJson('/api/isf/opini-publik');
@@ -111,6 +112,39 @@ class IsfOpiniPublikTest extends TestCase
         $resEd->assertOk();
         $resEd->assertJsonFragment(['slug' => $artEditorial->slug]);
         $resEd->assertJsonMissing(['slug' => $artOpEd->slug]);
+    }
+
+    public function test_opini_publik_filters_topic_subkategori_consistently(): void
+    {
+        $now = now();
+        $artPendidikan = Article::create([
+            'title' => 'Reformasi Vokasi Daerah ' . uniqid(),
+            'slug' => 'reformasi-vokasi-daerah-' . uniqid(),
+            'category' => 'opini',
+            'subcategory' => 'pendidikan',
+            'is_by_member' => true,
+            'published_at' => $now,
+            'summary' => 'Ringkasan pendidikan vokasi',
+            'body' => 'Isi opini pendidikan',
+            'status' => 'terbit',
+        ]);
+
+        $artKorupsi = Article::create([
+            'title' => 'Transparansi Anggaran Publik ' . uniqid(),
+            'slug' => 'transparansi-anggaran-publik-' . uniqid(),
+            'category' => 'opini',
+            'subcategory' => 'korupsi',
+            'is_by_member' => true,
+            'published_at' => $now,
+            'summary' => 'Ringkasan integritas anggaran',
+            'body' => 'Isi opini korupsi',
+            'status' => 'terbit',
+        ]);
+
+        $res = $this->getJson('/api/isf/opini-publik?subkategori=pendidikan');
+        $res->assertOk();
+        $res->assertJsonFragment(['slug' => $artPendidikan->slug]);
+        $res->assertJsonMissing(['slug' => $artKorupsi->slug]);
     }
 
     public function test_reader_poll_voting_and_duplicate_prevention(): void
