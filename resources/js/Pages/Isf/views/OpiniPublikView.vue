@@ -792,11 +792,7 @@ watch(
                 <div class="border-b border-neutral-200">
                     <SectionHeading
                         id="headline-opini"
-                        :title="
-                            activeSubkategoriName
-                                ? `Sorotan ${activeSubkategoriName}`
-                                : 'Sorotan Opini Publik'
-                        "
+                        title="Sorotan Opini Publik"
                         size="lg"
                         :class="sectionPad"
                     >
@@ -805,11 +801,7 @@ watch(
                                 >({{ sorotanMemberCards.length }})</span
                             >
                             <span class="hidden sm:inline"
-                                >{{ sorotanMemberCards.length }} Total Artikel{{
-                                    activeSubkategoriName
-                                        ? ` (${activeSubkategoriName})`
-                                        : ""
-                                }}</span
+                                >{{ sorotanMemberCards.length }} Total Artikel</span
                             >
                         </template>
                     </SectionHeading>

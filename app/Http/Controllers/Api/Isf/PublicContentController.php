@@ -1230,10 +1230,68 @@ class PublicContentController extends Controller
     }
 
     /**
+     * Selesaikan daftar subkategori topik terkurasi dari tabel isf_categories
+     * dengan mengabaikan slug lama yang dipensiunkan dan memprioritaskan
+     * entri berprefiks rubrik bila ada duplikat legacy.
+     *
+     * @param  string[]  $parentSlugs
+     * @param  array<string, array{slug: string, name: string, description: string}>  $defaults
+     * @param  string[]  $retiredSlugs
+     * @return array{parent: Category|null, subcategories: array<int, array<string, mixed>>}
+     */
+    private function resolveTopicSubcategories(
+        array $parentSlugs,
+        string $prefix,
+        array $defaults,
+        array $retiredSlugs = [],
+    ): array {
+        $subcategoriesMap = $defaults;
+        $prefixedWinners = [];
+
+        $parent = Category::query()->terbit()->whereIn('slug', $parentSlugs)->first();
+        if ($parent) {
+            $dbSubs = Category::query()
+                ->terbit()
+                ->where('parent_id', $parent->id)
+                ->orderBy('order', 'asc')
+                ->orderBy('id', 'asc')
+                ->get(['id', 'name', 'slug', 'description']);
+
+            foreach ($dbSubs as $c) {
+                $rawSlug = strtolower(trim((string) $c->slug));
+                $cleanSlug = $this->normalizeCardSubcategory($rawSlug) ?? $rawSlug;
+                if (in_array($cleanSlug, $retiredSlugs, true)) {
+                    continue;
+                }
+
+                $isPrefixed = str_starts_with($rawSlug, "{$prefix}-");
+                if (isset($prefixedWinners[$cleanSlug]) && ! $isPrefixed) {
+                    continue;
+                }
+                if ($isPrefixed) {
+                    $prefixedWinners[$cleanSlug] = true;
+                }
+
+                $subcategoriesMap[$cleanSlug] = [
+                    'id' => $c->id,
+                    'name' => $c->name,
+                    'slug' => $cleanSlug,
+                    'description' => $c->description ?: ($defaults[$cleanSlug]['description'] ?? ''),
+                ];
+            }
+        }
+
+        return [
+            'parent' => $parent,
+            'subcategories' => array_values($subcategoriesMap),
+        ];
+    }
+
+    /**
      * GET /api/isf/kebijakan-publik
      *
      * Halaman Rubrik Kebijakan Publik:
-     * - Kategori induk Kebijakan Publik & sub-kategori sektoral (ekonomi, kesehatan, pendidikan, pertahanan, lingkungan)
+     * - Kategori induk Kebijakan Publik & sub-kategori sektoral (politik, hukum, korupsi, ekonomi, pemilu, pendidikan)
      * - Headline utama kebijakan publik & arsip artikel terpaginasi
      * - Policy Brief (ringkasan eksekutif riset & dokumen PDF yang bisa diunduh)
      * - Data & Statistik (grafik interaktif APBN, BPS, dll.)
@@ -1245,32 +1303,20 @@ class PublicContentController extends Controller
         $page = max(1, (int) $request->input('page', 1));
         $limit = min(48, max(1, (int) $request->input('limit', 12)));
 
-        $kebijakanCat = Category::query()->terbit()->where('slug', 'kebijakan')->first();
-
-        $subcategories = PolicySector::query()
-            ->terbit()
-            ->orderBy('urutan', 'asc')
-            ->orderBy('id', 'asc')
-            ->get(['id', 'nama', 'slug', 'deskripsi'])
-            ->map(fn (PolicySector $s) => [
-                'id' => $s->id,
-                'name' => $s->nama,
-                'slug' => $s->slug,
-                'description' => $s->deskripsi,
-            ])
-            ->values()
-            ->all();
-
-        if (empty($subcategories)) {
-            $subcategories = [
-                ['name' => 'Politik', 'slug' => 'politik', 'description' => 'Kebijakan politik nasional, tata kelola pemerintahan, dan kelembagaan negara.'],
-                ['name' => 'Hukum', 'slug' => 'hukum', 'description' => 'Regulasi publik, penegakan hukum, dan reformasi sistem peradilan.'],
-                ['name' => 'Korupsi', 'slug' => 'korupsi', 'description' => 'Pemberantasan korupsi, integritas sektor publik, dan transparansi anggaran.'],
-                ['name' => 'Ekonomi', 'slug' => 'ekonomi', 'description' => 'Kebijakan fiskal, APBN, moneter, inflasi, dan stabilitas makroekonomi.'],
-                ['name' => 'Pemilu', 'slug' => 'pemilu', 'description' => 'Tata kelola pemilu, regulasi kepemiluan, dan partisipasi demokrasi.'],
-                ['name' => 'Pendidikan', 'slug' => 'pendidikan', 'description' => 'Kurikulum, alokasi anggaran pendidikan, riset teknologi, dan pengembangan SDM.'],
-            ];
-        }
+        $defaultKebijakanSubcategories = [
+            'politik' => ['slug' => 'politik', 'name' => 'Politik', 'description' => 'Kebijakan politik nasional, tata kelola pemerintahan, dan kelembagaan negara.'],
+            'hukum' => ['slug' => 'hukum', 'name' => 'Hukum', 'description' => 'Regulasi publik, penegakan hukum, dan reformasi sistem peradilan.'],
+            'korupsi' => ['slug' => 'korupsi', 'name' => 'Korupsi', 'description' => 'Pemberantasan korupsi, integritas sektor publik, dan transparansi anggaran.'],
+            'ekonomi' => ['slug' => 'ekonomi', 'name' => 'Ekonomi', 'description' => 'Kebijakan fiskal, APBN, moneter, inflasi, dan stabilitas makroekonomi.'],
+            'pemilu' => ['slug' => 'pemilu', 'name' => 'Pemilu', 'description' => 'Tata kelola pemilu, regulasi kepemiluan, dan partisipasi demokrasi.'],
+            'pendidikan' => ['slug' => 'pendidikan', 'name' => 'Pendidikan', 'description' => 'Kurikulum, alokasi anggaran pendidikan, riset teknologi, dan pengembangan SDM.'],
+        ];
+        ['parent' => $kebijakanCat, 'subcategories' => $subcategories] = $this->resolveTopicSubcategories(
+            ['kebijakan'],
+            'kebijakan',
+            $defaultKebijakanSubcategories,
+            ['kesehatan', 'pertahanan', 'lingkungan'],
+        );
 
         $allowedSubcategories = array_values(array_unique(array_merge(
             ['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'],
@@ -1603,32 +1649,12 @@ class PublicContentController extends Controller
             'pemilu' => ['slug' => 'pemilu', 'name' => 'Pemilu', 'description' => 'Pandangan kritis seputar pemilu, pilkada, dan demokrasi elektoral.'],
             'pendidikan' => ['slug' => 'pendidikan', 'name' => 'Pendidikan', 'description' => 'Pemikiran strategis tentang kurikulum, riset, dan kualitas SDM nasional.'],
         ];
-        $retiredOpiniSlugs = ['op-ed', 'editorial', 'surat-pembaca'];
-        $subcategoriesMap = $defaultOpiniSubcategories;
-
-        $parent = Category::query()->terbit()->whereIn('slug', ['opini', 'opini-publik'])->first();
-        if ($parent) {
-            $dbSubs = Category::query()
-                ->terbit()
-                ->where('parent_id', $parent->id)
-                ->orderBy('order', 'asc')
-                ->orderBy('id', 'asc')
-                ->get(['id', 'name', 'slug', 'description']);
-
-            foreach ($dbSubs as $c) {
-                $cleanSlug = $this->normalizeCardSubcategory($c->slug) ?? $c->slug;
-                if (in_array($cleanSlug, $retiredOpiniSlugs, true)) {
-                    continue;
-                }
-                $subcategoriesMap[$cleanSlug] = [
-                    'id' => $c->id,
-                    'name' => $c->name,
-                    'slug' => $cleanSlug,
-                    'description' => $c->description ?: ($defaultOpiniSubcategories[$cleanSlug]['description'] ?? ''),
-                ];
-            }
-        }
-        $subcategories = array_values($subcategoriesMap);
+        ['parent' => $parent, 'subcategories' => $subcategories] = $this->resolveTopicSubcategories(
+            ['opini', 'opini-publik'],
+            'opini',
+            $defaultOpiniSubcategories,
+            ['op-ed', 'editorial', 'surat-pembaca'],
+        );
 
         // Query artikel opini
         $query = Article::query()

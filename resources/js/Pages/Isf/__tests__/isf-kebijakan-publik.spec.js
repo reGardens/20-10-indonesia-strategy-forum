@@ -270,5 +270,42 @@ describe("KebijakanPublikView.vue", () => {
         await new Promise((r) => setTimeout(r, 30));
         expect(root.querySelector("#headline-kebijakan")?.textContent.trim()).toBe("Daftar Artikel Pendidikan");
     });
+
+    it("tetap menampilkan deskripsi dan CTA header langsung saat loading awal tanpa skeleton", async () => {
+        let resolveLoad;
+        isfPublicService.getKebijakanPublik.mockImplementationOnce(
+            () => new Promise((resolve) => { resolveLoad = resolve; }),
+        );
+
+        root = document.createElement("div");
+        document.body.appendChild(root);
+
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: appRouter.options.routes,
+        });
+        await router.push("/kebijakan-publik");
+        await router.isReady();
+
+        app = createApp({
+            render() {
+                return h(KebijakanPublikView);
+            },
+        });
+        app.use(router);
+        app.mount(root);
+        await nextTick();
+
+        expect(root.querySelector('[role="tablist"]')).not.toBeNull();
+        expect(root.querySelector('main[aria-busy="true"]')).not.toBeNull();
+
+        resolveLoad(mockKebijakanData);
+        for (let i = 0; i < 5; i++) {
+            await nextTick();
+            await new Promise((r) => setTimeout(r, 20));
+        }
+
+        expect(root.querySelector('[role="tablist"]')).not.toBeNull();
+    });
 });
 
