@@ -237,5 +237,38 @@ class IsfKebijakanPublikTest extends TestCase
         $delTracker = $this->deleteJson("/api/cms/monitoring-kebijakan/{$trackerId}");
         $delTracker->assertNoContent();
     }
+
+    public function test_kebijakan_publik_uses_curated_categories_and_ignores_retired_sectors(): void
+    {
+        \Illuminate\Support\Facades\DB::table('isf_policy_sectors')->updateOrInsert(
+            ['slug' => 'kesehatan'],
+            ['nama' => 'Kesehatan Masyarakat', 'deskripsi' => 'Legacy', 'urutan' => 1, 'status' => 'terbit']
+        );
+
+        $parentId = \App\Models\Isf\Category::query()->where('slug', 'kebijakan')->value('id');
+        if ($parentId) {
+            \App\Models\Isf\Category::query()->updateOrCreate(
+                ['slug' => 'ekonomi'],
+                [
+                    'parent_id' => $parentId,
+                    'name' => 'Ekonomi & Fiskal',
+                    'description' => 'Legacy unprefixed',
+                    'order' => 0,
+                    'status' => 'terbit',
+                ]
+            );
+        }
+
+        $res = $this->getJson('/api/isf/kebijakan-publik');
+        $res->assertOk();
+
+        $subs = $res->json('rubrik.subkategori');
+        $slugs = array_column($subs, 'slug');
+        $namesBySlug = array_column($subs, 'name', 'slug');
+
+        $this->assertNotContains('kesehatan', $slugs);
+        $this->assertEquals(['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'], $slugs);
+        $this->assertEquals('Ekonomi', $namesBySlug['ekonomi']);
+    }
 }
 
