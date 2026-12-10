@@ -32,7 +32,8 @@ class Category extends Model
     protected $attributes = [
         'status' => 'terbit',
         'order' => 0,
-        'show_in_menu' => true,
+        // show_in_menu sengaja tidak diberi default di sini: default true ada di kolom DB. Default model
+        // akan ikut di-insert oleh migration seed lama yang berjalan sebelum kolom ini dibuat (DB baru/CI).
     ];
 
     protected function casts(): array
