@@ -389,7 +389,7 @@ describe('ISF Ads Unit Tests (Issue #38)', () => {
             // Default tab: 'body'
             const thBodyList = Array.from(root.querySelectorAll('th')).map((th) => th.textContent.trim());
             expect(thBodyList).toEqual(expect.arrayContaining([
-                'No', 'Materi Media', 'Judul Kampanye & Tautan', 'Jadwal & Status Tayang', 'Statistik', 'Status Aktif', 'Aksi',
+                '#', 'Materi Media', 'Judul Kampanye & Tautan', 'Jadwal & Status Tayang', 'Statistik', 'Status Aktif', 'Aksi',
             ]));
             expect(thBodyList).not.toContain('Format & Penayangan');
             // Spanduk dirotasi acak: nomor biasa tanpa tombol naik/turun.
@@ -417,7 +417,8 @@ describe('ISF Ads Unit Tests (Issue #38)', () => {
 
             const thPopupList = Array.from(root.querySelectorAll('th')).map((th) => th.textContent.trim());
             expect(thPopupList).toContain('Format & Penayangan');
-            expect(thPopupList).toContain('Urutan');
+            expect(thPopupList).not.toContain('Urutan');
+            expect(thPopupList).toContain('#');
             // Urutan popup dihitung per tab (order 2 & 3 di data → tampil 1 & 2).
             expect(Array.from(root.querySelectorAll('[data-testid="iklan-urutan"]')).map((el) => el.textContent.trim())).toEqual(['1', '2']);
             expect(root.querySelectorAll('button[title="Pindah Urutan Naik"]').length).toBe(2);

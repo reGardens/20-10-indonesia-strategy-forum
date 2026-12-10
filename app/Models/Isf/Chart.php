@@ -2,6 +2,7 @@
 
 namespace App\Models\Isf;
 
+use App\Models\Concerns\CleansUpLocalMedia;
 use App\Models\Concerns\HasPublishStatus;
 use Illuminate\Database\Eloquent\Model;
 
@@ -10,7 +11,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Chart extends Model
 {
-    use HasPublishStatus;
+    use CleansUpLocalMedia, HasPublishStatus;
+
+    /** @var string[] */
+    public static array $mediaUrlFields = ['author_avatar'];
 
     protected $table = 'isf_charts';
 

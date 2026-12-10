@@ -3,7 +3,7 @@ import { ref, onMounted, computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
-import { alertSuccess, alertError } from '@/Composables/useAlert'
+import { alertSuccess, alertError, confirmTaxonomyEdit } from '@/Composables/useAlert'
 import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -44,6 +44,8 @@ const loading = ref(false)
 const saving = ref(false)
 const loadError = ref('')
 const errors = ref({})
+const usageInfo = ref(null)
+const initialSlug = ref('')
 
 function autoSlug(e) {
   const source = e?.target?.value ?? form.value.nama
@@ -63,6 +65,10 @@ async function loadData() {
       urutan: Number(data.urutan) || 0,
       status: data.status || 'terbit',
     }
+    initialSlug.value = data.slug || ''
+    try {
+      usageInfo.value = await cmsResources.kategoriLembaga.usage(props.id)
+    } catch {}
   } catch (err) {
     loadError.value = errorMessage(err, 'Gagal memuat data kategori lembaga.')
   } finally {
@@ -71,12 +77,27 @@ async function loadData() {
 }
 
 async function handleSubmit() {
-  saving.value = true
-  errors.value = {}
-
   if (!form.value.slug && form.value.nama) {
     form.value.slug = generateSlug(form.value.nama)
   }
+
+  if (
+    isEdit.value &&
+    usageInfo.value &&
+    (usageInfo.value.total || 0) > 0 &&
+    initialSlug.value &&
+    form.value.slug !== initialSlug.value
+  ) {
+    const ok = await confirmTaxonomyEdit({
+      entityLabel: 'Kategori Lembaga',
+      name: form.value.nama,
+      usage: usageInfo.value,
+    })
+    if (!ok) return
+  }
+
+  saving.value = true
+  errors.value = {}
 
   const payload = {
     ...form.value,
@@ -125,6 +146,17 @@ onMounted(() => {
     <ErrorMessage v-else-if="loadError" :message="loadError" @retry="loadData" />
 
     <form v-else class="space-y-6" @submit.prevent="handleSubmit">
+      <div
+        v-if="isEdit && usageInfo && (usageInfo.total || 0) > 0"
+        class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-300"
+      >
+        <p class="font-semibold">
+          Peringatan Relasi Profil Sosok ({{ usageInfo.total }} profil terhubung)
+        </p>
+        <p class="mt-1 opacity-90">
+          Jika Anda mengubah nama/slug kategori lembaga ini, seluruh profil sosok yang terhubung akan otomatis diperbarui mengikuti kategori lembaga yang baru.
+        </p>
+      </div>
       <Card class="border border-border shadow-xs">
         <CardHeader class="pb-3 border-b border-border/50">
           <CardTitle class="text-base font-semibold">Informasi Kategori Lembaga</CardTitle>

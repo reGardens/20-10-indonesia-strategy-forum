@@ -29,11 +29,8 @@ use App\Models\Isf\ReaderPollVote;
 use App\Models\Isf\PublicQuote;
 use App\Models\Isf\Letter;
 use App\Models\Isf\Survey;
-use App\Models\Isf\TokohReview;
 use App\Http\Requests\Isf\LetterSubmissionRequest;
-use App\Http\Requests\Isf\PartnershipProposalRequest;
-use App\Mail\PartnershipAutoReplyMail;
-use App\Models\Isf\PartnershipProposal;
+use App\Models\Isf\TokohReview;
 use App\Support\IsfRubrik;
 use App\Models\Isf\Setting;
 use App\Models\Isf\Tokoh;
@@ -778,8 +775,7 @@ class PublicContentController extends Controller
 
         $politikCat = Category::query()->terbit()->where('slug', 'politik')->first();
 
-        // Daftar subkategori lengkap sesuai kebutuhan rubrik Politik ISF
-        $subcategories = [
+        $defaultPolitikSubcategories = [
             ['name' => 'Sorotan', 'slug' => 'sorotan', 'description' => 'Isu dan laporan khusus sorotan politik nasional.'],
             ['name' => 'Eksekutif', 'slug' => 'eksekutif', 'description' => 'Kebijakan kementerian, kabinet, dan lembaga eksekutif.'],
             ['name' => 'Legislatif', 'slug' => 'legislatif', 'description' => 'Kinerja legislasi, rapat komisi, dan dinamika parlemen DPR RI.'],
@@ -787,6 +783,30 @@ class PublicContentController extends Controller
             ['name' => 'Pemilu Pilkada', 'slug' => 'pemilu-pilkada', 'description' => 'Isu dinamika Pemilu, Pilpres, Pilkada, dan kepemiluan.'],
             ['name' => 'Kegiatan Istana', 'slug' => 'kegiatan-istana', 'description' => 'Agenda, arahan strategis, dan kegiatan kepresidenan.'],
         ];
+
+        $subcategories = [];
+        if ($politikCat) {
+            $dbPolitikSubs = Category::query()
+                ->terbit()
+                ->where('parent_id', $politikCat->id)
+                ->orderBy('order', 'asc')
+                ->orderBy('id', 'asc')
+                ->get(['id', 'name', 'slug', 'description', 'color']);
+            foreach ($dbPolitikSubs as $c) {
+                $rawSlug = strtolower(trim((string) $c->slug));
+                $cleanSlug = $this->normalizeCardSubcategory($rawSlug) ?? $rawSlug;
+                $subcategories[] = [
+                    'id' => $c->id,
+                    'name' => $c->name,
+                    'slug' => $cleanSlug,
+                    'description' => $c->description ?: '',
+                    'color' => $c->color,
+                ];
+            }
+        }
+        if (empty($subcategories)) {
+            $subcategories = $defaultPolitikSubcategories;
+        }
 
         // Query artikel politik
         $query = Article::query()->terbit()->where(function ($q) {
@@ -1245,7 +1265,7 @@ class PublicContentController extends Controller
         array $defaults,
         array $retiredSlugs = [],
     ): array {
-        $subcategoriesMap = $defaults;
+        $subcategoriesMap = [];
         $prefixedWinners = [];
 
         $parent = Category::query()->terbit()->whereIn('slug', $parentSlugs)->first();
@@ -1279,6 +1299,23 @@ class PublicContentController extends Controller
                     'description' => $c->description ?: ($defaults[$cleanSlug]['description'] ?? ''),
                 ];
             }
+        }
+
+        if (empty($subcategoriesMap)) {
+            $subcategoriesMap = $defaults;
+        } else {
+            $ordered = [];
+            foreach (array_keys($defaults) as $defaultSlug) {
+                if (isset($subcategoriesMap[$defaultSlug])) {
+                    $ordered[$defaultSlug] = $subcategoriesMap[$defaultSlug];
+                }
+            }
+            foreach ($subcategoriesMap as $slugKey => $subItem) {
+                if (! isset($ordered[$slugKey])) {
+                    $ordered[$slugKey] = $subItem;
+                }
+            }
+            $subcategoriesMap = $ordered;
         }
 
         return [
@@ -1656,6 +1693,11 @@ class PublicContentController extends Controller
             ['op-ed', 'editorial', 'surat-pembaca'],
         );
 
+        $allowedOpiniSubcategories = array_values(array_unique(array_merge(
+            ['op-ed', 'editorial', 'surat-pembaca', 'politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'],
+            array_column($subcategories, 'slug')
+        )));
+
         // Query artikel opini
         $query = Article::query()
             ->terbit()
@@ -1663,7 +1705,7 @@ class PublicContentController extends Controller
             ->orderByDesc('published_at')
             ->orderByDesc('id');
 
-        if ($subkategori && in_array($subkategori, ['op-ed', 'editorial', 'surat-pembaca', 'politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'], true)) {
+        if ($subkategori && in_array($subkategori, $allowedOpiniSubcategories, true)) {
             $query->where(function ($q) use ($subkategori) {
                 $q->whereIn('subcategory', [$subkategori, "opini-{$subkategori}"])
                     ->orWhere('category', $subkategori);
@@ -1769,7 +1811,6 @@ class PublicContentController extends Controller
             ])->values()->all();
 
         // Artikel Sorotan Member (terbaru yang dibuat/disetujui member, mendukung grid 4x3 dan filter CTA subkategori)
-        $allowedOpiniSubcategories = ['op-ed', 'editorial', 'surat-pembaca', 'politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'];
         $memberArticlesQuery = Article::query()->terbit()->where('is_by_member', true);
         if ($subkategori && in_array($subkategori, $allowedOpiniSubcategories, true)) {
             $memberArticlesQuery->whereIn('subcategory', [$subkategori, "opini-{$subkategori}"]);
@@ -4067,209 +4108,6 @@ HTML;
     }
 
     /**
-     * GET /api/isf/media-kit
-     *
-     * Halaman Publik Informasi Iklan & Kemitraan (Media Kit):
-     * - Pitch audiens (C-level, ASN, Akademisi, Praktisi Hukum)
-     * - Metrik & performa jangkauan
-     * - Format & kanal kemitraan (Display Banner, Advertorial, Event/Diskusi, Riset & Policy Brief)
-     * - FAQ kemitraan
-     * - Dukungan kustomisasi melalui Setting::get('media_kit')
-     */
-    public function mediaKit(?Request $request = null): JsonResponse
-    {
-        $cmsSettings = Setting::get('media_kit', []);
-
-        $pitch = $cmsSettings['pitch'] ?? [
-            'badge' => 'Informasi Iklan & Kemitraan',
-            'title' => 'Menghubungkan Gagasan, Kebijakan, dan Pengambil Keputusan Nasional',
-            'deck' => 'Indonesia Strategy Forum (ISF) adalah kanal referensi independen untuk para pembuat kebijakan, eksekutif puncak korporasi, akademisi, dan profesional hukum yang membentuk arah pembangunan Indonesia.',
-        ];
-
-        $audiens = $cmsSettings['audiens'] ?? [
-            'total_monthly_readers' => '150.000+',
-            'total_monthly_readers_label' => 'Pembaca Terverifikasi / Bulan',
-            'executive_share' => '45.000+',
-            'executive_share_label' => 'Eksekutif & C-Suite',
-            'retention_rate' => '85%',
-            'retention_rate_label' => 'Tingkat Retensi Pembaca',
-            'segments' => [
-                [
-                    'name' => 'C-Suite, Direksi & Pengambil Keputusan Bisnis',
-                    'percentage' => 34,
-                    'color' => '#E10600',
-                    'desc' => 'CEO, CFO, General Counsel, dan pimpinan korporasi swasta serta BUMN.',
-                ],
-                [
-                    'name' => 'ASN, Regulator & Pembuat Kebijakan Publik',
-                    'percentage' => 28,
-                    'color' => '#2563EB',
-                    'desc' => 'Pejabat kementerian, pimpinan komisi DPR/DPD, staf khusus, dan lembaga non-struktural.',
-                ],
-                [
-                    'name' => 'Akademisi, Peneliti & Analis Kebijakan',
-                    'percentage' => 22,
-                    'color' => '#059669',
-                    'desc' => 'Guru besar, peneliti think tank kebijakan, analis makroekonomi, dan pakar riset.',
-                ],
-                [
-                    'name' => 'Praktisi Hukum, Konsultan & Advokat',
-                    'percentage' => 16,
-                    'color' => '#D97706',
-                    'desc' => 'Managing partner law firm, konsultan kepatuhan regulasi, dan auditor independen.',
-                ],
-            ],
-        ];
-
-        $channels = $cmsSettings['channels'] ?? [
-            [
-                'id' => 'banner',
-                'title' => 'Display Banner & Slot Iklan Strategis',
-                'kicker' => 'VISIBILITAS TERTARGET',
-                'desc' => 'Penempatan visual terkurasi tanpa gangguan clutter: Banner Beranda, Billboard Rubrik Utama (Politik, Hukum, Kebijakan), dan In-Article Sidebar Banner.',
-                'highlights' => [
-                    '100% Brand-Safe Environment bebas sensasionalisme',
-                    'Slot terbatas untuk mempertahankan estetika editorial tinggi',
-                    'Pelaporan performa impresi dan interaksi berkala',
-                ],
-                'tag' => 'Display Banner',
-            ],
-            [
-                'id' => 'advertorial',
-                'title' => 'Advertorial & Analisis Kebijakan Khusus',
-                'kicker' => 'THOUGHT LEADERSHIP',
-                'desc' => 'Kajian komprehensif, wawancara kepemimpinan, dan laporan sektoral mendalam bertanda Transparansi Kemitraan dengan standar jurnalisme bermutu tinggi.',
-                'highlights' => [
-                    'Disusun bersama tim riset ISF dan pakar terkemuka',
-                    'Didistribusikan ke jejaring buletin eksekutif mingguan',
-                    'Kanalisasi opini di rubrik Opini Publik & Kebijakan',
-                ],
-                'tag' => 'Advertorial',
-            ],
-            [
-                'id' => 'event',
-                'title' => 'Event & Roundtable Diskusi Kebijakan',
-                'kicker' => 'DIALOG LANGSUNG',
-                'desc' => 'Penyelenggaraan roundtable tertutup (Chatham House Rule) atau seminar eksekutif yang mempertemukan regulator kementerian, pimpinan BUMN, dan asosiasi industri.',
-                'highlights' => [
-                    'Fasilitasi moderator Dewan Pakar ISF',
-                    'Peserta eksklusif setingkat pengambil keputusan',
-                    'Penyusunan naskah rekomendasi hasil diskusi',
-                ],
-                'tag' => 'Event & Forum',
-            ],
-            [
-                'id' => 'riset',
-                'title' => 'Sponsorship Riset & Policy Brief',
-                'kicker' => 'EVIDENCE-BASED POLICY',
-                'desc' => 'Kolaborasi penyusunan naskah ringkasan kebijakan (Policy Brief) dan visualisasi infografik data yang dapat diunduh oleh ribuan pembaca terdaftar.',
-                'highlights' => [
-                    'Penyematan identitas mitra resmi pada publikasi dokumen PDF',
-                    'Distribusi khusus ke jejaring lembaga negara dan universitas',
-                    'Hak diseminasi riset untuk pemangku kepentingan strategis',
-                ],
-                'tag' => 'Riset & Brief',
-            ],
-        ];
-
-        $workflow = [
-            [
-                'step' => '01',
-                'title' => 'Pengajuan Kemitraan (RFP)',
-                'desc' => 'Klien atau lembaga mengisi formulir Request for Proposal di bawah ini dengan melampirkan objektif dan jenis kemitraan yang diminati.',
-            ],
-            [
-                'step' => '02',
-                'title' => 'Konsultasi & Penyelarasan (1x24 Jam)',
-                'desc' => 'Tim Kemitraan ISF akan menghubungi PIC dalam 1x24 jam kerja untuk menyelaraskan kebutuhan, sudut pandang konten, dan target audiens.',
-            ],
-            [
-                'step' => '03',
-                'title' => 'Penyusunan Proposal Khusus',
-                'desc' => 'ISF menyusun proposal kerjasama yang disesuaikan secara terukur (tailor-made) mencakup jadwal publikasi, format materi, dan parameter keberhasilan.',
-            ],
-            [
-                'step' => '04',
-                'title' => 'Eksekusi & Laporan Dampak',
-                'desc' => 'Materi dipublikasikan atau event dijalankan sesuai standar editorial ISF, disertai laporan dampak distribusi kepada mitra.',
-            ],
-        ];
-
-        $faq = [
-            [
-                'q' => 'Mengapa ISF tidak menampilkan daftar harga (Rate Card) di website?',
-                'a' => 'ISF tidak menggunakan tarif baku satu harga karena setiap kolaborasi dirancang secara tailor-made berdasarkan format kampanye, kedalaman riset, dan tujuan strategis mitra. Pendekatan ini memastikan setiap investasi kemitraan memberikan dampak maksimal.',
-            ],
-            [
-                'q' => 'Berapa lama formulir RFP ditindaklanjuti?',
-                'a' => 'Tim Kemitraan ISF berkomitmen menghubungi Anda dalam kurun waktu 1x24 jam kerja setelah formulir dikirimkan.',
-            ],
-            [
-                'q' => 'Apakah instansi pemerintah, BUMN, dan asosiasi diperbolehkan bermitra?',
-                'a' => 'Ya, ISF bermitra aktif dengan kementerian, lembaga negara, BUMN, asosiasi industri, institusi akademik, dan korporasi swasta untuk diseminasi wawasan kebijakan yang bermanfaat bagi publik.',
-            ],
-            [
-                'q' => 'Bagaimana pedoman etika editorial untuk konten berbayar?',
-                'a' => 'ISF memegang teguh independensi editorial. Seluruh konten berbayar diberi penanda transparan seperti "Kemitraan Strategis" atau "Advertorial", dan wajib memenuhi standar akurasi serta bebas dari disinformasi.',
-            ],
-        ];
-
-        return response()->json([
-            'pitch' => $pitch,
-            'audiens' => $audiens,
-            'channels' => $channels,
-            'workflow' => $workflow,
-            'faq' => $faq,
-        ]);
-    }
-
-    /**
-     * POST /api/isf/media-kit/rfp
-     *
-     * Kirim formulir Request for Proposal (RFP) kemitraan publik:
-     * - Validasi field & visual captcha
-     * - Simpan ke isf_partnership_proposals
-     * - Kirim auto-reply email ke klien via queue
-     */
-    public function submitPartnershipProposal(PartnershipProposalRequest $request): JsonResponse
-    {
-        $validated = $request->validated();
-
-        $proposal = PartnershipProposal::create([
-            'institution_name' => $validated['institution_name'],
-            'pic_name' => $validated['pic_name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'],
-            'partnership_type' => $validated['partnership_type'],
-            'message' => $validated['message'],
-            'status' => PartnershipProposal::STATUS_BARU,
-            'ip_address' => $request->ip(),
-            'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
-        ]);
-
-        // Kirim email auto-reply via queue (kegagalan email tidak menggagalkan response)
-        try {
-            Mail::to($proposal->email)->queue(new PartnershipAutoReplyMail($proposal));
-        } catch (\Throwable $e) {
-            Log::warning('Gagal mengantrekan email auto-reply kemitraan: ' . $e->getMessage());
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Permintaan kemitraan Anda berhasil dikirim. Tim Kemitraan ISF akan menghubungi Anda dalam kurun waktu 1x24 jam kerja.',
-            'data' => [
-                'id' => $proposal->id,
-                'institution_name' => $proposal->institution_name,
-                'pic_name' => $proposal->pic_name,
-                'partnership_type' => $proposal->partnership_type,
-                'partnership_type_label' => $proposal->partnership_type_label,
-                'status' => $proposal->status,
-                'created_at' => $proposal->created_at?->format('Y-m-d H:i:s'),
-            ],
-        ], 201);
-    }
-
-    /**
      * Konten dinamis Footer untuk landing page dan situs publik (Issue #99).
      */
     public function footer(): JsonResponse
@@ -4280,6 +4118,260 @@ HTML;
         return response()->json([
             'data' => $merged,
         ]);
+    }
+
+    /**
+     * GET /api/isf/navigation
+     * Struktur menu & submenu header landing page disinkronkan dari CMS Kategori & Kategori Lembaga.
+     */
+    public function navigation(): JsonResponse
+    {
+        return $this->cachedResponse($this->navigationResult());
+    }
+
+    /**
+     * Data menu header (cache KEY_NAVIGATION). Dipakai GET /api/isf/navigation dan
+     * resources/views/spa.blade.php (window.__ISF_NAVIGATION__ + menu header saat loading),
+     * sehingga kategori baru dari CMS langsung tampil saat halaman di-refresh.
+     *
+     * @return array{data: array{data: array<int, array<string, mixed>>}, status: string, driver: string, error: ?string}
+     */
+    public function navigationResult(): array
+    {
+        return IsfCacheService::rememberWithStatus(IsfCacheService::KEY_NAVIGATION, function () {
+            $parents = Category::query()
+                ->terbit()
+                ->whereNull('parent_id')
+                ->orderBy('order', 'asc')
+                ->orderBy('id', 'asc')
+                ->get(['id', 'name', 'slug', 'show_in_menu']);
+            $childrenByParent = Category::query()
+                ->terbit()
+                ->whereNotNull('parent_id')
+                ->orderBy('order', 'asc')
+                ->orderBy('id', 'asc')
+                ->get(['id', 'parent_id', 'name', 'slug', 'show_in_menu'])
+                ->groupBy('parent_id');
+
+            $rubrikMeta = [
+                'politik' => [
+                    'to' => '/politik',
+                    'allLabel' => 'Semua Artikel Politik',
+                    'prefix' => 'politik',
+                    'modules' => [],
+                    'retired' => [],
+                ],
+                'hukum' => [
+                    'to' => '/hukum',
+                    'allLabel' => 'Semua Artikel Hukum',
+                    'prefix' => 'hukum',
+                    'modules' => [
+                        ['label' => 'Glosarium A–Z', 'to' => '/hukum/glosarium'],
+                    ],
+                    'retired' => [],
+                ],
+                'kebijakan' => [
+                    'to' => '/kebijakan-publik',
+                    'allLabel' => 'Semua Kebijakan',
+                    'prefix' => 'kebijakan',
+                    'modules' => [
+                        ['label' => 'Policy Brief', 'to' => '/kebijakan-publik/policy-brief'],
+                        ['label' => 'Monitoring Kebijakan', 'to' => '/kebijakan-publik/monitoring'],
+                        ['label' => 'ISF Insight', 'to' => '/kebijakan-publik/isf-insight'],
+                        ['label' => 'Database Peraturan', 'to' => '/kebijakan-publik/database-peraturan'],
+                    ],
+                    'retired' => ['kesehatan', 'pertahanan', 'lingkungan'],
+                ],
+                'kebijakan-publik' => [
+                    'aliasOf' => 'kebijakan',
+                ],
+                'opini' => [
+                    'to' => '/opini-publik',
+                    'allLabel' => 'Semua Opini',
+                    'prefix' => 'opini',
+                    'modules' => [
+                        ['label' => 'Jajak Pendapat', 'to' => '/opini-publik/polling'],
+                        ['label' => 'Kutipan Publik', 'to' => '/opini-publik/kutipan'],
+                    ],
+                    'retired' => ['op-ed', 'editorial', 'surat-pembaca'],
+                ],
+                'opini-publik' => [
+                    'aliasOf' => 'opini',
+                ],
+            ];
+
+            $defaultRubrikSubs = [
+                'politik' => [
+                    ['label' => 'Sorotan', 'slug' => 'sorotan'],
+                    ['label' => 'Eksekutif', 'slug' => 'eksekutif'],
+                    ['label' => 'Legislatif', 'slug' => 'legislatif'],
+                    ['label' => 'Dinamika Partai', 'slug' => 'dinamika-partai'],
+                    ['label' => 'Pemilu Pilkada', 'slug' => 'pemilu-pilkada'],
+                    ['label' => 'Kegiatan Istana', 'slug' => 'kegiatan-istana'],
+                ],
+                'hukum' => [
+                    ['label' => 'Regulasi & Perundang-undangan', 'slug' => 'regulasi'],
+                    ['label' => 'Putusan Peradilan', 'slug' => 'putusan'],
+                    ['label' => 'Kasus Hukum', 'slug' => 'kasus'],
+                    ['label' => 'Penegakkan Hukum', 'slug' => 'penegakkan-hukum'],
+                ],
+                'kebijakan' => [
+                    ['label' => 'Politik', 'slug' => 'politik'],
+                    ['label' => 'Hukum', 'slug' => 'hukum'],
+                    ['label' => 'Korupsi', 'slug' => 'korupsi'],
+                    ['label' => 'Ekonomi', 'slug' => 'ekonomi'],
+                    ['label' => 'Pemilu', 'slug' => 'pemilu'],
+                    ['label' => 'Pendidikan', 'slug' => 'pendidikan'],
+                ],
+                'opini' => [
+                    ['label' => 'Politik', 'slug' => 'politik'],
+                    ['label' => 'Hukum', 'slug' => 'hukum'],
+                    ['label' => 'Korupsi', 'slug' => 'korupsi'],
+                    ['label' => 'Ekonomi', 'slug' => 'ekonomi'],
+                    ['label' => 'Pemilu', 'slug' => 'pemilu'],
+                    ['label' => 'Pendidikan', 'slug' => 'pendidikan'],
+                ],
+            ];
+
+            $nav = [
+                ['label' => 'Beranda', 'to' => '/beranda', 'group' => 'rubrik'],
+            ];
+
+            $seenKeys = [];
+            foreach ($parents as $cat) {
+                $slug = strtolower(trim((string) $cat->slug));
+                if ($slug === '' || $slug === 'survei') {
+                    continue;
+                }
+                // Checkbox CMS Kategori "Tampilkan di menu" tidak dicentang → tidak tampil di menu & side menu.
+                if (! $cat->show_in_menu) {
+                    continue;
+                }
+                $canonicalKey = $rubrikMeta[$slug]['aliasOf'] ?? $slug;
+                if (isset($seenKeys[$canonicalKey])) {
+                    continue;
+                }
+                $seenKeys[$canonicalKey] = true;
+
+                $meta = $rubrikMeta[$canonicalKey] ?? null;
+                $baseTo = $meta['to'] ?? "/artikel/{$slug}";
+                $allLabel = $meta['allLabel'] ?? "Semua {$cat->name}";
+                $children = [['label' => $allLabel, 'to' => $baseTo]];
+
+                $dbSubs = $childrenByParent->get($cat->id, collect());
+                $subItems = [];
+                $prefixedWinners = [];
+                $hasHiddenSub = false;
+                foreach ($dbSubs as $sub) {
+                    if (! $sub->show_in_menu) {
+                        $hasHiddenSub = true;
+                        continue;
+                    }
+                    $rawSub = strtolower(trim((string) $sub->slug));
+                    $cleanSub = $this->normalizeCardSubcategory($rawSub) ?? $rawSub;
+                    if ($meta && in_array($cleanSub, $meta['retired'] ?? [], true)) {
+                        continue;
+                    }
+                    $prefix = $meta['prefix'] ?? $slug;
+                    $isPrefixed = str_starts_with($rawSub, "{$prefix}-");
+                    if (isset($prefixedWinners[$cleanSub]) && ! $isPrefixed) {
+                        continue;
+                    }
+                    if ($isPrefixed) {
+                        $prefixedWinners[$cleanSub] = true;
+                    }
+                    $subItems[$cleanSub] = [
+                        'label' => $sub->name,
+                        'to' => $meta ? "{$baseTo}/{$cleanSub}" : "{$baseTo}?subkategori={$cleanSub}",
+                    ];
+                }
+
+                // Sub-kategori bawaan tidak dipakai bila admin sengaja menyembunyikan sub-kategori dari menu.
+                if (empty($subItems) && ! $hasHiddenSub && isset($defaultRubrikSubs[$canonicalKey])) {
+                    foreach ($defaultRubrikSubs[$canonicalKey] as $dSub) {
+                        $subItems[$dSub['slug']] = [
+                            'label' => $dSub['label'],
+                            'to' => "{$baseTo}/{$dSub['slug']}",
+                        ];
+                    }
+                }
+
+                foreach ($subItems as $item) {
+                    $children[] = $item;
+                }
+                if ($meta && ! empty($meta['modules'])) {
+                    foreach ($meta['modules'] as $mod) {
+                        $children[] = $mod;
+                    }
+                }
+
+                $nav[] = [
+                    'label' => $cat->name,
+                    'to' => $baseTo,
+                    'group' => 'rubrik',
+                    'children' => $children,
+                ];
+            }
+
+            // Fallback jika database kategori belum memiliki rubrik utama (bukan karena semua
+            // kategori utama disembunyikan lewat checkbox "Tampilkan di menu" di CMS).
+            $hasRubrikCategory = $parents->contains(fn ($c) => ! in_array(strtolower(trim((string) $c->slug)), ["", "survei"], true));
+            if (! $hasRubrikCategory) {
+                foreach (['politik' => 'Politik', 'hukum' => 'Hukum', 'kebijakan' => 'Kebijakan Publik', 'opini' => 'Opini Publik'] as $key => $title) {
+                    $meta = $rubrikMeta[$key];
+                    $children = [['label' => $meta['allLabel'], 'to' => $meta['to']]];
+                    foreach ($defaultRubrikSubs[$key] as $dSub) {
+                        $children[] = ['label' => $dSub['label'], 'to' => "{$meta['to']}/{$dSub['slug']}"];
+                    }
+                    foreach ($meta['modules'] as $mod) {
+                        $children[] = $mod;
+                    }
+                    $nav[] = [
+                        'label' => $title,
+                        'to' => $meta['to'],
+                        'group' => 'rubrik',
+                        'children' => $children,
+                    ];
+                }
+            }
+
+            // Sosok: sinkron dengan Kategori Lembaga aktif dari CMS
+            $lembagaChildren = [['label' => 'Semua Tokoh', 'to' => '/sosok']];
+            $lembagas = Schema::hasTable('isf_kategori_lembagas')
+                ? DB::table('isf_kategori_lembagas')
+                    ->where('status', 'terbit')
+                    ->orderBy('urutan', 'asc')
+                    ->orderBy('nama', 'asc')
+                    ->get(['nama', 'slug'])
+                : collect();
+
+            if ($lembagas->isNotEmpty()) {
+                foreach ($lembagas as $l) {
+                    $lembagaChildren[] = [
+                        'label' => $l->nama,
+                        'to' => '/sosok?kategori=' . $l->slug,
+                    ];
+                }
+            } else {
+                foreach (['politisi' => 'Politisi', 'akademisi' => 'Akademisi', 'pengamat' => 'Pengamat', 'aktivis' => 'Aktivis', 'tokoh-masyarakat' => 'Tokoh Masyarakat'] as $slug => $label) {
+                    $lembagaChildren[] = [
+                        'label' => $label,
+                        'to' => "/sosok/{$slug}",
+                    ];
+                }
+            }
+
+            $nav[] = [
+                'label' => 'Sosok',
+                'to' => '/sosok',
+                'group' => 'rubrik',
+                'children' => $lembagaChildren,
+            ];
+            $nav[] = ['label' => 'Survei', 'to' => '/survei', 'group' => 'rubrik'];
+            $nav[] = ['label' => 'Portal Anggota', 'to' => '/anggota', 'group' => 'fitur'];
+
+            return ['data' => $nav];
+        });
     }
 
     private function notFound(string $message): JsonResponse

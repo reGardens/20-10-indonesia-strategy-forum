@@ -263,7 +263,7 @@ class SettingController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'imageUrl' => 'nullable|string|max:500',
+            'imageUrl' => 'required|string|max:500',
             'mediaUrl' => 'nullable|string|max:500',
             'category' => 'nullable|string|max:50',
             'publishedAt' => 'nullable|string|max:50',
@@ -278,6 +278,7 @@ class SettingController extends Controller
             'label' => 'nullable|string|max:40',
         ], [
             'duration.regex' => 'Format durasi mm:ss atau jj:mm:ss, contoh 18:45.',
+            'imageUrl.required' => 'Thumbnail gambar wajib diisi.',
         ]);
 
         $beranda = Setting::get('beranda', []);
@@ -319,7 +320,7 @@ class SettingController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'imageUrl' => 'nullable|string|max:500',
+            'imageUrl' => 'required|string|max:500',
             'mediaUrl' => 'nullable|string|max:500',
             'category' => 'nullable|string|max:50',
             'publishedAt' => 'nullable|string|max:50',
@@ -334,6 +335,7 @@ class SettingController extends Controller
             'label' => 'nullable|string|max:40',
         ], [
             'duration.regex' => 'Format durasi mm:ss atau jj:mm:ss, contoh 18:45.',
+            'imageUrl.required' => 'Thumbnail gambar wajib diisi.',
         ]);
 
         $beranda = Setting::get('beranda', []);

@@ -43,7 +43,6 @@ const features = [
     { key: "survei", label: "Survei Opini Publik", desc: "Kelola survei opini publik lembaga riset/ISF, metodologi, segmen grafik interaktif, dan PDF laporan" },
     { key: "kutipan_publik", label: "Kutipan Publik", desc: "Kumpulan kutipan tokoh dan warga netizen terkait isu strategis nasional, sumber, dan tautan profil" },
     { key: "surat_pembaca", label: "Moderasi Surat Pembaca", desc: "Kelola dan moderasi antrean surat pembaca publik (setujui, tolak, penyuntingan editorial)" },
-    { key: "media_kit", label: "Kemitraan & Media Kit", desc: "Kelola permintaan kemitraan (RFP), pitch audiens, saluran, alur kerjasama, dan FAQ" },
 ];
 
 const selectedRole = ref(props.roles[0] || null);

@@ -2,6 +2,7 @@
 
 namespace App\Models\Isf;
 
+use App\Models\Concerns\CleansUpLocalMedia;
 use App\Models\Concerns\HasPublishStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,7 +13,10 @@ use Illuminate\Support\Str;
  */
 class CaseTimeline extends Model
 {
-    use HasPublishStatus;
+    use CleansUpLocalMedia, HasPublishStatus;
+
+    /** @var string[] */
+    public static array $mediaUrlFields = ['gambar'];
 
     protected $table = 'isf_case_timelines';
 

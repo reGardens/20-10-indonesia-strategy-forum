@@ -160,6 +160,62 @@ class LetterController extends CmsResourceController
         return $this->destroyModel($suratPembaca);
     }
 
+    public function batch(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'string', 'in:delete,move_category'],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:isf_letters,id'],
+            'category' => ['required_if:action,move_category', 'nullable', 'string', 'max:100'],
+            'subcategory' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $items = Letter::query()->whereIn('id', $validated['ids'])->get();
+        if ($items->isEmpty()) {
+            return response()->json(['message' => 'Tidak ada artikel by member yang dipilih.'], 422);
+        }
+
+        if ($validated['action'] === 'delete') {
+            foreach ($items as $letter) {
+                $letter->delete();
+            }
+            IsfCacheService::clearAll();
+
+            return response()->json([
+                'message' => "{$items->count()} artikel by member berhasil dihapus.",
+                'affected' => $items->count(),
+            ]);
+        }
+
+        $newCategory = strtolower(trim((string) $validated['category']));
+        $newSubcategory = isset($validated['subcategory']) && trim((string) $validated['subcategory']) !== ''
+            ? strtolower(trim((string) $validated['subcategory']))
+            : null;
+
+        foreach ($items as $letter) {
+            $letter->update([
+                'category' => $newCategory,
+                'subcategory' => $newSubcategory,
+            ]);
+            if ($letter->slug) {
+                Article::query()
+                    ->where('slug', $letter->slug)
+                    ->where('is_by_member', true)
+                    ->update([
+                        'category' => $newCategory,
+                        'subcategory' => $newSubcategory,
+                    ]);
+            }
+        }
+
+        IsfCacheService::clearAll();
+
+        return response()->json([
+            'message' => "Kategori untuk {$items->count()} artikel by member berhasil diperbarui.",
+            'affected' => $items->count(),
+        ]);
+    }
+
     public function approve(Request $request, Letter $suratPembaca): JsonResponse
     {
         $user = $request->user();

@@ -130,6 +130,56 @@ class TokohController extends CmsResourceController
         return $this->destroyModel($tokoh);
     }
 
+    public function batch(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'string', 'in:delete,move_category'],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:isf_tokohs,id'],
+            'role_categories' => ['required_if:action,move_category', 'array', 'min:1'],
+            'role_categories.*' => ['string', 'max:100'],
+        ]);
+
+        $items = Tokoh::query()->whereIn('id', $validated['ids'])->get();
+        if ($items->isEmpty()) {
+            return response()->json(['message' => 'Tidak ada sosok yang dipilih.'], 422);
+        }
+
+        if ($validated['action'] === 'delete') {
+            foreach ($items as $tokoh) {
+                $tokoh->delete();
+            }
+            IsfCacheService::clearBeranda();
+            IsfCacheService::clearAll();
+
+            return response()->json([
+                'message' => "{$items->count()} profil sosok berhasil dihapus.",
+                'affected' => $items->count(),
+            ]);
+        }
+
+        $cats = array_values(array_unique(array_filter(array_map(
+            fn ($s) => strtolower(trim((string) $s)),
+            $validated['role_categories'] ?? []
+        ))));
+        $primary = $cats[0] ?? 'politisi';
+
+        foreach ($items as $tokoh) {
+            $tokoh->update([
+                'role_category' => $primary,
+                'role_categories' => $cats,
+            ]);
+        }
+
+        IsfCacheService::clearBeranda();
+        IsfCacheService::clearAll();
+
+        return response()->json([
+            'message' => "Kategori lembaga untuk {$items->count()} sosok berhasil diperbarui.",
+            'affected' => $items->count(),
+        ]);
+    }
+
     /**
      * Jadikan satu-satunya sosok sebagai Sosok Pekan Ini.
      */

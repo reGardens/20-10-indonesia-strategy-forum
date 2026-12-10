@@ -145,7 +145,12 @@ class AdController extends Controller
             'placement' => ['required', 'string', Rule::in(Ad::PLACEMENTS)],
             'type' => ['nullable', 'string', Rule::in(Ad::TYPES)],
             'kicker' => ['nullable', 'string', 'max:100'],
-            'image_url' => ['nullable', 'string', 'max:1000'],
+            'image_url' => [
+                Rule::requiredIf(fn () => $request->input('placement') !== 'popup' || $request->input('type', 'banner') !== 'video'),
+                'nullable',
+                'string',
+                'max:1000',
+            ],
             'video_url' => ['nullable', 'string', 'max:1000'],
             'video_duration' => ['nullable', 'integer', 'min:5', 'max:86400'],
             'target_url' => ['nullable', 'string', 'max:1000'],
@@ -161,6 +166,7 @@ class AdController extends Controller
             'is_skippable' => ['nullable', 'boolean'],
             'skip_delay_seconds' => ['nullable', 'integer', 'min:0', 'max:3600'],
         ], [
+            'image_url.required' => 'Gambar iklan wajib diisi.',
             'end_at.after' => 'Waktu selesai harus setelah waktu mulai.',
             'active_hours_end.different' => 'Jam selesai tayang harus berbeda dengan jam mulai.',
             'active_hours_start.required_with' => 'Isi jam mulai dan jam selesai tayang, atau kosongkan keduanya.',

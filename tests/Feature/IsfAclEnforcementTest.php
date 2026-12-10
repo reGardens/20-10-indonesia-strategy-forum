@@ -138,17 +138,17 @@ class IsfAclEnforcementTest extends TestCase
         $this->assertTrue($pageUsers->contains('id', $memberUser->id));
         $this->assertFalse($pageUsers->contains('id', $this->superAdmin->id));
 
-        // Toggle kategori & media_kit for adminUser
+        // Toggle kategori & survei for adminUser
         $this->actingAs($this->superAdmin)
             ->post("/cms/acl/{$adminUser->id}/toggle", ['feature' => 'kategori'])
             ->assertRedirect(route('cms.acl.index'));
 
         $this->actingAs($this->superAdmin)
-            ->post("/cms/acl/{$adminUser->id}/toggle", ['feature' => 'media_kit'])
+            ->post("/cms/acl/{$adminUser->id}/toggle", ['feature' => 'survei'])
             ->assertRedirect(route('cms.acl.index'));
 
         $adminUser->refresh();
         $this->assertTrue($adminUser->hasFeature('kategori'));
-        $this->assertTrue($adminUser->hasFeature('media_kit'));
+        $this->assertTrue($adminUser->hasFeature('survei'));
     }
 }

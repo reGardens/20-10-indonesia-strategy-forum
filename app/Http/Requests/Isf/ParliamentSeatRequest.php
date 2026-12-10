@@ -38,7 +38,7 @@ class ParliamentSeatRequest extends FormRequest
             'singkatan' => $this->textRules(false, 50),
             'jumlah_kursi' => ['required', 'integer', 'min:0', 'max:10000'],
             'warna_partai' => ['nullable', 'string', 'max:50'],
-            'logo' => ['nullable', 'string', 'max:500'],
+            'logo' => $this->urlRules(true, 500),
             'urutan' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'status' => ['nullable', 'string', Rule::in(['terbit', 'draf'])],
         ];

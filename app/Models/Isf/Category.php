@@ -25,11 +25,14 @@ class Category extends Model
         'color',
         'order',
         'status',
+        // false = disembunyikan dari menu header & side menu landing page (halaman/konten tetap ada).
+        'show_in_menu',
     ];
 
     protected $attributes = [
         'status' => 'terbit',
         'order' => 0,
+        'show_in_menu' => true,
     ];
 
     protected function casts(): array
@@ -37,6 +40,7 @@ class Category extends Model
         return [
             'parent_id' => 'integer',
             'order' => 'integer',
+            'show_in_menu' => 'boolean',
         ];
     }
 

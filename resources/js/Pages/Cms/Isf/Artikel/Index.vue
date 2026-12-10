@@ -4,9 +4,11 @@ import { Head, Link, usePage } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { activeCategories as CATEGORIES, loadCategories, getSubcategoriesFor, getAllSubcategories, getSubcategoryLabel } from '@/Pages/Cms/Isf/options'
-import { confirmDelete, alertSuccess, alertError } from '@/Composables/useAlert'
+import { confirmDelete, alertSuccess, alertError, confirmAction } from '@/Composables/useAlert'
 import Swal from 'sweetalert2'
 import { useCmsPagination } from '@/Composables/useCmsPagination'
+import { useCmsBatchSelection } from '@/Composables/useCmsBatchSelection'
+import CmsBatchToolbar from '@/Pages/Cms/components/shared/CmsBatchToolbar.vue'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LiveBadge from '@/Pages/Cms/components/shared/LiveBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
@@ -54,6 +56,38 @@ const byMemberFilter = ref(false)
 const categoryFilter = ref('')
 const subcategoryFilter = ref('')
 const page = useCmsPagination('/cms/artikel')
+
+const {
+  selectionMode,
+  selectedIds,
+  selectedCount,
+  batchBusy,
+  toggleSelectionMode,
+  clearSelection,
+  exitSelectionMode,
+  isSelected,
+  toggleRow,
+  isAllSelected,
+  toggleSelectAll,
+} = useCmsBatchSelection()
+// Data terpilih untuk tabel popup Batch (data di halaman lain tampil sebagai #id).
+const batchSelectedItems = computed(() =>
+  selectedIds.value.map((id) => {
+    const row = (items.value).find((r) => r.id === id)
+    return row ? { id, title: row.title, meta: [row.category, row.subcategory ? getSubcategoryLabel(row.category, row.subcategory) : ''].filter(Boolean).join(' / ') } : { id, title: '', meta: '' }
+  })
+)
+
+const batchCategory = ref('')
+const batchSubcategory = ref('')
+const visibleItemIds = computed(() => items.value.map((it) => it.id))
+const batchSubcategoryOptions = computed(() => (batchCategory.value ? getSubcategoriesFor(batchCategory.value) : []))
+
+function onBatchCategoryChange() {
+  if (!batchSubcategoryOptions.value.some((s) => s.value === batchSubcategory.value)) {
+    batchSubcategory.value = ''
+  }
+}
 
 const subcategoryFilterOptions = computed(() => {
   return categoryFilter.value
@@ -290,6 +324,54 @@ async function handleDelete(item) {
   }
 }
 
+async function handleBatchMove() {
+  if (!selectedIds.value.length || !batchCategory.value) return
+  const ok = await confirmAction({
+    title: 'Pindahkan Kategori Artikel',
+    text: `Pindahkan ${selectedIds.value.length} artikel terpilih ke kategori baru?`,
+    confirmText: 'Ya, Pindahkan',
+  })
+  if (!ok) return
+  batchBusy.value = true
+  try {
+    const res = await cmsResources.artikel.batch({
+      action: 'move_category',
+      ids: selectedIds.value,
+      category: batchCategory.value,
+      subcategory: batchSubcategoryOptions.value.length ? (batchSubcategory.value || null) : null,
+    })
+    alertSuccess(res.message || 'Kategori artikel berhasil diperbarui.')
+    exitSelectionMode()
+    batchCategory.value = ''
+    batchSubcategory.value = ''
+    loadData()
+  } catch (err) {
+    alertError(err?.response?.data?.message || 'Gagal memindahkan kategori artikel.')
+  } finally {
+    batchBusy.value = false
+  }
+}
+
+async function handleBatchDelete() {
+  if (!selectedIds.value.length) return
+  const ok = await confirmDelete(`${selectedIds.value.length} artikel terpilih`)
+  if (!ok) return
+  batchBusy.value = true
+  try {
+    const res = await cmsResources.artikel.batch({
+      action: 'delete',
+      ids: selectedIds.value,
+    })
+    alertSuccess(res.message || 'Artikel terpilih berhasil dihapus.')
+    exitSelectionMode()
+    loadData()
+  } catch (err) {
+    alertError(err?.response?.data?.message || 'Gagal menghapus artikel terpilih.')
+  } finally {
+    batchBusy.value = false
+  }
+}
+
 function formatDate(val) {
   if (!val) return '-'
   return new Date(val).toLocaleDateString('id-ID', {
@@ -373,8 +455,48 @@ onMounted(() => {
           class="w-full sm:w-44 lg:w-48"
           @change="onStatusChange"
         />
+
+        <CmsBatchToolbar
+          @start="toggleSelectionMode"
+          :selection-mode="selectionMode"
+          :selected-count="selectedCount"
+          :selected-items="batchSelectedItems"
+          item-label="artikel"
+          meta-label="Kategori"
+          :busy="batchBusy"
+          :can-move="true"
+          :can-delete="!isMember"
+          :move-disabled="!batchCategory"
+          move-label="Pindahkan"
+          move-title="Pindah Kategori & Sub-Kategori"
+          @move="handleBatchMove"
+          @delete="handleBatchDelete"
+          @close="exitSelectionMode"
+        >
+          <template #move-controls>
+            <FilterSelect
+              id="batch-artikel-kategori"
+              v-model="batchCategory"
+              placeholder="Pindah Kategori"
+              aria-label="Pindah Kategori"
+              :options="CATEGORIES.filter((c) => c.value)"
+              class="w-full"
+              @change="onBatchCategoryChange"
+            />
+            <FilterSelect
+              id="batch-artikel-subkategori"
+              v-model="batchSubcategory"
+              :placeholder="!batchCategory ? 'Pindah Sub-Kategori (pilih kategori dulu)' : (batchSubcategoryOptions.length ? 'Pindah Sub-Kategori (opsional)' : 'Kategori ini tanpa sub-kategori')"
+              aria-label="Pindah Sub-Kategori"
+              :options="batchSubcategoryOptions"
+              :disabled="batchSubcategoryOptions.length === 0"
+              class="w-full"
+            />
+          </template>
+        </CmsBatchToolbar>
       </div>
     </div>
+
 
     <!-- Loading & Error -->
     <LoadingIndicator v-if="loading && items.length === 0" text="Memuat daftar artikel..." />
@@ -393,10 +515,23 @@ onMounted(() => {
       >
         <TableHeader>
           <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
-            <TableHead class="w-12 text-center text-xs">#</TableHead>
+            <TableHead :class="[selectionMode ? 'w-20' : 'w-12', 'text-center text-xs']">
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <input
+                  v-if="selectionMode"
+                  type="checkbox"
+                  aria-label="Pilih semua di halaman ini"
+                  class="h-3.5 w-3.5 rounded border-border accent-red-600 cursor-pointer"
+                  :checked="isAllSelected(visibleItemIds)"
+                  @change="toggleSelectAll(visibleItemIds)"
+                />
+                <span>#</span>
+              </div>
+            </TableHead>
             <TableHead class="w-20 text-center text-xs">Gambar</TableHead>
             <TableHead class="min-w-[280px]">Judul & Slug</TableHead>
             <TableHead class="w-28">Kategori</TableHead>
+            <TableHead class="w-32">Sub Kategori</TableHead>
             <TableHead class="w-24">Status</TableHead>
             <TableHead v-if="!isMember" class="w-32">Penempatan</TableHead>
             <TableHead class="w-28 whitespace-nowrap">Tanggal</TableHead>
@@ -451,7 +586,7 @@ onMounted(() => {
         </TableHeader>
         <TableBody>
           <TableRow v-if="items.length === 0">
-            <TableCell :colspan="isMember ? 7 : 11" class="text-center py-10 text-muted-foreground text-sm">
+            <TableCell :colspan="isMember ? 8 : 12" class="text-center py-10 text-muted-foreground text-sm">
               {{ isMember ? 'Belum ada artikel yang Anda buat. Klik Tambah Artikel untuk mulai menulis naskah.' : 'Tidak ada artikel ditemukan.' }}
             </TableCell>
           </TableRow>
@@ -461,7 +596,17 @@ onMounted(() => {
             class="hover:bg-muted/30 transition border-b border-border/50"
           >
             <TableCell class="text-center text-xs font-mono text-muted-foreground">
-              {{ (meta.current_page - 1) * meta.per_page + idx + 1 }}
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <input
+                  v-if="selectionMode"
+                  type="checkbox"
+                  :aria-label="`Pilih artikel ${item.title}`"
+                  class="h-3.5 w-3.5 rounded border-border accent-red-600 cursor-pointer"
+                  :checked="isSelected(item.id)"
+                  @change="toggleRow(item.id)"
+                />
+                <span>{{ (meta.current_page - 1) * meta.per_page + idx + 1 }}</span>
+              </div>
             </TableCell>
             <!-- Kolom Gambar yang diupload -->
             <TableCell class="py-2.5 px-2 text-center">
@@ -494,20 +639,21 @@ onMounted(() => {
               </div>
             </TableCell>
             <TableCell class="whitespace-nowrap">
-              <div class="flex items-center gap-1.5 whitespace-nowrap">
-                <Badge
-                  variant="outline"
-                  class="pointer-events-none select-none bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-[9.5px] px-1.5 py-0.5 capitalize font-medium whitespace-nowrap"
-                >
-                  {{ item.category }}
-                </Badge>
-                <span
-                  v-if="item.subcategory"
-                  class="inline-block text-[9.5px] text-muted-foreground font-mono bg-muted/60 px-1 py-0.2 rounded whitespace-nowrap"
-                >
-                  /{{ getSubcategoryLabel(item.category, item.subcategory) }}
-                </span>
-              </div>
+              <Badge
+                variant="outline"
+                class="pointer-events-none select-none bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-[9.5px] px-1.5 py-0.5 capitalize font-medium whitespace-nowrap"
+              >
+                {{ item.category }}
+              </Badge>
+            </TableCell>
+            <TableCell class="whitespace-nowrap">
+              <span
+                v-if="item.subcategory"
+                class="inline-block text-[10px] text-foreground/80 font-mono bg-muted/70 px-1.5 py-0.5 rounded whitespace-nowrap"
+              >
+                {{ getSubcategoryLabel(item.category, item.subcategory) }}
+              </span>
+              <span v-else class="text-xs text-muted-foreground">-</span>
             </TableCell>
             <TableCell>
               <StatusBadge :status="item.status" />

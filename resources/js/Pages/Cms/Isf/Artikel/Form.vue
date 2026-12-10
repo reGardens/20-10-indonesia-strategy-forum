@@ -415,7 +415,7 @@ watch(
 
           <!-- Image URL — tabbed URL/Upload with preview -->
           <div class="space-y-1.5">
-            <Label class="text-xs font-medium">URL Gambar Sampul</Label>
+            <Label class="text-xs font-medium">URL Gambar Sampul <span class="text-red-500">*</span></Label>
             <ImageUploadTab
               v-model="form.image_url"
               aspect-class="aspect-[16/9]"

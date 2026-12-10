@@ -79,10 +79,6 @@ class IsfSeoService
             'title' => 'Infografik Kebijakan & Regulasi | Indonesia Strategy Forum',
             'description' => 'Visualisasi data kebijakan publik, regulasi, dan indikator strategis nasional oleh Indonesia Strategy Forum.',
         ],
-        'isf.media-kit' => [
-            'title' => 'Iklan & Kemitraan Strategis (Media Kit) | Indonesia Strategy Forum',
-            'description' => 'Informasi profil audiens, saluran kemitraan, dan pengajuan kerja sama strategis bersama Indonesia Strategy Forum.',
-        ],
     ];
 
     /**
@@ -176,7 +172,6 @@ class IsfSeoService
             ['/opini-publik', 0.9, Url::CHANGE_FREQUENCY_DAILY],
             ['/survei', 0.8, Url::CHANGE_FREQUENCY_WEEKLY],
             ['/infografik', 0.8, Url::CHANGE_FREQUENCY_WEEKLY],
-            ['/media-kit', 0.6, Url::CHANGE_FREQUENCY_MONTHLY],
         ];
 
         foreach ($staticRoutes as [$path, $priority, $frequency]) {

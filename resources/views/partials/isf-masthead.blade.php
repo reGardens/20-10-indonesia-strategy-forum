@@ -93,6 +93,20 @@
                             [['Beranda', '/beranda'], ['Politik', '/politik'], ['Hukum', '/hukum'], ['Kebijakan Publik', '/kebijakan-publik'], ['Sosok', '/sosok'], ['Opini Publik', '/opini-publik'], ['Survei', '/survei']],
                             [['Portal Anggota', '/anggota']],
                         ];
+                        // = NAV_GROUPS di IsfHeader.vue: menu dari CMS Kategori ($isfNavigation di spa.blade.php).
+                        if (! empty($isfNavigation ?? null)) {
+                            $isfFromCms = [[], []];
+                            foreach ($isfNavigation as $isfItem) {
+                                if (! is_array($isfItem) || ! isset($isfItem['label'], $isfItem['to'])) {
+                                    continue;
+                                }
+                                $isfGroupKey = ($isfItem['group'] ?? 'rubrik') === 'fitur' ? 1 : 0;
+                                $isfFromCms[$isfGroupKey][] = [(string) $isfItem['label'], (string) $isfItem['to']];
+                            }
+                            if (count($isfFromCms[0]) + count($isfFromCms[1]) > 0) {
+                                $isfNavGroups = array_values(array_filter($isfFromCms, fn ($g) => count($g) > 0));
+                            }
+                        }
                     @endphp
                     @foreach ($isfNavGroups as $isfGroupIndex => $isfGroup)
                         @if ($isfGroupIndex > 0)

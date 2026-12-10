@@ -27,7 +27,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useIsfHeaderLayout } from "@/Composables/useIsfHeaderLayout";
 import { useIsfHeaderFont } from "@/Composables/useIsfHeaderFont";
 import { logout } from "@/api/services/isfSessionService";
-import { searchContent } from "@/api/services/isfPublicService";
+import { searchContent, getNavigation } from "@/api/services/isfPublicService";
 import { useIsfSession } from "@/Composables/useIsfSession";
 import IsfProfileMenu from "@/Components/Isf/IsfProfileMenu.vue";
 import IsfNotificationMenu from "@/Components/Isf/IsfNotificationMenu.vue";
@@ -184,7 +184,7 @@ async function loadQuickSuggestions() {
     }
 }
 
-const NAV_LINKS = [
+const DEFAULT_NAV_LINKS = [
     { label: "Beranda", to: "/beranda", group: "rubrik" },
     {
         label: "Politik",
@@ -264,6 +264,25 @@ const NAV_LINKS = [
     { label: "Portal Anggota", to: "/anggota", group: "fitur" },
 ];
 
+// Menu dari CMS Kategori yang disisipkan server (spa.blade.php) → langsung benar saat refresh.
+function serverNavLinks() {
+    if (typeof window === "undefined") return null;
+    const nav = window.__ISF_NAVIGATION__;
+    return Array.isArray(nav) && nav.length > 0 ? nav : null;
+}
+const navLinks = ref(serverNavLinks() || DEFAULT_NAV_LINKS);
+async function loadNavigation() {
+    try {
+        const res = await getNavigation();
+        if (Array.isArray(res?.data) && res.data.length > 0) {
+            navLinks.value = res.data;
+            await nextTick(updateSpacerHeight);
+        }
+    } catch {
+        // Fallback ke DEFAULT_NAV_LINKS
+    }
+}
+
 const openSubmenus = ref({});
 
 function toggleSubmenu(label) {
@@ -279,8 +298,8 @@ function isNavItemActive(link) {
 }
 
 const NAV_GROUPS = computed(() => [
-    NAV_LINKS.filter((l) => l.group === "rubrik"),
-    NAV_LINKS.filter((l) => l.group === "fitur"),
+    navLinks.value.filter((l) => l.group === "rubrik"),
+    navLinks.value.filter((l) => l.group === "fitur"),
 ]);
 
 const focusRing =
@@ -318,7 +337,7 @@ function toggleMenu() {
     menuOpen.value = !menuOpen.value;
     if (menuOpen.value) {
         searchOpen.value = false;
-        const activeLink = NAV_LINKS.find((l) => l.children?.length && isNavItemActive(l));
+        const activeLink = navLinks.value.find((l) => l.children?.length && isNavItemActive(l));
         if (activeLink) {
             openSubmenus.value = { ...openSubmenus.value, [activeLink.label]: true };
         }
@@ -357,6 +376,7 @@ onMounted(() => {
     // Seed initial state without waiting for a scroll event
     handleScroll();
     loadSession();
+    if (!serverNavLinks()) loadNavigation();
     loadQuickSuggestions();
 });
 
@@ -404,7 +424,6 @@ defineExpose({
         class="isf-header-spacer w-full shrink-0"
         :style="{
             height: `${spacerHeight}px`,
-            transition: 'height 0.3s ease',
             overflowAnchor: 'none',
         }"
     ></div>
@@ -610,7 +629,7 @@ defineExpose({
             <nav aria-label="Menu lengkap" class="w-full px-4 py-4 sm:px-6 md:px-8 xl:px-12">
                 <ul class="grid grid-cols-1 gap-x-6 gap-y-1.5 font-ui text-[14px] font-semibold sm:grid-cols-2 lg:grid-cols-4 lg:gap-y-2.5">
                     <li
-                        v-for="link in NAV_LINKS"
+                        v-for="link in navLinks"
                         :key="link.label"
                         class="border-b border-white/10 pb-1.5 sm:border-b-0 sm:pb-0"
                     >

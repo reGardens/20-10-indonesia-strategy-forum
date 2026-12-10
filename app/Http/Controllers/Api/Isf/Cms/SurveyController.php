@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Api\Isf\Cms;
 
 use App\Http\Requests\Isf\SurveyRequest;
 use App\Models\Isf\Survey;
+use App\Services\Isf\IsfCacheService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 
 /**
  * CMS API — Manajemen Survei (feature: survei).
@@ -44,6 +47,43 @@ class SurveyController extends CmsResourceController
     public function destroy(Survey $survei): Response
     {
         return $this->destroyModel($survei);
+    }
+
+    public function batch(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'string', 'in:delete,move_category'],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:isf_surveys,id'],
+            'topic' => ['required_if:action,move_category', 'nullable', 'string', Rule::in(['politik', 'ekonomi', 'sosial', 'hukum'])],
+        ]);
+
+        $items = Survey::query()->whereIn('id', $validated['ids'])->get();
+        if ($items->isEmpty()) {
+            return response()->json(['message' => 'Tidak ada survei yang dipilih.'], 422);
+        }
+
+        if ($validated['action'] === 'delete') {
+            foreach ($items as $survey) {
+                $survey->delete();
+            }
+            IsfCacheService::clearAll();
+
+            return response()->json([
+                'message' => "{$items->count()} survei berhasil dihapus.",
+                'affected' => $items->count(),
+            ]);
+        }
+
+        foreach ($items as $survey) {
+            $survey->update(['topic' => $validated['topic']]);
+        }
+        IsfCacheService::clearAll();
+
+        return response()->json([
+            'message' => "Kategori isu untuk {$items->count()} survei berhasil diperbarui.",
+            'affected' => $items->count(),
+        ]);
     }
 }
 

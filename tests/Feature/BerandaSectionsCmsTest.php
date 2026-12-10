@@ -109,7 +109,7 @@ class BerandaSectionsCmsTest extends TestCase
 
         // Field dikirim sama seperti form CMS (useCmsForm mengirim semua field defaults).
         $form = [
-            'imageUrl' => '', 'mediaUrl' => '', 'category' => 'YouTube', 'publishedAt' => '2099-01-01',
+            'imageUrl' => '/images/test/video.jpg', 'mediaUrl' => '', 'category' => 'YouTube', 'publishedAt' => '2099-01-01',
             'order' => 0, 'status' => 'terbit', 'author' => 'Redaksi Uji', 'summary' => '', 'content' => '', 'is_popular' => false,
         ];
 
@@ -140,7 +140,7 @@ class BerandaSectionsCmsTest extends TestCase
         ]));
 
         $form = [
-            'imageUrl' => '', 'mediaUrl' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'category' => 'YouTube',
+            'imageUrl' => '/images/test/video.jpg', 'mediaUrl' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'category' => 'YouTube',
             'publishedAt' => '2099-10-25', 'order' => 1, 'status' => 'terbit',
             'author' => 'Tim Redaksi ISF', 'summary' => 'Deskripsi ulasan', 'content' => '', 'is_popular' => false,
         ];

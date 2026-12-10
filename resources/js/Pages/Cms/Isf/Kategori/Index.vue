@@ -1,10 +1,10 @@
 <script setup>
 import { useCmsPagination } from '@/Composables/useCmsPagination'
 import { ref, computed, onMounted } from 'vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
-import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
+import { alertSuccess, alertError, confirmDelete, confirmTaxonomyEdit, alertTaxonomyDeleteBlocked } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import {
@@ -136,9 +136,43 @@ const paginatedCategories = computed(() => {
   return groupedCategories.value.slice(start, start + perPage.value)
 })
 
+async function handleEdit(item) {
+  const isSub = Boolean(item.parent_id)
+  const entityLabel = isSub ? 'Sub-Kategori' : 'Kategori'
+  try {
+    const usage = await cmsResources.kategori.usage(item.id)
+    if ((usage?.total || 0) > 0 || (usage?.subcategories || 0) > 0) {
+      const ok = await confirmTaxonomyEdit({
+        entityLabel,
+        name: item.name || entityLabel,
+        usage,
+      })
+      if (!ok) return
+    }
+  } catch {
+    // Tetap izinkan navigasi ke edit jika pengecekan usage gagal sementara
+  }
+  router.visit(`/cms/kategori/${item.id}/edit`)
+}
+
 async function handleDelete(item) {
   const isSub = Boolean(item.parent_id)
   const itemType = isSub ? 'Sub-Kategori' : 'Kategori'
+
+  try {
+    const usage = await cmsResources.kategori.usage(item.id)
+    if ((usage?.total || 0) > 0 || (usage?.subcategories || 0) > 0) {
+      await alertTaxonomyDeleteBlocked({
+        entityLabel: itemType,
+        name: item.name || itemType,
+        usage,
+      })
+      return
+    }
+  } catch {
+    // Fallback ke konfirmasi hapus & validasi 422 backend
+  }
+
   const confirmed = await confirmDelete(item.name || itemType)
   if (!confirmed) return
 
@@ -244,7 +278,7 @@ onMounted(loadData)
             <TableHead class="w-12 text-center text-xs">#</TableHead>
             <TableHead class="min-w-[200px] text-xs">Nama Kategori</TableHead>
             <TableHead class="w-48 text-center text-xs">Sub-Kategori (Dropdown)</TableHead>
-            <TableHead class="w-32 text-xs">Slug</TableHead>
+            <TableHead class="min-w-[190px] w-56 whitespace-nowrap text-xs">Slug</TableHead>
             <TableHead class="text-xs">Deskripsi</TableHead>
             <TableHead class="w-48 text-right text-xs">Aksi</TableHead>
           </TableRow>
@@ -291,6 +325,13 @@ onMounted(loadData)
                     <span v-if="parent.isOrphan" class="block text-[10px] text-amber-500">
                       Perlu ditautkan ke Kategori Utama
                     </span>
+                    <span
+                      v-if="!parent.isOrphan && parent.show_in_menu === false"
+                      class="mt-0.5 inline-flex items-center gap-1 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+                      data-testid="kategori-hidden-from-menu"
+                    >
+                      Tidak tampil di menu
+                    </span>
                   </div>
                 </div>
               </TableCell>
@@ -321,8 +362,8 @@ onMounted(loadData)
               </TableCell>
 
               <!-- Slug -->
-              <TableCell @click.stop>
-                <span class="font-mono text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">
+              <TableCell class="whitespace-nowrap" @click.stop>
+                <span class="font-mono text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded whitespace-nowrap inline-block">
                   {{ parent.slug }}
                 </span>
               </TableCell>
@@ -335,20 +376,17 @@ onMounted(loadData)
               <!-- Aksi Parent -->
               <TableCell class="text-right" @click.stop>
                 <div class="flex items-center justify-end gap-1.5">
-                  <Link
+                  <Button
                     v-if="!parent.isOrphan"
-                    :href="`/cms/kategori/${parent.id}/edit`"
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    @click="handleEdit(parent)"
+                    class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
                   >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
-                    >
-                      <IconComponent name="Edit" :size="14" class="mr-1" />
-                      Edit
-                    </Button>
-                  </Link>
+                    <IconComponent name="Edit" :size="14" class="mr-1" />
+                    Edit
+                  </Button>
                   <Button
                     v-if="!parent.isOrphan"
                     type="button"
@@ -409,7 +447,7 @@ onMounted(loadData)
                         <tr>
                           <th class="w-10 px-3 py-2 text-center font-mono">#</th>
                           <th class="px-3 py-2 min-w-[180px]">Nama Sub-Kategori</th>
-                          <th class="w-32 px-3 py-2">Slug</th>
+                          <th class="min-w-[190px] w-56 px-3 py-2 whitespace-nowrap">Slug</th>
                           <th class="px-3 py-2">Deskripsi</th>
                           <th class="w-32 px-3 py-2 text-right">Aksi</th>
                         </tr>
@@ -427,27 +465,33 @@ onMounted(loadData)
                             <div class="flex items-center gap-1.5">
                               <span class="w-1.5 h-1.5 rounded-full bg-red-500/80"></span>
                               <span>{{ sub.name }}</span>
+                              <span
+                                v-if="sub.show_in_menu === false"
+                                class="inline-flex items-center rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+                                data-testid="kategori-hidden-from-menu"
+                              >
+                                Tidak tampil di menu
+                              </span>
                             </div>
                           </td>
-                          <td class="px-3 py-2 font-mono text-[11px] text-muted-foreground">
-                            <span class="bg-muted px-1.5 py-0.5 rounded">/{{ sub.slug }}</span>
+                          <td class="px-3 py-2 font-mono text-[11px] text-muted-foreground whitespace-nowrap">
+                            <span class="bg-muted px-1.5 py-0.5 rounded whitespace-nowrap inline-block">/{{ sub.slug }}</span>
                           </td>
                           <td class="px-3 py-2 text-muted-foreground max-w-sm truncate">
                             {{ sub.description || '-' }}
                           </td>
                           <td class="px-3 py-2 text-right">
                             <div class="flex items-center justify-end gap-1">
-                              <Link :href="`/cms/kategori/${sub.id}/edit`">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  class="h-7 px-2 text-[11px] font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center gap-1"
-                                >
-                                  <IconComponent name="Edit" :size="12" />
-                                  Edit
-                                </Button>
-                              </Link>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                @click="handleEdit(sub)"
+                                class="h-7 px-2 text-[11px] font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center gap-1"
+                              >
+                                <IconComponent name="Edit" :size="12" />
+                                Edit
+                              </Button>
                               <Button
                                 type="button"
                                 variant="outline"

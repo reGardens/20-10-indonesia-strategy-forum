@@ -2,6 +2,7 @@
 
 namespace App\Models\Isf;
 
+use App\Models\Concerns\CleansUpLocalMedia;
 use App\Models\Concerns\HasPublishStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,7 +15,13 @@ use Illuminate\Support\Str;
  */
 class Letter extends Model
 {
-    use HasPublishStatus;
+    use CleansUpLocalMedia, HasPublishStatus;
+
+    /** @var string[] */
+    public static array $mediaUrlFields = ['image_url', 'author_avatar'];
+
+    /** @var string[] */
+    public static array $mediaEmbeddedFields = ['body'];
 
     protected $table = 'isf_letters';
 

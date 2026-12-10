@@ -292,7 +292,7 @@ function onMatrixColumnsChange(newColumns) {
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="space-y-1.5">
-              <Label class="text-xs font-medium">URL Foto Profil</Label>
+              <Label class="text-xs font-medium">URL Foto Profil <span class="text-red-500">*</span></Label>
               <ImageUploadTab
                 v-model="form.photo_url"
                 aspect-class="aspect-square"

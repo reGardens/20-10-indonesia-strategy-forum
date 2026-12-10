@@ -2,6 +2,7 @@
 
 namespace App\Models\Isf;
 
+use App\Models\Concerns\CleansUpLocalMedia;
 use App\Services\Isf\IsfCacheService;
 use Illuminate\Database\Eloquent\Model;
 
@@ -12,6 +13,11 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Setting extends Model
 {
+    use CleansUpLocalMedia;
+
+    /** @var string[] */
+    public static array $mediaEmbeddedFields = ['value'];
+
     protected $table = 'isf_settings';
 
     protected $fillable = [

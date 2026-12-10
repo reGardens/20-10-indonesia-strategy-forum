@@ -2,6 +2,7 @@
 
 namespace App\Models\Isf;
 
+use App\Models\Concerns\CleansUpLocalMedia;
 use App\Models\Concerns\HasPublishStatus;
 use Illuminate\Database\Eloquent\Model;
 
@@ -10,7 +11,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Banner extends Model
 {
-    use HasPublishStatus;
+    use CleansUpLocalMedia, HasPublishStatus;
+
+    /** @var string[] */
+    public static array $mediaUrlFields = ['image_url'];
 
     protected $table = 'isf_banners';
 

@@ -24,7 +24,6 @@ use App\Http\Controllers\Api\Isf\Cms\PolicySectorController;
 use App\Http\Controllers\Api\Isf\Cms\ReaderPollController;
 use App\Http\Controllers\Api\Isf\Cms\PublicQuoteController;
 use App\Http\Controllers\Api\Isf\Cms\LetterController;
-use App\Http\Controllers\Api\Isf\Cms\PartnershipProposalController;
 use App\Http\Controllers\Api\Isf\Cms\SurveyController;
 use App\Http\Controllers\Api\Isf\Cms\SettingController;
 use App\Http\Controllers\Api\Isf\Cms\TokohController;
@@ -112,12 +111,9 @@ Route::middleware(['web'])->prefix('isf')->group(function () {
     Route::post('/surat-pembaca', [PublicContentController::class, 'submitSuratPembaca'])->middleware('throttle:6,1')->name('api.isf.surat-pembaca.submit');
     Route::get('/survei', [PublicContentController::class, 'survei'])->name('api.isf.survei');
     Route::get('/survei/{slug}', [PublicContentController::class, 'surveiDetail'])->name('api.isf.survei.show');
-    Route::get('/media-kit', [PublicContentController::class, 'mediaKit'])->name('api.isf.media-kit');
-    Route::post('/media-kit/rfp', [PublicContentController::class, 'submitPartnershipProposal'])
-        ->middleware('throttle:6,1')
-        ->name('api.isf.media-kit.rfp');
     Route::get('/kategori/{kategori}', [PublicContentController::class, 'kategori'])->name('api.isf.kategori');
     Route::get('/footer', [PublicContentController::class, 'footer'])->name('api.isf.footer');
+    Route::get('/navigation', [PublicContentController::class, 'navigation'])->name('api.isf.navigation');
     Route::get('/infografik', [PublicContentController::class, 'infografik'])->name('api.isf.infografik');
     Route::get('/infografik/{slug}', [PublicContentController::class, 'infografikDetail'])->name('api.isf.infografik.show');
     Route::get('/anggota', [PublicContentController::class, 'anggota'])->name('api.isf.anggota');
@@ -159,6 +155,8 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:banner')->name('banner.reorder');
     Route::apiResource('banner', BannerController::class)
         ->parameters(['banner' => 'banner'])->middleware('feature:banner');
+    Route::post('artikel/batch', [ArticleController::class, 'batch'])
+        ->middleware('feature:artikel')->name('artikel.batch');
     Route::post('artikel/{article}/hero', [ArticleController::class, 'setHero'])
         ->middleware('feature:artikel')->name('artikel.hero');
     Route::post('artikel/{article}/toggle-running-text', [ArticleController::class, 'toggleRunningText'])
@@ -169,22 +167,32 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->parameters(['artikel' => 'article'])->middleware('feature:artikel');
     Route::apiResource('infografik', InfographicController::class)
         ->parameters(['infografik' => 'infographic'])->middleware('feature:infografik');
+    Route::post('tokoh/batch', [TokohController::class, 'batch'])
+        ->middleware('feature:tokoh')->name('tokoh.batch');
     Route::post('tokoh/{tokoh}/set-featured', [TokohController::class, 'setFeatured'])
         ->middleware('feature:tokoh')->name('tokoh.set-featured');
     Route::post('tokoh/{tokoh}/toggle-politik', [TokohController::class, 'togglePolitik'])
         ->middleware('feature:tokoh')->name('tokoh.toggle-politik');
     Route::apiResource('tokoh', TokohController::class)
         ->parameters(['tokoh' => 'tokoh'])->middleware('feature:tokoh');
+    Route::post('kategori-lembaga/reorder', [KategoriLembagaController::class, 'reorder'])
+        ->middleware('feature:tokoh')->name('kategori-lembaga.reorder');
+    Route::get('kategori-lembaga/{kategoriLembaga}/usage', [KategoriLembagaController::class, 'usage'])
+        ->middleware('feature:tokoh')->name('kategori-lembaga.usage');
     Route::apiResource('kategori-lembaga', KategoriLembagaController::class)
         ->parameters(['kategori-lembaga' => 'kategoriLembaga'])->middleware('feature:tokoh');
     Route::post('data-grafik/reorder', [ChartController::class, 'reorder'])
         ->middleware('feature:data_grafik')->name('data-grafik.reorder');
     Route::apiResource('data-grafik', ChartController::class)
         ->parameters(['data-grafik' => 'chart'])->middleware('feature:data_grafik');
+    Route::post('alert/batch', [AlertController::class, 'batch'])
+        ->middleware('feature:alert')->name('alert.batch');
     Route::apiResource('alert', AlertController::class)
         ->parameters(['alert' => 'alert'])->middleware('feature:alert');
     Route::apiResource('email-briefing', BriefingController::class)
         ->parameters(['email-briefing' => 'briefing'])->middleware('feature:email_briefing');
+    Route::get('kategori/{category}/usage', [CategoryController::class, 'usage'])
+        ->middleware('feature:kategori')->name('kategori.usage');
     Route::apiResource('kategori', CategoryController::class)
         ->parameters(['kategori' => 'category'])->middleware('feature:kategori');
     Route::post('kursi-parlemen/reorder', [ParliamentSeatController::class, 'reorder'])
@@ -199,6 +207,8 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->parameters(['timeline-kasus' => 'caseTimeline'])->middleware('feature:timeline_kasus');
     Route::apiResource('policy-brief', PolicyBriefController::class)
         ->parameters(['policy-brief' => 'policyBrief'])->middleware('feature:policy_brief');
+    Route::post('kategori-sektor/reorder', [PolicySectorController::class, 'reorder'])
+        ->middleware('feature:policy_brief')->name('kategori-sektor.reorder');
     Route::apiResource('kategori-sektor', PolicySectorController::class)
         ->parameters(['kategori-sektor' => 'kategoriSektor'])->middleware('feature:policy_brief');
     Route::apiResource('database-peraturan', DatabasePeraturanController::class)
@@ -209,26 +219,18 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->parameters(['reader-poll' => 'readerPoll'])->middleware('feature:reader_poll');
     Route::apiResource('kutipan-publik', PublicQuoteController::class)
         ->parameters(['kutipan-publik' => 'kutipanPublik'])->middleware('feature:kutipan_publik');
+    Route::post('surat-pembaca/batch', [LetterController::class, 'batch'])
+        ->middleware('feature:surat_pembaca')->name('api.cms.surat-pembaca.batch');
     Route::apiResource('surat-pembaca', LetterController::class)
         ->parameters(['surat-pembaca' => 'suratPembaca'])->middleware('feature:surat_pembaca');
     Route::post('/surat-pembaca/{suratPembaca}/approve', [LetterController::class, 'approve'])
         ->middleware('feature:surat_pembaca')->name('api.cms.surat-pembaca.approve');
     Route::post('/surat-pembaca/{suratPembaca}/reject', [LetterController::class, 'reject'])
         ->middleware('feature:surat_pembaca')->name('api.cms.surat-pembaca.reject');
+    Route::post('survei/batch', [SurveyController::class, 'batch'])
+        ->middleware('feature:survei')->name('survei.batch');
     Route::apiResource('survei', SurveyController::class)
         ->parameters(['survei' => 'survei'])->middleware('feature:survei');
-    Route::get('/kemitraan/export', [PartnershipProposalController::class, 'export'])
-        ->middleware('feature:media_kit')->name('api.cms.kemitraan.export');
-    Route::get('/kemitraan-sections', [PartnershipProposalController::class, 'getSections'])
-        ->middleware('feature:media_kit')->name('api.cms.kemitraan.sections.get');
-    Route::put('/kemitraan-sections', [PartnershipProposalController::class, 'updateSections'])
-        ->middleware('feature:media_kit')->name('api.cms.kemitraan.sections.update');
-    Route::post('/kemitraan/{partnershipProposal}/contacted', [PartnershipProposalController::class, 'markContacted'])
-        ->middleware('feature:media_kit')->name('api.cms.kemitraan.contacted');
-    Route::post('/kemitraan/{partnershipProposal}/status', [PartnershipProposalController::class, 'updateStatus'])
-        ->middleware('feature:media_kit')->name('api.cms.kemitraan.status');
-    Route::apiResource('kemitraan', PartnershipProposalController::class)
-        ->parameters(['kemitraan' => 'partnershipProposal'])->middleware('feature:media_kit');
 
     Route::get('/pengaturan-halaman', [SettingController::class, 'show'])
         ->middleware('feature:pengaturan_halaman')->name('pengaturan-halaman.show');

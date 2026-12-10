@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { getBeranda, getAnggota, getInfografik, getTokoh, getMediaDetail, getArtikel, getInfografikDetail, getKategori, getPolitik, getSosok, getSosokDetail, getMediaKit, getPenulisDetail } from '@/api/services/isfPublicService'
+import { getBeranda, getAnggota, getInfografik, getTokoh, getMediaDetail, getArtikel, getInfografikDetail, getKategori, getPolitik, getSosok, getSosokDetail, getPenulisDetail } from '@/api/services/isfPublicService'
 import { useIsfSession } from '@/Composables/useIsfSession'
 
 const IsfPublicLayout = () => import('../Layouts/IsfPublicLayout.vue')
@@ -126,7 +126,7 @@ const routes = [
         meta: { title: 'Politik · Indonesia Strategy Forum' }
       },
       {
-        path: ':subkategori(pemilu|parlemen|pemerintahan|partai|sorotan|eksekutif|legislatif|dinamika-partai|pemilu-pilkada|kegiatan-istana)',
+        path: ':subkategori',
         name: 'isf-politik-subkategori',
         component: () => import('../Pages/Isf/views/PolitikView.vue'),
         meta: { title: 'Politik · Indonesia Strategy Forum' }
@@ -148,7 +148,7 @@ const routes = [
         meta: { title: 'Hukum · Indonesia Strategy Forum' }
       },
       {
-        path: ':subkategori(regulasi|putusan|kasus|penegakkan-hukum|glosarium)',
+        path: ':subkategori',
         name: 'isf-hukum-subkategori',
         component: () => import('../Pages/Isf/views/HukumView.vue'),
         meta: { title: 'Hukum · Indonesia Strategy Forum' }
@@ -170,7 +170,7 @@ const routes = [
         meta: { title: 'Kebijakan Publik · Indonesia Strategy Forum' }
       },
       {
-        path: ':subkategori(politik|hukum|korupsi|ekonomi|pemilu|pendidikan|policy-brief|monitoring|data-statistik|isf-insight|database-peraturan)',
+        path: ':subkategori',
         name: 'isf-kebijakan-publik-subkategori',
         component: () => import('../Pages/Isf/views/KebijakanPublikView.vue'),
         meta: { title: 'Kebijakan Publik · Indonesia Strategy Forum' }
@@ -192,7 +192,7 @@ const routes = [
         meta: { title: 'Opini Publik · Indonesia Strategy Forum' }
       },
       {
-        path: ':subkategori(politik|hukum|korupsi|ekonomi|pemilu|pendidikan|op-ed|editorial|surat-pembaca|polling|kutipan)',
+        path: ':subkategori',
         name: 'isf-opini-publik-subkategori',
         component: () => import('../Pages/Isf/views/OpiniPublikView.vue'),
         meta: { title: 'Opini Publik · Indonesia Strategy Forum' }
@@ -236,22 +236,6 @@ const routes = [
         meta: { title: 'Hasil & Reward Survei · Indonesia Strategy Forum' }
       }
     ]
-  },
-  {
-    path: '/media-kit',
-    component: IsfPublicLayout,
-    children: [
-      {
-        path: '',
-        name: 'isf-media-kit',
-        component: () => import('../Pages/Isf/views/MediaKitView.vue'),
-        meta: { title: 'Iklan & Kemitraan Strategis · Media Kit · Indonesia Strategy Forum' }
-      }
-    ]
-  },
-  {
-    path: '/advertise',
-    redirect: '/media-kit'
   },
   {
     path: '/penulis',
@@ -483,7 +467,7 @@ const router = createRouter({
     if (isSosokDetail(to.name) && isSosokDetail(from.name) && to.params.slug === from.params.slug) {
       return false
     }
-    return { top: 0, left: 0 }
+    return { top: 0, left: 0, behavior: 'instant' }
   }
 })
 
@@ -526,8 +510,6 @@ router.beforeResolve((to) => {
       getSosok({ kategori: to.params.kategori })
     } else if ((to.name === 'isf-sosok-detail' || to.name === 'isf-sosok-detail-tab') && to.params.slug) {
       getSosokDetail(to.params.slug)
-    } else if (to.name === 'isf-media-kit' || to.path === '/media-kit' || to.path === '/advertise') {
-      getMediaKit()
     } else if (to.name === 'isf-penulis-detail' && to.params.slug) {
       getPenulisDetail(to.params.slug)
     }

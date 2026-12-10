@@ -194,7 +194,7 @@ onMounted(() => {
       >
         <TableHeader>
           <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
-            <TableHead class="w-24 text-center text-xs">Urutan</TableHead>
+            <TableHead class="w-20 text-center text-xs">#</TableHead>
             <TableHead class="w-32">Gambar</TableHead>
             <TableHead>Nama Banner & Tautan</TableHead>
             <TableHead class="w-32 text-center">Status</TableHead>

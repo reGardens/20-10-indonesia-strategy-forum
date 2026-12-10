@@ -428,9 +428,9 @@ onMounted(loadData);
                         <TableHead
                             :class="[
                                 'text-center text-xs',
-                                isPopupTab ? 'w-24' : 'w-12',
+                                isPopupTab ? 'w-20' : 'w-12',
                             ]"
-                            >{{ isPopupTab ? "Urutan" : "No" }}</TableHead
+                            >#</TableHead
                         >
                         <TableHead class="w-28 text-xs">Materi Media</TableHead>
                         <TableHead class="text-xs"

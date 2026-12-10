@@ -4,7 +4,9 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { activeCategories as CATEGORIES, loadCategories, getSubcategoriesFor, getAllSubcategories, getSubcategoryLabel } from '@/Pages/Cms/Isf/options'
-import { alertSuccess, alertError } from '@/Composables/useAlert'
+import { alertSuccess, alertError, confirmAction, confirmDelete } from '@/Composables/useAlert'
+import { useCmsBatchSelection } from '@/Composables/useCmsBatchSelection'
+import CmsBatchToolbar from '@/Pages/Cms/components/shared/CmsBatchToolbar.vue'
 import Swal from 'sweetalert2'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -61,6 +63,86 @@ const subcategoryFilterOptions = computed(() => {
     ? getSubcategoriesFor(categoryFilter.value)
     : getAllSubcategories()
 })
+
+const {
+  selectionMode,
+  selectedIds,
+  selectedCount,
+  batchBusy,
+  toggleSelectionMode,
+  clearSelection,
+  exitSelectionMode,
+  isSelected,
+  toggleRow,
+  isAllSelected,
+  toggleSelectAll,
+} = useCmsBatchSelection()
+// Data terpilih untuk tabel popup Batch (data di halaman lain tampil sebagai #id).
+const batchSelectedItems = computed(() =>
+  selectedIds.value.map((id) => {
+    const row = (items.value).find((r) => r.id === id)
+    return row ? { id, title: row.title || row.judul_surat, meta: [row.category, row.subcategory ? getSubcategoryLabel(row.category, row.subcategory) : ''].filter(Boolean).join(' / ') } : { id, title: '', meta: '' }
+  })
+)
+
+const batchCategory = ref('')
+const batchSubcategory = ref('')
+const visibleItemIds = computed(() => paginatedItems.value.map((it) => it.id))
+const batchSubcategoryOptions = computed(() => (batchCategory.value ? getSubcategoriesFor(batchCategory.value) : []))
+
+function onBatchCategoryChange() {
+  if (!batchSubcategoryOptions.value.some((s) => s.value === batchSubcategory.value)) {
+    batchSubcategory.value = ''
+  }
+}
+
+async function handleBatchMove() {
+  if (!selectedIds.value.length || !batchCategory.value) return
+  const ok = await confirmAction({
+    title: 'Pindahkan Kategori Artikel by Member',
+    text: `Pindahkan ${selectedIds.value.length} item terpilih ke kategori baru?`,
+    confirmText: 'Ya, Pindahkan',
+  })
+  if (!ok) return
+  batchBusy.value = true
+  try {
+    const res = await cmsResources.suratPembaca.batch({
+      action: 'move_category',
+      ids: selectedIds.value,
+      category: batchCategory.value,
+      subcategory: batchSubcategoryOptions.value.length ? (batchSubcategory.value || null) : null,
+    })
+    alertSuccess(res.message || 'Kategori berhasil diperbarui.')
+    exitSelectionMode()
+    batchCategory.value = ''
+    batchSubcategory.value = ''
+    loadData()
+  } catch (err) {
+    alertError(errorMessage(err, 'Gagal memindahkan kategori.'))
+  } finally {
+    batchBusy.value = false
+  }
+}
+
+async function handleBatchDelete() {
+  if (!selectedIds.value.length) return
+  const ok = await confirmDelete(`${selectedIds.value.length} artikel by member terpilih`)
+  if (!ok) return
+  batchBusy.value = true
+  try {
+    const res = await cmsResources.suratPembaca.batch({
+      action: 'delete',
+      ids: selectedIds.value,
+    })
+    alertSuccess(res.message || 'Item terpilih berhasil dihapus.')
+    exitSelectionMode()
+    loadData()
+  } catch (err) {
+    alertError(errorMessage(err, 'Gagal menghapus item terpilih.'))
+  } finally {
+    batchBusy.value = false
+  }
+}
 
 const paginatedItems = computed(() => {
   const start = (currentPage.value - 1) * perPage.value
@@ -289,8 +371,48 @@ onMounted(async () => {
           class="w-full sm:w-44 lg:w-48"
           @change="onStatusChange"
         />
+
+        <CmsBatchToolbar
+          @start="toggleSelectionMode"
+          :selection-mode="selectionMode"
+          :selected-count="selectedCount"
+          :selected-items="batchSelectedItems"
+          item-label="surat"
+          meta-label="Kategori"
+          move-title="Pindah Kategori & Sub-Kategori"
+          :busy="batchBusy"
+          :can-move="true"
+          :can-delete="true"
+          :move-disabled="!batchCategory"
+          move-label="Pindahkan Kategori"
+          @move="handleBatchMove"
+          @delete="handleBatchDelete"
+          @close="exitSelectionMode"
+        >
+          <template #move-controls>
+            <FilterSelect
+              id="batch-letter-kategori"
+              v-model="batchCategory"
+              placeholder="Pindah Kategori"
+              aria-label="Pindah Kategori"
+              :options="CATEGORIES.filter((c) => c.value)"
+              class="w-full"
+              @change="onBatchCategoryChange"
+            />
+            <FilterSelect
+              id="batch-letter-subkategori"
+              v-model="batchSubcategory"
+              :placeholder="!batchCategory ? 'Pindah Sub-Kategori (pilih kategori dulu)' : (batchSubcategoryOptions.length ? 'Pindah Sub-Kategori (opsional)' : 'Kategori ini tanpa sub-kategori')"
+              aria-label="Pindah Sub-Kategori"
+              :options="batchSubcategoryOptions"
+              :disabled="batchSubcategoryOptions.length === 0"
+              class="w-full"
+            />
+          </template>
+        </CmsBatchToolbar>
       </div>
     </div>
+
 
     <!-- Table Container -->
     <LoadingIndicator v-if="loading && items.length === 0" text="Memuat antrean artikel by member..." />
@@ -310,7 +432,19 @@ onMounted(async () => {
       >
         <TableHeader>
           <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
-            <TableHead class="w-12 text-center text-xs">#</TableHead>
+            <TableHead :class="[selectionMode ? 'w-20' : 'w-12', 'text-center text-xs']">
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <input
+                  v-if="selectionMode"
+                  type="checkbox"
+                  aria-label="Pilih semua artikel by member di halaman ini"
+                  class="h-3.5 w-3.5 rounded border-border accent-red-600 cursor-pointer"
+                  :checked="isAllSelected(visibleItemIds)"
+                  @change="toggleSelectAll(visibleItemIds)"
+                />
+                <span>#</span>
+              </div>
+            </TableHead>
             <TableHead class="w-60 max-w-[240px]">Penulis</TableHead>
             <TableHead class="min-w-[340px]">Artikel & Kategori</TableHead>
             <TableHead class="w-36">Waktu Masuk</TableHead>
@@ -330,7 +464,17 @@ onMounted(async () => {
             class="hover:bg-muted/30 transition border-b border-border/50"
           >
             <TableCell class="text-center font-mono text-xs text-muted-foreground">
-              {{ idx + 1 + (currentPage - 1) * perPage }}
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <input
+                  v-if="selectionMode"
+                  type="checkbox"
+                  :aria-label="`Pilih artikel ${item.title || item.judul_surat}`"
+                  class="h-3.5 w-3.5 rounded border-border accent-red-600 cursor-pointer"
+                  :checked="isSelected(item.id)"
+                  @change="toggleRow(item.id)"
+                />
+                <span>{{ idx + 1 + (currentPage - 1) * perPage }}</span>
+              </div>
             </TableCell>
 
             <!-- Penulis + Foto Penulis -->

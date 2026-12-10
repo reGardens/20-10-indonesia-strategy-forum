@@ -2,6 +2,7 @@
 
 namespace App\Models\Isf;
 
+use App\Models\Concerns\CleansUpLocalMedia;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +16,11 @@ use Illuminate\Support\Collection;
  */
 class Ad extends Model
 {
+    use CleansUpLocalMedia;
+
+    /** @var string[] */
+    public static array $mediaUrlFields = ['image_url', 'video_url'];
+
     public const PLACEMENT_SPANDUK = 'spanduk';
     public const PLACEMENT_POPUP = 'popup';
     public const PLACEMENTS = [self::PLACEMENT_SPANDUK, self::PLACEMENT_POPUP];

@@ -157,7 +157,7 @@ onMounted(loadCategories)
           </div>
 
           <div class="space-y-1.5">
-            <Label class="text-xs font-medium">URL Gambar Infografik</Label>
+            <Label class="text-xs font-medium">URL Gambar Infografik <span class="text-red-500">*</span></Label>
             <ImageUploadTab
               v-model="form.image_url"
               aspect-class="aspect-[4/3]"

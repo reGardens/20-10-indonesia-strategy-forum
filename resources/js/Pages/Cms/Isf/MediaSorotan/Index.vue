@@ -194,19 +194,18 @@ onMounted(loadData)
       >
         <TableHeader>
           <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
-            <TableHead class="w-12 text-center text-xs">#</TableHead>
+            <TableHead class="w-20 text-center text-xs">#</TableHead>
             <TableHead class="w-20 text-xs">Thumbnail</TableHead>
             <TableHead class="text-xs">Judul & Tautan Media</TableHead>
             <TableHead class="w-28 text-xs">Platform</TableHead>
             <TableHead class="w-28 text-xs">Tanggal</TableHead>
-            <TableHead class="w-24 text-center text-xs">Urutan</TableHead>
             <TableHead class="w-24 text-center text-xs">Status</TableHead>
             <TableHead class="w-36 text-right text-xs">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="paginatedItems.length === 0">
-            <TableCell colspan="8" class="text-center py-12 text-xs text-muted-foreground">
+            <TableCell colspan="7" class="text-center py-12 text-xs text-muted-foreground">
               <div class="flex flex-col items-center justify-center gap-2">
                 <IconComponent name="Video" :size="32" class="text-muted-foreground/40" />
                 <p>Belum ada media sorotan yang ditambahkan.</p>
@@ -228,7 +227,31 @@ onMounted(loadData)
             class="hover:bg-muted/30 transition border-b border-border/50"
           >
             <TableCell class="text-center text-xs font-mono text-muted-foreground">
-              {{ idx + 1 + (currentPage - 1) * perPage }}
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <span class="font-bold text-foreground min-w-[1.25rem] text-center">
+                  {{ idx + 1 + (currentPage - 1) * perPage }}
+                </span>
+                <div class="inline-flex flex-col gap-0.5">
+                  <button
+                    type="button"
+                    :title="isFiltered ? 'Reset filter untuk mengubah urutan' : 'Pindah Urutan Naik'"
+                    :disabled="(idx === 0 && currentPage === 1) || reordering || isFiltered"
+                    @click="moveOrder((currentPage - 1) * perPage + idx, -1)"
+                    class="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-25 disabled:cursor-not-allowed transition cursor-pointer"
+                  >
+                    <IconComponent name="ChevronUp" :size="13" />
+                  </button>
+                  <button
+                    type="button"
+                    :title="isFiltered ? 'Reset filter untuk mengubah urutan' : 'Pindah Urutan Turun'"
+                    :disabled="((currentPage - 1) * perPage + idx) === items.length - 1 || reordering || isFiltered"
+                    @click="moveOrder((currentPage - 1) * perPage + idx, 1)"
+                    class="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-25 disabled:cursor-not-allowed transition cursor-pointer"
+                  >
+                    <IconComponent name="ChevronDown" :size="13" />
+                  </button>
+                </div>
+              </div>
             </TableCell>
             <TableCell>
               <div class="w-14 h-9 rounded bg-muted/60 overflow-hidden border border-border flex items-center justify-center">
@@ -283,33 +306,6 @@ onMounted(loadData)
             </TableCell>
             <TableCell class="text-xs text-muted-foreground font-mono">
               {{ item.publishedAt || '-' }}
-            </TableCell>
-            <TableCell class="text-center text-xs">
-              <div class="inline-flex items-center justify-center gap-1.5">
-                <span class="font-mono font-bold text-foreground text-xs min-w-[1.25rem] text-center">
-                  {{ item.order || (idx + 1) }}
-                </span>
-                <div class="inline-flex flex-col gap-0.5">
-                  <button
-                    type="button"
-                    :title="isFiltered ? 'Reset filter untuk mengubah urutan' : 'Pindah Urutan Naik'"
-                    :disabled="(idx === 0 && currentPage === 1) || reordering || isFiltered"
-                    @click="moveOrder((currentPage - 1) * perPage + idx, -1)"
-                    class="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-25 disabled:cursor-not-allowed transition cursor-pointer"
-                  >
-                    <IconComponent name="ChevronUp" :size="13" />
-                  </button>
-                  <button
-                    type="button"
-                    :title="isFiltered ? 'Reset filter untuk mengubah urutan' : 'Pindah Urutan Turun'"
-                    :disabled="((currentPage - 1) * perPage + idx) === items.length - 1 || reordering || isFiltered"
-                    @click="moveOrder((currentPage - 1) * perPage + idx, 1)"
-                    class="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-25 disabled:cursor-not-allowed transition cursor-pointer"
-                  >
-                    <IconComponent name="ChevronDown" :size="13" />
-                  </button>
-                </div>
-              </div>
             </TableCell>
             <TableCell class="text-center">
               <StatusBadge :status="item.status || 'terbit'" />
