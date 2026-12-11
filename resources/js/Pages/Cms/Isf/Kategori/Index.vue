@@ -185,6 +185,32 @@ async function handleDelete(item) {
   }
 }
 
+// Toggle aktif/nonaktif tampil di menu header & side menu landing page
+const togglingMenu = ref(new Set())
+async function toggleShowInMenu(item) {
+  if (!item?.id || togglingMenu.value.has(item.id)) return
+  const next = item.show_in_menu === false
+  togglingMenu.value.add(item.id)
+  try {
+    await cmsResources.kategori.update(item.id, {
+      parent_id: item.parent_id ?? null,
+      name: item.name,
+      slug: item.slug,
+      description: item.description ?? null,
+      color: item.color ?? null,
+      order: item.order ?? 0,
+      status: item.status || 'terbit',
+      show_in_menu: next,
+    })
+    const row = items.value.find(c => c.id === item.id)
+    if (row) row.show_in_menu = next
+    alertSuccess(next ? `"${item.name}" ditampilkan di menu.` : `"${item.name}" disembunyikan dari menu.`)
+  } catch (err) {
+    alertError(errorMessage(err, 'Gagal mengubah status menu.'))
+  } finally {
+    togglingMenu.value.delete(item.id)
+  }
+}
 onMounted(loadData)
 </script>
 
@@ -325,13 +351,6 @@ onMounted(loadData)
                     <span v-if="parent.isOrphan" class="block text-[10px] text-amber-500">
                       Perlu ditautkan ke Kategori Utama
                     </span>
-                    <span
-                      v-if="!parent.isOrphan && parent.show_in_menu === false"
-                      class="mt-0.5 inline-flex items-center gap-1 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
-                      data-testid="kategori-hidden-from-menu"
-                    >
-                      Tidak tampil di menu
-                    </span>
                   </div>
                 </div>
               </TableCell>
@@ -449,6 +468,7 @@ onMounted(loadData)
                           <th class="px-3 py-2 min-w-[180px]">Nama Sub-Kategori</th>
                           <th class="min-w-[190px] w-56 px-3 py-2 whitespace-nowrap">Slug</th>
                           <th class="px-3 py-2">Deskripsi</th>
+                          <th class="w-32 px-3 py-2 text-center whitespace-nowrap">Tampil di Menu</th>
                           <th class="w-32 px-3 py-2 text-right">Aksi</th>
                         </tr>
                       </thead>
@@ -465,13 +485,6 @@ onMounted(loadData)
                             <div class="flex items-center gap-1.5">
                               <span class="w-1.5 h-1.5 rounded-full bg-red-500/80"></span>
                               <span>{{ sub.name }}</span>
-                              <span
-                                v-if="sub.show_in_menu === false"
-                                class="inline-flex items-center rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
-                                data-testid="kategori-hidden-from-menu"
-                              >
-                                Tidak tampil di menu
-                              </span>
                             </div>
                           </td>
                           <td class="px-3 py-2 font-mono text-[11px] text-muted-foreground whitespace-nowrap">
@@ -479,6 +492,34 @@ onMounted(loadData)
                           </td>
                           <td class="px-3 py-2 text-muted-foreground max-w-sm truncate">
                             {{ sub.description || '-' }}
+                          </td>
+                          <td class="px-3 py-2 text-center">
+                            <div class="inline-flex items-center gap-2">
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="sub.show_in_menu !== false"
+                  :disabled="togglingMenu.has(sub.id)"
+                  :title="sub.show_in_menu !== false ? 'Tampil di menu. Klik untuk menyembunyikan' : 'Tidak tampil di menu. Klik untuk menampilkan'"
+                  @click.stop="toggleShowInMenu(sub)"
+                  data-testid="kategori-menu-toggle"
+                  :class="[
+                    'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-wait',
+                    sub.show_in_menu !== false ? 'bg-emerald-500' : 'bg-neutral-700'
+                  ]"
+                >
+                  <span
+                    aria-hidden="true"
+                    :class="[
+                      'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                      sub.show_in_menu !== false ? 'translate-x-4' : 'translate-x-0'
+                    ]"
+                  />
+                </button>
+                <span class="text-[11px] " :class="sub.show_in_menu !== false ? 'text-emerald-500' : 'text-muted-foreground'">
+                  {{ sub.show_in_menu !== false ? 'Aktif' : 'Nonaktif' }}
+                </span>
+                            </div>
                           </td>
                           <td class="px-3 py-2 text-right">
                             <div class="flex items-center justify-end gap-1">

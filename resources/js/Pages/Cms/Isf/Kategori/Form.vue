@@ -40,8 +40,7 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
     slug: '',
     description: '',
     order: 0,
-    status: 'terbit',
-    show_in_menu: true // tampil di menu header & side menu landing page
+    status: 'terbit'
   }
 })
 
@@ -200,26 +199,6 @@ function onNameInput(e) {
             <p v-if="err('description')" class="text-xs text-red-400 mt-1">{{ err('description') }}</p>
           </div>
 
-          <!-- Tampil di menu landing page -->
-          <div class="space-y-1">
-            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-card cursor-pointer hover:border-red-500/50 transition">
-              <input
-                id="show_in_menu"
-                type="checkbox"
-                v-model="form.show_in_menu"
-                class="mt-0.5 rounded border-input text-red-600 focus:ring-red-500 h-4 w-4"
-              />
-              <div>
-                <div class="text-xs font-semibold text-foreground">Tampilkan di menu landing page</div>
-                <div class="text-[11px] text-muted-foreground mt-0.5">
-                  {{ isSubcategoryMode
-                    ? 'Sub-kategori ini muncul di submenu header dan side menu (menu samping) landing page. Hilangkan centang untuk menyembunyikannya dari menu; halaman dan kontennya tetap ada.'
-                    : 'Kategori ini muncul di menu header dan side menu (menu samping) landing page. Hilangkan centang untuk menyembunyikannya dari menu; halaman dan kontennya tetap ada.' }}
-                </div>
-              </div>
-            </label>
-            <p v-if="err('show_in_menu')" class="text-xs text-red-400 px-1">{{ err('show_in_menu') }}</p>
-          </div>
         </CardContent>
       </Card>
     </form>
