@@ -1,17 +1,33 @@
 <script setup>
 /**
- * SurveiChart.vue — Komponen Visualisasi Data Survei Interaktif dengan filter segmen
- * (Agregat Nasional, Usia, Gender, Wilayah) serta Tabel Data Alternatif Aksesibel.
+ * SurveiChart.vue — Komponen Visualisasi Data Survei Interaktif menggunakan Apache ECharts
+ * dengan filter segmen (Keseluruhan, Usia, Gender, Wilayah) serta Tabel Data Alternatif Aksesibel.
  */
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import * as echarts from 'echarts/core'
+import { BarChart } from 'echarts/charts'
+import {
+  GridComponent,
+  TooltipComponent,
+  LegendComponent,
+} from 'echarts/components'
+import { CanvasRenderer, SVGRenderer } from 'echarts/renderers'
 import {
   IconChartBar,
   IconTable,
   IconChevronDown,
   IconChevronUp,
-  IconUsers,
-  IconFilter,
 } from '@tabler/icons-vue'
+import { buildSurveyEChartsOption, getSegmentItemColor } from '@/Utils/surveyChartOption'
+
+echarts.use([
+  BarChart,
+  GridComponent,
+  TooltipComponent,
+  LegendComponent,
+  CanvasRenderer,
+  SVGRenderer,
+])
 
 const props = defineProps({
   chartData: {
@@ -28,15 +44,12 @@ const props = defineProps({
   },
 })
 
-const segments = computed(() => {
-  return props.chartData?.segments || []
-})
-
-// Active segment tab ID (defaults to 'overall' or first available)
+const segments = computed(() => props.chartData?.segments || [])
 const activeSegmentId = ref('overall')
-
-// Accessible table toggle
 const showTable = ref(false)
+const chartContainerRef = ref(null)
+let chartInstance = null
+let resizeObserver = null
 
 const activeSegment = computed(() => {
   if (!segments.value || segments.value.length === 0) return null
@@ -44,17 +57,99 @@ const activeSegment = computed(() => {
   return found || segments.value[0]
 })
 
-// Palette warna konsisten untuk item grafik
-const defaultColors = ['#10B981', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6', '#6B7280']
+const hasChartItems = computed(() => {
+  const seg = activeSegment.value
+  return Boolean(seg?.items?.length || seg?.groups?.length)
+})
 
-function getColor(idx, explicitColor) {
-  if (explicitColor) return explicitColor
-  return defaultColors[idx % defaultColors.length]
+const chartHeightPx = computed(() => {
+  const seg = activeSegment.value
+  if (seg?.items?.length) {
+    return Math.max(220, seg.items.length * 52 + 48)
+  }
+  if (seg?.groups?.length) {
+    return 320
+  }
+  return 240
+})
+
+function detectRenderer() {
+  try {
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas')
+      if (canvas && typeof canvas.getContext === 'function' && canvas.getContext('2d')) {
+        return 'canvas'
+      }
+    }
+  } catch {}
+  return 'svg'
 }
+
+function renderChart() {
+  if (!chartContainerRef.value || !activeSegment.value || !hasChartItems.value) {
+    if (chartInstance) {
+      chartInstance.dispose()
+      chartInstance = null
+    }
+    return
+  }
+
+  const el = chartContainerRef.value
+  const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  const option = buildSurveyEChartsOption(activeSegment.value, { isDark })
+  if (!option) return
+
+  if (!chartInstance) {
+    const renderer = detectRenderer()
+    const width = el.clientWidth || 640
+    const height = chartHeightPx.value
+    chartInstance = echarts.init(el, null, {
+      renderer,
+      width: width > 0 ? width : 640,
+      height,
+    })
+  } else {
+    chartInstance.resize({ height: chartHeightPx.value })
+  }
+
+  chartInstance.setOption(option, true)
+}
+
+watch(
+  [activeSegment, chartHeightPx],
+  async () => {
+    await nextTick()
+    renderChart()
+  },
+  { deep: true }
+)
+
+onMounted(async () => {
+  await nextTick()
+  renderChart()
+
+  if (typeof ResizeObserver !== 'undefined' && chartContainerRef.value) {
+    resizeObserver = new ResizeObserver(() => {
+      chartInstance?.resize()
+    })
+    resizeObserver.observe(chartContainerRef.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (resizeObserver) {
+    resizeObserver.disconnect()
+    resizeObserver = null
+  }
+  if (chartInstance) {
+    chartInstance.dispose()
+    chartInstance = null
+  }
+})
 </script>
 
 <template>
- <div class="border border-neutral-300 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 sm:p-7 shadow-xs">
+  <div class="border border-neutral-300 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 sm:p-7 shadow-xs">
     <!-- Header: Title & Segment Selector Pills -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-neutral-200 dark:border-neutral-800">
       <div>
@@ -70,8 +165,8 @@ function getColor(idx, explicitColor) {
         </p>
       </div>
 
-      <!-- Segment Filter Pills (Usia, Gender, Wilayah, Overall) -->
-      <div v-if="segments.length > 1" class="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+      <!-- Segment Filter Pills -->
+      <div v-if="segments.length > 1" class="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden isf-no-scrollbar pb-1 max-w-full">
         <button
           v-for="seg in segments"
           :key="seg.id || seg.key"
@@ -79,7 +174,7 @@ function getColor(idx, explicitColor) {
           @click="activeSegmentId = seg.id || seg.key"
           :class="[
             'px-3 py-1.5 rounded-lg text-xs font-semibold font-ui transition-all whitespace-nowrap cursor-pointer',
-            activeSegmentId === (seg.id || seg.key)
+            (activeSegment?.id || activeSegment?.key) === (seg.id || seg.key)
               ? 'bg-isf-navy text-white shadow-xs'
               : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'
           ]"
@@ -89,80 +184,36 @@ function getColor(idx, explicitColor) {
       </div>
     </div>
 
-    <!-- Chart Body -->
-    <div class="py-6">
-      <!-- 1. Mode Bar Sederhana / Overall -->
-      <div v-if="activeSegment?.items" class="space-y-4 max-w-2xl mx-auto">
+    <!-- Chart Body (Apache ECharts) -->
+    <div class="py-5 space-y-4">
+      <template v-if="hasChartItems">
         <div
-          v-for="(item, idx) in activeSegment.items"
-          :key="idx"
-          class="space-y-1.5"
-        >
-          <div class="flex justify-between items-center text-xs sm:text-sm font-ui">
-            <span class="font-medium text-neutral-800 dark:text-neutral-200 flex items-center gap-2">
-              <span
-                class="w-2.5 h-2.5 rounded-full shrink-0"
-                :style="{ backgroundColor: getColor(idx, item.color) }"
-              />
-              {{ item.label }}
-            </span>
-            <span class="font-ui tabular-nums font-bold text-neutral-950 dark:text-white">
-              {{ item.value }}%
-            </span>
-          </div>
+          ref="chartContainerRef"
+          class="echarts-survey-chart w-full select-none"
+          :style="{ height: `${chartHeightPx}px` }"
+          aria-label="Grafik visualisasi data hasil survei"
+        />
 
-          <!-- Progress Bar -->
- <div class="w-full h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden relative">
-            <div
-              class="h-full rounded-full transition-all duration-700 ease-out"
-              :style="{
-                width: `${Math.min(100, Math.max(0, item.value))}%`,
-                backgroundColor: getColor(idx, item.color),
-              }"
+        <!-- Ringkasan Angka Aksesibel -->
+        <div
+          v-if="activeSegment?.items"
+          class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs font-ui"
+        >
+          <div
+            v-for="(item, idx) in activeSegment.items"
+            :key="idx"
+            class="inline-flex items-center gap-1.5"
+          >
+            <span
+              class="w-2.5 h-2.5 rounded-full shrink-0"
+              :style="{ backgroundColor: getSegmentItemColor(idx, item.color) }"
             />
+            <span class="text-neutral-700 dark:text-neutral-300 font-medium">{{ item.label }}:</span>
+            <span class="font-bold text-neutral-950 dark:text-white tabular-nums">{{ item.value }}%</span>
           </div>
         </div>
-      </div>
+      </template>
 
-      <!-- 2. Mode Grouped Bar (Berdasarkan Kelompok: Usia, Gender, Wilayah) -->
-      <div v-else-if="activeSegment?.groups" class="space-y-6">
-        <div
-          v-for="(grp, gIdx) in activeSegment.groups"
-          :key="gIdx"
- class="p-4 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800"
-        >
-          <div class="flex items-center gap-2 mb-3">
-            <IconUsers class="w-4 h-4 text-isf-red shrink-0" />
-            <h5 class="text-xs sm:text-sm font-bold font-ui text-neutral-900 dark:text-neutral-100 uppercase tracking-wide">
-              {{ grp.name }}
-            </h5>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <div
-              v-for="(item, iIdx) in grp.items"
-              :key="iIdx"
- class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-3"
-            >
-              <div class="flex justify-between items-center text-xs mb-1.5 font-ui">
-                <span class="text-neutral-600 dark:text-neutral-400 font-medium truncate">{{ item.label }}</span>
-                <span class="font-ui tabular-nums font-bold text-neutral-950 dark:text-white">{{ item.value }}%</span>
-              </div>
- <div class="w-full h-2 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
-                <div
-                  class="h-full rounded-full transition-all duration-500"
-                  :style="{
-                    width: `${Math.min(100, Math.max(0, item.value))}%`,
-                    backgroundColor: getColor(iIdx, item.color),
-                  }"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Fallback No Data -->
       <div v-else class="text-center py-8 text-neutral-400 text-xs">
         Data grafik untuk segmen ini belum tersedia.
       </div>
@@ -182,15 +233,14 @@ function getColor(idx, explicitColor) {
         <component :is="showTable ? IconChevronUp : IconChevronDown" class="w-3.5 h-3.5 shrink-0" />
       </button>
 
-      <!-- The Table -->
       <div
         v-show="showTable"
         id="isf-survey-accessible-table"
- class="mt-3 overflow-x-auto border border-neutral-200 dark:border-neutral-800 bg-[#FBF9F4] dark:bg-neutral-950 p-2"
+        class="mt-3 overflow-x-auto border border-neutral-200 dark:border-neutral-800 bg-[#FBF9F4] dark:bg-neutral-950 p-2"
       >
         <table class="w-full text-left font-ui text-xs border-collapse">
           <caption class="sr-only">
-            Tabel rekapitulasi data hasil survei: {{ surveyTitle }} - Segmen {{ activeSegment?.name }}
+            Tabel rekapitulasi data hasil survei: {{ surveyTitle }} - Segmen {{ activeSegment?.name || activeSegment?.label }}
           </caption>
           <thead>
             <tr class="border-b border-neutral-300 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 bg-neutral-200/50 dark:bg-neutral-900/50 text-[10px] uppercase tracking-wider">
@@ -200,7 +250,6 @@ function getColor(idx, explicitColor) {
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800/80">
-            <!-- Table Rows for Overall -->
             <template v-if="activeSegment?.items">
               <tr v-for="(it, idx) in activeSegment.items" :key="idx" class="hover:bg-black/5 dark:hover:bg-white/5">
                 <td class="py-2 px-3 font-medium text-neutral-800 dark:text-neutral-200">
@@ -215,7 +264,6 @@ function getColor(idx, explicitColor) {
               </tr>
             </template>
 
-            <!-- Table Rows for Groups -->
             <template v-else-if="activeSegment?.groups">
               <template v-for="(grp, gIdx) in activeSegment.groups" :key="gIdx">
                 <tr class="bg-neutral-200/30 dark:bg-neutral-800/40 font-bold text-neutral-900 dark:text-white">
@@ -242,4 +290,3 @@ function getColor(idx, explicitColor) {
     </div>
   </div>
 </template>
-

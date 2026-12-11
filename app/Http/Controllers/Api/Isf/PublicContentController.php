@@ -3578,19 +3578,32 @@ HTML;
             });
         }
 
-        // Featured Survey for hero highlight
-        $featuredSurvey = Survey::terbit()->where('is_featured', true)->first()
-            ?? Survey::terbit()->orderBy('release_date', 'desc')->first();
+        $user = $request->user();
+        $completedSurveyIds = $user
+            ? \App\Models\Isf\SurveyResponse::where('user_id', $user->id)
+                ->where('status', 'completed')
+                ->pluck('survey_id')
+                ->all()
+            : [];
+
+        if (! empty($completedSurveyIds)) {
+            $query->whereNotIn('id', $completedSurveyIds);
+        }
+
+        // Survei terbaru otomatis menjadi sorotan utama (tanpa flag featured manual)
+        $featuredSurvey = Survey::terbit()
+            ->when(! empty($completedSurveyIds), fn ($q) => $q->whereNotIn('id', $completedSurveyIds))
+            ->orderBy('release_date', 'desc')
+            ->orderByDesc('id')
+            ->first();
 
         $total = (clone $query)->count();
-        $surveys = $query->orderBy('order', 'asc')
-            ->orderBy('release_date', 'desc')
+        $surveys = $query->orderBy('release_date', 'desc')
             ->orderBy('id', 'desc')
             ->forPage($page, $limit)
             ->get();
 
         // Status partisipasi member jika user login
-        $user = $request->user();
         $allSurveyIds = $surveys->pluck('id')->all();
         if ($featuredSurvey) {
             $allSurveyIds[] = $featuredSurvey->id;
@@ -3702,6 +3715,8 @@ HTML;
             ->where('status', 'completed')
             ->count();
 
+        $survey->setAttribute('chart_data', $survey->resolvedChartData());
+
         return response()->json([
             'survey' => $survey,
             'relatedSurveys' => $relatedSurveys,
@@ -3723,6 +3738,111 @@ HTML;
                 'total_member_respondents' => $totalMemberRespondents,
             ],
         ]);
+    }
+
+    /**
+     * Unduh laporan PDF survei. Mendukung file lokal di storage/public, redirect tautan eksternal,
+     * serta fallback PDF ringkasan otomatis jika path dummy seeded belum memiliki berkas fisik.
+     */
+    public function surveiPdf(string $slug): \Symfony\Component\HttpFoundation\Response
+    {
+        $survey = Survey::terbit()->where('slug', $slug)->first();
+        if (! $survey || empty($survey->pdf_path)) {
+            abort(404, 'Dokumen laporan survei tidak tersedia.');
+        }
+
+        $pdfPath = trim((string) $survey->pdf_path);
+        if (preg_match('/^https?:\/\//i', $pdfPath)) {
+            return redirect()->away($pdfPath);
+        }
+
+        $relative = ltrim(preg_replace('/^\/?storage\//i', '', $pdfPath), '/');
+        $candidates = [
+            \Illuminate\Support\Facades\Storage::disk('public')->path($relative),
+            public_path(ltrim($pdfPath, '/')),
+        ];
+
+        foreach ($candidates as $filePath) {
+            if ($filePath && is_file($filePath) && is_readable($filePath)) {
+                return response()->download($filePath, basename($filePath), [
+                    'Content-Type' => 'application/pdf',
+                ]);
+            }
+        }
+
+        $filename = ($survey->slug ?: 'laporan-survei') . '.pdf';
+        $pdfBinary = $this->buildSimpleSurveyPdf($survey);
+
+        return response($pdfBinary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Length' => (string) strlen($pdfBinary),
+        ]);
+    }
+
+    private function buildSimpleSurveyPdf(Survey $survey): string
+    {
+        $sanitize = static function (?string $text): string {
+            $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', (string) $text);
+            $clean = preg_replace('/[^\x20-\x7E]/', ' ', $ascii !== false ? $ascii : (string) $text);
+            $clean = trim((string) preg_replace('/\s+/', ' ', (string) $clean));
+            return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $clean);
+        };
+
+        $lines = [
+            'INDONESIA STRATEGY FORUM - LAPORAN SURVEI OPINI PUBLIK',
+            str_repeat('-', 70),
+            'Judul: ' . $sanitize($survey->title),
+            'Lembaga: ' . $sanitize($survey->institution ?: 'ISF Riset'),
+            'Periode Lapangan: ' . $sanitize($survey->survey_period ?: '-'),
+            'Responden / Sampel: ' . number_format((int) ($survey->sample_size ?: 0), 0, ',', '.'),
+            'Margin of Error: ' . $sanitize($survey->margin_of_error ?: '-'),
+            '',
+            'Ringkasan Hasil:',
+        ];
+
+        $summaryLines = explode("\n", wordwrap($sanitize($survey->summary ?: $survey->editorial_intro ?: 'Laporan ringkas survei opini publik ISF.'), 85, "\n"));
+        foreach (array_slice($summaryLines, 0, 12) as $sl) {
+            $lines[] = $sl;
+        }
+
+        if ($survey->expert_analysis) {
+            $lines[] = '';
+            $lines[] = 'Analisis Pakar:';
+            $analysisLines = explode("\n", wordwrap($sanitize($survey->expert_analysis), 85, "\n"));
+            foreach (array_slice($analysisLines, 0, 10) as $al) {
+                $lines[] = $al;
+            }
+        }
+
+        $stream = "BT\n/F1 11 Tf\n50 770 Td\n15 TL\n";
+        foreach ($lines as $idx => $line) {
+            $stream .= ($idx === 0 ? '' : "T*\n") . '(' . $line . ") Tj\n";
+        }
+        $stream .= "ET\n";
+
+        $objects = [
+            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
+            "4 0 obj\n<< /Length " . strlen($stream) . " >>\nstream\n{$stream}endstream\nendobj\n",
+            "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [0];
+        foreach ($objects as $obj) {
+            $offsets[] = strlen($pdf);
+            $pdf .= $obj;
+        }
+        $xrefOffset = strlen($pdf);
+        $pdf .= "xref\n0 " . (count($objects) + 1) . "\n0000000000 65535 f \n";
+        for ($i = 1; $i <= count($objects); $i++) {
+            $pdf .= sprintf("%010d 00000 n \n", $offsets[$i]);
+        }
+        $pdf .= "trailer\n<< /Size " . (count($objects) + 1) . " /Root 1 0 R >>\nstartxref\n{$xrefOffset}\n%%EOF";
+
+        return $pdf;
     }
 
     /**

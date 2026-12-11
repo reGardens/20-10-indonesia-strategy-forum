@@ -307,3 +307,48 @@ footer[data-scroll-section] {
     background-color: #fef08a;
     color: inherit;
 }
+
+/* ==========================================================================
+   Custom Scrollbar — Identitas Warna ISF (Navy #0B1220 / #111A2E & Red #E10600)
+   ========================================================================== */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(11, 18, 32, 0.28) rgba(11, 18, 32, 0.05);
+}
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f3f4f6;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(11, 18, 32, 0.28);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #e10600;
+}
+
+.dark * {
+    scrollbar-color: #26334d #0b1220;
+}
+
+.dark ::-webkit-scrollbar-track {
+    background: #0b1220;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+    background: #26334d;
+    border: 1px solid #111a2e;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+    background: #e10600;
+}

@@ -10,6 +10,7 @@ import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import ImageUploadTab from '@/Components/Cms/ImageUploadTab.vue'
+import ArticleMultiSelect from '@/Components/Cms/ArticleMultiSelect.vue'
 import RepeatableRows from '@/Pages/Cms/components/shared/RepeatableRows.vue'
 import StringListEditor from '@/Pages/Cms/components/shared/StringListEditor.vue'
 import {
@@ -60,7 +61,7 @@ const AVAILABLE_ISSUES = [
 ]
 
 const careerFields = [
-  { key: 'year', label: 'Tahun / Periode', type: 'text', required: true, placeholder: 'e.g. 2024 - Sekarang' },
+  { key: 'year', label: 'Tahun / Periode', type: 'year-range', required: true, placeholder: 'Pilih rentang tahun (mis. 2024 - Sekarang)...' },
   { key: 'title', label: 'Posisi / Peran Publik', type: 'text', span: 'sm:col-span-2', required: true, placeholder: 'e.g. Ketua Komisi Hukum DPR RI' },
   { key: 'description', label: 'Keterangan / Dampak Kebijakan', type: 'text', span: 'sm:col-span-3', placeholder: 'Keterangan peran...' }
 ]
@@ -69,13 +70,6 @@ const educationFields = [
   { key: 'degree', label: 'Gelar / Jenjang', type: 'text', required: true, placeholder: 'e.g. Sarjana Hukum (S.H.)' },
   { key: 'institution', label: 'Institusi / Universitas', type: 'text', span: 'sm:col-span-2', required: true, placeholder: 'e.g. Universitas Indonesia' },
   { key: 'year', label: 'Tahun Lulus', type: 'text', placeholder: 'e.g. 1998' }
-]
-
-const relatedArticleFields = [
-  { key: 'title', label: 'Judul Artikel Terkait', type: 'text', span: 'sm:col-span-2', required: true },
-  { key: 'to', label: 'Tautan URL (/isu/...)', type: 'url', required: true },
-  { key: 'publishedAt', label: 'Tanggal Publikasi', type: 'date', required: true },
-  { key: 'relativeLabel', label: 'Label Relatif (opsional, e.g. 2 hari lalu)', type: 'text' }
 ]
 
 const { form, loading, saving, loadError, err, load, save } = useCmsForm({
@@ -167,17 +161,26 @@ watch(
   }
 )
 
-function toggleIssue(iss) {
-  if (!Array.isArray(form.issues)) {
-    form.issues = []
+const issueOptions = computed(() => {
+  const base = AVAILABLE_ISSUES.map((iss) => ({
+    value: iss,
+    label: iss.charAt(0).toUpperCase() + iss.slice(1)
+  }))
+  const current = Array.isArray(form.issues) ? form.issues : []
+  for (const val of current) {
+    if (val && !base.some((o) => o.value === val)) {
+      base.push({ value: val, label: String(val).replace(/-/g, ' ') })
+    }
   }
-  const idx = form.issues.indexOf(iss)
-  if (idx > -1) {
-    form.issues.splice(idx, 1)
-  } else {
-    form.issues.push(iss)
+  return base
+})
+
+const issuesModel = computed({
+  get: () => (Array.isArray(form.issues) ? form.issues : []),
+  set: (vals) => {
+    form.issues = Array.isArray(vals) ? vals : []
   }
-}
+})
 
 function addMatrixRow() {
   const involvement = form.matrix_columns.map(() => false)
@@ -298,6 +301,7 @@ function onMatrixColumnsChange(newColumns) {
                 aspect-class="aspect-square"
                 placeholder="https://..."
                 :show-hint="false"
+                hint="Rekomendasi rasio 1:1 (contoh 600×600 px), format JPG, PNG, atau WebP (maks. 5 MB). Wajib diisi."
               />
               <p v-if="err('photo_url')" class="text-xs text-red-500 font-medium">{{ err('photo_url') }}</p>
             </div>
@@ -359,24 +363,14 @@ function onMatrixColumnsChange(newColumns) {
           </div>
 
           <!-- Isu / Tag Isu Terkait -->
-          <div class="space-y-2 pt-1">
-            <Label class="text-xs font-medium">Isu & Sektor Terkait</Label>
-            <div class="flex flex-wrap gap-1.5">
-              <button
-                v-for="iss in AVAILABLE_ISSUES"
-                :key="iss"
-                type="button"
-                @click="toggleIssue(iss)"
-                :class="[
-                  'px-2.5 py-1 text-xs rounded-full font-medium transition-all capitalize',
-                  Array.isArray(form.issues) && form.issues.includes(iss)
-                    ? 'bg-red-600 text-white shadow-xs'
-                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                ]"
-              >
-                #{{ iss }}
-              </button>
-            </div>
+          <div class="space-y-1.5 pt-1">
+            <Label for="issues-select" class="text-xs font-medium">Isu & Sektor Terkait</Label>
+            <MultiSelect
+              id="issues-select"
+              v-model="issuesModel"
+              :options="issueOptions"
+              placeholder="Pilih isu & sektor terkait..."
+            />
             <p class="text-[11px] text-muted-foreground">Pilih isu kebijakan yang diasosiasikan dengan sosok untuk filter dan rekomendasi.</p>
           </div>
         </CardContent>
@@ -521,13 +515,16 @@ function onMatrixColumnsChange(newColumns) {
           </CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
-          <RepeatableRows
-            v-model="form.related_articles"
-            :fields="relatedArticleFields"
-            legend="Feed Berita & Liputan Media Terkait"
-            description="Sematan artikel analisis yang terhubung langsung dengan sosok ini di Tab Berita & Aktivitas."
-            addLabel="Tambah Artikel Terkait"
-          />
+          <div class="space-y-1.5">
+            <Label class="text-xs font-medium">Pilih Artikel Terkait (Berita & Aktivitas)</Label>
+            <ArticleMultiSelect
+              v-model="form.related_articles"
+              placeholder="Cari judul artikel terbit untuk ditautkan ke sosok ini..."
+            />
+            <p class="text-[11px] text-muted-foreground">
+              Centang artikel yang relevan (default memuat 10 artikel per halaman, gulir ke bawah untuk memuat artikel lainnya).
+            </p>
+          </div>
         </CardContent>
       </Card>
     </form>

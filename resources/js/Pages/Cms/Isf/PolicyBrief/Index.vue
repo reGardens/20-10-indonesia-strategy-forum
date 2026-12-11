@@ -82,7 +82,7 @@ function getSectorBadge(sector) {
   const label = found ? found.label : (sector || '-')
   const map = {
     politik: { color: 'bg-red-500/10 text-red-600 border-red-500/20' },
-    hukum: { color: 'bg-slate-500/10 text-slate-600 border-slate-500/20' },
+    hukum: { color: 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20' },
     korupsi: { color: 'bg-rose-500/10 text-rose-600 border-rose-500/20' },
     ekonomi: { color: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
     pemilu: { color: 'bg-purple-500/10 text-purple-600 border-purple-500/20' },

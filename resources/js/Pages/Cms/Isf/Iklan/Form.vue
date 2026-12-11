@@ -10,9 +10,9 @@ import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import ImageUploadTab from '@/Components/Cms/ImageUploadTab.vue'
-import IklanCalendarPicker from './IklanCalendarPicker.vue'
 import {
   Button,
+  DateRangePicker,
   Input,
   Label,
   Card,
@@ -517,6 +517,7 @@ defineExpose({
                 v-model="form.image_url"
                 :aspect-class="form.placement === 'spanduk' ? 'aspect-[4/3]' : 'aspect-[16/10]'"
                 placeholder="https://images.unsplash.com/... atau /images/..."
+                :hint="form.placement === 'spanduk' ? 'Rekomendasi ukuran rasio 4:3 (contoh 1200×900 px) untuk spanduk, format JPG, PNG, atau WebP (maks. 5 MB).' : 'Rekomendasi ukuran rasio 16:10 (contoh 1280×800 px) untuk popup, format JPG, PNG, atau WebP (maks. 5 MB).'"
               />
               <p v-if="err('image_url')" class="text-xs text-red-400 mt-1">{{ err('image_url') }}</p>
             </div>
@@ -538,7 +539,7 @@ defineExpose({
             <!-- Kolom kiri: rentang tanggal + jam mulai/selesai -->
             <div class="space-y-1.5">
               <Label class="text-xs font-medium text-foreground">Rentang Penayangan</Label>
-              <IklanCalendarPicker
+              <DateRangePicker
                 v-model:start-date="form.start_date"
                 v-model:end-date="form.end_date"
                 :is-body="false"

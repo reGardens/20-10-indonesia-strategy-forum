@@ -13,6 +13,11 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -150,20 +155,21 @@ async function handleSubmit() {
           <!-- Kategori -->
           <div>
             <Label for="category" class="text-xs font-semibold">Kategori Masalah <span class="text-red-500">*</span></Label>
-            <select
-              id="category"
-              v-model="form.category"
-              class="mt-1 w-full h-9 rounded-md border border-input bg-background px-3 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring"
-              required
-            >
-              <option
-                v-for="cat in categoryOptions"
-                :key="cat.value"
-                :value="cat.value"
-              >
-                {{ cat.label }}
-              </option>
-            </select>
+            <Select v-model="form.category">
+              <SelectTrigger id="category" class="mt-1 h-9 text-xs font-medium bg-background border-input">
+                <SelectValue placeholder="Pilih Kategori Masalah..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="cat in categoryOptions"
+                  :key="cat.value"
+                  :value="cat.value"
+                  class="text-xs font-medium cursor-pointer"
+                >
+                  {{ cat.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <!-- Subjek -->

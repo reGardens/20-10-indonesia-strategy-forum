@@ -4,6 +4,7 @@ import { currentRedirect, withRedirect } from "@/Utils/authRedirect";
 import http from "@/api/http";
 import { alertSuccess, alertError } from "@/Composables/useAlert";
 import { validateEmailAddress } from "@/Utils/emailValidation";
+import { blockNonNumericKeydown, handleNumericInput, sanitizeDigitsOnly } from "@/Utils/phoneValidation";
 import { Button, Input, Label } from "@/Components/UI";
 import { IsfSlidePuzzleCaptcha } from "@/Components/Isf";
 
@@ -252,16 +253,20 @@ async function handleSubmit() {
                                 </Label>
                                 <Input
                                     id="registerWhatsapp"
-                                    v-model="form.whatsapp"
+                                    :model-value="form.whatsapp"
                                     type="tel"
-                                    inputmode="tel"
+                                    inputmode="numeric"
+                                    pattern="[0-9]*"
+                                    maxlength="13"
                                     placeholder="0812xxxxxxxx"
                                     autocomplete="tel"
                                     :disabled="loading"
                                     :aria-invalid="errors.whatsapp ? 'true' : 'false'"
                                     :aria-describedby="errors.whatsapp ? 'registerWhatsappError' : 'registerWhatsappHint'"
                                     :class="errors.whatsapp ? 'border-red-500 focus-visible:ring-red-500' : ''"
-                                    @input="clearError('whatsapp')"
+                                    @keydown="blockNonNumericKeydown"
+                                    @update:model-value="(val) => { form.whatsapp = sanitizeDigitsOnly(val); clearError('whatsapp'); }"
+                                    @input="handleNumericInput($event, (val) => { form.whatsapp = val; clearError('whatsapp'); })"
                                 />
                                 <p v-if="errors.whatsapp" id="registerWhatsappError" class="text-xs text-red-600 font-medium">
                                     {{ errors.whatsapp[0] }}

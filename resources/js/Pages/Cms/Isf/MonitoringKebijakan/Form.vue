@@ -11,6 +11,7 @@ import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import {
   Button,
+  DatePicker,
   Input,
   Label,
   Select,
@@ -339,10 +340,9 @@ onMounted(() => {
             <Label for="last_updated_date" class="font-medium text-xs">
               Tanggal Pemutakhiran Data <span class="text-red-500">*</span>
             </Label>
-            <Input
+            <DatePicker
               id="last_updated_date"
               v-model="form.last_updated_date"
-              type="date"
               required
               class="text-xs"
             />

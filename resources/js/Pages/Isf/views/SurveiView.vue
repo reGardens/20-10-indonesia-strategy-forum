@@ -98,29 +98,12 @@ const surveys = computed(() => {
 })
 const meta = computed(() => extraMeta.value || data.value?.meta || { currentPage: 1, lastPage: 1, total: 0, perPage: PAGE_LIMIT })
 
-const counts = computed(() => {
-  const list = surveys.value || []
-  return {
-    semua: list.length,
-    belum_diisi: list.filter((s) => s.member_status !== 'selesai' && s.member_status !== 'draft').length,
-    draft: list.filter((s) => s.member_status === 'draft').length,
-    selesai: list.filter((s) => s.member_status === 'selesai').length,
-  }
+const activeDataSurveys = computed(() => {
+  return (surveys.value || []).filter((s) => s.member_status !== 'selesai')
 })
 
 const filteredSurveys = computed(() => {
-  const list = surveys.value || []
-  if (currentStatus.value === 'semua') return list
-  if (currentStatus.value === 'belum_diisi') {
-    return list.filter((s) => s.member_status !== 'selesai' && s.member_status !== 'draft')
-  }
-  if (currentStatus.value === 'draft') {
-    return list.filter((s) => s.member_status === 'draft')
-  }
-  if (currentStatus.value === 'selesai') {
-    return list.filter((s) => s.member_status === 'selesai')
-  }
-  return list
+  return activeDataSurveys.value
 })
 
 const visibleSurveys = computed(() => filteredSurveys.value.slice(0, visibleLimit.value))
@@ -361,61 +344,6 @@ watch(
               <span>Reset</span>
             </button>
           </div>
-        </div>
-
-        <!-- Tab Filter Status -->
-        <div class="px-5 py-3 bg-neutral-50 border-b border-neutral-200 flex flex-wrap gap-2">
-          <button
-            type="button"
-            @click="selectStatus('semua')"
-            class="rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer"
-            :class="[
-              currentStatus === 'semua'
-                ? 'bg-neutral-900 text-white'
-                : 'bg-white border border-neutral-300 text-neutral-700 hover:bg-neutral-100'
-            ]"
-          >
-            Semua ({{ counts.semua }})
-          </button>
-
-          <button
-            type="button"
-            @click="selectStatus('belum_diisi')"
-            class="rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer"
-            :class="[
-              currentStatus === 'belum_diisi'
-                ? 'bg-blue-600 text-white'
-                : 'bg-white border border-neutral-300 text-neutral-700 hover:bg-neutral-100'
-            ]"
-          >
-            Belum Diisi ({{ counts.belum_diisi }})
-          </button>
-
-          <button
-            type="button"
-            @click="selectStatus('draft')"
-            class="rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer"
-            :class="[
-              currentStatus === 'draft'
-                ? 'bg-amber-500 text-white'
-                : 'bg-white border border-neutral-300 text-neutral-700 hover:bg-neutral-100'
-            ]"
-          >
-            Draft ({{ counts.draft }})
-          </button>
-
-          <button
-            type="button"
-            @click="selectStatus('selesai')"
-            class="rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer"
-            :class="[
-              currentStatus === 'selesai'
-                ? 'bg-emerald-600 text-white'
-                : 'bg-white border border-neutral-300 text-neutral-700 hover:bg-neutral-100'
-            ]"
-          >
-            Selesai ({{ counts.selesai }})
-          </button>
         </div>
 
         <!-- Grid Kartu Survei (2 Kolom x 3 Baris awal + Load More) -->

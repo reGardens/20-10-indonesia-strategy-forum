@@ -301,6 +301,7 @@ onMounted(async () => {
               v-model="form.imageUrl"
               :aspect-class="isVertical ? 'aspect-[9/16] max-w-[240px]' : 'aspect-video'"
               placeholder="https://... atau /images/..."
+              :hint="isVertical ? 'Rekomendasi ukuran rasio 9:16 vertikal (contoh 720×1280 px), format JPG, PNG, atau WebP (maks. 5 MB).' : 'Rekomendasi ukuran rasio 16:9 horizontal (contoh 1280×720 px), format JPG, PNG, atau WebP (maks. 5 MB).'"
             />
             <p v-if="err('imageUrl')" class="text-xs text-red-400 mt-1">{{ err('imageUrl') }}</p>
           </div>

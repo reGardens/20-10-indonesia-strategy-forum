@@ -11,6 +11,7 @@ import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import {
   Button,
+  DatePicker,
   Input,
   Label,
   Card,
@@ -343,8 +344,7 @@ onMounted(() => {
               <!-- Tanggal Peristiwa (Col 4) -->
               <div class="md:col-span-4 space-y-1">
                 <Label class="text-[11px] font-medium">Tanggal Peristiwa <span class="text-red-500">*</span></Label>
-                <Input
-                  type="date"
+                <DatePicker
                   v-model="event.tanggal_peristiwa"
                   required
                 />

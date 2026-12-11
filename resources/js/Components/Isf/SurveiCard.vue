@@ -67,16 +67,16 @@ const targetRoute = computed(() => {
  class="group flex flex-col justify-between border border-neutral-300 bg-white text-neutral-900 shadow-xs hover:border-neutral-400 hover:shadow-md transition-all overflow-hidden"
   >
     <div>
-      <!-- Thumbnail (tinggi ringkas agar proporsional di grid 2 kolom) -->
-      <RouterLink :to="targetRoute" class="block h-40 sm:h-44 lg:h-48 border-b border-neutral-200 overflow-hidden bg-neutral-100">
+      <!-- Thumbnail (tidak dapat diklik; hanya tombol CTA di footer yang mengarahkan ke pengisian) -->
+      <div class="block h-40 sm:h-44 lg:h-48 border-b border-neutral-200 overflow-hidden bg-neutral-100">
         <ImagePlaceholder
           :src="thumbnailSrc"
           :label="survey.title || 'Thumbnail Survei'"
           aspect="banner"
           bare
-          class="w-full h-full transition-transform duration-300 group-hover:scale-[1.02]"
+          class="w-full h-full"
         />
-      </RouterLink>
+      </div>
 
       <div class="p-5 sm:p-6 space-y-3.5">
       <!-- Baris Status & Topik -->
@@ -110,10 +110,8 @@ const targetRoute = computed(() => {
       </div>
 
       <!-- Judul Survei -->
-      <h3 class="font-headline text-[21px] sm:text-[24px] font-bold leading-snug text-neutral-950 group-hover:text-isf-red transition-colors line-clamp-2">
-        <RouterLink :to="targetRoute">
-          {{ survey.title }}
-        </RouterLink>
+      <h3 class="font-headline text-[21px] sm:text-[24px] font-bold leading-snug text-neutral-950 line-clamp-2">
+        {{ survey.title }}
       </h3>
 
       <!-- Ringkasan Singkat -->

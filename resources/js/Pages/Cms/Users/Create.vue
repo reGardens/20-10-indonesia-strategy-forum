@@ -4,6 +4,7 @@ import CmsLayout from "@/Layouts/CmsLayout.vue";
 import CmsFormHeader from "@/Pages/Cms/components/shared/CmsFormHeader.vue";
 import { useI18n } from "@/Composables/useI18n";
 import { confirmSave } from "@/Composables/useAlert";
+import { blockNonNumericKeydown, handleNumericInput, sanitizeDigitsOnly } from "@/Utils/phoneValidation";
 import {
     Button,
     Input,
@@ -164,9 +165,16 @@ async function submit() {
                         <Label for="whatsapp" class="text-xs font-medium text-foreground">No. WhatsApp</Label>
                         <Input
                             id="whatsapp"
-                            v-model="form.whatsapp"
+                            :model-value="form.whatsapp"
+                            type="tel"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            maxlength="13"
                             placeholder="08123456789"
                             class="text-xs"
+                            @keydown="blockNonNumericKeydown"
+                            @update:model-value="(val) => { form.whatsapp = sanitizeDigitsOnly(val) }"
+                            @input="handleNumericInput($event, (val) => { form.whatsapp = val })"
                         />
                         <p
                             v-if="form.errors.whatsapp"

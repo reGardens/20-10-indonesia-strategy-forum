@@ -17,7 +17,8 @@ const props = defineProps({
   aspectClass: { type: String, default: 'aspect-[16/9]' },
   placeholder: { type: String, default: 'https://images.unsplash.com/...' },
   previewLabel: { type: String, default: 'Pratinjau Gambar' },
-  showHint: { type: Boolean, default: true }
+  showHint: { type: Boolean, default: true },
+  hint: { type: String, default: '' }
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -133,5 +134,9 @@ function removeImage() {
         <ImageUpload ref="uploadComponentRef" @upload="onUpload" />
       </div>
     </div>
+
+    <p v-if="hint" class="text-[11px] text-muted-foreground leading-relaxed">
+      {{ hint }}
+    </p>
   </div>
 </template>

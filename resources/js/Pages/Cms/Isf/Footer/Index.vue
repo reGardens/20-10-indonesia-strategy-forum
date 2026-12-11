@@ -16,8 +16,10 @@ import {
   Input,
   Label,
   RichTextEditor,
+  Tabs,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
+import { blockNonNumericKeydown, handleNumericInput, sanitizeDigitsOnly } from '@/Utils/phoneValidation'
 
 defineOptions({ layout: CmsLayout })
 
@@ -25,6 +27,11 @@ const loading = ref(true)
 const loadError = ref('')
 const saving = ref(false)
 const activeTab = ref('syarat-ketentuan') // 'syarat-ketentuan' | 'privacy-policy' | 'contact-us'
+const FOOTER_TABS = [
+  { key: 'syarat-ketentuan', label: 'Syarat & Ketentuan' },
+  { key: 'privacy-policy', label: 'Kebijakan Privasi' },
+  { key: 'contact-us', label: 'Contact Us (WhatsApp)' },
+]
 
 const DEFAULT_FORM = {
   terms_conditions: '<h2>1. Ketentuan Umum</h2><p>Selamat datang di <strong>Indonesia Strategy Forum (ISF)</strong>. Dengan mengakses dan menggunakan portal ini, Anda menyatakan setuju untuk terikat pada Syarat dan Ketentuan penggunaan yang berlaku.</p><h2>2. Hak Kekayaan Intelektual</h2><p>Seluruh materi publikasi, analisis kebijakan, infografik, basis data peraturan, dan dokumentasi di situs ini dilindungi hak cipta. Pengutipan materi untuk kepentingan akademis dan non-komersial wajib menyertakan atribusi sumber resmi ISF.</p><h2>3. Penafian Tanggung Jawab</h2><p>Informasi dan analisis yang disajikan bertujuan sebagai referensi strategis dan edukasi publik, serta bukan merupakan nasihat hukum atau investasi resmi.</p>',
@@ -152,49 +159,17 @@ onMounted(() => {
     <!-- Content Tabs -->
     <div v-else class="space-y-6">
       <!-- Tab Navigation -->
-      <div class="flex border-b border-border gap-2 overflow-x-auto pb-0">
-        <button
-          type="button"
-          @click="activeTab = 'syarat-ketentuan'"
-          class="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all -mb-px shrink-0"
-          :class="
-            activeTab === 'syarat-ketentuan'
-              ? 'border-red-600 text-red-600 dark:text-red-400 font-semibold'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          "
-        >
+      <Tabs v-model="activeTab" :tabs="FOOTER_TABS" variant="underline">
+        <template #icon-syarat-ketentuan>
           <IconComponent name="FileText" :size="15" />
-          <span>Syarat &amp; Ketentuan</span>
-        </button>
-
-        <button
-          type="button"
-          @click="activeTab = 'privacy-policy'"
-          class="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all -mb-px shrink-0"
-          :class="
-            activeTab === 'privacy-policy'
-              ? 'border-red-600 text-red-600 dark:text-red-400 font-semibold'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          "
-        >
+        </template>
+        <template #icon-privacy-policy>
           <IconComponent name="ShieldLock" :size="15" />
-          <span>Kebijakan Privasi</span>
-        </button>
-
-        <button
-          type="button"
-          @click="activeTab = 'contact-us'"
-          class="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all -mb-px shrink-0"
-          :class="
-            activeTab === 'contact-us'
-              ? 'border-red-600 text-red-600 dark:text-red-400 font-semibold'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          "
-        >
+        </template>
+        <template #icon-contact-us>
           <IconComponent name="Phone" :size="15" />
-          <span>Contact Us (WhatsApp)</span>
-        </button>
-      </div>
+        </template>
+      </Tabs>
 
       <!-- Tab 1: Syarat & Ketentuan -->
       <div v-show="activeTab === 'syarat-ketentuan'" class="space-y-4">
@@ -267,9 +242,16 @@ onMounted(() => {
                 <Label for="contact_phone" class="text-xs font-medium">Nomor WhatsApp *</Label>
                 <Input
                   id="contact_phone"
-                  v-model="form.contact_phone"
-                  placeholder="Contoh: +62 812-3456-7890 atau 6281234567890"
+                  :model-value="form.contact_phone"
+                  type="tel"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  maxlength="13"
+                  placeholder="Contoh: 6281234567890 atau 081234567890"
                   class="h-9 text-xs font-mono"
+                  @keydown="blockNonNumericKeydown"
+                  @update:model-value="(val) => { form.contact_phone = sanitizeDigitsOnly(val) }"
+                  @input="handleNumericInput($event, (val) => { form.contact_phone = val })"
                 />
                 <p class="text-[11px] text-muted-foreground">
                   Gunakan format internasional (628...) atau awalan 08... yang akan otomatis dinormalisasi ke tautan wa.me.

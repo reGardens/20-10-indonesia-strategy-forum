@@ -4,6 +4,7 @@ import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import { cmsResources } from "@/api/services/isfCmsService";
 import {
+    confirmAction,
     confirmDelete,
     alertSuccess,
     alertError,
@@ -38,6 +39,27 @@ const isMember = computed(() => {
     );
     return hasMemberRole && !hasStaffRole;
 });
+const isAdminOrSuperAdmin = computed(() => {
+    const roles = authUser.value?.roles || [];
+    const roleNames = Array.isArray(roles)
+        ? roles.map((r) => (typeof r === "string" ? r : r?.name || ""))
+        : [];
+    return roleNames.some((r) => ["admin", "super-admin"].includes(r));
+});
+
+async function handleEditRejectedMemberArticle() {
+    if (!item.value) return;
+    const ok = await confirmAction({
+        title: "Ubah Menjadi Artikel Reguler?",
+        text: 'Artikel "by member" ini berstatus ditolak. Mengedit artikel ini akan mengubahnya menjadi artikel reguler dan menghapus status penolakan setelah disimpan. Lanjutkan ke halaman edit?',
+        confirmText: "Ya, Lanjutkan Edit",
+        cancelText: "Batal",
+        icon: "warning",
+    });
+    if (ok) {
+        router.visit(`/cms/artikel/${item.value.id}/edit`);
+    }
+}
 
 const props = defineProps({
     id: { type: Number, required: true },
@@ -147,6 +169,21 @@ onMounted(fetchArticle);
                     <IconComponent name="X" :size="14" />
                     Telah Ditolak
                 </span>
+                <Button
+                    v-if="
+                        item.status === 'ditolak' &&
+                        item.is_by_member &&
+                        isAdminOrSuperAdmin
+                    "
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    @click="handleEditRejectedMemberArticle"
+                    class="h-9 text-xs gap-1.5"
+                >
+                    <IconComponent name="Edit" :size="14" />
+                    Edit Artikel
+                </Button>
                 <span
                     v-else-if="
                         item.is_by_member &&

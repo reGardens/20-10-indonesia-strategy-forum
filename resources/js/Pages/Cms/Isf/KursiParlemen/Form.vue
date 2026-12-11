@@ -167,6 +167,7 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
               aspect-class="aspect-square max-w-[200px]"
               placeholder="https://... atau unggah berkas logo partai"
               preview-label="Pratinjau Logo Partai"
+              hint="Rekomendasi rasio 1:1 (contoh 400×400 px) dengan latar bersih/transparan, format PNG, WebP, atau JPG."
             />
             <p v-if="err('logo')" class="text-xs text-red-400 mt-1">{{ err('logo') }}</p>
           </div>

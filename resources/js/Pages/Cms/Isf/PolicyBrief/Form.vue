@@ -12,6 +12,7 @@ import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import {
   Button,
   Input,
+  DatePicker,
   Label,
   Card,
   CardHeader,
@@ -391,10 +392,9 @@ onMounted(() => {
               <Label for="published_at" class="text-xs font-medium text-foreground">
                 Tanggal Terbit *
               </Label>
-              <Input
+              <DatePicker
                 id="published_at"
                 v-model="form.published_at"
-                type="date"
                 required
                 class="text-xs"
               />

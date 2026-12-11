@@ -73,4 +73,7 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'superadmin_email' => env('SUPERADMIN_EMAIL', 'superadmin@gmail.com'),
+    'superadmin_password' => env('SUPERADMIN_PASSWORD'),
+
 ];

@@ -26,8 +26,8 @@ class DatabaseSeeder extends Seeder
             Role::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
         }
 
-        $email = env('SUPERADMIN_EMAIL', 'superadmin@gmail.com');
-        $password = env('SUPERADMIN_PASSWORD');
+        $email = config('app.superadmin_email') ?: env('SUPERADMIN_EMAIL', 'superadmin@gmail.com');
+        $password = config('app.superadmin_password') ?: env('SUPERADMIN_PASSWORD');
         $generated = false;
 
         if (empty($password)) {
@@ -43,8 +43,14 @@ class DatabaseSeeder extends Seeder
             $user->password = Hash::make($password);
             $user->email_verified_at = now();
             $user->save();
-        } elseif ($user->trashed()) {
-            $user->restore();
+        } else {
+            if ($user->trashed()) {
+                $user->restore();
+            }
+            if (! $generated) {
+                $user->password = Hash::make($password);
+                $user->save();
+            }
         }
 
         $user->syncRoles(['super-admin']);

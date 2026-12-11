@@ -216,6 +216,9 @@ const sorotanCurrentPage = ref(1);
 const sorotanPerPage = 12;
 
 const sorotanMemberCards = computed(() => {
+    if (currentSubkategori.value) {
+        return articles.value || [];
+    }
     if (data.value?.sorotanMember && data.value.sorotanMember.length > 0) {
         return data.value.sorotanMember;
     }
@@ -773,7 +776,8 @@ watch(
             <!-- ═══ SECTION 1: SOROTAN UTAMA (GRID 2 KOLOM MOBILE / 4 KOLOM DESKTOP) ═════════════════════ -->
             <section
                 v-if="
-                    (!currentSubkategori ||
+                    (!currentSubkategori && sorotanMemberCards.length > 0) ||
+                    (currentSubkategori &&
                         [
                             'op-ed',
                             'editorial',
@@ -783,8 +787,7 @@ watch(
                             'ekonomi',
                             'pemilu',
                             'pendidikan',
-                        ].includes(currentSubkategori)) &&
-                    sorotanMemberCards.length > 0
+                        ].includes(currentSubkategori))
                 "
                 aria-labelledby="headline-opini"
                 class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
@@ -792,7 +795,11 @@ watch(
                 <div class="border-b border-neutral-200">
                     <SectionHeading
                         id="headline-opini"
-                        title="Sorotan Opini Publik"
+                        :title="
+                            activeSubkategoriName
+                                ? `Daftar Artikel ${activeSubkategoriName}`
+                                : 'Sorotan Opini Publik'
+                        "
                         size="lg"
                         :class="sectionPad"
                     >
@@ -801,14 +808,29 @@ watch(
                                 >({{ sorotanMemberCards.length }})</span
                             >
                             <span class="hidden sm:inline"
-                                >{{ sorotanMemberCards.length }} Total Artikel</span
+                                >{{ sorotanMemberCards.length }} Total Artikel{{
+                                    activeSubkategoriName
+                                        ? ` (${activeSubkategoriName})`
+                                        : ""
+                                }}</span
                             >
                         </template>
                     </SectionHeading>
                 </div>
 
+                <!-- Empty state jika subkategori artikel tidak memiliki artikel -->
+                <div
+                    v-if="sorotanMemberCards.length === 0"
+                    class="py-12 text-center"
+                    :class="sectionPad"
+                >
+                    <p class="text-neutral-500 text-sm font-ui">
+                        Belum ada artikel yang diterbitkan untuk kategori ini.
+                    </p>
+                </div>
+
                 <!-- Mobile (< lg): Layout List dengan thumbnail kotak di kiri -->
-                <div class="divide-y divide-neutral-200 lg:hidden">
+                <div v-else class="divide-y divide-neutral-200 lg:hidden">
                     <article
                         v-for="(card, cIdx) in paginatedSorotanCards"
                         :key="`mob-${card.slug || cIdx}`"
@@ -1392,30 +1414,23 @@ watch(
                 </div>
             </section>
 
-            <!-- ═══ SECTION 5: DAFTAR ARTIKEL TERBARU (LIST MOBILE / GRID 4 KOLOM DESKTOP) ═══ -->
+            <!-- ═══ SECTION 5: DAFTAR ARTIKEL TERBARU (HANYA TAMPIL SAAT SEMUA ARTIKEL) ═══ -->
             <section
+                v-if="!currentSubkategori"
                 aria-labelledby="daftar-artikel-opini"
                 class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >
                 <div class="border-b border-neutral-200">
                     <SectionHeading
                         id="daftar-artikel-opini"
-                        :title="
-                            activeSubkategoriName
-                                ? `Daftar Artikel ${activeSubkategoriName}`
-                                : 'Artikel Terbaru'
-                        "
+                        title="Artikel Terbaru"
                         size="lg"
                         :class="sectionPad"
                     >
                         <template #eyebrow>
                             <span class="sm:hidden">({{ meta.total }})</span>
                             <span class="hidden sm:inline"
-                                >{{ meta.total }} Total Artikel{{
-                                    activeSubkategoriName
-                                        ? ` (${activeSubkategoriName})`
-                                        : ""
-                                }}</span
+                                >{{ meta.total }} Total Artikel</span
                             >
                         </template>
                         <template #action>
