@@ -58,7 +58,7 @@ const titleClasses = computed(() =>
             :class="[
                 'isf-heading-group min-w-0 flex-1',
                 size === 'lg'
-                    ? 'pl-[1.125rem] sm:pl-[1.325rem]'
+                    ? 'pl-[1.125rem] sm:pl-[1.25rem]'
                     : 'pl-[1.125rem] sm:pl-[1.25rem]',
             ]"
         >

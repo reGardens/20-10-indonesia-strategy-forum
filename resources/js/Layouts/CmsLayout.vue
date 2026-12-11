@@ -214,14 +214,25 @@ function handleClickOutside(event) {
     }
 }
 
+let notifPollTimer = null;
+let removeInertiaListener = null;
+
 onMounted(() => {
     document.addEventListener("click", handleClickOutside);
     initPush();
     fetchNotifications();
+    notifPollTimer = setInterval(fetchNotifications, 30000);
+    if (typeof router?.on === "function") {
+        removeInertiaListener = router.on("finish", () => {
+            fetchNotifications();
+        });
+    }
 });
 
 onUnmounted(() => {
     document.removeEventListener("click", handleClickOutside);
+    if (notifPollTimer) clearInterval(notifPollTimer);
+    if (typeof removeInertiaListener === "function") removeInertiaListener();
 });
 
 function readCookie(name) {

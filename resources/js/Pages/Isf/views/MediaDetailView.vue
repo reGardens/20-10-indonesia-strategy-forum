@@ -276,7 +276,7 @@ function shareWhatsApp() {
           </div>
 
           <!-- Headline Title (mvp-post-title) -->
-          <h1 class="isf-headline font-zilla-slab text-[30px] sm:text-[38px] lg:text-[44px] font-semibold text-neutral-900 leading-[1.08] tracking-tight">
+          <h1 class="isf-headline font-headline text-[30px] sm:text-[38px] lg:text-[44px] font-bold text-neutral-900 leading-[1.08] tracking-tight">
             {{ media.title }}
           </h1>
 
@@ -435,7 +435,7 @@ function shareWhatsApp() {
           <!-- Content HTML body -->
           <div
             v-if="media.content"
-            class="prose prose-neutral max-w-none prose-p:text-neutral-800 prose-p:leading-relaxed prose-p:font-serif prose-headings:font-serif prose-headings:font-bold prose-headings:text-neutral-900 prose-blockquote:border-isf-red prose-blockquote:bg-neutral-50/70"
+            class="isf-article-body max-w-none"
             v-html="sanitizeHtml(media.content)"
           ></div>
 

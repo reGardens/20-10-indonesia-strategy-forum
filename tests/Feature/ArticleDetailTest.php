@@ -156,13 +156,14 @@ class ArticleDetailTest extends TestCase
 
     public function test_beranda_politik_cards_show_cms_category_not_fixed_label(): void
     {
-        $this->article(['title' => 'Uji Politik Utama', 'category' => 'politik', 'published_at' => '2099-12-31']);
         $this->article(['title' => 'Uji Politik Kedua', 'category' => 'politik', 'published_at' => '2099-12-30']);
+        $this->article(['title' => 'Uji Politik Utama', 'category' => 'politik', 'published_at' => '2099-12-31']);
 
         $sec = $this->getJson('/api/isf/beranda')->assertOk()->json('sections.politik');
 
         $this->assertSame('POLITIK', $sec['lead']['kicker']);
         $second = collect($sec['items'])->firstWhere('title', 'Uji Politik Kedua');
+        $this->assertNotNull($second);
         $this->assertSame('POLITIK', $second['kicker'], 'tidak ada label "PARLEMEN" yang bukan kategori CMS');
     }
 }

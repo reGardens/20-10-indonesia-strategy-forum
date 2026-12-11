@@ -36,8 +36,65 @@ class LetterController extends CmsResourceController
 
     protected array $order = ['created_at' => 'desc', 'id' => 'desc'];
 
+    protected function syncMemberArticlesToLetters(): void
+    {
+        $memberArticles = Article::where('is_by_member', true)->get();
+        if ($memberArticles->isEmpty()) {
+            return;
+        }
+
+        $existingSlugs = Letter::whereIn('slug', $memberArticles->pluck('slug')->filter()->all())
+            ->pluck('slug')
+            ->all();
+        $existingLookup = array_flip($existingSlugs);
+
+        foreach ($memberArticles as $art) {
+            $slug = $art->slug ?: Str::slug((string) $art->title);
+            if (! $slug) {
+                $slug = 'artikel-member-' . $art->id;
+            }
+            if (isset($existingLookup[$slug])) {
+                continue;
+            }
+
+            $user = $art->user_id ? \App\Models\User::find($art->user_id) : null;
+            $modStatus = $art->status === 'terbit'
+                ? 'disetujui'
+                : ($art->status === 'ditolak' ? 'ditolak' : 'pending');
+
+            try {
+                Letter::create([
+                    'user_id' => $art->user_id,
+                    'sender_name' => Str::limit((string) ($art->author_name ?: ($user?->name ?? 'Member ISF')), 150, ''),
+                    'sender_email' => Str::limit((string) ($user?->email ?: 'member@indonesiastrategyforum.org'), 150, ''),
+                    'title' => Str::limit((string) $art->title, 300, ''),
+                    'slug' => $slug,
+                    'category' => $art->category ?: 'opini',
+                    'subcategory' => $art->subcategory,
+                    'summary' => $art->summary,
+                    'body' => $art->body ?: ($art->summary ?: ''),
+                    'author_role' => $art->author_role,
+                    'author_avatar' => $art->author_avatar ? Str::limit((string) $art->author_avatar, 500, '') : null,
+                    'reading_minutes' => $art->reading_minutes ?: 5,
+                    'image_url' => $art->image_url ? Str::limit((string) $art->image_url, 500, '') : null,
+                    'image_alt' => $art->image_alt ? Str::limit((string) $art->image_alt, 255, '') : null,
+                    'link_url' => $art->link_url ? Str::limit((string) $art->link_url, 500, '') : null,
+                    'fact_blocks' => $art->fact_blocks,
+                    'moderation_status' => $modStatus,
+                    'published_at' => $art->status === 'terbit' ? ($art->published_at ?? $art->created_at ?? now()) : null,
+                    'status' => $art->status === 'terbit' ? 'terbit' : 'draft',
+                ]);
+                $existingLookup[$slug] = true;
+            } catch (\Throwable $e) {
+                Log::warning('Gagal sinkron artikel member ke isf_letters: ' . $e->getMessage());
+            }
+        }
+    }
+
     public function index(Request $request): JsonResponse
     {
+        $this->syncMemberArticlesToLetters();
+
         $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'string', 'max:50'],
@@ -157,6 +214,10 @@ class LetterController extends CmsResourceController
 
     public function destroy(Letter $suratPembaca): Response
     {
+        if ($suratPembaca->slug) {
+            Article::where('slug', $suratPembaca->slug)->where('is_by_member', true)->delete();
+        }
+
         return $this->destroyModel($suratPembaca);
     }
 
@@ -177,6 +238,9 @@ class LetterController extends CmsResourceController
 
         if ($validated['action'] === 'delete') {
             foreach ($items as $letter) {
+                if ($letter->slug) {
+                    Article::where('slug', $letter->slug)->where('is_by_member', true)->delete();
+                }
                 $letter->delete();
             }
             IsfCacheService::clearAll();

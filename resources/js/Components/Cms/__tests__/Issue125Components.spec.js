@@ -203,7 +203,7 @@ describe('Issue 125 New Components & Survey Tabs', () => {
     expect(groupOpt.series.length).toBe(2)
   })
 
-  it('SosokView hides hardcoded CTAs while loading and routes dynamic CMS categories safely via query string', async () => {
+  it('SosokView renders category CTAs immediately without skeleton and routes dynamic CMS categories safely via query string', async () => {
     let resolveSosok
     const pendingSosok = new Promise((resolve) => {
       resolveSosok = resolve
@@ -230,8 +230,11 @@ describe('Issue 125 New Components & Survey Tabs', () => {
     app.mount(root)
     await nextTick()
 
-    // While loading, hardcoded category pills must not flash
-    expect(root.querySelector('[role="tablist"]')).toBeNull()
+    // Without skeleton: tablist renders immediately with canonical Sosok fallback CTAs
+    const initialTablist = root.querySelector('[role="tablist"]')
+    expect(initialTablist).not.toBeNull()
+    expect(initialTablist.textContent).toContain('Semua Tokoh')
+    expect(initialTablist.textContent).toContain('Politisi')
 
     resolveSosok({
       rubrik: {
