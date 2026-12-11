@@ -23,6 +23,11 @@ import {
   TableHead,
   TableCell,
   FilterSelect,
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -243,15 +248,21 @@ function getStatusBadge(status) {
       <CardContent class="pt-5 space-y-4">
         <div class="space-y-1.5">
           <Label for="member-report-cat" class="text-xs font-bold">Kategori Report *</Label>
-          <select
-            id="member-report-cat"
-            v-model="reportForm.category"
-            class="w-full h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
-          >
-            <option v-for="opt in categoryOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </option>
-          </select>
+          <Select v-model="reportForm.category">
+            <SelectTrigger id="member-report-cat" class="h-10 text-sm bg-background border-input">
+              <SelectValue placeholder="Pilih Kategori Report..." />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="opt in categoryOptions"
+                :key="opt.value"
+                :value="opt.value"
+                class="text-sm cursor-pointer"
+              >
+                {{ opt.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <div class="space-y-1.5">
@@ -485,15 +496,25 @@ function getStatusBadge(status) {
           <div class="space-y-3">
             <div>
               <Label class="text-xs font-bold">Pembaruan Status</Label>
-              <select
-                v-model="updateStatus"
-                class="mt-1 w-full h-9 rounded-md border border-input bg-background px-3 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring"
-              >
-                <option value="pending">Menunggu Tindak Lanjut (Pending)</option>
-                <option value="in_progress">Sedang Ditangani (In Progress)</option>
-                <option value="resolved">Selesai Ditangani (Resolved)</option>
-                <option value="closed">Ditutup (Closed)</option>
-              </select>
+              <Select v-model="updateStatus">
+                <SelectTrigger class="mt-1 h-9 text-xs font-medium bg-background border-input">
+                  <SelectValue placeholder="Pilih Status..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending" class="text-xs cursor-pointer">
+                    Menunggu Tindak Lanjut (Pending)
+                  </SelectItem>
+                  <SelectItem value="in_progress" class="text-xs cursor-pointer">
+                    Sedang Ditangani (In Progress)
+                  </SelectItem>
+                  <SelectItem value="resolved" class="text-xs cursor-pointer">
+                    Selesai Ditangani (Resolved)
+                  </SelectItem>
+                  <SelectItem value="closed" class="text-xs cursor-pointer">
+                    Ditutup (Closed)
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div>

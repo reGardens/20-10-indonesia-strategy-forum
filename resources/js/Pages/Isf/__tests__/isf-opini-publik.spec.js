@@ -279,8 +279,8 @@ describe("Rubrik Opini Publik ISF", () => {
         pendidikanBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
         await nextTick();
         await new Promise((r) => setTimeout(r, 30));
-        expect(el.querySelector("#headline-opini")?.textContent.trim()).toBe("Sorotan Opini Publik");
-        expect(el.querySelector("#daftar-artikel-opini")?.textContent.trim()).toBe("Daftar Artikel Pendidikan");
+        expect(el.querySelector("#headline-opini")?.textContent.trim()).toBe("Daftar Artikel Pendidikan");
+        expect(el.querySelector('section[aria-labelledby="daftar-artikel-opini"]')).toBeNull();
     });
 
     it("CMS options menyediakan 6 subkategori identik termasuk Pendidikan untuk Kebijakan Publik dan Opini Publik", () => {

@@ -21,7 +21,7 @@ class MemberSurveyController extends Controller
         $surveys = Survey::query()
             ->where('status', 'terbit')
             ->where('is_member_active', true)
-            ->orderBy('order')
+            ->orderByDesc('release_date')
             ->orderByDesc('id')
             ->get();
 
@@ -89,7 +89,7 @@ class MemberSurveyController extends Controller
         $surveys = Survey::query()
             ->where('status', 'terbit')
             ->where('is_member_active', true)
-            ->orderBy('order')
+            ->orderByDesc('release_date')
             ->orderByDesc('id')
             ->get();
 
@@ -141,7 +141,9 @@ class MemberSurveyController extends Controller
                 'completed_count' => count($completedList),
             ],
             'survei_menunggu' => array_slice(array_merge($draftList, $waitingList), 0, 5),
-            'survei_selesai' => array_slice($completedList, 0, 5),
+            'survei_belum_diisi' => $waitingList,
+            'survei_draft' => $draftList,
+            'survei_selesai' => $completedList,
         ]);
     }
 
@@ -183,6 +185,9 @@ class MemberSurveyController extends Controller
                 'estimated_minutes' => $survey->estimated_minutes ?: 5,
                 'editorial_intro' => $survey->editorial_intro,
                 'sample_size' => $survey->sample_size,
+                'pdf_path' => $survey->pdf_path,
+                'pdf_size' => $survey->pdf_size,
+                'chart_data' => $survey->chart_data,
                 'questions' => $questions,
                 'is_isf' => (bool) $survey->is_isf,
             ],
@@ -365,7 +370,7 @@ class MemberSurveyController extends Controller
                 'headline_stat_label' => $survey->headline_stat_label,
                 'summary' => $survey->summary,
                 'expert_analysis' => $survey->expert_analysis,
-                'chart_data' => $survey->chart_data,
+                'chart_data' => $survey->resolvedChartData(),
                 'sample_size' => $survey->sample_size,
             ],
             'user_response' => $response ? [

@@ -162,6 +162,7 @@ describe("Survei Opini Publik Components & Views", () => {
         expect(root.textContent).toContain("Berdasarkan Usia");
         expect(root.textContent).toContain("Puas");
         expect(root.textContent).toContain("73.5%");
+        expect(root.querySelector(".echarts-survey-chart")).toBeTruthy();
 
         // Accessible table toggle button exists
         const toggleBtn = Array.from(root.querySelectorAll("button")).find(
@@ -317,6 +318,7 @@ describe("Survei Opini Publik Components & Views", () => {
         expect(root.textContent).toContain("Spesifikasi & Metodologi Survei");
         expect(root.textContent).toContain("Multistage Random Sampling");
         expect(root.textContent).toContain("Analisis Pakar & Implikasi Strategis Kebijakan");
-        expect(root.textContent).toContain("3.2 MB");
+        expect(root.textContent).toContain("Unduh Dokumen Laporan (PDF)");
+        expect(root.textContent).toContain("Unduh PDF");
     });
 });

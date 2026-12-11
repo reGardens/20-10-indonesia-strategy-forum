@@ -163,6 +163,7 @@ onMounted(loadCategories)
               aspect-class="aspect-[4/3]"
               placeholder="https://..."
               preview-label="Pratinjau Infografik"
+              hint="Rekomendasi ukuran rasio 4:3 (contoh 1200×900 px), format JPG, PNG, atau WebP (maks. 5 MB). Wajib diisi."
             />
             <p v-if="err('image_url')" class="text-xs text-red-500 font-medium">{{ err('image_url') }}</p>
           </div>

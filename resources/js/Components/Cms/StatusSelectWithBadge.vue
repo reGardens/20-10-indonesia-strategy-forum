@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import { STATUSES } from '@/Pages/Cms/Isf/options'
 import {
   Select,
@@ -17,18 +17,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue'])
-
-const badgeClass = computed(() =>
-  props.modelValue === 'terbit'
-    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-    : 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border border-slate-500/20'
-)
-const dotClass = computed(() =>
-  props.modelValue === 'terbit' ? 'bg-emerald-500' : 'bg-slate-400'
-)
-const badgeLabel = computed(() =>
-  props.modelValue === 'terbit' ? 'Terbit' : 'Draf'
-)
 </script>
 
 <template>
@@ -37,11 +25,7 @@ const badgeLabel = computed(() =>
       <label :for="id" class="text-xs font-medium text-foreground">
         {{ label }} <span v-if="required" class="text-red-500">*</span>
       </label>
-      <!-- Status badge beside the label (mini badge) -->
-      <span :class="['inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-semibold', badgeClass]">
-        <span :class="['w-1.5 h-1.5 rounded-full inline-block', dotClass]" />
-        {{ badgeLabel }}
-      </span>
+      <StatusBadge :status="modelValue" />
     </div>
 
     <Select

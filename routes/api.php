@@ -110,6 +110,7 @@ Route::middleware(['web'])->prefix('isf')->group(function () {
     Route::get('/surat-pembaca', [PublicContentController::class, 'suratPembaca'])->name('api.isf.surat-pembaca');
     Route::post('/surat-pembaca', [PublicContentController::class, 'submitSuratPembaca'])->middleware('throttle:6,1')->name('api.isf.surat-pembaca.submit');
     Route::get('/survei', [PublicContentController::class, 'survei'])->name('api.isf.survei');
+    Route::get('/survei/{slug}/pdf', [PublicContentController::class, 'surveiPdf'])->name('api.isf.survei.pdf');
     Route::get('/survei/{slug}', [PublicContentController::class, 'surveiDetail'])->name('api.isf.survei.show');
     Route::get('/kategori/{kategori}', [PublicContentController::class, 'kategori'])->name('api.isf.kategori');
     Route::get('/footer', [PublicContentController::class, 'footer'])->name('api.isf.footer');

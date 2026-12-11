@@ -40,6 +40,7 @@ import {
 } from "@/api/services/isfMemberSurveyService";
 import { useIsfContent } from "@/Composables/useIsfContent";
 import { useIsfSession } from "@/Composables/useIsfSession";
+import { generateSurveyReportPdf } from "@/Utils/surveyPdfGenerator";
 
 const route = useRoute();
 const router = useRouter();
@@ -306,6 +307,45 @@ const topicLabel = computed(() => {
     );
 });
 
+const isExternalPdf = computed(() => {
+    const p = String(survey.value?.pdf_path || "").trim();
+    return /^https?:\/\//i.test(p);
+});
+
+const canDownloadPdf = computed(() =>
+    Boolean(
+        survey.value &&
+            (survey.value.chart_data?.segments?.length > 0 ||
+                survey.value.summary ||
+                survey.value.pdf_path ||
+                isCompleted.value),
+    ),
+);
+
+const downloadingPdf = ref(false);
+
+async function handleDownloadPdf() {
+    if (!survey.value || downloadingPdf.value) return;
+    if (isExternalPdf.value) {
+        window.open(survey.value.pdf_path, "_blank", "noopener,noreferrer");
+        return;
+    }
+    downloadingPdf.value = true;
+    try {
+        await generateSurveyReportPdf(survey.value, stats.value);
+    } catch {
+        if (survey.value.slug) {
+            window.open(
+                `/api/isf/survei/${encodeURIComponent(survey.value.slug)}/pdf`,
+                "_blank",
+                "noopener,noreferrer",
+            );
+        }
+    } finally {
+        downloadingPdf.value = false;
+    }
+}
+
 watch(
     () => route.params.slug,
     () => {
@@ -554,6 +594,33 @@ watch(
                             :institution="survey.institution"
                         />
                     </div>
+
+                    <!-- Dokumen Laporan PDF (otomatis menyertakan grafik ECharts & analisis) -->
+                    <div
+                        v-if="canDownloadPdf"
+                        class="border border-neutral-300 bg-white p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                        <div class="flex items-center gap-3">
+                            <IconFileText class="w-8 h-8 text-isf-red shrink-0" />
+                            <div>
+                                <h4 class="font-headline font-bold text-base text-neutral-900">
+                                    Unduh Dokumen Laporan (PDF)
+                                </h4>
+                                <p class="text-xs text-neutral-500 mt-0.5">
+                                    Laporan lengkap berisi grafik visualisasi data, statistik, dan analisis pakar ISF.
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            @click="handleDownloadPdf"
+                            :disabled="downloadingPdf"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-isf-red hover:bg-red-700 disabled:opacity-60 text-white font-bold text-sm transition-colors shrink-0 cursor-pointer"
+                        >
+                            <IconDownload class="w-4 h-4" />
+                            <span>{{ downloadingPdf ? "Menyiapkan PDF..." : "Unduh PDF" }}</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- C. FORMULIR PENGISIAN SURVEI -->
@@ -771,28 +838,29 @@ watch(
                 </section>
 
                 <section
-                    v-if="survey.pdf_path"
-                    class="bg-white border border-neutral-300 p-6 flex items-center justify-between gap-4"
+                    v-if="canDownloadPdf"
+                    class="bg-white border border-neutral-300 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                     <div class="flex items-center gap-3">
-                        <IconFileText class="w-8 h-8 text-isf-red" />
+                        <IconFileText class="w-8 h-8 text-isf-red shrink-0" />
                         <div>
-                            <h4 class="font-headline font-bold text-base">
-                                Unduh Dokumen Laporan ({{
-                                    survey.pdf_size || "PDF"
-                                }})
+                            <h4 class="font-headline font-bold text-base text-neutral-900">
+                                Unduh Dokumen Laporan (PDF)
                             </h4>
+                            <p class="text-xs text-neutral-500 mt-0.5">
+                                Laporan lengkap berisi grafik visualisasi data, statistik, dan analisis pakar ISF.
+                            </p>
                         </div>
                     </div>
-                    <a
-                        :href="survey.pdf_path"
-                        target="_blank"
-                        download
-                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-isf-red text-white font-bold text-sm"
+                    <button
+                        type="button"
+                        @click="handleDownloadPdf"
+                        :disabled="downloadingPdf"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-isf-red hover:bg-red-700 disabled:opacity-60 text-white font-bold text-sm transition-colors shrink-0 cursor-pointer"
                     >
                         <IconDownload class="w-4 h-4" />
-                        <span>Unduh PDF</span>
-                    </a>
+                        <span>{{ downloadingPdf ? "Menyiapkan PDF..." : "Unduh PDF" }}</span>
+                    </button>
                 </section>
 
                 <section

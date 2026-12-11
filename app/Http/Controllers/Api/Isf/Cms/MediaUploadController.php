@@ -16,6 +16,28 @@ class MediaUploadController extends Controller
      */
     public function upload(Request $request): JsonResponse
     {
+        if ($request->hasFile('pdf')) {
+            $request->validate([
+                'pdf' => [
+                    'required',
+                    'file',
+                    'mimes:pdf',
+                    'mimetypes:application/pdf',
+                    'max:20480',
+                ],
+            ]);
+
+            $stored = LocalMediaStorageService::storeOptimizedUpload($request->file('pdf'), 'pdf');
+
+            return response()->json([
+                'success' => true,
+                'url' => $stored['url'],
+                'filename' => $stored['filename'],
+                'type' => $stored['type'],
+                'size' => $stored['size'] ?? null,
+            ]);
+        }
+
         if ($request->hasFile('video')) {
             $request->validate([
                 'video' => [

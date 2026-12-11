@@ -20,6 +20,7 @@ import DialogTitle from "@/Components/UI/DialogTitle.vue";
 import DialogDescription from "@/Components/UI/DialogDescription.vue";
 import Input from "@/Components/UI/Input.vue";
 import Label from "@/Components/UI/Label.vue";
+import { blockNonNumericKeydown, handleNumericInput, sanitizeDigitsOnly } from "@/Utils/phoneValidation";
 import {
     resendWhatsAppCode,
     saveWhatsApp,
@@ -249,9 +250,11 @@ const title = computed(() =>
                         >
                         <Input
                             id="wa-verify-number"
-                            v-model="number"
+                            :model-value="number"
                             type="tel"
-                            inputmode="tel"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            maxlength="13"
                             autocomplete="tel"
                             placeholder="0812xxxxxxxx"
                             :disabled="busy"
@@ -260,6 +263,9 @@ const title = computed(() =>
                                 error ? 'wa-verify-error' : undefined
                             "
                             class="bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100"
+                            @keydown="blockNonNumericKeydown"
+                            @update:model-value="(val) => { number = sanitizeDigitsOnly(val) }"
+                            @input="handleNumericInput($event, (val) => { number = val })"
                         />
                     </div>
                     <p

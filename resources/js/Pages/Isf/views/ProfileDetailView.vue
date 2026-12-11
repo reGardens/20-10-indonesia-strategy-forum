@@ -8,6 +8,7 @@ import { ref, computed, onMounted } from 'vue'
 import http from '@/api/http'
 import { useIsfSession } from '@/Composables/useIsfSession'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
+import { blockNonNumericKeydown, handleNumericInput } from '@/Utils/phoneValidation'
 import SectionHeading from '@/Components/Isf/SectionHeading.vue'
 import IsfLink from '@/Components/Isf/IsfLink.vue'
 
@@ -316,10 +317,15 @@ onMounted(() => {
                                 </label>
                                 <input
                                     id="whatsapp"
-                                    v-model="form.whatsapp"
-                                    type="text"
+                                    :value="form.whatsapp"
+                                    type="tel"
+                                    inputmode="numeric"
+                                    pattern="[0-9]*"
+                                    maxlength="13"
                                     placeholder="Contoh: 08123456789 atau 628123456789"
                                     class="w-full rounded border border-neutral-300 bg-white px-3.5 py-2 text-sm text-neutral-900 focus:border-isf-red focus:outline-none focus:ring-1 focus:ring-isf-red transition-all"
+                                    @keydown="blockNonNumericKeydown"
+                                    @input="handleNumericInput($event, (val) => { form.whatsapp = val })"
                                 />
                                 <p class="text-[10px] text-neutral-500 font-serif">
                                     Maksimal 13 digit angka tanpa spasi atau tanda hubung. Digunakan untuk verifikasi keamanan dan briefing berkala.

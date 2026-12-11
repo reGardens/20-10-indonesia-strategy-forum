@@ -53,7 +53,7 @@ const menuGroups = computed(() => {
         collapsible: false,
         items: [
             {
-                label: "Artikel",
+                label: locale.value === "id" ? "Artikel" : "Articles",
                 href: "/cms/artikel",
                 icon: "Article",
                 visible: isOnlyMember.value && hasFeature("artikel"),
@@ -86,13 +86,13 @@ const menuGroups = computed(() => {
         collapsible: true,
         items: [
             {
-                label: "Artikel",
+                label: locale.value === "id" ? "Artikel" : "Articles",
                 href: "/cms/artikel",
                 icon: "Article",
                 visible: !isOnlyMember.value && hasFeature("artikel"),
             },
             {
-                label: "Kategori",
+                label: locale.value === "id" ? "Kategori" : "Categories",
                 href: "/cms/kategori",
                 icon: "Category",
                 visible: hasFeature("kategori"),
@@ -106,13 +106,13 @@ const menuGroups = computed(() => {
         collapsible: true,
         items: [
             {
-                label: "Banner Sorotan",
+                label: locale.value === "id" ? "Banner Sorotan" : "Hero Banners",
                 href: "/cms/banner",
                 icon: "Slideshow",
                 visible: hasFeature("banner"),
             },
             {
-                label: "Media Sorotan",
+                label: locale.value === "id" ? "Media Sorotan" : "Featured Media",
                 href: "/cms/media-sorotan",
                 icon: "Video",
                 visible: hasFeature("pengaturan_halaman"),
@@ -124,19 +124,19 @@ const menuGroups = computed(() => {
                 visible: hasFeature("pengaturan_halaman"),
             },
             {
-                label: "Kelola Iklan",
+                label: locale.value === "id" ? "Kelola Iklan" : "Manage Ads",
                 href: "/cms/iklan",
                 icon: "Tag",
                 visible: hasFeature("pengaturan_halaman"),
             },
             {
-                label: "Infografik",
+                label: locale.value === "id" ? "Infografik" : "Infographics",
                 href: "/cms/infografik",
                 icon: "ChartInfographic",
                 visible: hasFeature("infografik"),
             },
             {
-                label: "ISF Insight (Grafik)",
+                label: locale.value === "id" ? "ISF Insight (Grafik)" : "ISF Insight (Charts)",
                 href: "/cms/data-grafik",
                 icon: "ChartBar",
                 visible: hasFeature("data_grafik"),
@@ -150,7 +150,7 @@ const menuGroups = computed(() => {
         collapsible: true,
         items: [
             {
-                label: "Kursi Parlemen",
+                label: locale.value === "id" ? "Kursi Parlemen" : "Parliament Seats",
                 href: "/cms/kursi-parlemen",
                 icon: "BuildingBank",
                 visible: hasFeature("kursi_parlemen"),
@@ -164,19 +164,19 @@ const menuGroups = computed(() => {
         collapsible: true,
         items: [
             {
-                label: "Glosarium Hukum",
+                label: locale.value === "id" ? "Glosarium Hukum" : "Legal Glossary",
                 href: "/cms/glosarium-hukum",
                 icon: "Book",
                 visible: hasFeature("glosarium_hukum"),
             },
             {
-                label: "Istilah",
+                label: locale.value === "id" ? "Istilah" : "Terms",
                 href: "/cms/istilah-hukum",
                 icon: "Bookmark",
                 visible: hasFeature("glosarium_hukum"),
             },
             {
-                label: "Timeline Kasus",
+                label: locale.value === "id" ? "Timeline Kasus" : "Case Timeline",
                 href: "/cms/timeline-kasus",
                 icon: "Clock",
                 visible: hasFeature("timeline_kasus"),
@@ -204,13 +204,13 @@ const menuGroups = computed(() => {
         collapsible: true,
         items: [
             {
-                label: "Direktori Sosok",
+                label: locale.value === "id" ? "Direktori Sosok" : "Figures Directory",
                 href: "/cms/tokoh",
                 icon: "UserStar",
                 visible: hasFeature("tokoh"),
             },
             {
-                label: "Kategori Lembaga",
+                label: locale.value === "id" ? "Kategori Lembaga" : "Institution Categories",
                 href: "/cms/kategori-lembaga",
                 icon: "Category",
                 visible: hasFeature("tokoh"),
@@ -224,7 +224,7 @@ const menuGroups = computed(() => {
         collapsible: true,
         items: [
             {
-                label: "Artikel by Member",
+                label: locale.value === "id" ? "Artikel by Member" : "Member Articles",
                 href: "/cms/surat-pembaca",
                 icon: "Mail",
                 visible: hasFeature("surat_pembaca"),
@@ -236,7 +236,7 @@ const menuGroups = computed(() => {
                 visible: hasFeature("reader_poll"),
             },
             {
-                label: "Kutipan Publik",
+                label: locale.value === "id" ? "Kutipan Publik" : "Public Quotes",
                 href: "/cms/kutipan-publik",
                 icon: "Quote",
                 visible: hasFeature("kutipan_publik"),
@@ -250,7 +250,7 @@ const menuGroups = computed(() => {
         collapsible: true,
         items: [
             {
-                label: "Survei Opini Publik",
+                label: locale.value === "id" ? "Survei Opini Publik" : "Public Opinion Surveys",
                 href: "/cms/survei",
                 icon: "ChartBar",
                 visible: hasFeature("survei"),
@@ -264,7 +264,7 @@ const menuGroups = computed(() => {
         collapsible: true,
         items: [
             {
-                label: "Alert Peringatan Dini",
+                label: locale.value === "id" ? "Alert Peringatan Dini" : "Early Warning Alerts",
                 href: "/cms/alert",
                 icon: "AlertTriangle",
                 visible: hasFeature("alert"),
@@ -329,14 +329,14 @@ const menuGroups = computed(() => {
         collapsible: false,
         items: [
             {
-                label: "Beranda ISF",
+                label: locale.value === "id" ? "Beranda ISF" : "ISF Home",
                 href: "/",
                 icon: "World",
                 visible: true,
                 external: true,
             },
             {
-                label: "Dasbor Anggota",
+                label: locale.value === "id" ? "Dasbor Anggota" : "Member Dashboard",
                 href: "/anggota",
                 icon: "Shield",
                 visible: true,

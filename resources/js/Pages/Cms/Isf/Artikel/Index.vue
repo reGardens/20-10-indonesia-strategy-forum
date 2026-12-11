@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { Head, Link, usePage } from '@inertiajs/vue3'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { activeCategories as CATEGORIES, loadCategories, getSubcategoriesFor, getAllSubcategories, getSubcategoryLabel } from '@/Pages/Cms/Isf/options'
@@ -38,6 +38,25 @@ const isMember = computed(() => {
   const hasStaffRole = roleNames.some((r) => ['admin', 'super-admin', 'editor'].includes(r))
   return hasMemberRole && !hasStaffRole
 })
+const isAdminOrSuperAdmin = computed(() => {
+  const roles = authUser.value?.roles || []
+  const roleNames = Array.isArray(roles) ? roles.map((r) => typeof r === 'string' ? r : (r?.name || '')) : []
+  return roleNames.some((r) => ['admin', 'super-admin'].includes(r))
+})
+
+async function handleEditArticle(item) {
+  if (isAdminOrSuperAdmin.value && item.is_by_member && item.status === 'ditolak') {
+    const ok = await confirmAction({
+      title: 'Ubah Menjadi Artikel Reguler?',
+      text: 'Artikel "by member" ini berstatus ditolak. Mengedit artikel ini akan mengubahnya menjadi artikel reguler dan menghapus status penolakan setelah disimpan. Lanjutkan ke halaman edit?',
+      confirmText: 'Ya, Lanjutkan Edit',
+      cancelText: 'Batal',
+      icon: 'warning'
+    })
+    if (!ok) return
+  }
+  router.visit(`/cms/artikel/${item.id}/edit`)
+}
 
 const items = ref([])
 const perPage = ref(20)
@@ -708,7 +727,12 @@ onMounted(() => {
             <!-- Dedicated Column: Tayang Hero -->
             <TableCell v-if="!isMember" class="text-center whitespace-nowrap">
               <span
-                v-if="item.id === liveId"
+                v-if="item.status === 'ditolak'"
+                class="text-xs text-muted-foreground/50"
+                title="Artikel berstatus ditolak tidak dapat ditayangkan"
+              >-</span>
+              <span
+                v-else-if="item.id === liveId"
                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
               >
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -732,7 +756,12 @@ onMounted(() => {
 
             <!-- Dedicated Column: Running Text (X/5) -->
             <TableCell v-if="!isMember" class="text-center whitespace-nowrap py-2.5">
-              <div class="inline-flex flex-col items-center gap-1">
+              <span
+                v-if="item.status === 'ditolak'"
+                class="text-xs text-muted-foreground/50"
+                title="Artikel berstatus ditolak tidak dapat dipilih ke Running Text"
+              >-</span>
+              <div v-else class="inline-flex flex-col items-center gap-1">
                 <Button
                   v-if="item.show_in_running_text"
                   type="button"
@@ -764,7 +793,12 @@ onMounted(() => {
 
             <!-- Dedicated Column: Top Artikel (X/3) -->
             <TableCell v-if="!isMember" class="text-center whitespace-nowrap py-2.5">
-              <div class="inline-flex flex-col items-center gap-1">
+              <span
+                v-if="item.status === 'ditolak'"
+                class="text-xs text-muted-foreground/50"
+                title="Artikel berstatus ditolak tidak dapat dipilih ke Top Artikel"
+              >-</span>
+              <div v-else class="inline-flex flex-col items-center gap-1">
                 <Button
                   v-if="item.show_in_top_rank"
                   type="button"
@@ -811,12 +845,17 @@ onMounted(() => {
                 </Link>
 
                 <!-- Edit (artikel regular dan artikel member bisa diedit oleh admin & super-admin) -->
-                <Link v-if="!isMember" :href="`/cms/artikel/${item.id}/edit`">
-                  <Button variant="outline" size="sm" class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center">
-                    <IconComponent name="Edit" :size="14" class="mr-1" />
-                    Edit
-                  </Button>
-                </Link>
+                <Button
+                  v-if="!isMember"
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center cursor-pointer"
+                  @click="handleEditArticle(item)"
+                >
+                  <IconComponent name="Edit" :size="14" class="mr-1" />
+                  Edit
+                </Button>
 
                 <!-- Hapus (artikel regular dan artikel member bisa dihapus oleh admin & super-admin) -->
                 <Button

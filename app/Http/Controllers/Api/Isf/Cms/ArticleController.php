@@ -302,6 +302,16 @@ class ArticleController extends CmsResourceController
         }
 
         $wasPublished = $article->status === 'terbit';
+        $isAdminOrSuperAdmin = $request->user()?->hasAnyRole(['admin', 'super-admin']) ?? false;
+
+        // Issue #125: Artikel "by member" berstatus ditolak yang diedit admin/super-admin dikonversi ke artikel reguler.
+        if ($isAdminOrSuperAdmin && $article->is_by_member && $article->status === 'ditolak') {
+            $data['is_by_member'] = false;
+            if (($data['status'] ?? $article->status) === 'ditolak') {
+                $data['status'] = 'draf';
+            }
+        }
+
         $newStatus = $data['status'] ?? $article->status;
         $isPublishing = $newStatus === 'terbit' && ! $wasPublished;
         $shouldPush = $request->has('send_push_notification')
@@ -338,6 +348,12 @@ class ArticleController extends CmsResourceController
     {
         if ($this->isOnlyMember($request->user())) {
             abort(403, 'Hanya tim redaksi yang berwenang menetapkan artikel hero.');
+        }
+
+        if ($article->status === 'ditolak') {
+            return response()->json([
+                'message' => 'Artikel yang berstatus ditolak tidak dapat ditayangkan sebagai Hero Beranda.',
+            ], 422);
         }
 
         Article::query()->where('id', '!=', $article->id)->update(['is_hero' => false]);
@@ -419,6 +435,13 @@ class ArticleController extends CmsResourceController
 
         $action = $request->input('action');
         $order = $request->input('order');
+
+        if ($action !== 'off' && $article->status === 'ditolak') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Artikel yang berstatus ditolak tidak dapat ditambahkan ke Running Text.',
+            ], 422);
+        }
 
         if ($action === 'off') {
             $article->update([
@@ -522,6 +545,13 @@ class ArticleController extends CmsResourceController
 
         $action = $request->input('action');
         $order = $request->input('order');
+
+        if ($action !== 'off' && $article->status === 'ditolak') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Artikel yang berstatus ditolak tidak dapat ditambahkan ke Top Artikel.',
+            ], 422);
+        }
 
         if ($action === 'off') {
             $article->update([

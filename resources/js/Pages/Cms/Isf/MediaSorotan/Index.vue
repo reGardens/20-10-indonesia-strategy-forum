@@ -321,9 +321,10 @@ onMounted(loadData)
                     type="button"
                     variant="outline"
                     size="sm"
-                    class="h-8 px-2 text-xs font-medium hover:bg-muted inline-flex items-center"
+                    class="h-8 px-2.5 text-xs font-medium hover:bg-muted inline-flex items-center"
                   >
-                    <IconComponent name="Eye" :size="14" />
+                    <IconComponent name="Eye" :size="14" class="mr-1" />
+                    Detail
                   </Button>
                 </a>
                 <Link :href="`/cms/media-sorotan/${item.id}/edit`">

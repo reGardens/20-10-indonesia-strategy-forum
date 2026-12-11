@@ -22,6 +22,16 @@ export const translations = {
             actions: 'Aksi',
             logout: 'Keluar',
             welcome: 'Selamat Datang',
+            saving: 'Menyimpan...',
+            open_list: 'Buka Daftar',
+            add_item: 'Tambah',
+        },
+
+        // Status
+        status: {
+            terbit: 'Terbit',
+            draf: 'Draf',
+            ditolak: 'Ditolak',
         },
 
         // Auth
@@ -52,6 +62,20 @@ export const translations = {
             total_users: 'Total Pengguna',
             total_roles: 'Total Peran',
             total_content: 'Total Konten',
+            subtitle: 'Panel Admin Indonesia Strategy Forum. Kelola konten publik, portal anggota, dan pengguna secara terpusat.',
+            home_isf: 'Beranda ISF',
+            member_portal: 'Portal Anggota',
+            registered_users: 'User terdaftar di sistem',
+            roles_count: 'Peran',
+            recent_title: 'Konten Terbaru Diperbarui',
+            recent_subtitle: '8 data editorial dan peringatan intelijen terkini.',
+            live_data: 'Live Data',
+            col_title: 'Judul Konten',
+            col_module: 'Modul',
+            col_status: 'Status',
+            col_updated: 'Diperbarui',
+            public_links_title: 'Tautan Situs Publik',
+            public_links_subtitle: 'Verifikasi langsung tampilan editorial dan portal.',
         },
 
         // User Management
@@ -113,6 +137,16 @@ export const translations = {
             actions: 'Actions',
             logout: 'Logout',
             welcome: 'Welcome',
+            saving: 'Saving...',
+            open_list: 'Open List',
+            add_item: 'Add',
+        },
+
+        // Status
+        status: {
+            terbit: 'Published',
+            draf: 'Draft',
+            ditolak: 'Rejected',
         },
 
         // Auth
@@ -143,6 +177,20 @@ export const translations = {
             total_users: 'Total Users',
             total_roles: 'Total Roles',
             total_content: 'Total Content',
+            subtitle: 'Indonesia Strategy Forum Admin Panel. Centrally manage public content, member portal, and users.',
+            home_isf: 'ISF Home',
+            member_portal: 'Member Portal',
+            registered_users: 'Registered system users',
+            roles_count: 'Roles',
+            recent_title: 'Recently Updated Content',
+            recent_subtitle: 'Latest 8 editorial items and intelligence alerts.',
+            live_data: 'Live Data',
+            col_title: 'Content Title',
+            col_module: 'Module',
+            col_status: 'Status',
+            col_updated: 'Updated',
+            public_links_title: 'Public Site Links',
+            public_links_subtitle: 'Directly verify editorial pages and portal views.',
         },
 
         // User Management

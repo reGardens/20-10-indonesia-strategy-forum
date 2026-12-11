@@ -1,7 +1,8 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
-import { Head, Link, router } from '@inertiajs/vue3'
+import { ref, onMounted, computed, nextTick } from 'vue'
+import { Head, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
+import { SURVEY_CHART_PALETTE } from '@/Utils/surveyChartOption'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
 import { generateSlug } from '@/Utils/slugify'
@@ -13,6 +14,8 @@ import ImageUploadTab from '@/Components/Cms/ImageUploadTab.vue'
 import {
   Button,
   Input,
+  DatePicker,
+  DateRangePicker,
   Label,
   Card,
   CardHeader,
@@ -24,6 +27,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
+  Tabs,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -55,15 +59,15 @@ const regionOptions = [
   { value: 'maluku_papua', label: 'Maluku & Papua' },
 ]
 
-const defaultChartData = {
+const multiSegmentTemplateData = {
   segments: [
     {
       key: 'overall',
       label: 'Keseluruhan',
       items: [
-        { label: 'Puas / Positif', value: 72.5, color: '#16a34a' },
-        { label: 'Tidak Puas / Negatif', value: 23.8, color: '#dc2626' },
-        { label: 'Tidak Tahu / Rahasia', value: 3.7, color: '#94a3b8' },
+        { label: 'Puas / Positif', value: 72.5 },
+        { label: 'Tidak Puas / Negatif', value: 23.8 },
+        { label: 'Tidak Tahu / Rahasia', value: 3.7 },
       ],
     },
     {
@@ -73,15 +77,15 @@ const defaultChartData = {
         {
           name: 'Gen Z (17-27 thn)',
           items: [
-            { label: 'Puas', value: 68.4, color: '#16a34a' },
-            { label: 'Tidak Puas', value: 28.1, color: '#dc2626' },
+            { label: 'Puas', value: 68.4 },
+            { label: 'Tidak Puas', value: 28.1 },
           ],
         },
         {
           name: 'Milenial (28-43 thn)',
           items: [
-            { label: 'Puas', value: 74.2, color: '#16a34a' },
-            { label: 'Tidak Puas', value: 22.5, color: '#dc2626' },
+            { label: 'Puas', value: 74.2 },
+            { label: 'Tidak Puas', value: 22.5 },
           ],
         },
       ],
@@ -109,9 +113,6 @@ const form = ref({
   headline_stat_comparison: '',
   summary: '',
   expert_analysis: '',
-  pdf_path: '',
-  pdf_size: '',
-  order: 0,
   is_featured: false,
   status: 'terbit',
   editorial_intro: '',
@@ -120,8 +121,96 @@ const form = ref({
   questions: [],
 })
 
-const rawChartJson = ref(JSON.stringify(defaultChartData, null, 2))
-const jsonError = ref('')
+function autoPaletteColor(index, existingColor = '') {
+  if (existingColor && typeof existingColor === 'string' && existingColor.trim()) {
+    return existingColor
+  }
+  return SURVEY_CHART_PALETTE[index % SURVEY_CHART_PALETTE.length]
+}
+
+function randomPaletteColor(usedColors = []) {
+  const available = SURVEY_CHART_PALETTE.filter((c) => !usedColors.includes(c))
+  const pool = available.length > 0 ? available : SURVEY_CHART_PALETTE
+  return pool[Math.floor(Math.random() * pool.length)]
+}
+
+function normalizeChartSegments(chartObj) {
+  const segs = Array.isArray(chartObj?.segments) ? chartObj.segments : []
+  return segs.map((seg, idx) => {
+    const hasGroups = Array.isArray(seg.groups) && seg.groups.length > 0
+    return {
+      key: seg.key || `segmen_${idx + 1}`,
+      label: seg.label || `Segmen ${idx + 1}`,
+      mode: hasGroups ? 'groups' : 'items',
+      items: Array.isArray(seg.items)
+        ? seg.items.map((it, iIdx) => ({
+            label: it.label || '',
+            value: Number(it.value ?? 0),
+            color: autoPaletteColor(iIdx, it.color),
+          }))
+        : [{ label: 'Setuju / Puas', value: 50, color: autoPaletteColor(0) }],
+      groups: Array.isArray(seg.groups)
+        ? seg.groups.map((grp) => ({
+            name: grp.name || '',
+            items: Array.isArray(grp.items)
+              ? grp.items.map((it, iIdx) => ({
+                  label: it.label || '',
+                  value: Number(it.value ?? 0),
+                  color: autoPaletteColor(iIdx, it.color),
+                }))
+              : [{ label: 'Puas', value: 50, color: autoPaletteColor(0) }],
+          }))
+        : [
+            {
+              name: 'Kelompok 1',
+              items: [
+                { label: 'Puas', value: 60, color: autoPaletteColor(0) },
+                { label: 'Tidak Puas', value: 40, color: autoPaletteColor(1) },
+              ],
+            },
+          ],
+    }
+  })
+}
+
+function serializeChartSegments(segmentsList) {
+  const cleaned = (segmentsList || []).map((seg, idx) => {
+    const key = (seg.key && seg.key.trim()) || generateSlug(seg.label || '') || `segmen_${idx + 1}`
+    const label = (seg.label || '').trim() || `Segmen ${idx + 1}`
+    if (seg.mode === 'groups') {
+      return {
+        key,
+        label,
+        groups: (seg.groups || []).map((grp, gIdx) => ({
+          name: (grp.name || '').trim() || `Kelompok ${gIdx + 1}`,
+          items: (grp.items || []).map((it, iIdx) => ({
+            label: (it.label || '').trim() || 'Pilihan',
+            value: Number(it.value) || 0,
+            color: autoPaletteColor(iIdx, it.color),
+          })),
+        })),
+      }
+    }
+    return {
+      key,
+      label,
+      items: (seg.items || []).map((it, iIdx) => ({
+        label: (it.label || '').trim() || 'Pilihan',
+        value: Number(it.value) || 0,
+        color: autoPaletteColor(iIdx, it.color),
+      })),
+    }
+  })
+  return { segments: cleaned }
+}
+
+const CHART_TEMPLATE_TABS = [
+  { key: 'custom', label: 'Otomatis / Kustom' },
+  { key: 'overall', label: 'Template Keseluruhan' },
+  { key: 'segments', label: 'Template Multi-Segmen' },
+]
+const activeChartTemplateTab = ref('custom')
+const chartSegments = ref([])
 
 const loading = ref(false)
 const saving = ref(false)
@@ -133,14 +222,76 @@ function autoSlug(e) {
   form.value.slug = generateSlug(source)
 }
 
-function formatJson() {
-  try {
-    const parsed = JSON.parse(rawChartJson.value)
-    rawChartJson.value = JSON.stringify(parsed, null, 2)
-    jsonError.value = ''
-  } catch (err) {
-    jsonError.value = `JSON tidak valid: ${err.message}`
-  }
+function syncSegmentKey(seg) {
+  const slug = generateSlug(seg.label || '').replace(/-/g, '_')
+  if (slug) seg.key = slug
+}
+
+function addChartSegment(mode = 'items') {
+  activeChartTemplateTab.value = 'custom'
+  const num = chartSegments.value.length + 1
+  const c1 = randomPaletteColor()
+  const c2 = randomPaletteColor([c1])
+  chartSegments.value.push({
+    key: `segmen_${num}`,
+    label: `Segmen ${num}`,
+    mode,
+    items: [
+      { label: 'Puas / Setuju', value: 65, color: c1 },
+      { label: 'Tidak Puas / Tidak Setuju', value: 35, color: c2 },
+    ],
+    groups: [
+      {
+        name: 'Kelompok 1',
+        items: [
+          { label: 'Puas', value: 65, color: c1 },
+          { label: 'Tidak Puas', value: 35, color: c2 },
+        ],
+      },
+    ],
+  })
+  alertSuccess(`Segmen grafik #${num} ditambahkan.`)
+}
+
+function removeChartSegment(index) {
+  chartSegments.value.splice(index, 1)
+}
+
+function addSegmentItem(seg) {
+  if (!Array.isArray(seg.items)) seg.items = []
+  const used = seg.items.map((it) => it.color).filter(Boolean)
+  seg.items.push({ label: '', value: 0, color: randomPaletteColor(used) })
+}
+
+function removeSegmentItem(seg, idx) {
+  seg.items.splice(idx, 1)
+}
+
+function addSegmentGroup(seg) {
+  if (!Array.isArray(seg.groups)) seg.groups = []
+  const c1 = randomPaletteColor()
+  const c2 = randomPaletteColor([c1])
+  seg.groups.push({
+    name: `Kelompok ${seg.groups.length + 1}`,
+    items: [
+      { label: 'Puas', value: 50, color: c1 },
+      { label: 'Tidak Puas', value: 50, color: c2 },
+    ],
+  })
+}
+
+function removeSegmentGroup(seg, gIdx) {
+  seg.groups.splice(gIdx, 1)
+}
+
+function addGroupItem(grp) {
+  if (!Array.isArray(grp.items)) grp.items = []
+  const used = grp.items.map((it) => it.color).filter(Boolean)
+  grp.items.push({ label: '', value: 0, color: randomPaletteColor(used) })
+}
+
+function removeGroupItem(grp, iIdx) {
+  grp.items.splice(iIdx, 1)
 }
 
 function setTemplate(templateType) {
@@ -151,19 +302,31 @@ function setTemplate(templateType) {
           key: 'overall',
           label: 'Keseluruhan Responden',
           items: [
-            { label: 'Setuju / Puas', value: 65.5, color: '#16a34a' },
-            { label: 'Kurang / Tidak Puas', value: 28.0, color: '#dc2626' },
-            { label: 'Tidak Tahu / Rahasia', value: 6.5, color: '#94a3b8' },
+            { label: 'Setuju / Puas', value: 65.5 },
+            { label: 'Kurang / Tidak Puas', value: 28.0 },
+            { label: 'Tidak Tahu / Rahasia', value: 6.5 },
           ],
         },
       ],
     }
-    rawChartJson.value = JSON.stringify(data, null, 2)
-    jsonError.value = ''
+    chartSegments.value = normalizeChartSegments(data)
+    alertSuccess('Template grafik Keseluruhan berhasil diterapkan.')
   } else if (templateType === 'segments') {
-    rawChartJson.value = JSON.stringify(defaultChartData, null, 2)
-    jsonError.value = ''
+    chartSegments.value = normalizeChartSegments(multiSegmentTemplateData)
+    alertSuccess('Template grafik Multi-Segmen berhasil diterapkan.')
   }
+}
+
+function onChartTemplateTabChange(tabKey) {
+  if (tabKey === 'overall' || tabKey === 'segments') {
+    setTemplate(tabKey)
+  }
+}
+
+function resetChartToAuto() {
+  chartSegments.value = []
+  activeChartTemplateTab.value = 'custom'
+  alertSuccess('Data grafik dikembalikan ke mode otomatis dari jawaban member.')
 }
 
 async function loadData() {
@@ -192,9 +355,6 @@ async function loadData() {
       headline_stat_comparison: data.headline_stat_comparison || '',
       summary: data.summary || '',
       expert_analysis: data.expert_analysis || '',
-      pdf_path: data.pdf_path || '',
-      pdf_size: data.pdf_size || '',
-      order: Number(data.order) || 0,
       is_featured: Boolean(data.is_featured),
       status: data.status || 'terbit',
       editorial_intro: data.editorial_intro || '',
@@ -202,21 +362,32 @@ async function loadData() {
       is_member_active: Boolean(data.is_member_active),
       questions: Array.isArray(data.questions) ? JSON.parse(JSON.stringify(data.questions)) : [],
     }
+    activeChartTemplateTab.value = 'custom'
 
     if (data.chart_data && typeof data.chart_data === 'object') {
-      rawChartJson.value = JSON.stringify(data.chart_data, null, 2)
+      chartSegments.value = normalizeChartSegments(data.chart_data)
     } else if (typeof data.chart_data === 'string') {
       try {
-        rawChartJson.value = JSON.stringify(JSON.parse(data.chart_data), null, 2)
+        const parsed = JSON.parse(data.chart_data)
+        chartSegments.value = normalizeChartSegments(parsed)
       } catch {
-        rawChartJson.value = data.chart_data
+        chartSegments.value = []
       }
+    } else {
+      chartSegments.value = []
     }
   } catch (err) {
     loadError.value = errorMessage(err, 'Gagal memuat data survei.')
   } finally {
     loading.value = false
   }
+}
+
+const QUESTION_TYPE_LABELS = {
+  scale: 'Skala Linier (1-10)',
+  radio: 'Pilihan Ganda',
+  checkbox: 'Ceklis (Multi)',
+  text: 'Isian Singkat',
 }
 
 function addQuestion(type = 'scale') {
@@ -235,6 +406,13 @@ function addQuestion(type = 'scale') {
     options: type === 'radio' || type === 'checkbox' ? ['Pilihan 1', 'Pilihan 2'] : [],
   }
   form.value.questions.push(newQ)
+  const addedIndex = form.value.questions.length - 1
+  const typeLabel = QUESTION_TYPE_LABELS[type] || type
+  alertSuccess(`Pertanyaan "${typeLabel}" (#${addedIndex + 1}) berhasil ditambahkan ke daftar.`)
+  nextTick(() => {
+    const el = document.getElementById(`survey-question-${addedIndex}`)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  })
 }
 
 function removeQuestion(index) {
@@ -315,30 +493,19 @@ function loadSampleQuestions() {
 async function handleSubmit() {
   saving.value = true
   errors.value = {}
-  jsonError.value = ''
 
   if (!form.value.slug && form.value.title) {
     form.value.slug = generateSlug(form.value.title)
   }
 
-  let parsedChart = null
-  if (rawChartJson.value.trim()) {
-    try {
-      parsedChart = JSON.parse(rawChartJson.value)
-    } catch (err) {
-      jsonError.value = `Format JSON visualisasi tidak valid: ${err.message}`
-      saving.value = false
-      alertError('Harap perbaiki format data grafik JSON sebelum menyimpan.')
-      return
-    }
-  }
+  const parsedChart =
+    chartSegments.value.length > 0 ? serializeChartSegments(chartSegments.value) : null
 
   const payload = {
     ...form.value,
     sample_size: form.value.sample_size ? Number(form.value.sample_size) : 0,
     margin_of_error: form.value.margin_of_error ? Number(form.value.margin_of_error) : null,
     confidence_level: form.value.confidence_level ? Number(form.value.confidence_level) : null,
-    order: Number(form.value.order) || 0,
     chart_data: parsedChart,
   }
 
@@ -497,23 +664,31 @@ onMounted(() => {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label for="survey_period" class="text-xs font-semibold">Periode Lapangan</Label>
-              <Input
+              <DateRangePicker
                 id="survey_period"
                 v-model="form.survey_period"
-                placeholder="e.g. 10 - 22 Oktober 2026"
+                placeholder="Pilih rentang tanggal periode lapangan..."
                 class="mt-1"
               />
             </div>
 
             <div>
               <Label for="release_date" class="text-xs font-semibold">Tanggal Rilis Publik</Label>
-              <Input
+              <DatePicker
                 id="release_date"
                 v-model="form.release_date"
-                type="date"
                 class="mt-1"
               />
             </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <StatusSelectWithBadge
+              id="status"
+              v-model="form.status"
+              label="Status Publikasi"
+              :required="true"
+            />
           </div>
 
           <!-- Thumbnail Survei -->
@@ -654,48 +829,271 @@ onMounted(() => {
         </CardContent>
       </Card>
 
-      <!-- Section 4: Visualisasi Grafik Interaktif (chart_data) -->
+      <!-- Section 4: Visualisasi Grafik Interaktif (Editor Visual Tanpa Koding) -->
       <Card>
-        <CardHeader class="pb-3">
-          <div class="flex items-center justify-between">
-            <div>
+        <CardHeader class="pb-3 border-b border-border/60">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="space-y-1">
               <CardTitle class="text-base flex items-center gap-2">
                 <IconComponent name="ChartBar" :size="18" class="text-red-700" />
-                Data Visualisasi Grafik Interaktif (JSON Segmen)
+                Data Visualisasi Grafik Interaktif
               </CardTitle>
               <CardDescription>
-                Struktur JSON untuk grafik segmen (keseluruhan, usia, gender, wilayah) dan tabel alternatif screen reader.
+                Atur segmen dan persentase grafik ECharts yang tampil pada halaman Hasil Survei. Warna batang grafik dipilih otomatis oleh sistem.
               </CardDescription>
             </div>
-            <div class="flex items-center gap-2">
-              <Button type="button" variant="outline" size="sm" class="text-xs h-7" @click="setTemplate('overall')">
-                Template Keseluruhan
-              </Button>
-              <Button type="button" variant="outline" size="sm" class="text-xs h-7" @click="setTemplate('segments')">
-                Template Multi-Segmen
-              </Button>
-              <Button type="button" variant="outline" size="sm" class="text-xs h-7" @click="formatJson">
-                Format JSON
+            <div class="shrink-0">
+              <Button type="button" size="sm" class="text-xs h-8 bg-red-600 hover:bg-red-700 text-white font-semibold" @click="addChartSegment('items')">
+                <IconComponent name="Plus" :size="14" class="mr-1" />
+                Tambah Segmen
               </Button>
             </div>
           </div>
         </CardHeader>
-        <CardContent class="space-y-3">
-          <div v-if="jsonError" class="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-xs border border-red-200 dark:border-red-900/60 flex items-center gap-2">
-            <IconComponent name="AlertCircle" :size="14" />
-            <span>{{ jsonError }}</span>
+        <CardContent class="pt-4 space-y-4">
+          <!-- Penjelasan Otomatis vs Manual -->
+          <div class="rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/30 px-3.5 py-2.5 flex items-start gap-2.5">
+            <IconComponent name="InfoCircle" :size="16" class="text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+            <div class="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
+              <span class="font-semibold">Otomatis dari Jawaban Member (Default):</span>
+              Jika <span class="font-semibold">Buka Partisipasi Member</span> aktif dan segmen di bawah dibiarkan kosong, grafik hasil survei di website dan laporan PDF akan dihitung otomatis secara langsung dari jawaban member. Isi segmen di bawah ini hanya bila Anda ingin menetapkan data grafik riset secara manual.
+            </div>
           </div>
 
-          <textarea
-            v-model="rawChartJson"
-            rows="12"
-            class="w-full rounded-md border border-input bg-muted/20 px-3 py-2 text-xs font-mono shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-            placeholder="{ segments: [ ... ] }"
-            @blur="formatJson"
-          ></textarea>
-          <p class="text-[11px] text-muted-foreground">
-            Tips: Gunakan properti <code>key</code>, <code>label</code>, dan <code>items</code> (dengan label, value, color) atau <code>groups</code> untuk sub-segmen.
-          </p>
+          <!-- Tab Pilihan Mode / Template Grafik -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1 border-b border-border/60">
+            <Tabs
+              v-model="activeChartTemplateTab"
+              :tabs="CHART_TEMPLATE_TABS"
+              @update:model-value="onChartTemplateTabChange"
+            />
+            <Button
+              v-if="chartSegments.length > 0"
+              type="button"
+              variant="ghost"
+              size="sm"
+              class="h-7 px-2.5 text-[11px] text-muted-foreground hover:text-red-600 self-start sm:self-auto"
+              @click="resetChartToAuto"
+            >
+              <IconComponent name="Refresh" :size="13" class="mr-1" />
+              Reset ke Otomatis
+            </Button>
+          </div>
+
+          <div v-if="chartSegments.length === 0" class="p-6 text-center border-2 border-dashed border-border rounded-xl bg-muted/10 space-y-2.5">
+            <p class="text-xs text-muted-foreground max-w-lg mx-auto">
+              Mode Grafik Otomatis aktif — belum ada segmen manual yang ditambahkan. Klik tombol di bawah jika Anda ingin mengisi angka grafik secara manual.
+            </p>
+            <Button type="button" size="sm" class="text-xs h-8 bg-red-600 hover:bg-red-700 text-white font-semibold" @click="addChartSegment('items')">
+              <IconComponent name="Plus" :size="14" class="mr-1" />
+              Tambah Segmen Manual
+            </Button>
+          </div>
+
+          <div
+            v-for="(seg, segIdx) in chartSegments"
+            :key="segIdx"
+            class="rounded-xl border border-border bg-card shadow-xs overflow-hidden"
+          >
+            <div class="bg-muted/40 px-4 py-3 border-b border-border/70 flex flex-col md:flex-row md:items-end justify-between gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center justify-center rounded px-1.5 py-0.5 text-[10px] font-bold bg-red-600 text-white">
+                      Segmen #{{ segIdx + 1 }}
+                    </span>
+                    <Label class="text-[11px] font-semibold">Nama Segmen / Tab Grafik</Label>
+                  </div>
+                  <Input
+                    v-model="seg.label"
+                    @input="syncSegmentKey(seg)"
+                    placeholder="Contoh: Keseluruhan / Berdasarkan Usia"
+                    class="h-9 text-xs bg-background"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <Label class="text-[11px] font-semibold">Bentuk Data Segmen</Label>
+                  <Select v-model="seg.mode">
+                    <SelectTrigger class="h-9 text-xs bg-background">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="items" class="text-xs cursor-pointer">
+                        Daftar Tunggal (contoh: Puas vs Tidak Puas)
+                      </SelectItem>
+                      <SelectItem value="groups" class="text-xs cursor-pointer">
+                        Per Kelompok / Sub-Segmen (contoh: Gen Z, Milenial)
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                class="h-9 px-3 text-xs text-red-600 border-red-200 dark:border-red-900/60 hover:bg-red-500/10 hover:text-red-700 shrink-0"
+                @click="removeChartSegment(segIdx)"
+              >
+                <IconComponent name="Trash" :size="14" class="mr-1.5" />
+                Hapus Segmen
+              </Button>
+            </div>
+
+            <div class="p-4">
+              <!-- Mode Daftar Tunggal -->
+              <div v-if="seg.mode === 'items'" class="space-y-2.5">
+                <div class="hidden sm:grid grid-cols-12 gap-3 px-1 text-[11px] font-semibold text-muted-foreground">
+                  <div class="col-span-8">Label Pilihan</div>
+                  <div class="col-span-3">Persentase (%)</div>
+                  <div class="col-span-1 text-right">Hapus</div>
+                </div>
+
+                <div
+                  v-for="(item, iIdx) in seg.items"
+                  :key="iIdx"
+                  class="grid grid-cols-12 gap-3 items-center"
+                >
+                  <div class="col-span-12 sm:col-span-8">
+                    <Input
+                      v-model="item.label"
+                      placeholder="Label pilihan (mis. Puas / Setuju)"
+                      class="h-9 text-xs"
+                    />
+                  </div>
+                  <div class="col-span-9 sm:col-span-3 flex items-center gap-1.5">
+                    <Input
+                      v-model.number="item.value"
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="100"
+                      placeholder="0"
+                      class="h-9 text-xs text-right"
+                    />
+                    <span class="text-xs font-semibold text-muted-foreground shrink-0">%</span>
+                  </div>
+                  <div class="col-span-3 sm:col-span-1 text-right">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      class="h-9 w-9 p-0 text-muted-foreground hover:text-red-600"
+                      :disabled="seg.items.length <= 1"
+                      @click="removeSegmentItem(seg, iIdx)"
+                    >
+                      <IconComponent name="X" :size="14" />
+                    </Button>
+                  </div>
+                </div>
+
+                <div class="pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    class="h-8 px-3 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white"
+                    @click="addSegmentItem(seg)"
+                  >
+                    <IconComponent name="Plus" :size="13" class="mr-1" />
+                    Tambah Baris Data
+                  </Button>
+                </div>
+              </div>
+
+              <!-- Mode Multi-Grup -->
+              <div v-else class="space-y-3">
+                <div
+                  v-for="(grp, gIdx) in seg.groups"
+                  :key="gIdx"
+                  class="rounded-lg border border-border bg-muted/20 p-3.5 space-y-2.5"
+                >
+                  <div class="flex items-center justify-between gap-2 pb-2 border-b border-border/60">
+                    <div class="flex items-center gap-2 flex-1">
+                      <span class="text-[11px] font-bold text-muted-foreground shrink-0">Kelompok #{{ gIdx + 1 }}</span>
+                      <Input
+                        v-model="grp.name"
+                        placeholder="Nama kelompok (contoh: Gen Z 17-27 thn)"
+                        class="h-8 text-xs font-semibold flex-1 bg-background"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      class="h-8 px-2.5 text-xs text-red-600 hover:bg-red-500/10 shrink-0"
+                      :disabled="seg.groups.length <= 1"
+                      @click="removeSegmentGroup(seg, gIdx)"
+                    >
+                      <IconComponent name="Trash" :size="13" class="mr-1" />
+                      Hapus Kelompok
+                    </Button>
+                  </div>
+
+                  <div class="hidden sm:grid grid-cols-12 gap-3 px-1 text-[11px] font-semibold text-muted-foreground">
+                    <div class="col-span-8">Label Pilihan</div>
+                    <div class="col-span-3">Persentase (%)</div>
+                    <div class="col-span-1 text-right">Hapus</div>
+                  </div>
+
+                  <div
+                    v-for="(item, iIdx) in grp.items"
+                    :key="iIdx"
+                    class="grid grid-cols-12 gap-3 items-center"
+                  >
+                    <div class="col-span-12 sm:col-span-8">
+                      <Input v-model="item.label" placeholder="Label (mis. Puas)" class="h-8 text-xs bg-background" />
+                    </div>
+                    <div class="col-span-9 sm:col-span-3 flex items-center gap-1.5">
+                      <Input
+                        v-model.number="item.value"
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="100"
+                        placeholder="0"
+                        class="h-8 text-xs text-right bg-background"
+                      />
+                      <span class="text-xs font-semibold text-muted-foreground shrink-0">%</span>
+                    </div>
+                    <div class="col-span-3 sm:col-span-1 text-right">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        class="h-8 w-8 p-0 text-muted-foreground hover:text-red-600"
+                        :disabled="grp.items.length <= 1"
+                        @click="removeGroupItem(grp, iIdx)"
+                      >
+                        <IconComponent name="X" :size="14" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    class="h-7 px-3 text-[11px] font-semibold bg-red-600 hover:bg-red-700 text-white"
+                    @click="addGroupItem(grp)"
+                  >
+                    <IconComponent name="Plus" :size="12" class="mr-1" />
+                    Tambah Baris Nilai
+                  </Button>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="h-8 text-xs font-semibold"
+                  @click="addSegmentGroup(seg)"
+                >
+                  <IconComponent name="Plus" :size="13" class="mr-1" />
+                  Tambah Kelompok Baru
+                </Button>
+              </div>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -813,46 +1211,46 @@ onMounted(() => {
 
           <!-- Question Builder List -->
           <div v-if="form.is_member_active" class="space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Daftar Pertanyaan ({{ form.questions?.length || 0 }})
               </h4>
-              <div class="flex items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
-                  variant="outline"
                   size="sm"
-                  class="h-7 text-[11px]"
+                  class="h-8 px-3 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white shadow-xs"
                   @click="addQuestion('scale')"
                 >
-                  + Skala Linier (1-10)
+                  <IconComponent name="Plus" :size="13" class="mr-1" />
+                  Skala Linier (1-10)
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
                   size="sm"
-                  class="h-7 text-[11px]"
+                  class="h-8 px-3 text-xs font-semibold bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white shadow-xs"
                   @click="addQuestion('radio')"
                 >
-                  + Pilihan Ganda
+                  <IconComponent name="Plus" :size="13" class="mr-1" />
+                  Pilihan Ganda
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
                   size="sm"
-                  class="h-7 text-[11px]"
+                  class="h-8 px-3 text-xs font-semibold bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white shadow-xs"
                   @click="addQuestion('checkbox')"
                 >
-                  + Ceklis (Multi)
+                  <IconComponent name="Plus" :size="13" class="mr-1" />
+                  Ceklis (Multi)
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
                   size="sm"
-                  class="h-7 text-[11px]"
+                  class="h-8 px-3 text-xs font-semibold bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white shadow-xs"
                   @click="addQuestion('text')"
                 >
-                  + Isian Singkat
+                  <IconComponent name="Plus" :size="13" class="mr-1" />
+                  Isian Singkat
                 </Button>
               </div>
             </div>
@@ -868,24 +1266,37 @@ onMounted(() => {
             <div v-else class="space-y-3">
               <div
                 v-for="(q, qIndex) in form.questions"
+                :id="`survey-question-${qIndex}`"
                 :key="q.id || qIndex"
                 class="p-4 rounded-lg border border-border bg-card shadow-sm space-y-3"
               >
                 <!-- Question Top Bar -->
                 <div class="flex items-center justify-between gap-2 pb-2 border-b border-border/60">
-                  <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-700 text-white text-xs font-bold">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-700 text-white text-xs font-bold shrink-0">
                       {{ qIndex + 1 }}
                     </span>
-                    <select
-                      v-model="q.type"
-                      class="h-8 rounded-md border border-input bg-background px-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-ring"
-                    >
-                      <option value="scale">Skala Linier (1-10)</option>
-                      <option value="radio">Pilihan Ganda (Satu Pilihan)</option>
-                      <option value="checkbox">Ceklis (Banyak Pilihan)</option>
-                      <option value="text">Jawaban Singkat / Esai</option>
-                    </select>
+                    <div class="w-56">
+                      <Select v-model="q.type">
+                        <SelectTrigger class="h-8 text-xs font-semibold">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="scale" class="text-xs cursor-pointer">
+                            Skala Linier (1-10)
+                          </SelectItem>
+                          <SelectItem value="radio" class="text-xs cursor-pointer">
+                            Pilihan Ganda (Satu Pilihan)
+                          </SelectItem>
+                          <SelectItem value="checkbox" class="text-xs cursor-pointer">
+                            Ceklis (Banyak Pilihan)
+                          </SelectItem>
+                          <SelectItem value="text" class="text-xs cursor-pointer">
+                            Jawaban Singkat / Esai
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                     <label class="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer select-none">
                       <input
                         type="checkbox"
@@ -927,7 +1338,7 @@ onMounted(() => {
                       @click="removeQuestion(qIndex)"
                       title="Hapus pertanyaan"
                     >
-                      <IconComponent name="Trash2" :size="14" />
+                      <IconComponent name="Trash" :size="14" />
                     </Button>
                   </div>
                 </div>
@@ -980,9 +1391,8 @@ onMounted(() => {
                     <Label class="text-[11px] font-semibold">Daftar Pilihan Jawaban</Label>
                     <Button
                       type="button"
-                      variant="ghost"
                       size="sm"
-                      class="h-6 text-[11px] text-red-700 hover:text-red-800"
+                      class="h-7 px-2.5 text-[11px] font-semibold bg-red-600 hover:bg-red-700 text-white"
                       @click="addOption(q)"
                     >
                       + Tambah Pilihan
@@ -1019,94 +1429,6 @@ onMounted(() => {
           </div>
         </CardContent>
       </Card>
-
-      <!-- Section 6: Berkas PDF & Publikasi -->
-      <Card>
-        <CardHeader class="pb-3">
-          <CardTitle class="text-base flex items-center gap-2">
-            <IconComponent name="Download" :size="18" class="text-red-700" />
-            Laporan PDF & Pengaturan Publikasi
-          </CardTitle>
-          <CardDescription>
-            Dokumen laporan unduhan, urutan prioritas, dan status terbit.
-          </CardDescription>
-        </CardHeader>
-        <CardContent class="space-y-4">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label for="pdf_path" class="text-xs font-semibold">Path / URL Berkas PDF</Label>
-              <Input
-                id="pdf_path"
-                v-model="form.pdf_path"
-                placeholder="e.g. /docs/survei/laporan-lengkap-evaluasi-kabinet.pdf"
-                class="mt-1"
-              />
-            </div>
-
-            <div>
-              <Label for="pdf_size" class="text-xs font-semibold">Ukuran Berkas PDF</Label>
-              <Input
-                id="pdf_size"
-                v-model="form.pdf_size"
-                placeholder="e.g. 3.4 MB"
-                class="mt-1"
-              />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-            <div>
-              <Label for="order" class="text-xs font-semibold">Urutan Prioritas</Label>
-              <Input
-                id="order"
-                v-model.number="form.order"
-                type="number"
-                min="0"
-                class="mt-1"
-              />
-            </div>
-
-            <div>
-              <Label for="status" class="text-xs font-semibold">Status Publikasi</Label>
-              <StatusSelectWithBadge
-                id="status"
-                v-model="form.status"
-                class="mt-1"
-              />
-            </div>
-
-            <div class="flex items-center gap-2 pt-6">
-              <input
-                id="is_featured"
-                v-model="form.is_featured"
-                type="checkbox"
-                class="h-4 w-4 rounded border-gray-300 text-red-700 focus:ring-red-600"
-              />
-              <Label for="is_featured" class="text-xs cursor-pointer select-none font-medium">
-                Jadikan Survei Utama (Featured Hero)
-              </Label>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <!-- Bottom action bar -->
-      <div class="flex items-center justify-end gap-3 pt-4 border-t border-border">
-        <Link href="/cms/survei">
-          <Button type="button" variant="outline" size="sm">
-            Batal
-          </Button>
-        </Link>
-        <Button
-          type="submit"
-          class="bg-red-600 hover:bg-red-700 text-white font-medium text-sm shadow-sm inline-flex items-center gap-1.5"
-          :disabled="saving"
-        >
-          <IconComponent v-if="saving" name="Refresh" :size="16" class="animate-spin" />
-          <IconComponent v-else name="DeviceFloppy" :size="16" />
-          <span>{{ saving ? 'Menyimpan...' : (isEdit ? 'Perbarui Survei' : 'Simpan Data Survei') }}</span>
-        </Button>
-      </div>
     </form>
   </div>
 </template>

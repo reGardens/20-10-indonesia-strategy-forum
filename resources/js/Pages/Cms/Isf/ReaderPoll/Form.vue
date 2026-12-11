@@ -12,6 +12,7 @@ import {
   Button,
   Input,
   Label,
+  DatePicker,
   Card,
   CardHeader,
   CardTitle,
@@ -329,20 +330,19 @@ onMounted(() => {
           <!-- Start Date -->
           <div>
             <Label for="start_date">Tanggal Mulai</Label>
-            <Input
+            <DatePicker
               id="start_date"
               v-model="form.start_date"
-              type="date"
             />
           </div>
 
           <!-- End Date -->
           <div>
             <Label for="end_date">Tanggal Selesai (Opsional)</Label>
-            <Input
+            <DatePicker
               id="end_date"
               v-model="form.end_date"
-              type="date"
+              :min="form.start_date || ''"
             />
           </div>
 

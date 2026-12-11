@@ -40,6 +40,7 @@ import {
     SectionHeadingSkeleton,
 } from "@/Components/Isf";
 import Pagination from "@/Components/UI/Pagination.vue";
+import DatePicker from "@/Components/UI/DatePicker.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
 import { getPolitik } from "@/api/services/isfPublicService";
@@ -444,21 +445,18 @@ watch(
                     <!-- Date Filter and Reset Button -->
                     <div class="flex items-center gap-1.5 shrink-0">
                         <div
-                            class="flex items-center gap-1.5 text-xs text-neutral-600 bg-neutral-50 h-8 px-2 sm:px-2.5 border border-neutral-200"
+                            class="flex items-center gap-1.5 text-xs text-neutral-600 bg-neutral-50 h-8 pl-2 sm:pl-2.5 pr-1 border border-neutral-200"
                         >
-                            <IconCalendar
-                                class="w-3.5 h-3.5 text-neutral-500 shrink-0"
-                            />
                             <span
                                 class="font-medium text-[10px] text-neutral-500 hidden sm:inline"
                                 >Tanggal:</span
                             >
-                            <input
+                            <DatePicker
                                 v-model="selectedDate"
-                                type="date"
                                 aria-label="Filter tanggal publikasi"
+                                placeholder="dd/mm/yyyy"
                                 @change="onDateChange"
-                                class="w-[108px] sm:w-auto bg-transparent text-[10px] sm:text-xs font-ui text-neutral-800 outline-none cursor-pointer"
+                                class="!h-7 !border-0 !bg-transparent !pl-1 !pr-7 !text-[10px] sm:!text-xs !font-ui !text-neutral-800 !w-[112px] sm:!w-[126px] !ring-0"
                             />
                         </div>
 

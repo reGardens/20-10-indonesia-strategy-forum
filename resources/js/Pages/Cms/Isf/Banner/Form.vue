@@ -260,10 +260,8 @@ onMounted(async () => {
               v-model="form.image_url"
               aspect-class="aspect-[21/9]"
               placeholder="https://images.unsplash.com/... atau /images/..."
+              hint="Rekomendasi ukuran rasio 21:9 (contoh 1680×720 px), format JPG, PNG, atau WebP (maks. 5 MB). Wajib diisi."
             />
-            <p class="text-[11px] text-muted-foreground">
-              Masukkan URL gambar eksternal atau beralih ke tab Pratinjau Tampilan untuk mengunggah file.
-            </p>
             <p v-if="err('image_url')" class="text-xs text-red-400 mt-1">{{ err('image_url') }}</p>
           </div>
 

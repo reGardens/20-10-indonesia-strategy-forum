@@ -1,5 +1,8 @@
 <script setup>
 import { Badge } from '@/Components/UI'
+import { useI18n } from '@/Composables/useI18n'
+
+const { t } = useI18n()
 
 const props = defineProps({
   status: { type: String, default: 'draf' }
@@ -23,6 +26,6 @@ const props = defineProps({
         status === 'terbit' ? 'bg-emerald-500' : status === 'ditolak' ? 'bg-rose-500' : 'bg-slate-400'
       ]"
     />
-    {{ status === 'terbit' ? 'Terbit' : status === 'ditolak' ? 'Ditolak' : 'Draf' }}
+    {{ status === 'terbit' ? t('status.terbit') : status === 'ditolak' ? t('status.ditolak') : t('status.draf') }}
   </Badge>
 </template>

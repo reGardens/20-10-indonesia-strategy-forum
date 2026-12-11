@@ -27,7 +27,7 @@ class SurveyController extends CmsResourceController
 
     protected array $filterColumns = ['topic', 'region', 'is_isf', 'is_featured', 'status'];
 
-    protected array $order = ['is_featured' => 'desc', 'order' => 'asc', 'release_date' => 'desc', 'id' => 'desc'];
+    protected array $order = ['release_date' => 'desc', 'id' => 'desc'];
 
     public function show(Survey $survei): JsonResponse
     {

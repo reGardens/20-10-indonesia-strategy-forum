@@ -8,8 +8,10 @@ namespace App\Support;
  */
 class WhatsAppNumber
 {
-    /** Pola nomor seluler Indonesia setelah normalisasi: 62 8xx, total 10–15 digit. */
-    private const PATTERN = '/^628[1-9][0-9]{6,11}$/';
+    /** Pola nomor seluler Indonesia setelah normalisasi: 62 8xx, total 10–14 digit (maksimal 13 digit awalan 08). */
+    private const PATTERN = '/^628[1-9][0-9]{6,10}$/';
+
+    public const MAX_INPUT_DIGITS = 13;
 
     public static function normalize(?string $value): ?string
     {
@@ -33,6 +35,15 @@ class WhatsAppNumber
 
     public static function isValid(?string $value): bool
     {
+        if ($value === null) {
+            return false;
+        }
+
+        $rawDigits = preg_replace('/\D+/', '', $value);
+        if ($rawDigits === null || $rawDigits === '' || strlen($rawDigits) > self::MAX_INPUT_DIGITS) {
+            return false;
+        }
+
         $normalized = self::normalize($value);
 
         return $normalized !== null && preg_match(self::PATTERN, $normalized) === 1;

@@ -12,6 +12,7 @@ import {
     IconCalendar,
 } from "@tabler/icons-vue";
 import { getSurveiKatalog } from "@/api/services/isfMemberSurveyService";
+import { Tabs } from "@/Components/UI";
 
 const surveys = ref([]);
 const loading = ref(true);
@@ -45,6 +46,13 @@ const counts = computed(() => {
         selesai: all.filter((s) => s.member_status === "selesai").length,
     };
 });
+
+const filterTabs = computed(() => [
+    { key: "semua", label: `Semua (${counts.value.semua})` },
+    { key: "belum_diisi", label: `Belum Diisi (${counts.value.belum_diisi})` },
+    { key: "draft", label: `Sedang Diisi / Draft (${counts.value.draft})` },
+    { key: "selesai", label: `Selesai (${counts.value.selesai})` },
+]);
 </script>
 
 <template>
@@ -78,59 +86,9 @@ const counts = computed(() => {
 
             <!-- Filter Tab Status: Belum Diisi, Sedang Diisi (Draft), Selesai -->
             <div
-                class="mt-6 flex flex-wrap gap-2 border-t border-neutral-100 dark:border-neutral-800 pt-5"
+                class="mt-6 border-t border-neutral-100 dark:border-neutral-800 pt-5"
             >
-                <button
-                    type="button"
-                    @click="activeFilter = 'semua'"
-                    class="rounded-xl px-4 py-2 font-ui text-xs font-semibold transition-all"
-                    :class="[
-                        activeFilter === 'semua'
-                            ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
-                            : 'border border-neutral-200 bg-neutral-50 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
-                    ]"
-                >
-                    Semua ({{ counts.semua }})
-                </button>
-
-                <button
-                    type="button"
-                    @click="activeFilter = 'belum_diisi'"
-                    class="rounded-xl px-4 py-2 font-ui text-xs font-semibold transition-all"
-                    :class="[
-                        activeFilter === 'belum_diisi'
-                            ? 'bg-isf-red text-white'
-                            : 'border border-neutral-200 bg-neutral-50 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
-                    ]"
-                >
-                    Belum Diisi ({{ counts.belum_diisi }})
-                </button>
-
-                <button
-                    type="button"
-                    @click="activeFilter = 'draft'"
-                    class="rounded-xl px-4 py-2 font-ui text-xs font-semibold transition-all"
-                    :class="[
-                        activeFilter === 'draft'
-                            ? 'bg-amber-600 text-white'
-                            : 'border border-neutral-200 bg-neutral-50 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
-                    ]"
-                >
-                    Sedang Diisi / Draft ({{ counts.draft }})
-                </button>
-
-                <button
-                    type="button"
-                    @click="activeFilter = 'selesai'"
-                    class="rounded-xl px-4 py-2 font-ui text-xs font-semibold transition-all"
-                    :class="[
-                        activeFilter === 'selesai'
-                            ? 'bg-emerald-600 text-white'
-                            : 'border border-neutral-200 bg-neutral-50 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
-                    ]"
-                >
-                    Selesai ({{ counts.selesai }})
-                </button>
+                <Tabs v-model="activeFilter" :tabs="filterTabs" />
             </div>
         </div>
 

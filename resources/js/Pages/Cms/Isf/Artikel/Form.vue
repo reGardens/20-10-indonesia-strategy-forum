@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
+import { confirmAction } from '@/Composables/useAlert'
 import { useCmsForm } from '@/Composables/useCmsForm'
 import { generateSlug } from '@/Utils/slugify'
 import { activeCategories as CATEGORIES, loadCategories, getSubcategoriesFor, normalizeCanonicalSubcategory } from '@/Pages/Cms/Isf/options'
@@ -42,6 +43,12 @@ const isMember = computed(() => {
   const hasStaffRole = roleNames.some((r) => ['admin', 'super-admin', 'editor'].includes(r))
   return hasMemberRole && !hasStaffRole
 })
+const isAdminOrSuperAdmin = computed(() => {
+  const roles = authUser.value?.roles || []
+  const roleNames = Array.isArray(roles) ? roles.map((r) => typeof r === 'string' ? r : (r?.name || '')) : []
+  return roleNames.some((r) => ['admin', 'super-admin'].includes(r))
+})
+const wasRejectedByMember = ref(false)
 
 const props = defineProps({
   id: { type: Number, default: null }
@@ -88,6 +95,7 @@ const { form, errors, err, loading, loadError, saving, save, load } = useCmsForm
     show_in_terkini: true,
     is_popular: false,
     popular_rank: null,
+    is_by_member: false,
     status: 'draf'
   }
 })
@@ -121,6 +129,20 @@ function onTitleInput(e) {
 }
 
 async function handleSave() {
+  if (isEdit.value && isAdminOrSuperAdmin.value && wasRejectedByMember.value) {
+    const ok = await confirmAction({
+      title: 'Konversi ke Artikel Reguler?',
+      text: 'Menyimpan perubahan ini akan mengubah artikel "by member" yang ditolak menjadi artikel reguler dan membersihkan status penolakan. Lanjutkan menyimpan?',
+      confirmText: 'Ya, Simpan & Konversi',
+      cancelText: 'Batal',
+      icon: 'warning'
+    })
+    if (!ok) return
+    form.is_by_member = false
+    if (form.status === 'ditolak') {
+      form.status = 'draf'
+    }
+  }
   if (!form.slug && form.title) {
     form.slug = generateSlug(form.title)
   }
@@ -173,8 +195,13 @@ const subcategoryValue = computed({
 watch(
   () => loading.value,
   (isLoading) => {
-    if (!isLoading && form.subcategory) {
-      form.subcategory = normalizeCanonicalSubcategory(form.category, form.subcategory)
+    if (!isLoading) {
+      if (isEdit.value && form.is_by_member && form.status === 'ditolak') {
+        wasRejectedByMember.value = true
+      }
+      if (form.subcategory) {
+        form.subcategory = normalizeCanonicalSubcategory(form.category, form.subcategory)
+      }
     }
   }
 )
@@ -222,6 +249,18 @@ watch(
 
     <!-- Form Content -->
     <form v-else @submit.prevent="handleSave" class="space-y-6">
+      <div
+        v-if="isEdit && isAdminOrSuperAdmin && wasRejectedByMember"
+        class="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2.5"
+      >
+        <IconComponent name="AlertTriangle" :size="16" class="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+        <div>
+          <p class="font-semibold">Konversi Artikel "by member" yang Ditolak</p>
+          <p class="mt-0.5 text-amber-700 dark:text-amber-300/90">
+            Menyimpan perubahan ini akan mengubah artikel menjadi artikel reguler dan menghapus status penolakan sebelumnya.
+          </p>
+        </div>
+      </div>
       <!-- Informasi Utama -->
       <Card class="border border-border/80 shadow-xs">
         <CardHeader class="pb-3">
@@ -408,6 +447,7 @@ watch(
                 aspect-class="aspect-square w-24 h-24 max-h-24"
                 preview-label="Pratinjau Foto Penulis (1:1)"
                 placeholder="https://... (URL foto penulis 1:1)"
+                hint="Rekomendasi rasio 1:1 (contoh 400×400 px), format JPG, PNG, atau WebP."
               />
               <p v-if="err('author_avatar')" class="text-xs text-red-500 font-medium">{{ err('author_avatar') }}</p>
             </div>
@@ -420,6 +460,7 @@ watch(
               v-model="form.image_url"
               aspect-class="aspect-[16/9]"
               placeholder="https://..."
+              hint="Rekomendasi ukuran rasio 16:9 (contoh 1280×720 px), format JPG, PNG, atau WebP (maks. 5 MB)."
             />
             <p v-if="err('image_url')" class="text-xs text-red-500 font-medium">{{ err('image_url') }}</p>
           </div>

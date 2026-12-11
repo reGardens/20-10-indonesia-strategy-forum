@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { Button, Input, Label, DatePicker } from '@/Components/UI'
+import { Button, Input, Label, DatePicker, YearRangePicker } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 const props = defineProps({
@@ -193,6 +193,17 @@ function updateField(rowIndex, key, value) {
               :model-value="row[field.key]"
               @update:model-value="updateField(idx, field.key, $event)"
               :placeholder="field.placeholder || 'dd/mm/yyyy'"
+              :required="field.required"
+              class="h-8 text-xs"
+            />
+
+            <!-- YearRangePicker -->
+            <YearRangePicker
+              v-else-if="field.type === 'year-range'"
+              :id="`row-${idx}-${field.key}`"
+              :model-value="row[field.key]"
+              @update:model-value="updateField(idx, field.key, $event)"
+              :placeholder="field.placeholder || 'Pilih rentang tahun...'"
               :required="field.required"
               class="h-8 text-xs"
             />

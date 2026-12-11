@@ -22,6 +22,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  MultiSelect,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -47,12 +48,38 @@ const form = ref({
   status: 'terbit',
 })
 
-const rawRelatedTerms = ref('')
 const masterIstilahList = ref([])
 const loading = ref(false)
 const saving = ref(false)
 const loadError = ref('')
 const errors = ref({})
+
+const relatedTermOptions = computed(() => {
+  const seen = new Set()
+  const opts = []
+  const currentTerm = String(form.value.istilah || '').trim().toLowerCase()
+
+  for (const item of masterIstilahList.value) {
+    const label = String(item?.istilah || item?.nama || '').trim()
+    if (!label) continue
+    const key = label.toLowerCase()
+    if (key === currentTerm || seen.has(key)) continue
+    seen.add(key)
+    opts.push({ value: label, label })
+  }
+
+  for (const existing of form.value.istilah_terkait || []) {
+    const label = String(existing || '').trim()
+    if (!label) continue
+    const key = label.toLowerCase()
+    if (!seen.has(key)) {
+      seen.add(key)
+      opts.push({ value: label, label })
+    }
+  }
+
+  return opts
+})
 
 function syncAbjad() {
   if (form.value.istilah && !form.value.abjad) {
@@ -71,16 +98,6 @@ function onSelectMasterIstilah(chosen) {
     }
   } else {
     syncAbjad()
-  }
-}
-
-function addRelatedTerm(termName) {
-  const current = rawRelatedTerms.value
-    ? rawRelatedTerms.value.split(',').map((s) => s.trim()).filter(Boolean)
-    : []
-  if (!current.includes(termName)) {
-    current.push(termName)
-    rawRelatedTerms.value = current.join(', ')
   }
 }
 
@@ -107,7 +124,6 @@ async function loadData() {
       urutan: Number(data.urutan) || 0,
       status: data.status || 'terbit',
     }
-    rawRelatedTerms.value = form.value.istilah_terkait.join(', ')
   } catch (err) {
     loadError.value = errorMessage(err, 'Gagal memuat data istilah glosarium.')
   } finally {
@@ -119,11 +135,9 @@ async function handleSubmit() {
   saving.value = true
   errors.value = {}
 
-  // Parse comma-separated related terms
-  const related = rawRelatedTerms.value
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
+  const related = Array.isArray(form.value.istilah_terkait)
+    ? form.value.istilah_terkait.map((s) => String(s).trim()).filter(Boolean)
+    : []
 
   const payload = {
     ...form.value,
@@ -270,27 +284,17 @@ onMounted(() => {
             <!-- Istilah Terkait -->
             <div class="space-y-1.5">
               <Label for="istilah_terkait" class="text-xs font-medium text-foreground">
-                Istilah Terkait (Pisahkan Koma)
+                Istilah Terkait
               </Label>
-              <Input
+              <MultiSelect
                 id="istilah_terkait"
-                v-model="rawRelatedTerms"
-                placeholder="Contoh: KUHAP, Tersangka, Penahanan"
-                class="h-9 text-xs"
+                v-model="form.istilah_terkait"
+                :options="relatedTermOptions"
+                placeholder="Pilih istilah terkait..."
               />
-              <!-- Quick tags from master istilah -->
-              <div v-if="masterIstilahList.length > 0" class="flex flex-wrap gap-1 pt-1">
-                <span class="text-[10px] text-muted-foreground mr-1">Klik untuk tambah:</span>
-                <button
-                  v-for="mi in masterIstilahList.slice(0, 6)"
-                  :key="mi.id"
-                  type="button"
-                  @click="addRelatedTerm(mi.istilah)"
-                  class="text-[10px] px-1.5 py-0.5 rounded border border-border bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground transition"
-                >
-                  + {{ mi.istilah }}
-                </button>
-              </div>
+              <p class="text-[11px] text-muted-foreground">
+                Pilih satu atau lebih istilah hukum terkait dari daftar master istilah.
+              </p>
             </div>
           </div>
         </CardContent>

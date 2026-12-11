@@ -10,6 +10,7 @@ import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import {
   Button,
   Input,
+  DatePicker,
   Label,
   Card,
   CardHeader,
@@ -285,10 +286,9 @@ onMounted(() => {
 
           <div>
             <Label for="tanggal_kutipan">Tanggal Pernyataan *</Label>
-            <Input
+            <DatePicker
               id="tanggal_kutipan"
               v-model="form.tanggal_kutipan"
-              type="date"
               :class="errors.tanggal_kutipan ? 'border-destructive' : ''"
             />
             <p v-if="errors.tanggal_kutipan" class="text-xs text-destructive mt-1">

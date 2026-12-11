@@ -619,16 +619,27 @@ describe('ISF Ads Unit Tests (Issue #38)', () => {
                 el.dispatchEvent(new Event('input'));
             };
             setInput('input#title', 'Spanduk Uji');
-            // Tanggal diisi lewat input di popover date picker.
+            // Pilih tanggal langsung di grid kalender DateRangePicker tunggal (tanpa input tanggal bersarang).
+            const nextYear = new Date().getFullYear() + 1;
+            const startIso = `${nextYear}-01-01`;
+            const endIso = `${nextYear}-01-31`;
+
             root.querySelector('[data-testid="date-range-trigger"]').click();
             await nextTick();
-            const startInput = root.querySelector('input#pop_start_date');
-            startInput.value = '2099-01-01';
-            startInput.dispatchEvent(new Event('change'));
+            expect(document.querySelector('input#pop_start_date')).toBeNull();
+            expect(document.querySelector('input#pop_end_date')).toBeNull();
+
+            const monthSelect = document.querySelector('select[aria-label="Pilih bulan"]');
+            monthSelect.value = '0';
+            monthSelect.dispatchEvent(new Event('change'));
+            const yearSelect = document.querySelector('select[aria-label="Pilih tahun"]');
+            yearSelect.value = String(nextYear);
+            yearSelect.dispatchEvent(new Event('change'));
             await nextTick();
-            const endInput = root.querySelector('input#pop_end_date');
-            endInput.value = '2099-01-31';
-            endInput.dispatchEvent(new Event('change'));
+
+            document.querySelector(`button[data-date="${startIso}"]`).click();
+            await nextTick();
+            document.querySelector(`button[data-date="${endIso}"]`).click();
             await nextTick();
             setInput('input#start_time', '08:30');
             setInput('input#active_hours_start', '22:00');
@@ -642,8 +653,8 @@ describe('ISF Ads Unit Tests (Issue #38)', () => {
             expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({
                 placement: 'spanduk',
                 title: 'Spanduk Uji',
-                start_at: '2099-01-01 08:30',
-                end_at: '2099-01-31 23:59',
+                start_at: `${startIso} 08:30`,
+                end_at: `${endIso} 23:59`,
                 active_hours_start: '22:00',
                 active_hours_end: '02:00',
                 status: 'active',

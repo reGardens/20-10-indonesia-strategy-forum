@@ -73,6 +73,21 @@ class LocalMediaStorageService
     {
         $monthPartition = now()->format('Y/m');
 
+        if ($type === 'pdf') {
+            $filename = time() . '_' . Str::random(10) . '.pdf';
+            $directory = 'uploads/pdfs/' . $monthPartition;
+            $sizeBytes = (int) ($file->getSize() ?: 0);
+            $path = $file->storeAs($directory, $filename, 'public');
+
+            return [
+                'url' => '/storage/' . $path,
+                'filename' => $filename,
+                'type' => 'pdf',
+                'path' => $path,
+                'size' => self::formatHumanSize($sizeBytes),
+            ];
+        }
+
         if ($type === 'video') {
             $guessed = strtolower((string) $file->guessExtension());
             $extension = self::ALLOWED_VIDEO_EXTENSIONS[$guessed] ?? 'mp4';
@@ -121,6 +136,17 @@ class LocalMediaStorageService
             'type' => 'image',
             'path' => $path,
         ];
+    }
+
+    private static function formatHumanSize(int $bytes): string
+    {
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 1) . ' MB';
+        }
+        if ($bytes >= 1024) {
+            return max(1, (int) round($bytes / 1024)) . ' KB';
+        }
+        return $bytes . ' B';
     }
 
     /**
