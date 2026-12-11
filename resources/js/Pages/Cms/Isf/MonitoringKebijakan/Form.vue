@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { Head, Link, router } from '@inertiajs/vue3'
+import { Head, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
@@ -376,23 +376,6 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="flex items-center justify-end gap-2 sm:gap-3 pt-6 border-t border-border">
-          <Link href="/cms/monitoring-kebijakan">
-            <Button type="button" variant="outline" size="sm" class="h-8 px-2.5 text-xs sm:h-9 sm:px-3">
-              Batal
-            </Button>
-          </Link>
-          <Button
-            type="submit"
-            :disabled="saving"
-            class="h-8 px-3 text-xs sm:h-9 sm:px-4 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5"
-          >
-            <IconComponent v-if="saving" name="Refresh" :size="15" class="animate-spin" />
-            <IconComponent v-else name="DeviceFloppy" :size="15" />
-            <span>{{ saving ? 'Menyimpan...' : (isEdit ? 'Perbarui Program' : 'Simpan Program') }}</span>
-          </Button>
-        </div>
       </form>
     </div>
   </div>

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { Head } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { useCmsForm } from '@/Composables/useCmsForm'
@@ -141,23 +141,6 @@ async function handleSave() {
         </CardContent>
       </Card>
 
-      <!-- Bottom submit button -->
-      <div class="flex items-center justify-end gap-3 pt-2">
-        <Link href="/cms/istilah-hukum">
-          <Button variant="outline" size="sm" class="h-9 text-xs">
-            Batal
-          </Button>
-        </Link>
-        <Button
-          type="submit"
-          :disabled="saving"
-          class="h-9 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 shadow-sm inline-flex items-center gap-1.5"
-        >
-          <IconComponent v-if="saving" name="Refresh" :size="14" class="animate-spin" />
-          <IconComponent v-else name="Check" :size="14" />
-          {{ saving ? 'Menyimpan...' : (isEdit ? 'Perbarui Istilah' : 'Simpan Istilah') }}
-        </Button>
-      </div>
     </form>
   </div>
 </template>

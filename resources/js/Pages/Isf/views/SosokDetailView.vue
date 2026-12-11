@@ -71,7 +71,7 @@ import TableHead from '@/Components/UI/TableHead.vue'
 import TableCell from '@/Components/UI/TableCell.vue'
 import Tabs from '@/Components/UI/Tabs.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
-import { getSosokDetail } from '@/api/services/isfPublicService'
+import { getSosok, getSosokDetail } from '@/api/services/isfPublicService'
 import { getTokohUlasan, submitTokohUlasan } from '@/api/services/isfTokohReviewService'
 import { useIsfContent } from '@/Composables/useIsfContent'
 import { formatDate } from '@/Utils/formatters'
@@ -386,6 +386,34 @@ watch(
   { immediate: true }
 )
 
+const STATIC_SOSOK_KATEGORI = ['politisi', 'akademisi', 'pengamat', 'aktivis', 'tokoh-masyarakat']
+
+function tokohKategoriRoute(catSlug) {
+  if (!catSlug) return '/sosok'
+  return STATIC_SOSOK_KATEGORI.includes(catSlug)
+    ? `/sosok/${catSlug}`
+    : { path: '/sosok', query: { kategori: catSlug } }
+}
+
+// Jika user membuka /sosok/<slug-kategori-dinamis> secara langsung dan gagal 404 detail tokoh,
+// periksa apakah slug tersebut merupakan kategori lembaga terdaftar di CMS lalu alihkan ke direktori Sosok.
+watch(status, async (nextStatus) => {
+  if (nextStatus !== 'error' || data.value || !slug.value) return
+  if (STATIC_SOSOK_KATEGORI.includes(slug.value)) {
+    router.replace({ path: `/sosok/${slug.value}` })
+    return
+  }
+  try {
+    const listRes = await getSosok({ limit: 1 })
+    const opts = listRes?.rubrik?.kategoriOptions || []
+    if (opts.some((o) => o.slug === slug.value && o.slug !== 'semua')) {
+      router.replace({ path: '/sosok', query: { kategori: slug.value } })
+    }
+  } catch {
+    // Tetap tampilkan state error jika gagal memuat daftar kategori
+  }
+})
+
 // Update document title
 watch(
   () => tokoh.value?.name,
@@ -410,7 +438,7 @@ watch(
           <router-link to="/sosok" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Sosok</router-link>
           <template v-if="tokoh?.role_category">
             <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
-            <router-link :to="`/sosok/${tokoh.role_category}`" class="whitespace-nowrap shrink-0 hover:text-white transition-colors capitalize">
+            <router-link :to="tokohKategoriRoute(tokoh.role_category)" class="whitespace-nowrap shrink-0 hover:text-white transition-colors capitalize">
               {{ tokoh.role_category_label || tokoh.role_category }}
             </router-link>
           </template>
