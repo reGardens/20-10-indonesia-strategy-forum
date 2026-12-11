@@ -185,7 +185,7 @@ watch(
                         <span class="min-w-0 lg:col-span-5">
                             <span class="isf-kicker">{{ lead.category }}</span>
                             <span
-                                class="isf-headline font-zilla-slab mt-1 block text-[28px] leading-[1.08] group-hover:text-isf-red sm:text-[34px]"
+                                class="isf-headline font-headline font-bold mt-1 block text-[28px] leading-[1.08] group-hover:text-isf-red sm:text-[34px]"
                                 >{{ lead.title }}</span
                             >
                             <span

@@ -201,7 +201,7 @@ watch(
                             <span class="isf-kicker">{{ article.category }}</span>
                             <h1
                                 id="judul-artikel"
-                                class="isf-headline font-zilla-slab mt-1 text-[30px] leading-[1.08] sm:text-[38px] xl:text-[44px]"
+                                class="isf-headline font-headline font-bold mt-1 text-[30px] leading-[1.08] sm:text-[38px] xl:text-[44px]"
                             >
                                 {{ article.title }}
                             </h1>

@@ -88,12 +88,16 @@ class SessionController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        // 1. Artikel / Naskah yang ditulis member
+        // 1. Artikel / Naskah yang ditulis pengguna (gabungkan isf_letters & isf_articles agar admin/super-admin maupun member selalu update)
+        $seenSlugs = [];
         $letters = \App\Models\Isf\Letter::where('user_id', $user->id)
             ->orderByDesc('created_at')
             ->take(100)
             ->get()
-            ->map(function ($l) {
+            ->map(function ($l) use (&$seenSlugs) {
+                if ($l->slug) {
+                    $seenSlugs[$l->slug] = true;
+                }
                 return [
                     'id' => $l->id,
                     'title' => $l->title,
@@ -105,6 +109,32 @@ class SessionController extends Controller
                     'url' => $l->link_url ?: ($l->moderation_status === 'disetujui' ? '/artikel/' . ($l->category ?: 'opini') . '/' . $l->slug : '/cms/artikel'),
                 ];
             });
+
+        $cmsArticles = \App\Models\Isf\Article::where('user_id', $user->id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->take(100)
+            ->get()
+            ->filter(fn ($a) => ! $a->slug || ! isset($seenSlugs[$a->slug]))
+            ->map(function ($a) {
+                $statusLabel = $a->status === 'terbit'
+                    ? 'disetujui'
+                    : ($a->status === 'ditolak' ? 'ditolak' : 'draf');
+                return [
+                    'id' => 'art-' . $a->id,
+                    'title' => $a->title,
+                    'category' => $a->category ?: 'Kebijakan',
+                    'moderation_status' => $statusLabel,
+                    'moderation_notes' => null,
+                    'created_at' => $a->created_at ? $a->created_at->format('d M Y, H:i') : null,
+                    'timestamp' => $a->created_at ? $a->created_at->timestamp : 0,
+                    'url' => $a->status === 'terbit' ? $a->publicUrl() : '/cms/artikel/' . $a->id . '/edit',
+                ];
+            });
+
+        $allArticleActivities = $letters->concat($cmsArticles)
+            ->sortByDesc('timestamp')
+            ->values();
 
         // 2. Rating & Ulasan Tokoh oleh member
         $reviews = \App\Models\Isf\TokohReview::where('user_id', $user->id)
@@ -162,7 +192,7 @@ class SessionController extends Controller
             });
 
         return response()->json([
-            'letters' => $letters,
+            'letters' => $allArticleActivities,
             'reviews' => $reviews,
             'surveys' => $surveys,
             'reports' => $reports,

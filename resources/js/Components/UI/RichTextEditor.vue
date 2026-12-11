@@ -166,7 +166,27 @@ const editor = useEditor({
     ],
     editorProps: {
         attributes: {
-            class: "prose prose-sm dark:prose-invert focus:outline-none max-w-none min-h-[100px] p-3 rounded-md border border-input bg-background",
+            class: "prose prose-sm dark:prose-invert focus:outline-none max-w-none min-h-[100px] p-3 rounded-md border border-input bg-background text-foreground",
+        },
+        transformPastedHTML(html) {
+            if (!html || typeof DOMParser === "undefined") return html;
+            try {
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                doc.querySelectorAll("[style]").forEach((el) => {
+                    el.style.removeProperty("color");
+                    el.style.removeProperty("background");
+                    el.style.removeProperty("background-color");
+                    if (!el.getAttribute("style")?.trim()) {
+                        el.removeAttribute("style");
+                    }
+                });
+                doc.querySelectorAll("font[color]").forEach((el) => {
+                    el.removeAttribute("color");
+                });
+                return doc.body.innerHTML;
+            } catch {
+                return html;
+            }
         },
     },
     onUpdate: ({ editor }) => {
@@ -1050,6 +1070,33 @@ async function handleImageUpload(event) {
 
 <style>
 /* Basic Tiptap Styles */
+.ProseMirror {
+    color: hsl(var(--foreground));
+}
+
+.ProseMirror :where(p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th) {
+    color: inherit;
+}
+
+.dark .ProseMirror [style*="color: rgb(0,"],
+.dark .ProseMirror [style*="color: rgb(1"],
+.dark .ProseMirror [style*="color: rgb(2"],
+.dark .ProseMirror [style*="color: rgb(3"],
+.dark .ProseMirror [style*="color: rgb(4"],
+.dark .ProseMirror [style*="color: #0"],
+.dark .ProseMirror [style*="color: #1"],
+.dark .ProseMirror [style*="color: #2"],
+.dark .ProseMirror [style*="color: #3"],
+.dark .ProseMirror [style*="color: black"] {
+    color: hsl(var(--foreground)) !important;
+}
+
+.dark .ProseMirror [style*="background-color: rgb(255"],
+.dark .ProseMirror [style*="background-color: #fff"],
+.dark .ProseMirror [style*="background-color: white"] {
+    background-color: transparent !important;
+}
+
 .ProseMirror p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
     float: left;

@@ -161,7 +161,7 @@ watch(
             <div class="isf-mobile-gutter w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-8">
                 <div class="max-w-4xl">
                     <h1
-                        class="isf-headline font-zilla-slab text-2xl sm:text-3xl lg:text-4xl leading-tight text-neutral-950 font-bold"
+                        class="isf-headline font-headline text-2xl sm:text-3xl lg:text-4xl leading-tight text-neutral-950 font-bold"
                     >
                         Pencarian Konten
                     </h1>

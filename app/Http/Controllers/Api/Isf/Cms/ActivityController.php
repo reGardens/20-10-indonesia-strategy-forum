@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Isf\Cms;
 
 use App\Http\Controllers\Controller;
+use App\Models\Isf\Article;
 use App\Models\Isf\Letter;
 use App\Models\Isf\MemberReport;
 use App\Models\Isf\SurveyResponse;
@@ -46,13 +47,17 @@ class ActivityController extends Controller
 
         $items = collect();
 
-        // 1. Artikel / Naskah (Letter)
+        // 1. Artikel / Naskah (Letter + Article CMS)
         if ($type === 'semua' || $type === 'artikel') {
+            $seenArticleSlugs = [];
             $q = Letter::with(['user:id,name,email', 'user.roles:id,name']);
             if ($allowedUserIds !== null) {
                 $q->whereIn('user_id', $allowedUserIds);
             }
             foreach ($q->orderByDesc('created_at')->take(200)->get() as $l) {
+                if ($l->slug) {
+                    $seenArticleSlugs[$l->slug] = true;
+                }
                 $actor = ($l->user_id === $user->id) ? 'Anda' : ($l->user?->name ?: ($l->sender_name ?: 'Pengguna'));
                 $items->push([
                     'uid' => 'artikel-' . $l->id,
@@ -70,6 +75,38 @@ class ActivityController extends Controller
                     'status' => $l->moderation_status ?: 'pending',
                     'created_at' => $l->created_at?->format('d M Y, H:i') ?? '-',
                     'timestamp' => $l->created_at?->timestamp ?? 0,
+                ]);
+            }
+
+            $aq = Article::with(['authorUser:id,name,email', 'authorUser.roles:id,name']);
+            if ($allowedUserIds !== null) {
+                $aq->whereIn('user_id', $allowedUserIds);
+            }
+            foreach ($aq->orderByDesc('created_at')->orderByDesc('id')->take(200)->get() as $art) {
+                if ($art->slug && isset($seenArticleSlugs[$art->slug])) {
+                    continue;
+                }
+                $actor = ($art->user_id && $art->user_id === $user->id)
+                    ? 'Anda'
+                    : ($art->authorUser?->name ?: ($art->author_name ?: 'Redaksi'));
+                $role = $art->authorUser?->roles?->first()?->name
+                    ?: ($art->is_by_member ? 'member' : 'admin');
+                $items->push([
+                    'uid' => 'cms-artikel-' . $art->id,
+                    'type' => 'artikel',
+                    'type_label' => 'Artikel',
+                    'user_name' => $art->authorUser?->name ?: ($art->author_name ?: 'Redaksi'),
+                    'user_role' => $role,
+                    'actor_label' => $actor,
+                    'action_label' => 'membuat artikel terbaru',
+                    'target_label' => $art->title,
+                    'title' => "{$actor} membuat artikel terbaru \"{$art->title}\"",
+                    'detail' => 'Kategori: ' . ($art->category ?: 'Kebijakan'),
+                    'category' => strtolower($art->category ?: 'kebijakan'),
+                    'date_iso' => $art->created_at?->format('Y-m-d'),
+                    'status' => $art->status ?: 'draf',
+                    'created_at' => $art->created_at?->format('d M Y, H:i') ?? '-',
+                    'timestamp' => $art->created_at?->timestamp ?? 0,
                 ]);
             }
         }

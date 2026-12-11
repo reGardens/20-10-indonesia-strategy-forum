@@ -81,7 +81,7 @@ class PublicContentController extends Controller
             $runningArticles = Article::query()->terbit()
                 ->where('show_in_running_text', true)
                 ->orderByRaw('CASE WHEN running_text_order IS NULL THEN 99 ELSE running_text_order END ASC')
-                ->orderByDesc('published_at')
+                ->orderByDesc('created_at')
                 ->limit(5)
                 ->get();
 
@@ -153,10 +153,10 @@ class PublicContentController extends Controller
             $hero = Article::currentHero();
 
             $terkini = Article::query()->terbit()->where('show_in_terkini', true)
-                ->orderByDesc('published_at')->orderByDesc('id')->limit(6)->get();
+                ->orderByDesc('created_at')->orderByDesc('id')->limit(6)->get();
 
             $infografik = Infographic::query()->terbit()
-                ->orderByDesc('published_at')->orderByDesc('id')->limit(4)->get();
+                ->orderByDesc('created_at')->orderByDesc('id')->limit(4)->get();
 
             $charts = Chart::query()->terbit()
                 ->orderByDesc('is_beranda')
@@ -177,8 +177,8 @@ class PublicContentController extends Controller
                 $activeMedia = $this->defaultMediaItems();
             }
             usort($activeMedia, function ($a, $b) {
-                $timeA = strtotime($a['published_at'] ?? ($a['publishedAt'] ?? '1970-01-01'));
-                $timeB = strtotime($b['published_at'] ?? ($b['publishedAt'] ?? '1970-01-01'));
+                $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? ($a['published_at'] ?? ($a['publishedAt'] ?? '1970-01-01'))));
+                $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? ($b['published_at'] ?? ($b['publishedAt'] ?? '1970-01-01'))));
                 if ($timeA === $timeB) {
                     return ((int) ($a['order'] ?? 0)) <=> ((int) ($b['order'] ?? 0));
                 }
@@ -223,7 +223,7 @@ class PublicContentController extends Controller
             if (empty($activeHotNews)) {
                 $categoriesBySlug = Category::query()->terbit()->pluck('name', 'slug')->all();
                 $activeHotNews = Article::query()->terbit()
-                    ->orderByDesc('published_at')
+                    ->orderByDesc('created_at')
                     ->orderByDesc('id')
                     ->limit(5)
                     ->get()
@@ -270,7 +270,7 @@ class PublicContentController extends Controller
             $topRankArticles = Article::query()->terbit()
                 ->where('show_in_top_rank', true)
                 ->orderByRaw('CASE WHEN top_rank_order IS NULL THEN 99 ELSE top_rank_order END ASC')
-                ->orderByDesc('published_at')
+                ->orderByDesc('created_at')
                 ->limit(3)
                 ->get();
 
@@ -297,7 +297,7 @@ class PublicContentController extends Controller
 
                 if (empty($activeTopRank)) {
                     $activeTopRank = Article::query()->terbit()
-                        ->orderByDesc('published_at')
+                        ->orderByDesc('created_at')
                         ->orderByDesc('id')
                         ->limit(3)
                         ->get()
@@ -359,7 +359,7 @@ class PublicContentController extends Controller
     {
         $result = IsfCacheService::rememberWithStatus(IsfCacheService::KEY_INFOGRAFIK, function () use ($request) {
             $infografik = Infographic::query()->terbit()
-                ->orderByDesc('published_at')->orderByDesc('id')->get();
+                ->orderByDesc('created_at')->orderByDesc('id')->get();
 
             return [
                 'data' => InfographicResource::collection($infografik)->resolve($request),
@@ -387,7 +387,7 @@ class PublicContentController extends Controller
             ? Infographic::query()->terbit()
                 ->where('category', $item->category)
                 ->whereKeyNot($item->getKey())
-                ->orderByDesc('published_at')->orderByDesc('id')
+                ->orderByDesc('created_at')->orderByDesc('id')
                 ->take(4)->get()
             : collect();
 
@@ -396,7 +396,7 @@ class PublicContentController extends Controller
             $fill = Infographic::query()->terbit()
                 ->whereKeyNot($item->getKey())
                 ->whereNotIn('id', $sameCategory->modelKeys())
-                ->orderByDesc('published_at')->orderByDesc('id')
+                ->orderByDesc('created_at')->orderByDesc('id')
                 ->take(4 - $others->count())->get();
             $others = $others->concat($fill);
         }
@@ -614,13 +614,13 @@ class PublicContentController extends Controller
             ? Article::query()->terbit()
                 ->whereIn('category', $relatedCategories)
                 ->whereKeyNot($article->getKey())
-                ->orderByDesc('published_at')->orderByDesc('id')
+                ->orderByDesc('created_at')->orderByDesc('id')
                 ->take(3)->get()
             : collect();
 
         $recent = Article::query()->terbit()
             ->whereKeyNot($article->getKey())
-            ->orderByDesc('published_at')->orderByDesc('id')
+            ->orderByDesc('created_at')->orderByDesc('id')
             ->take(5)->get();
 
         $factBlocks = collect(is_array($article->fact_blocks) ? $article->fact_blocks : [])
@@ -677,7 +677,7 @@ class PublicContentController extends Controller
 
         $query = Article::query()->terbit()->whereIn('category', IsfRubrik::categories($kategori));
         $total = (clone $query)->count();
-        $items = $query->orderByDesc('published_at')->orderByDesc('id')
+        $items = $query->orderByDesc('created_at')->orderByDesc('id')
             ->skip($offset)->take($limit)->get();
 
         $card = $this->articleCardMapper($this->categoryLabeler());
@@ -858,7 +858,7 @@ class PublicContentController extends Controller
 
         $total = (clone $query)->count();
         $lastPage = max(1, (int) ceil($total / $limit));
-        $articles = $query->orderByDesc('published_at')->orderByDesc('id')
+        $articles = $query->orderByDesc('created_at')->orderByDesc('id')
             ->forPage($page, $limit)
             ->get();
 
@@ -1046,7 +1046,7 @@ class PublicContentController extends Controller
 
         $total = (clone $query)->count();
         $lastPage = max(1, (int) ceil($total / $limit));
-        $articles = $query->orderByDesc('published_at')->orderByDesc('id')
+        $articles = $query->orderByDesc('created_at')->orderByDesc('id')
             ->forPage($page, $limit)
             ->get();
 
@@ -1066,7 +1066,7 @@ class PublicContentController extends Controller
             ->terbit()
             ->whereIn('category', ['hukum', 'ruu'])
             ->where('is_expert_opinion', true)
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->take(4)
             ->get()
             ->map(function (Article $a) {
@@ -1364,7 +1364,7 @@ class PublicContentController extends Controller
         $query = Article::query()
             ->terbit()
             ->whereIn('category', ['kebijakan', 'ekonomi'])
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id');
 
         if ($subkategori && in_array($subkategori, $allowedSubcategories, true)) {
@@ -1397,7 +1397,7 @@ class PublicContentController extends Controller
             $briefQuery->where('sector', $subkategori);
         }
         $policyBriefs = $briefQuery->orderBy('order', 'asc')
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->take(6)
             ->get()
             ->map(fn (PolicyBrief $b) => [
@@ -1529,7 +1529,7 @@ class PublicContentController extends Controller
         }
 
         $briefs = $query->orderBy('order', 'asc')
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->get()
             ->map(fn (PolicyBrief $b) => [
                 'id' => $b->id,
@@ -1702,7 +1702,7 @@ class PublicContentController extends Controller
         $query = Article::query()
             ->terbit()
             ->where('category', 'opini')
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id');
 
         if ($subkategori && in_array($subkategori, $allowedOpiniSubcategories, true)) {
@@ -1790,7 +1790,7 @@ class PublicContentController extends Controller
         // Surat Pembaca / Artikel by Member yang disetujui (max 6)
         $letters = Letter::query()->disetujui()->terbit()
             ->orderBy('order', 'asc')
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->take(6)
             ->get()
             ->map(fn (Letter $l) => [
@@ -1816,7 +1816,7 @@ class PublicContentController extends Controller
             $memberArticlesQuery->whereIn('subcategory', [$subkategori, "opini-{$subkategori}"]);
         }
         $memberArticles = $memberArticlesQuery
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->take(48)
             ->get();
@@ -1839,7 +1839,7 @@ class PublicContentController extends Controller
         }
         $extraLetters = $extraLettersQuery
             ->orderBy('order', 'asc')
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->take(48)
             ->get();
         foreach ($extraLetters as $l) {
@@ -2173,7 +2173,7 @@ class PublicContentController extends Controller
 
         $total = (clone $query)->count();
         $letters = $query->orderBy('order', 'asc')
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->skip(($page - 1) * $limit)
             ->take($limit)
@@ -2289,7 +2289,7 @@ class PublicContentController extends Controller
                 'expert_name',
             ], $tokens);
         }
-        $articles = $articleQuery->orderByDesc('published_at')->orderByDesc('id')->take(100)->get()->map(function (Article $a) use ($query) {
+        $articles = $articleQuery->orderByDesc('created_at')->orderByDesc('id')->take(100)->get()->map(function (Article $a) use ($query) {
             $summary = $a->summary ?: 'Analisis mendalam kebijakan dan regulasi strategis nasional.';
             // Cuplikan diambil dari bagian yang memuat kata kunci: ringkasan dulu, lalu isi artikel.
             $snippetSource = $summary;
@@ -2358,7 +2358,7 @@ class PublicContentController extends Controller
                 'image_alt',
             ], $tokens);
         }
-        $infographics = $infographicQuery->orderByDesc('published_at')->take(60)->get()->map(function (Infographic $inf) use ($query) {
+        $infographics = $infographicQuery->orderByDesc('created_at')->take(60)->get()->map(function (Infographic $inf) use ($query) {
             $summary = 'Infografik dan visualisasi data: ' . $inf->title;
             return [
                 'id' => (string) $inf->id,
@@ -2603,7 +2603,7 @@ class PublicContentController extends Controller
             $items = Article::query()->terbit()
                 ->whereIn('category', $categories)
                 ->orderByDesc('is_popular')
-                ->orderByDesc('published_at')
+                ->orderByDesc('created_at')
                 ->orderByDesc('id')
                 ->take($limit * 2)
                 ->get(['title', 'subcategory']);
@@ -2654,7 +2654,7 @@ class PublicContentController extends Controller
         // Prioritaskan artikel populer & terbaru, lalu tokoh & survei & infografik aktif
         $popularArticles = Article::query()->terbit()
             ->orderByDesc('is_popular')
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->take(6)
             ->pluck('title');
@@ -2674,7 +2674,7 @@ class PublicContentController extends Controller
                 $popularPool[] = $phrase;
             }
         }
-        $latestInfographics = Infographic::query()->terbit()->orderByDesc('published_at')->take(3)->pluck('title');
+        $latestInfographics = Infographic::query()->terbit()->orderByDesc('created_at')->take(3)->pluck('title');
         foreach ($latestInfographics as $it) {
             $phrase = $this->extractSearchablePhrase((string) $it);
             if ($phrase !== '') {
@@ -3106,7 +3106,7 @@ HTML;
         // 1. Politik
         $politikArticles = Article::query()->terbit()
             ->whereIn('category', IsfRubrik::categories('politik'))
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->take(5)
             ->get();
@@ -3208,7 +3208,7 @@ HTML;
         $heroId = Article::currentHero()?->id;
         $hukumArticles = Article::query()->terbit()
             ->whereIn('category', IsfRubrik::categories('hukum'))
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->take(7)
             ->get()
@@ -3283,7 +3283,7 @@ HTML;
         // 3. Kebijakan (4 Cards Layout)
         $kebijakanArticles = Article::query()->terbit()
             ->whereIn('category', IsfRubrik::categories('kebijakan'))
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->take(4)
             ->get()
@@ -4053,7 +4053,7 @@ HTML;
                     $q->whereIn('sector', $issues);
                 }
             })
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->limit(3)
             ->get();
 
@@ -4107,7 +4107,7 @@ HTML;
                 }
             }
         });
-        $feedArticles = $articleQuery->orderByDesc('published_at')->limit(8)->get();
+        $feedArticles = $articleQuery->orderByDesc('created_at')->limit(8)->get();
         $articleCard = $this->articleCardMapper($this->categoryLabeler());
 
         $berita = [

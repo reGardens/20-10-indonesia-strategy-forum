@@ -15,7 +15,7 @@ class RubrikPageTest extends TestCase
 
     private function article(string $title, string $category, array $attrs = []): Article
     {
-        return Article::create(array_merge([
+        $article = Article::create(array_merge([
             'slug' => 'uji-kategori-' . uniqid(),
             'title' => $title,
             'category' => $category,
@@ -23,6 +23,13 @@ class RubrikPageTest extends TestCase
             'published_at' => '2099-07-01',
             'status' => 'terbit',
         ], $attrs));
+
+        // Sinkronkan created_at dalam batas TIMESTAMP MySQL (< 2038) agar urutan terbaru mengikuti tanggal uji.
+        $publishedDate = $article->published_at?->format('Y-m-d') ?? '2099-07-01';
+        $createdDate = str_starts_with($publishedDate, '2099-') ? '2037-' . substr($publishedDate, 5) : $publishedDate;
+        $article->forceFill(['created_at' => "{$createdDate} 00:00:00"])->saveQuietly();
+
+        return $article;
     }
 
     public function test_category_lists_only_published_articles_of_that_category(): void

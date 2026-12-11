@@ -151,7 +151,7 @@ watch(() => route.params.slug, () => load(), { immediate: true });
                         />
                         <h1
                             id="judul-infografik"
-                            class="isf-headline font-zilla-slab mt-1 text-[30px] leading-[1.08] sm:text-[38px] xl:text-[44px]"
+                            class="isf-headline font-headline font-bold mt-1 text-[30px] leading-[1.08] sm:text-[38px] xl:text-[44px]"
                         >
                             {{ item.title }}
                         </h1>

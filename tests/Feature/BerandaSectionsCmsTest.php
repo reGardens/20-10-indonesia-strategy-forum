@@ -31,7 +31,7 @@ class BerandaSectionsCmsTest extends TestCase
 
     private function article(string $title, string $category, string $date, array $extra = []): Article
     {
-        return Article::create(array_merge([
+        $article = Article::create(array_merge([
             'slug' => 'uji-kbj-' . uniqid(),
             'title' => $title,
             'category' => $category,
@@ -42,6 +42,12 @@ class BerandaSectionsCmsTest extends TestCase
             'published_at' => $date,
             'status' => 'terbit',
         ], $extra));
+
+        // Sinkronkan created_at dalam batas TIMESTAMP MySQL (< 2038) agar urutan terbaru mengikuti tanggal uji.
+        $createdDate = str_starts_with($date, '2099-') ? '2037-' . substr($date, 5) : $date;
+        $article->forceFill(['created_at' => "{$createdDate} 00:00:00"])->saveQuietly();
+
+        return $article;
     }
 
     public function test_kebijakan_section_uses_latest_kebijakan_articles(): void

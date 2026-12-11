@@ -78,7 +78,14 @@ const rubrik = computed(() => data.value?.rubrik || {
   title: 'Sosok',
   label: 'Sosok',
   description: 'Direktori komprehensif profil tokoh nasional, rekam jejak, skor pengaruh, dan pemetaan jejaring strategis.',
-  kategoriOptions: [],
+  kategoriOptions: [
+    { slug: 'semua', name: 'Semua Tokoh' },
+    { slug: 'politisi', name: 'Politisi' },
+    { slug: 'akademisi', name: 'Akademisi' },
+    { slug: 'pengamat', name: 'Pengamat' },
+    { slug: 'aktivis', name: 'Aktivis' },
+    { slug: 'tokoh-masyarakat', name: 'Tokoh Masyarakat' },
+  ],
   isuOptions: [
     { slug: 'semua', name: 'Semua Isu' },
     { slug: 'politik', name: 'Politik' },
@@ -273,15 +280,8 @@ watch(
             {{ rubrik.description }}
           </p>
 
-          <!-- FILTER KATEGORI TOKOH (Skeleton saat initial load agar CTA tidak berubah sebelum & sesudah loading) -->
-          <div
-            v-if="status === 'loading' && !data"
-            class="mt-3 sm:mt-4 flex items-center gap-1.5 sm:gap-2 overflow-x-auto isf-no-scrollbar -mx-1 px-1 py-0.5"
-            aria-hidden="true"
-          >
-            <div v-for="n in 6" :key="n" class="h-7 sm:h-8 w-20 sm:w-24 rounded bg-[#1a2333] animate-pulse shrink-0"></div>
-          </div>
-          <div v-else class="mt-3 sm:mt-4 flex items-center gap-1.5 sm:gap-2 overflow-x-auto isf-no-scrollbar -mx-1 px-1 py-0.5" role="tablist" aria-label="Filter Kategori Sosok">
+          <!-- FILTER KATEGORI TOKOH (Langsung tampil konsisten dengan halaman rubrik lain tanpa skeleton) -->
+          <div class="mt-3 sm:mt-4 flex items-center gap-1.5 sm:gap-2 overflow-x-auto isf-no-scrollbar -mx-1 px-1 py-0.5" role="tablist" aria-label="Filter Kategori Sosok">
             <button
               v-for="cat in rubrik.kategoriOptions"
               :key="cat.slug"

@@ -401,10 +401,10 @@ function showInfografikCategory(item) {
                                     class="relative block bg-transparent"
                                 >
                                     <div
-                                        class="relative p-0 text-center"
+                                        class="relative p-0 text-left"
                                     >
                                         <div
-                                            class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1"
+                                            class="flex flex-wrap items-center justify-start gap-x-3 gap-y-1"
                                         >
                                             <CategoryLabel
                                                 v-if="
@@ -425,7 +425,7 @@ function showInfografikCategory(item) {
                                         </div>
                                         <h1
                                             id="hero-title"
-                                            class="isf-headline font-zilla-slab mt-1 text-center text-[24px] leading-[1.12] font-bold !text-[#0a0a0a] sm:text-[30px] lg:mt-1.5 lg:text-[40px] xl:text-[46px]"
+                                            class="isf-headline font-headline mt-1 text-left text-[28px] !leading-[1.04] font-bold !text-[#0a0a0a] sm:text-[36px] lg:mt-1.5 lg:text-[48px] xl:text-[58px]"
                                         >
                                             <IsfLink
                                                 v-if="hero.to"
@@ -440,7 +440,7 @@ function showInfografikCategory(item) {
                                             }}</template>
                                         </h1>
                                         <p
-                                            class="mx-auto mt-2 max-w-[40rem] text-center font-serif text-[13.5px] leading-[1.42] !text-neutral-600 line-clamp-3 sm:text-[15px] lg:mt-2.5 lg:line-clamp-none lg:leading-[1.45] lg:text-[16px] xl:text-[17px]"
+                                            class="mt-2 max-w-[40rem] text-left font-serif text-[13.5px] leading-[1.42] !text-neutral-600 line-clamp-3 sm:text-[15px] lg:mt-2.5 lg:line-clamp-none lg:leading-[1.45] lg:text-[16px] xl:text-[17px]"
                                         >
                                             {{ hero.summary }}
                                         </p>
@@ -449,7 +449,7 @@ function showInfografikCategory(item) {
                                                 hero.author?.name ||
                                                 hero.readingMinutes
                                             "
-                                            class="isf-byline isf-byline--hero mt-1.5 text-center sm:mt-2 !text-[#525252] [&_strong]:!text-[#525252] lg:mt-2"
+                                            class="isf-byline isf-byline--hero mt-1.5 text-left sm:mt-2 !text-[#525252] [&_strong]:!text-[#525252] lg:mt-2"
                                         >
                                             <template v-if="hero.author?.name"
                                                 >Oleh

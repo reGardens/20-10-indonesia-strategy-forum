@@ -239,7 +239,8 @@ describe("ISF alur E2E (frontend)", () => {
         const heroTitle = root.querySelector("#hero-title");
         expect(heroTitle).not.toBeNull();
         expect(heroTitle.textContent).toContain(beranda.hero.title);
-        expect(heroTitle.className).toContain("text-center");
+        expect(heroTitle.className).toContain("text-left");
+        expect(heroTitle.className).toContain("font-headline");
         expect(heroTitle.className).toContain("font-bold");
         const heroSummary = heroTitle.nextElementSibling;
         expect(heroSummary?.className).toContain("line-clamp-3");

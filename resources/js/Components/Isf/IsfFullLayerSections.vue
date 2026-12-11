@@ -665,11 +665,24 @@ const videoData = computed(() => {
                         <div
                             :class="
                                 item.imageUrl
-                                    ? 'flex items-start gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_4.5rem] lg:items-start lg:gap-3'
+                                    ? 'flex items-start gap-3 lg:grid lg:grid-cols-[4.5rem_minmax(0,1fr)] lg:items-start lg:gap-3'
                                     : 'flex items-start gap-3 lg:block'
                             "
                         >
-                            <div class="order-2 min-w-0 flex-1 flex flex-col lg:order-1">
+                            <div
+                                :class="[
+                                    'w-20 shrink-0 aspect-square overflow-hidden bg-neutral-100 lg:w-auto',
+                                    !item.imageUrl ? 'lg:hidden' : '',
+                                ]"
+                            >
+                                <ImagePlaceholder
+                                    :label="item.title"
+                                    :src="item.imageUrl || ''"
+                                    aspect="square"
+                                    bare
+                                />
+                            </div>
+                            <div class="min-w-0 flex-1 flex flex-col">
                                 <span
                                     v-if="item.displayKicker"
                                     class="isf-kicker isf-kicker--compact lg:text-[10px] block leading-none text-isf-red"
@@ -697,19 +710,6 @@ const videoData = computed(() => {
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
-                            </div>
-                            <div
-                                :class="[
-                                    'order-1 w-20 shrink-0 aspect-square overflow-hidden bg-neutral-100 lg:order-2 lg:w-auto',
-                                    !item.imageUrl ? 'lg:hidden' : '',
-                                ]"
-                            >
-                                <ImagePlaceholder
-                                    :label="item.title"
-                                    :src="item.imageUrl || ''"
-                                    aspect="square"
-                                    bare
-                                />
                             </div>
                         </div>
                     </article>
@@ -917,12 +917,6 @@ const videoData = computed(() => {
                         >
                             {{ item.title }}
                         </h3>
-                        <p
-                            v-if="item.summary"
-                            class="hidden lg:block lg:mt-1.5 font-serif lg:text-[13px] lg:leading-[1.4] text-neutral-600 line-clamp-2"
-                        >
-                            {{ item.summary }}
-                        </p>
                         <div
                             class="isf-byline isf-byline--compact mt-1.5 lg:mt-auto lg:pt-1.5 flex items-center justify-between gap-2 text-neutral-600"
                         >
@@ -1019,12 +1013,6 @@ const videoData = computed(() => {
                         >
                             {{ videoData.featured.title }}
                         </h3>
-
-                        <p
-                            class="mt-1 lg:mt-2 font-serif text-[14px] text-neutral-300 leading-snug lg:leading-relaxed line-clamp-2"
-                        >
-                            {{ videoData.featured.summary }}
-                        </p>
 
                         <div
                             class="mt-2 lg:mt-3.5 flex items-center justify-between text-[8px] font-semibold text-neutral-400 font-ui"

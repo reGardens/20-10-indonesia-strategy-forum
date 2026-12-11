@@ -292,6 +292,7 @@ class PushNotificationController extends Controller
             }
 
             // 1. Pending member articles / letters needing moderation
+            $pendingSlugs = [];
             try {
                 $pendingLetters = Letter::where('moderation_status', 'pending')
                     ->orderByDesc('created_at')
@@ -299,6 +300,9 @@ class PushNotificationController extends Controller
                     ->get();
 
                 foreach ($pendingLetters as $letter) {
+                    if ($letter->slug) {
+                        $pendingSlugs[] = $letter->slug;
+                    }
                     $notifications[] = [
                         'id' => 'letter-' . $letter->id,
                         'type' => 'moderation',
@@ -311,9 +315,33 @@ class PushNotificationController extends Controller
                 }
             } catch (\Throwable) {}
 
+            // Fallback: artikel by member berstatus draf yang belum tercatat di isf_letters
+            try {
+                $pendingMemberArticles = Article::where('is_by_member', true)
+                    ->where('status', 'draf')
+                    ->when(! empty($pendingSlugs), fn ($q) => $q->whereNotIn('slug', $pendingSlugs))
+                    ->orderByDesc('created_at')
+                    ->take(5)
+                    ->get();
+
+                foreach ($pendingMemberArticles as $art) {
+                    $pendingSlugs[] = $art->slug;
+                    $notifications[] = [
+                        'id' => 'member-article-' . $art->id,
+                        'type' => 'moderation',
+                        'title' => 'Review Naskah Member',
+                        'message' => 'Naskah "' . Str::limit($art->title, 45) . '" oleh ' . ($art->author_name ?? 'Member'),
+                        'url' => '/cms/artikel/' . $art->id . '/edit',
+                        'created_at' => $art->created_at?->diffForHumans() ?? 'Baru saja',
+                        'timestamp' => $art->created_at?->timestamp ?? time(),
+                    ];
+                }
+            } catch (\Throwable) {}
+
             // 2. High priority alerts
             try {
                 $alerts = Alert::where('priority', 'Tinggi')
+                    ->orderByDesc('created_at')
                     ->orderByDesc('id')
                     ->take(3)
                     ->get();
@@ -331,20 +359,26 @@ class PushNotificationController extends Controller
                 }
             } catch (\Throwable) {}
 
-            // 3. Latest published articles
+            // 3. Latest CMS articles (terbit & draf terbaru dibuat)
             try {
-                $recentArticles = Article::where('status', 'terbit')
-                    ->orderByDesc('published_at')
+                $recentArticles = Article::with('authorUser:id,name')
+                    ->whereIn('status', ['terbit', 'draf'])
+                    ->orderByDesc('created_at')
                     ->orderByDesc('id')
-                    ->take(5)
+                    ->take(8)
                     ->get();
 
                 foreach ($recentArticles as $article) {
+                    if ($article->is_by_member && $article->status === 'draf' && in_array($article->slug, $pendingSlugs, true)) {
+                        continue;
+                    }
+                    $authorLabel = $article->authorUser?->name ?: ($article->author_name ?: 'Redaksi');
+                    $isDraft = $article->status !== 'terbit';
                     $notifications[] = [
                         'id' => 'article-' . $article->id,
                         'type' => 'article',
-                        'title' => 'Artikel Terbit',
-                        'message' => Str::limit($article->title, 55),
+                        'title' => $isDraft ? 'Artikel Baru (Draf)' : 'Artikel Terbit',
+                        'message' => Str::limit($article->title, 45) . ($authorLabel ? ' · ' . $authorLabel : ''),
                         'url' => '/cms/artikel/' . $article->id . '/edit',
                         'created_at' => $article->created_at?->diffForHumans() ?? 'Baru saja',
                         'timestamp' => $article->created_at?->timestamp ?? time(),
@@ -355,7 +389,7 @@ class PushNotificationController extends Controller
             // Pengunjung anonim / non-staf: hanya tampilkan artikel terbit publik (tanpa data moderasi/CMS).
             try {
                 $publicArticles = Article::where('status', 'terbit')
-                    ->orderByDesc('published_at')
+                    ->orderByDesc('created_at')
                     ->orderByDesc('id')
                     ->take(5)
                     ->get();
@@ -388,7 +422,7 @@ class PushNotificationController extends Controller
         $unreadCount = count(array_filter($notifications, fn($n) => $n['unread'] ?? false));
 
         return response()->json([
-            'notifications' => array_slice($notifications, 0, 10),
+            'notifications' => array_slice($notifications, 0, 15),
             'unread_count' => $unreadCount,
         ], 200, [
             'Cache-Control' => 'no-cache, no-store, must-revalidate',

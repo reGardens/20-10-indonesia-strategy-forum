@@ -180,8 +180,8 @@ class ArticleController extends CmsResourceController
     /** Hero yang sedang tayang selalu paling atas. */
     protected bool $liveFirst = true;
 
-    /** Terbaru di atas: tanggal terbit terbaru, lalu yang terakhir diunggah. */
-    protected array $order = ['published_at' => 'desc', 'id' => 'desc'];
+    /** Terbaru di atas: waktu dibuat terbaru, lalu ID terbesar. */
+    protected array $order = ['created_at' => 'desc', 'id' => 'desc'];
 
     /** Beranda hero currently shown on the public page. */
     protected function liveId(): ?int
@@ -207,8 +207,10 @@ class ArticleController extends CmsResourceController
             $data['link_url'] = '/artikel/' . $cat . '/' . $data['slug'];
         }
 
-        if ($this->isOnlyMember($request->user())) {
-            $user = $request->user();
+        $user = $request->user();
+        $isOnlyMember = $this->isOnlyMember($user);
+
+        if ($isOnlyMember) {
             $data['user_id'] = $user->id;
             $data['is_by_member'] = true;
             $data['status'] = 'draf';
@@ -224,51 +226,65 @@ class ArticleController extends CmsResourceController
             $data['author_name'] = $user->name;
             $data['author_role'] = $user->author_role ?? $data['author_role'] ?? 'Member ISF';
             $data['author_avatar'] = $user->author_avatar ?? $user->avatar ?? null;
+        } else {
+            // Admin, editor, dan super-admin diperlakukan sama: artikel reguler (bukan by member).
+            $data['user_id'] = $data['user_id'] ?? $user?->id;
+            $data['is_by_member'] = false;
         }
 
         $isPublished = ($data['status'] ?? null) === 'terbit';
-        $isStaff = ! (! empty($data['is_by_member']) || $this->isOnlyMember($request->user()));
+        $isStaff = ! $isOnlyMember;
         $shouldPush = $request->has('send_push_notification')
             ? ($request->boolean('send_push_notification') && $isPublished)
             : ($isPublished && $isStaff);
         unset($data['send_push_notification']);
 
         $res = $this->storeModel($data);
+        $createdArticle = Article::where('slug', $data['slug'])->first();
 
-        if ($shouldPush) {
-            $createdArticle = Article::where('slug', $data['slug'])->first();
-            if ($createdArticle) {
-                $this->dispatchArticlePush($createdArticle);
+        if ($shouldPush && $createdArticle) {
+            $this->dispatchArticlePush($createdArticle);
+        } elseif ($isStaff && $createdArticle && $user && ! $user->hasRole('super-admin')) {
+            try {
+                $pushService = app(\App\Services\IsfPushNotificationService::class);
+                $pushService->sendToRoles(
+                    ['super-admin'],
+                    'Artikel Baru oleh ' . ($user->name ?: 'Admin'),
+                    'Artikel "' . \Illuminate\Support\Str::limit($createdArticle->title, 45) . '" berstatus ' . ($createdArticle->status ?: 'draf') . '.',
+                    url('/cms/artikel/' . $createdArticle->id . '/edit'),
+                    ['type' => 'article', 'id' => $createdArticle->id, 'slug' => $createdArticle->slug]
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gagal kirim push artikel admin ke super-admin: ' . $e->getMessage());
             }
         }
 
         // Jika dibuat oleh member, sinkronkan ke antrean moderasi Artikel by Member (isf_letters) dan kirim notifikasi ke tim redaksi
-        if (! empty($data['is_by_member']) || $this->isOnlyMember($request->user())) {
-            $user = $request->user();
-            $letter = Letter::updateOrCreate(
-                ['slug' => $data['slug']],
-                [
-                    'user_id' => $user?->id ?? $data['user_id'] ?? null,
-                    'sender_name' => $data['author_name'] ?? $user?->name ?? 'Member ISF',
-                    'sender_email' => $user?->email ?? null,
-                    'title' => $data['title'],
-                    'category' => $data['category'] ?? 'kebijakan',
-                    'subcategory' => $data['subcategory'] ?? null,
-                    'summary' => $data['summary'] ?? null,
-                    'body' => $data['body'] ?? '',
-                    'author_role' => $data['author_role'] ?? null,
-                    'author_avatar' => $data['author_avatar'] ?? null,
-                    'reading_minutes' => $data['reading_minutes'] ?? 5,
-                    'image_url' => $data['image_url'] ?? null,
-                    'image_alt' => $data['image_alt'] ?? null,
-                    'link_url' => $data['link_url'] ?? null,
-                    'fact_blocks' => $data['fact_blocks'] ?? null,
-                    'moderation_status' => 'pending',
-                    'status' => 'draft',
-                ]
-            );
-
+        if ($isOnlyMember) {
             try {
+                $letter = Letter::updateOrCreate(
+                    ['slug' => $data['slug']],
+                    [
+                        'user_id' => $user?->id ?? $data['user_id'] ?? null,
+                        'sender_name' => \Illuminate\Support\Str::limit((string) ($data['author_name'] ?? $user?->name ?? 'Member ISF'), 150, ''),
+                        'sender_email' => \Illuminate\Support\Str::limit((string) ($user?->email ?: 'member@indonesiastrategyforum.org'), 150, ''),
+                        'title' => \Illuminate\Support\Str::limit((string) $data['title'], 300, ''),
+                        'category' => $data['category'] ?? 'kebijakan',
+                        'subcategory' => $data['subcategory'] ?? null,
+                        'summary' => $data['summary'] ?? null,
+                        'body' => $data['body'] ?? '',
+                        'author_role' => $data['author_role'] ?? null,
+                        'author_avatar' => isset($data['author_avatar']) ? \Illuminate\Support\Str::limit((string) $data['author_avatar'], 500, '') : null,
+                        'reading_minutes' => $data['reading_minutes'] ?? 5,
+                        'image_url' => isset($data['image_url']) ? \Illuminate\Support\Str::limit((string) $data['image_url'], 500, '') : null,
+                        'image_alt' => isset($data['image_alt']) ? \Illuminate\Support\Str::limit((string) $data['image_alt'], 255, '') : null,
+                        'link_url' => isset($data['link_url']) ? \Illuminate\Support\Str::limit((string) $data['link_url'], 500, '') : null,
+                        'fact_blocks' => $data['fact_blocks'] ?? null,
+                        'moderation_status' => 'pending',
+                        'status' => 'draft',
+                    ]
+                );
+
                 $pushService = app(\App\Services\IsfPushNotificationService::class);
                 $pushService->sendToRoles(
                     ['super-admin', 'admin', 'editor'],
@@ -278,7 +294,7 @@ class ArticleController extends CmsResourceController
                     ['type' => 'moderation', 'slug' => $data['slug'], 'letter_id' => $letter->id]
                 );
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Gagal kirim push naskah member ke admin: ' . $e->getMessage());
+                \Illuminate\Support\Facades\Log::warning('Gagal sinkron letter/kirim push naskah member ke admin: ' . $e->getMessage());
             }
         }
 
@@ -323,7 +339,32 @@ class ArticleController extends CmsResourceController
         $this->resequenceRunningTexts();
         $this->resequenceTopRanks();
 
+        $oldSlug = $article->getOriginal('slug') ?: $article->slug;
         $article->refresh();
+
+        // Sinkronkan perubahan status/konten artikel member ke tabel isf_letters jika ada
+        if ($article->is_by_member || ! empty($oldSlug)) {
+            $matchingLetter = Letter::where('slug', $oldSlug ?: $article->slug)->first();
+            if ($matchingLetter) {
+                $modStatus = $article->status === 'terbit'
+                    ? 'disetujui'
+                    : ($article->status === 'ditolak' ? 'ditolak' : 'pending');
+                $matchingLetter->update([
+                    'slug' => $article->slug,
+                    'title' => \Illuminate\Support\Str::limit((string) $article->title, 300, ''),
+                    'category' => $article->category ?? $matchingLetter->category,
+                    'subcategory' => $article->subcategory,
+                    'summary' => $article->summary,
+                    'body' => $article->body ?? $matchingLetter->body,
+                    'status' => $article->status === 'terbit' ? 'terbit' : 'draft',
+                    'moderation_status' => $modStatus,
+                    'published_at' => $article->status === 'terbit' ? ($article->published_at ?? now()) : $matchingLetter->published_at,
+                    'moderated_at' => in_array($modStatus, ['disetujui', 'ditolak'], true) ? ($matchingLetter->moderated_at ?? now()) : $matchingLetter->moderated_at,
+                    'moderated_by' => in_array($modStatus, ['disetujui', 'ditolak'], true) ? ($matchingLetter->moderated_by ?? $request->user()?->id) : $matchingLetter->moderated_by,
+                ]);
+            }
+        }
+
         if ($shouldPush) {
             $this->dispatchArticlePush($article);
         }
