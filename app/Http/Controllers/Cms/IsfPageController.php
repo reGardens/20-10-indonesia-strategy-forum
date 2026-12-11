@@ -45,7 +45,6 @@ class IsfPageController extends Controller
         'laporan-member' => 'MemberReport',
         'aktifitas' => 'Activity',
         'test-notifikasi' => 'TestNotifikasi',
-        'kemitraan' => 'PartnershipRfp',
         'footer' => 'Footer',
     ];
 
@@ -92,16 +91,6 @@ class IsfPageController extends Controller
     public function mediaSorotan(): Response
     {
         return Inertia::render('Cms/Isf/MediaSorotan/Index');
-    }
-
-    public function kemitraanSections(): Response
-    {
-        return Inertia::render('Cms/Isf/PartnershipRfp/Sections');
-    }
-
-    public function kemitraanSectionForm(Request $request): Response
-    {
-        return Inertia::render('Cms/Isf/PartnershipRfp/SectionForm');
     }
 
     public function footer(): Response

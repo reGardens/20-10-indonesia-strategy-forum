@@ -193,4 +193,46 @@ class UserController extends Controller
         return redirect()->route('cms.users.index')
             ->with('success', 'Pengguna berhasil dihapus.');
     }
+
+    /**
+     * Batch delete selected non-super-admin users.
+     */
+    public function batch(Request $request)
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'string', 'in:delete'],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:users,id'],
+        ]);
+
+        $currentUserId = $request->user()?->id;
+        $users = User::with('roles')->whereIn('id', $validated['ids'])->get();
+
+        $deletable = $users->filter(function (User $u) use ($currentUserId) {
+            if ($u->id === $currentUserId) {
+                return false;
+            }
+            if ($u->email === 'superadmin@gmail.com' || $u->hasRole('super-admin')) {
+                return false;
+            }
+
+            return true;
+        });
+
+        if ($deletable->isEmpty()) {
+            return response()->json([
+                'message' => 'Tidak ada pengguna yang dapat dihapus (Super Admin dan akun sendiri dilindungi).',
+            ], 422);
+        }
+
+        $count = $deletable->count();
+        foreach ($deletable as $u) {
+            $u->delete();
+        }
+
+        return response()->json([
+            'message' => "{$count} pengguna berhasil dihapus.",
+            'affected' => $count,
+        ]);
+    }
 }

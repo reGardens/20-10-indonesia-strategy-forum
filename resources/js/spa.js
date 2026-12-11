@@ -7,6 +7,16 @@ import { getBeranda, getAnggota, getInfografik, getTokoh } from './api/services/
 // Satu-satunya file style landing page (font, skeleton, Tailwind, tema ISF, header loading).
 import '../css/isf.css'
 
+// Prevent browser delayed scrollRestoration from jumping downward after async SPA load on refresh
+if (typeof window !== 'undefined') {
+  if ('scrollRestoration' in window.history) {
+    window.history.scrollRestoration = 'manual'
+  }
+  if (!window.location.hash) {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }
+}
+
 // Prefetch initial page data immediately in parallel with chunk downloading
 if (typeof window !== 'undefined') {
   const path = window.location.pathname

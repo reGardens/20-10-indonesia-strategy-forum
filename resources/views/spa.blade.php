@@ -47,6 +47,14 @@
         // Status login untuk header publik (dibaca sinkron oleh useIsfSession) → tidak tampil "Login" sekejap.
         // Hanya nama + status Nomor WhatsApp milik user sendiri (Issue #42).
         $isfSessionUser = auth()->user();
+        // Menu header dari CMS Kategori; gagal (mis. DB/cache bermasalah) → null, header memakai menu bawaan.
+        try {
+            $isfNavigation = app(\App\Http\Controllers\Api\Isf\PublicContentController::class)->navigationResult()['data']['data'] ?? null;
+        } catch (\Throwable $e) {
+            report($e);
+            $isfNavigation = null;
+        }
+        $isfNavigation = is_array($isfNavigation) && count($isfNavigation) > 0 ? array_values($isfNavigation) : null;
         $isfSessionPayload = $isfSessionUser
             ? ['authenticated' => true, 'name' => (string) $isfSessionUser->name]
                 + \App\Http\Controllers\Api\Isf\SessionController::whatsapp($isfSessionUser)
@@ -55,6 +63,8 @@
     <script>
         {{-- Directive json Blade meng-escape <, >, &, ' dan " → aman di dalam <script>. --}}
         window.__ISF_SESSION__ = @json($isfSessionPayload);
+        {{-- Menu header dari CMS Kategori (cache yang sama dengan /api/isf/navigation) → tidak menunggu fetch saat refresh. --}}
+        window.__ISF_NAVIGATION__ = @json($isfNavigation);
         (function() {
             try {
                 var font = localStorage.getItem('isf_header_font') || 'montserrat';

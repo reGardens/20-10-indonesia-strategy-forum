@@ -8,6 +8,14 @@ import SurveiDetailView from "@/Pages/Isf/views/SurveiDetailView.vue";
 import appRouter from "@/router/index.js";
 import * as isfPublicService from "@/api/services/isfPublicService";
 
+// Sesi login (GET /api/isf/me) dimock: tanpa ini SurveiView menunggu request jaringan sungguhan
+// (ensureLoaded) sehingga test bergantung pada kecepatan jaringan/port lokal saat suite paralel.
+vi.mock("@/api/services/isfSessionService", () => {
+    const getSession = () => Promise.resolve({ authenticated: false, name: null });
+    const logout = () => Promise.resolve();
+    return { getSession, logout, default: { getSession, logout } };
+});
+
 let app;
 let root;
 

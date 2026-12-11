@@ -1,8 +1,12 @@
 <script setup>
-import { Head, Link, router } from "@inertiajs/vue3";
+import { computed } from "vue";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
+import axios from "axios";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import { useI18n } from "@/Composables/useI18n";
-import { confirmDelete } from "@/Composables/useAlert";
+import { confirmDelete, alertSuccess, alertError } from "@/Composables/useAlert";
+import { useCmsBatchSelection } from "@/Composables/useCmsBatchSelection";
+import CmsBatchToolbar from "@/Pages/Cms/components/shared/CmsBatchToolbar.vue";
 import IconComponent from "@/Components/IconComponent/IconComponent.vue";
 import {
     Button,
@@ -21,6 +25,63 @@ const { t } = useI18n();
 const props = defineProps({
     users: { type: Object, required: true },
 });
+
+const inertiaPage = usePage();
+const authUserId = computed(() => inertiaPage.props.auth?.user?.id);
+
+const {
+    selectionMode,
+    selectedIds,
+    selectedCount,
+    batchBusy,
+    toggleSelectionMode,
+    clearSelection,
+    exitSelectionMode,
+    isSelected,
+    toggleRow,
+    isAllSelected,
+    toggleSelectAll,
+} = useCmsBatchSelection();
+// Data terpilih untuk tabel popup Batch (data di halaman lain tampil sebagai #id).
+const batchSelectedItems = computed(() =>
+  selectedIds.value.map((id) => {
+    const row = (props.users?.data || []).find((r) => r.id === id)
+    return row ? { id, title: row.name, meta: row.email || '' } : { id, title: '', meta: '' }
+  })
+)
+
+function isDeletableUser(user) {
+    return (
+        user &&
+        user.id !== authUserId.value &&
+        user.email !== "superadmin@gmail.com" &&
+        !user.roles?.some((r) => r.name === "super-admin")
+    );
+}
+
+const selectableUserIds = computed(() =>
+    (props.users?.data || []).filter(isDeletableUser).map((u) => u.id)
+);
+
+async function handleBatchDelete() {
+    if (!selectedIds.value.length) return;
+    const ok = await confirmDelete(`${selectedIds.value.length} pengguna terpilih`);
+    if (!ok) return;
+    batchBusy.value = true;
+    try {
+        const res = await axios.post("/cms/users/batch", {
+            action: "delete",
+            ids: selectedIds.value,
+        });
+        alertSuccess(res.data?.message || "Pengguna terpilih berhasil dihapus.");
+        exitSelectionMode();
+        router.reload({ only: ["users"], preserveScroll: true });
+    } catch (err) {
+        alertError(err?.response?.data?.message || "Gagal menghapus pengguna terpilih.");
+    } finally {
+        batchBusy.value = false;
+    }
+}
 
 function handlePageChange(page) {
     router.get(
@@ -77,6 +138,26 @@ function formatDate(dateString) {
             </Link>
         </div>
 
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-muted-foreground">
+                Total <strong class="text-foreground">{{ users.total || 0 }}</strong> pengguna terdaftar
+            </span>
+            <CmsBatchToolbar
+                @start="toggleSelectionMode"
+                :selection-mode="selectionMode"
+                :selected-count="selectedCount"
+                :selected-items="batchSelectedItems"
+                item-label="pengguna"
+                meta-label="Email"
+                :busy="batchBusy"
+                :can-move="false"
+                :can-delete="true"
+                @delete="handleBatchDelete"
+                @close="exitSelectionMode"
+            />
+        </div>
+
+
         <div class="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
             <Table
                 :current-page="users.current_page || 1"
@@ -88,7 +169,19 @@ function formatDate(dateString) {
             >
                 <TableHeader>
                     <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
-                        <TableHead class="w-12 text-center text-xs">#</TableHead>
+                        <TableHead :class="[selectionMode ? 'w-20' : 'w-12', 'text-center text-xs']">
+                            <div class="inline-flex items-center justify-center gap-1.5">
+                                <input
+                                    v-if="selectionMode"
+                                    type="checkbox"
+                                    aria-label="Pilih semua pengguna di halaman ini"
+                                    class="h-3.5 w-3.5 rounded border-border accent-red-600 cursor-pointer"
+                                    :checked="isAllSelected(selectableUserIds)"
+                                    @change="toggleSelectAll(selectableUserIds)"
+                                />
+                                <span>#</span>
+                            </div>
+                        </TableHead>
                         <TableHead class="text-xs min-w-[180px] sm:min-w-[200px]">{{ t("users.name") }}</TableHead>
                         <TableHead class="text-xs">{{ t("users.email") }}</TableHead>
                         <TableHead class="text-xs">{{ t("users.role") }}</TableHead>
@@ -112,7 +205,17 @@ function formatDate(dateString) {
                         class="hover:bg-muted/30 transition border-b border-border/50"
                     >
                         <TableCell class="text-center text-xs font-mono text-muted-foreground">
-                            {{ ((users.current_page || 1) - 1) * (users.per_page || 10) + idx + 1 }}
+                            <div class="inline-flex items-center justify-center gap-1.5">
+                                <input
+                                    v-if="selectionMode && isDeletableUser(user)"
+                                    type="checkbox"
+                                    :aria-label="`Pilih pengguna ${user.name}`"
+                                    class="h-3.5 w-3.5 rounded border-border accent-red-600 cursor-pointer"
+                                    :checked="isSelected(user.id)"
+                                    @change="toggleRow(user.id)"
+                                />
+                                <span>{{ ((users.current_page || 1) - 1) * (users.per_page || 10) + idx + 1 }}</span>
+                            </div>
                         </TableCell>
                         <TableCell class="font-medium text-xs">
                             <div class="line-clamp-2">{{ user.name }}</div>

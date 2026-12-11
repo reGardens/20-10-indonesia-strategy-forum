@@ -95,6 +95,60 @@ export async function confirmDelete(itemName = 'item ini') {
     });
 }
 
+function buildTaxonomyDetailParts(usage = {}) {
+    const parts = [];
+    if (Number(usage.articles) > 0) parts.push(`${usage.articles} Artikel`);
+    if (Number(usage.letters) > 0) parts.push(`${usage.letters} Artikel by Member`);
+    if (Number(usage.infographics) > 0) parts.push(`${usage.infographics} Infografik`);
+    if (Number(usage.member_reports) > 0) parts.push(`${usage.member_reports} Laporan Anggota`);
+    if (Number(usage.tokoh) > 0) parts.push(`${usage.tokoh} Profil Sosok`);
+    if (Number(usage.subcategories) > 0) parts.push(`${usage.subcategories} Sub-Kategori`);
+    return parts;
+}
+
+/**
+ * Show warning popup before editing a Kategori, Sub-Kategori, or Kategori Lembaga
+ * that has connected articles / content.
+ * @returns {Promise<boolean>}
+ */
+export async function confirmTaxonomyEdit({ entityLabel = 'Kategori', name = '', usage = {} } = {}) {
+    const total = Number(usage.total) || 0;
+    const subCount = Number(usage.subcategories) || 0;
+    if (total === 0 && subCount === 0) return true;
+
+    const parts = buildTaxonomyDetailParts(usage);
+    const detailText = parts.length ? ` (${parts.join(', ')})` : '';
+    const result = await Swal.fire({
+        title: `Perhatian Sebelum Mengubah ${entityLabel}`,
+        text: `Terdapat banyak artikel & konten lain yang terhubung dengan ${entityLabel.toLowerCase()} "${name}"${detailText}. Jika Anda melanjutkan edit dan mengubah nama/slug, seluruh artikel & konten yang terhubung tersebut juga akan otomatis ikut berubah mengikuti ${entityLabel.toLowerCase()} yang baru.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#E10600',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Ya, Lanjutkan Edit',
+        cancelButtonText: 'Batal',
+        reverseButtons: true,
+    });
+
+    return result.isConfirmed;
+}
+
+/**
+ * Show warning popup blocking deletion when a Kategori, Sub-Kategori, or Kategori Lembaga
+ * still has connected articles / content.
+ */
+export async function alertTaxonomyDeleteBlocked({ entityLabel = 'Kategori', name = '', usage = {} } = {}) {
+    const parts = buildTaxonomyDetailParts(usage);
+    const detailText = parts.length ? ` (${parts.join(', ')})` : '';
+    await Swal.fire({
+        title: `Tidak Dapat Menghapus ${entityLabel}`,
+        text: `${entityLabel} "${name}" masih terhubung dengan artikel & konten lainnya${detailText}. Harap pindahkan terlebih dahulu kategori & sub-kategori artikel atau konten terkait ke pilihan lain sebelum menghapus.`,
+        icon: 'warning',
+        confirmButtonColor: '#E10600',
+        confirmButtonText: 'Mengerti',
+    });
+}
+
 export function useAlert() {
     return {
         alertSuccess,
@@ -103,5 +157,7 @@ export function useAlert() {
         confirmAction,
         confirmSave,
         confirmDelete,
+        confirmTaxonomyEdit,
+        alertTaxonomyDeleteBlocked,
     };
 }

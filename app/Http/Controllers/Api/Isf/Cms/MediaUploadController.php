@@ -3,33 +3,16 @@
 namespace App\Http\Controllers\Api\Isf\Cms;
 
 use App\Http\Controllers\Controller;
+use App\Services\Isf\LocalMediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class MediaUploadController extends Controller
 {
-    private const ALLOWED_VIDEO_EXTENSIONS = [
-        'mp4' => 'mp4',
-        'webm' => 'webm',
-        'ogg' => 'ogg',
-        'ogv' => 'ogg',
-        'mov' => 'mov',
-        'qt' => 'mov',
-    ];
-
-    private const ALLOWED_IMAGE_EXTENSIONS = [
-        'jpeg' => 'jpg',
-        'jpg' => 'jpg',
-        'png' => 'png',
-        'gif' => 'gif',
-        'webp' => 'webp',
-    ];
-
     /**
      * Upload an image or video file for CMS content and return its public URL.
      * Max size: 5MB for images, 50MB for video. Allowed: jpeg, png, jpg, gif, webp, mp4, webm, ogg, mov (SVG blocked).
+     * Static raster images are stored under YYYY/MM, resized (max width 1600px), and optimized to WebP.
      */
     public function upload(Request $request): JsonResponse
     {
@@ -44,19 +27,13 @@ class MediaUploadController extends Controller
                 ],
             ]);
 
-            $file = $request->file('video');
-            $guessed = strtolower((string) $file->guessExtension());
-            $extension = self::ALLOWED_VIDEO_EXTENSIONS[$guessed] ?? 'mp4';
-            $filename = time() . '_' . Str::random(10) . '.' . $extension;
-
-            $path = $file->storeAs('uploads/videos', $filename, 'public');
-            $url = '/storage/' . $path;
+            $stored = LocalMediaStorageService::storeOptimizedUpload($request->file('video'), 'video');
 
             return response()->json([
                 'success' => true,
-                'url' => $url,
-                'filename' => $filename,
-                'type' => 'video',
+                'url' => $stored['url'],
+                'filename' => $stored['filename'],
+                'type' => $stored['type'],
             ]);
         }
 
@@ -71,21 +48,13 @@ class MediaUploadController extends Controller
             ],
         ]);
 
-        $file = $request->file('image');
-        $guessed = strtolower((string) $file->guessExtension());
-        $extension = self::ALLOWED_IMAGE_EXTENSIONS[$guessed] ?? 'webp';
-        $filename = time() . '_' . Str::random(10) . '.' . $extension;
-
-        // Store into public/storage/uploads
-        $path = $file->storeAs('uploads', $filename, 'public');
-
-        $url = '/storage/' . $path;
+        $stored = LocalMediaStorageService::storeOptimizedUpload($request->file('image'), 'image');
 
         return response()->json([
             'success' => true,
-            'url' => $url,
-            'filename' => $filename,
-            'type' => 'image',
+            'url' => $stored['url'],
+            'filename' => $stored['filename'],
+            'type' => $stored['type'],
         ]);
     }
 }

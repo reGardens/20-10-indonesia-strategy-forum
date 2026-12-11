@@ -19,6 +19,8 @@ export function createCmsResource(path) {
         update: (id, data) =>
             http.put(`${base}/${id}`, data).then((r) => r.data.data),
         remove: (id) => http.delete(`${base}/${id}`),
+        batch: (payload) =>
+            http.post(`${base}/batch`, payload).then((r) => r.data),
     };
 }
 
@@ -45,7 +47,13 @@ export const cmsResources = {
         togglePolitik: (id) =>
             http.post(`/cms/tokoh/${id}/toggle-politik`).then((r) => r.data),
     },
-    kategoriLembaga: createCmsResource("kategori-lembaga"),
+    kategoriLembaga: {
+        ...createCmsResource("kategori-lembaga"),
+        usage: (id) =>
+            http.get(`/cms/kategori-lembaga/${id}/usage`).then((r) => r.data.data),
+        reorder: (items) =>
+            http.post("/cms/kategori-lembaga/reorder", { items }).then((r) => r.data),
+    },
     dataGrafik: {
         ...createCmsResource("data-grafik"),
         reorder: (items) =>
@@ -71,7 +79,11 @@ export const cmsResources = {
         update: (items) => http.put("/cms/top-rank", { items }).then((r) => r.data),
         getArticleOptions: () => http.get("/cms/top-rank/article-options").then((r) => r.data.data),
     },
-    kategori: createCmsResource("kategori"),
+    kategori: {
+        ...createCmsResource("kategori"),
+        usage: (id) =>
+            http.get(`/cms/kategori/${id}/usage`).then((r) => r.data.data),
+    },
     kursiParlemen: {
         ...createCmsResource("kursi-parlemen"),
         reorder: (items) =>
@@ -83,7 +95,11 @@ export const cmsResources = {
     istilahHukum: createCmsResource("istilah-hukum"),
     timelineKasus: createCmsResource("timeline-kasus"),
     policyBrief: createCmsResource("policy-brief"),
-    kategoriSektor: createCmsResource("kategori-sektor"),
+    kategoriSektor: {
+        ...createCmsResource("kategori-sektor"),
+        reorder: (items) =>
+            http.post("/cms/kategori-sektor/reorder", { items }).then((r) => r.data),
+    },
     databasePeraturan: createCmsResource("database-peraturan"),
     monitoringKebijakan: createCmsResource("monitoring-kebijakan"),
     readerPoll: createCmsResource("reader-poll"),
@@ -97,25 +113,6 @@ export const cmsResources = {
     },
     survei: createCmsResource("survei"),
     laporanMember: createCmsResource("laporan-member"),
-    kemitraan: {
-        ...createCmsResource("kemitraan"),
-        markContacted: (id, notes = "") =>
-            http
-                .post(`/cms/kemitraan/${id}/contacted`, { notes })
-                .then((r) => r.data),
-        updateStatus: (id, status, internal_notes = "") =>
-            http
-                .post(`/cms/kemitraan/${id}/status`, { status, internal_notes })
-                .then((r) => r.data),
-        getSections: () =>
-            http.get("/cms/kemitraan-sections").then((r) => r.data),
-        updateSections: (payload) =>
-            http.put("/cms/kemitraan-sections", payload).then((r) => r.data),
-        exportCsvUrl: (params = {}) => {
-            const qs = new URLSearchParams(params).toString();
-            return `/api/cms/kemitraan/export${qs ? "?" + qs : ""}`;
-        },
-    },
     iklan: {
         ...createCmsResource("iklan"),
         reorder: (items) =>

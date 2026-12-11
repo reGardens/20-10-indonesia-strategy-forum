@@ -161,7 +161,7 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
 
           <!-- Upload Logo Partai — persis seperti Banner & menu lain (ImageUploadTab) -->
           <div class="space-y-1.5 pt-3 border-t border-border">
-            <Label class="text-xs font-medium text-foreground">Logo Partai</Label>
+            <Label class="text-xs font-medium text-foreground">Logo Partai <span class="text-red-500">*</span></Label>
             <ImageUploadTab
               v-model="form.logo"
               aspect-class="aspect-square max-w-[200px]"

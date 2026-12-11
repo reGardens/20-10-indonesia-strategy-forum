@@ -1,10 +1,12 @@
 <script setup>
 import { useCmsPagination } from '@/Composables/useCmsPagination'
+import { useCmsBatchSelection } from '@/Composables/useCmsBatchSelection'
 import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
-import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
+import { alertSuccess, alertError, confirmDelete, confirmAction } from '@/Composables/useAlert'
+import CmsBatchToolbar from '@/Pages/Cms/components/shared/CmsBatchToolbar.vue'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -34,6 +36,30 @@ const statusFilter = ref('')
 const currentPage = useCmsPagination()
 const perPage = ref(10)
 let searchTimeout = null
+
+const {
+  selectionMode,
+  selectedIds,
+  selectedCount,
+  batchBusy,
+  toggleSelectionMode,
+  clearSelection,
+  exitSelectionMode,
+  isSelected,
+  toggleRow,
+  isAllSelected,
+  toggleSelectAll,
+} = useCmsBatchSelection()
+// Data terpilih untuk tabel popup Batch (data di halaman lain tampil sebagai #id).
+const batchSelectedItems = computed(() =>
+  selectedIds.value.map((id) => {
+    const row = (items.value).find((r) => r.id === id)
+    return row ? { id, title: row.title, meta: row.topic || '' } : { id, title: '', meta: '' }
+  })
+)
+
+const batchTopic = ref('')
+const visibleItemIds = computed(() => paginatedItems.value.map((it) => it.id))
 
 const paginatedItems = computed(() => {
   const start = (currentPage.value - 1) * perPage.value
@@ -108,11 +134,57 @@ async function handleDelete(item) {
   if (!confirmed) return
 
   try {
-    await cmsResources.survei.delete(item.id)
+    await cmsResources.survei.remove(item.id)
     alertSuccess('Laporan survei berhasil dihapus.')
     loadData()
   } catch (err) {
     alertError(errorMessage(err, 'Gagal menghapus survei.'))
+  }
+}
+
+async function handleBatchMove() {
+  if (!selectedIds.value.length || !batchTopic.value) return
+  const ok = await confirmAction({
+    title: 'Pindahkan Kategori Isu Survei',
+    text: `Pindahkan ${selectedIds.value.length} survei terpilih ke isu yang baru?`,
+    confirmText: 'Ya, Pindahkan',
+  })
+  if (!ok) return
+  batchBusy.value = true
+  try {
+    const res = await cmsResources.survei.batch({
+      action: 'move_category',
+      ids: selectedIds.value,
+      topic: batchTopic.value,
+    })
+    alertSuccess(res.message || 'Kategori isu survei berhasil diperbarui.')
+    exitSelectionMode()
+    batchTopic.value = ''
+    loadData()
+  } catch (err) {
+    alertError(errorMessage(err, 'Gagal memindahkan isu survei.'))
+  } finally {
+    batchBusy.value = false
+  }
+}
+
+async function handleBatchDelete() {
+  if (!selectedIds.value.length) return
+  const ok = await confirmDelete(`${selectedIds.value.length} laporan survei terpilih`)
+  if (!ok) return
+  batchBusy.value = true
+  try {
+    const res = await cmsResources.survei.batch({
+      action: 'delete',
+      ids: selectedIds.value,
+    })
+    alertSuccess(res.message || 'Survei terpilih berhasil dihapus.')
+    exitSelectionMode()
+    loadData()
+  } catch (err) {
+    alertError(errorMessage(err, 'Gagal menghapus survei terpilih.'))
+  } finally {
+    batchBusy.value = false
   }
 }
 
@@ -202,8 +274,38 @@ onMounted(() => {
           ]"
           @change="onStatusChange"
         />
+
+        <CmsBatchToolbar
+          @start="toggleSelectionMode"
+          :selection-mode="selectionMode"
+          :selected-count="selectedCount"
+          :selected-items="batchSelectedItems"
+          item-label="survei"
+          meta-label="Isu"
+          move-title="Pindah Isu"
+          :busy="batchBusy"
+          :can-move="true"
+          :can-delete="true"
+          :move-disabled="!batchTopic"
+          move-label="Pindahkan Isu"
+          @move="handleBatchMove"
+          @delete="handleBatchDelete"
+          @close="exitSelectionMode"
+        >
+          <template #move-controls>
+            <FilterSelect
+              id="batch-survei-topik"
+              v-model="batchTopic"
+              placeholder="Pindah Isu"
+              aria-label="Pindah Isu"
+              :options="topicOptions.filter((t) => t.value)"
+              class="w-full"
+            />
+          </template>
+        </CmsBatchToolbar>
       </div>
     </div>
+
 
     <!-- Table Container -->
     <LoadingIndicator v-if="loading && items.length === 0" text="Memuat daftar survei..." />
@@ -223,7 +325,19 @@ onMounted(() => {
       >
         <TableHeader>
           <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
-            <TableHead class="w-12 text-center text-xs">#</TableHead>
+            <TableHead :class="[selectionMode ? 'w-20' : 'w-12', 'text-center text-xs']">
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <input
+                  v-if="selectionMode"
+                  type="checkbox"
+                  aria-label="Pilih semua survei di halaman ini"
+                  class="h-3.5 w-3.5 rounded border-border accent-red-600 cursor-pointer"
+                  :checked="isAllSelected(visibleItemIds)"
+                  @change="toggleSelectAll(visibleItemIds)"
+                />
+                <span>#</span>
+              </div>
+            </TableHead>
             <TableHead class="min-w-[260px]">Judul & Penyelenggara</TableHead>
             <TableHead class="w-32">Isu</TableHead>
             <TableHead class="w-32">Wilayah</TableHead>
@@ -245,7 +359,17 @@ onMounted(() => {
             class="hover:bg-muted/30 transition border-b border-border/50"
           >
             <TableCell class="text-center font-mono text-xs text-muted-foreground">
-              {{ idx + 1 + (currentPage - 1) * perPage }}
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <input
+                  v-if="selectionMode"
+                  type="checkbox"
+                  :aria-label="`Pilih survei ${item.title}`"
+                  class="h-3.5 w-3.5 rounded border-border accent-red-600 cursor-pointer"
+                  :checked="isSelected(item.id)"
+                  @change="toggleRow(item.id)"
+                />
+                <span>{{ idx + 1 + (currentPage - 1) * perPage }}</span>
+              </div>
             </TableCell>
 
             <TableCell class="py-3">

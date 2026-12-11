@@ -31,13 +31,6 @@ function isActive(path) {
     }
     // Abaikan query/hash (mis. /cms/iklan?tab=popup) agar menu tetap aktif.
     const url = page.url.split(/[?#]/)[0];
-    if (path === "/cms/kemitraan") {
-        return (
-            url === "/cms/kemitraan" ||
-            url.startsWith("/cms/kemitraan/create") ||
-            /^\/cms\/kemitraan\/\d+/.test(url)
-        );
-    }
     return url === path || url.startsWith(path + "/");
 }
 
@@ -261,44 +254,6 @@ const menuGroups = computed(() => {
                 href: "/cms/survei",
                 icon: "ChartBar",
                 visible: hasFeature("survei"),
-            },
-        ],
-    },
-    {
-        key: "kemitraan",
-        label: locale.value === "id" ? "Kemitraan" : "Partnership",
-        icon: "FileText",
-        collapsible: true,
-        items: [
-            {
-                label: "Permintaan Kemitraan (RFP)",
-                href: "/cms/kemitraan",
-                icon: "FileText",
-                visible: hasFeature("media_kit"),
-            },
-            {
-                label: "Pitch & Profil Audiens",
-                href: "/cms/kemitraan/sections?tab=pitch",
-                icon: "Article",
-                visible: hasFeature("media_kit"),
-            },
-            {
-                label: "Saluran Kemitraan",
-                href: "/cms/kemitraan/sections?tab=channels",
-                icon: "Slideshow",
-                visible: hasFeature("media_kit"),
-            },
-            {
-                label: "Alur Kerjasama",
-                href: "/cms/kemitraan/sections?tab=workflow",
-                icon: "ListNumbers",
-                visible: hasFeature("media_kit"),
-            },
-            {
-                label: "Tanya Jawab (FAQ)",
-                href: "/cms/kemitraan/sections?tab=faq",
-                icon: "Help",
-                visible: hasFeature("media_kit"),
             },
         ],
     },

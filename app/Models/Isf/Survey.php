@@ -2,6 +2,7 @@
 
 namespace App\Models\Isf;
 
+use App\Models\Concerns\CleansUpLocalMedia;
 use App\Models\Concerns\HasPublishStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,10 @@ use Illuminate\Support\Str;
  */
 class Survey extends Model
 {
-    use HasPublishStatus;
+    use CleansUpLocalMedia, HasPublishStatus;
+
+    /** @var string[] */
+    public static array $mediaUrlFields = ['thumbnail_url', 'pdf_path'];
 
     protected $table = 'isf_surveys';
 

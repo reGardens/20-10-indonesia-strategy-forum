@@ -641,6 +641,90 @@ class ArticleController extends CmsResourceController
         return $res;
     }
 
+    public function batch(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $isOnlyMember = $this->isOnlyMember($user);
+
+        $validated = $request->validate([
+            'action' => ['required', 'string', 'in:delete,move_category'],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:isf_articles,id'],
+            'category' => ['required_if:action,move_category', 'nullable', 'string', 'max:100'],
+            'subcategory' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        if ($validated['action'] === 'delete' && $isOnlyMember) {
+            abort(403, 'Anda tidak memiliki hak untuk menghapus artikel ini.');
+        }
+
+        $query = Article::query()->whereIn('id', $validated['ids']);
+        if ($isOnlyMember) {
+            $query->where('user_id', $user->id);
+        }
+
+        $items = $query->get();
+        if ($items->isEmpty()) {
+            return response()->json(['message' => 'Tidak ada artikel yang dipilih.'], 422);
+        }
+
+        if ($validated['action'] === 'delete') {
+            $wasRunningText = false;
+            $wasTopRank = false;
+            foreach ($items as $article) {
+                if ($article->show_in_running_text) {
+                    $wasRunningText = true;
+                }
+                if ($article->show_in_top_rank) {
+                    $wasTopRank = true;
+                }
+                $slug = $article->slug;
+                $isByMember = (bool) $article->is_by_member;
+                $article->delete();
+                if ($isByMember && $slug) {
+                    Letter::where('slug', $slug)->delete();
+                }
+            }
+            if ($wasRunningText) {
+                $this->resequenceRunningTexts();
+            }
+            if ($wasTopRank) {
+                $this->resequenceTopRanks();
+            }
+            IsfCacheService::clearAll();
+
+            return response()->json([
+                'message' => "{$items->count()} artikel berhasil dihapus.",
+                'affected' => $items->count(),
+            ]);
+        }
+
+        $newCategory = strtolower(trim((string) $validated['category']));
+        $newSubcategory = isset($validated['subcategory']) && trim((string) $validated['subcategory']) !== ''
+            ? strtolower(trim((string) $validated['subcategory']))
+            : null;
+
+        foreach ($items as $article) {
+            $article->update([
+                'category' => $newCategory,
+                'subcategory' => $newSubcategory,
+            ]);
+            if ($article->is_by_member && $article->slug) {
+                Letter::where('slug', $article->slug)->update([
+                    'category' => $newCategory,
+                    'subcategory' => $newSubcategory,
+                ]);
+            }
+        }
+
+        IsfCacheService::clearAll();
+
+        return response()->json([
+            'message' => "Kategori untuk {$items->count()} artikel berhasil diperbarui.",
+            'affected' => $items->count(),
+        ]);
+    }
+
     protected function dispatchArticlePush(Article $article): void
     {
         try {

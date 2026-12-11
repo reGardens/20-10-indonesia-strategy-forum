@@ -37,7 +37,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'kutipan_publik',
         'surat_pembaca',
         'survei',
-        'media_kit',
     ];
 
     /**

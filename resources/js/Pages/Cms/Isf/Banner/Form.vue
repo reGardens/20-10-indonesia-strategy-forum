@@ -255,7 +255,7 @@ onMounted(async () => {
         <CardContent class="space-y-4">
           <!-- Image URL — tabbed URL/Upload with preview -->
           <div class="space-y-1.5">
-            <Label class="text-xs font-medium text-foreground">URL Gambar Banner</Label>
+            <Label class="text-xs font-medium text-foreground">URL Gambar Banner <span class="text-red-500">*</span></Label>
             <ImageUploadTab
               v-model="form.image_url"
               aspect-class="aspect-[21/9]"

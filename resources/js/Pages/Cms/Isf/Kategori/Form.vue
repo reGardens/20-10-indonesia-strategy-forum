@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { useCmsForm } from '@/Composables/useCmsForm'
+import { confirmTaxonomyEdit } from '@/Composables/useAlert'
 import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -26,6 +27,8 @@ const props = defineProps({
 
 const isEdit = computed(() => Boolean(props.id))
 const allCategories = ref([])
+const usageInfo = ref(null)
+const initialSlug = ref('')
 
 const { form, err, loading, loadError, saving, save, load } = useCmsForm({
   resource: cmsResources.kategori,
@@ -63,6 +66,12 @@ async function loadParentCategories() {
     const res = await cmsResources.kategori.list({ per_page: 500 })
     allCategories.value = Array.isArray(res) ? res : (res?.data || [])
   } catch {}
+  if (isEdit.value && props.id) {
+    initialSlug.value = form.slug || ''
+    try {
+      usageInfo.value = await cmsResources.kategori.usage(props.id)
+    } catch {}
+  }
 }
 
 async function handleSave() {
@@ -70,6 +79,22 @@ async function handleSave() {
     form.slug = generateSlug(form.name)
   }
   form.status = 'terbit'
+
+  if (
+    isEdit.value &&
+    usageInfo.value &&
+    (usageInfo.value.total || 0) > 0 &&
+    initialSlug.value &&
+    form.slug !== initialSlug.value
+  ) {
+    const ok = await confirmTaxonomyEdit({
+      entityLabel: isSubcategoryMode.value ? 'Sub-Kategori' : 'Kategori',
+      name: form.name,
+      usage: usageInfo.value,
+    })
+    if (!ok) return
+  }
+
   await save()
 }
 
@@ -103,6 +128,17 @@ function onNameInput(e) {
 
     <!-- Form Content -->
     <form v-else @submit.prevent="handleSave" class="space-y-6">
+      <div
+        v-if="isEdit && usageInfo && ((usageInfo.total || 0) > 0 || (usageInfo.subcategories || 0) > 0)"
+        class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-300"
+      >
+        <p class="font-semibold">
+          Peringatan Relasi Konten ({{ usageInfo.total || 0 }} konten terhubung{{ usageInfo.subcategories ? `, ${usageInfo.subcategories} sub-kategori` : '' }})
+        </p>
+        <p class="mt-1 opacity-90">
+          Jika Anda mengubah nama/slug {{ isSubcategoryMode ? 'sub-kategori' : 'kategori' }} ini, seluruh artikel dan konten lain yang terhubung akan otomatis diperbarui mengikuti {{ isSubcategoryMode ? 'sub-kategori' : 'kategori' }} yang baru.
+        </p>
+      </div>
       <Card class="bg-card border-border shadow-sm">
         <CardHeader class="pb-4">
           <CardTitle class="text-base font-semibold text-foreground">
@@ -162,6 +198,7 @@ function onNameInput(e) {
             ></textarea>
             <p v-if="err('description')" class="text-xs text-red-400 mt-1">{{ err('description') }}</p>
           </div>
+
         </CardContent>
       </Card>
     </form>

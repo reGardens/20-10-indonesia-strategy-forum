@@ -194,6 +194,7 @@ class IsfPolitikTest extends TestCase
             'singkatan' => 'PHU',
             'jumlah_kursi' => 35,
             'warna_partai' => '#22c55e',
+            'logo' => '/images/partai/phu.png',
             'urutan' => 10,
             'status' => 'terbit',
         ];

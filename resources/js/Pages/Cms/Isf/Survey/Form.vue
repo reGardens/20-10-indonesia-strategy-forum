@@ -518,7 +518,7 @@ onMounted(() => {
 
           <!-- Thumbnail Survei -->
           <div class="space-y-1.5 pt-1">
-            <Label class="text-xs font-semibold">Thumbnail Survei (Rasio 16:9)</Label>
+            <Label class="text-xs font-semibold">Thumbnail Survei (Rasio 16:9) <span class="text-red-500">*</span></Label>
             <ImageUploadTab
               v-model="form.thumbnail_url"
               aspect-class="aspect-[16/9]"
@@ -526,7 +526,7 @@ onMounted(() => {
               placeholder="https://... atau /images/survei/survei-politik.jpg"
             />
             <p class="text-[11px] text-muted-foreground">
-              Rekomendasi ukuran rasio 16:9 (contoh 1280×720 px), format JPG, PNG, atau WebP (maks. 5 MB). Kosongkan untuk memakai thumbnail default sesuai topik.
+              Rekomendasi ukuran rasio 16:9 (contoh 1280×720 px), format JPG, PNG, atau WebP (maks. 5 MB). Wajib diisi.
             </p>
             <p v-if="errors.thumbnail_url" class="text-xs text-red-500 mt-1">{{ errors.thumbnail_url[0] }}</p>
           </div>

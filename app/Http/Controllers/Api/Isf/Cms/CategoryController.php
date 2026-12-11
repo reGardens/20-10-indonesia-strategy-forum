@@ -3,9 +3,16 @@
 namespace App\Http\Controllers\Api\Isf\Cms;
 
 use App\Http\Requests\Isf\CategoryRequest;
+use App\Models\Isf\Article;
 use App\Models\Isf\Category;
+use App\Models\Isf\Infographic;
+use App\Models\Isf\Letter;
+use App\Models\Isf\MemberReport;
+use App\Services\Isf\IsfCacheService;
+use App\Support\IsfRubrik;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 /**
  * CMS API — Kategori Konten.
@@ -14,7 +21,7 @@ class CategoryController extends CmsResourceController
 {
     protected string $model = Category::class;
 
-    protected array $listColumns = ['id', 'parent_id', 'name', 'slug', 'description', 'color', 'order', 'status', 'updated_at'];
+    protected array $listColumns = ['id', 'parent_id', 'name', 'slug', 'description', 'color', 'order', 'status', 'show_in_menu', 'updated_at'];
 
     protected array $searchColumns = ['name', 'slug', 'description'];
 
@@ -25,6 +32,13 @@ class CategoryController extends CmsResourceController
         return $this->showModel($category);
     }
 
+    public function usage(Category $category): JsonResponse
+    {
+        return response()->json([
+            'data' => $this->computeUsage($category),
+        ]);
+    }
+
     public function store(CategoryRequest $request): JsonResponse
     {
         return $this->storeModel($request->validated());
@@ -32,12 +46,144 @@ class CategoryController extends CmsResourceController
 
     public function update(CategoryRequest $request, Category $category): JsonResponse
     {
-        return $this->updateModel($category, $request->validated());
+        $validated = $request->validated();
+        $oldSlug = (string) $category->slug;
+        $oldParentId = $category->parent_id;
+
+        DB::transaction(function () use ($category, $validated, $oldSlug, $oldParentId) {
+            $category->update($validated);
+            $newSlug = (string) $category->slug;
+
+            if ($oldSlug !== '' && $newSlug !== '' && $oldSlug !== $newSlug) {
+                $this->cascadeSlugUpdate($category, $oldSlug, $newSlug, $oldParentId);
+            }
+        });
+
+        IsfCacheService::clearAll();
+
+        return response()->json(['data' => $category->fresh()]);
     }
 
-    public function destroy(Category $category): Response
+    public function destroy(Category $category): Response|JsonResponse
     {
+        $usage = $this->computeUsage($category);
+        if ($usage['total'] > 0 || ($usage['subcategories'] ?? 0) > 0) {
+            $label = $category->parent_id ? 'sub-kategori' : 'kategori';
+
+            return response()->json([
+                'message' => "Tidak dapat menghapus {$label} \"{$category->name}\" karena masih terhubung dengan konten ({$usage['total']} konten, {$usage['subcategories']} sub-kategori). Harap pindahkan terlebih dahulu kategori & sub-kategori artikel atau konten terkait ke pilihan lain.",
+                'counts' => $usage,
+            ], 422);
+        }
+
         return $this->destroyModel($category);
+    }
+
+    private function resolveParentMatchSlugs(string $slug): array
+    {
+        $normalized = strtolower(trim($slug));
+        if ($normalized === '') {
+            return [];
+        }
+
+        $aliases = [$normalized];
+        if (in_array($normalized, ['kebijakan', 'kebijakan-publik'], true)) {
+            $aliases = array_merge($aliases, ['kebijakan', 'kebijakan-publik', 'ekonomi']);
+        } elseif (in_array($normalized, ['opini', 'opini-publik'], true)) {
+            $aliases = array_merge($aliases, ['opini', 'opini-publik']);
+        } elseif ($normalized === 'hukum') {
+            $aliases = array_merge($aliases, ['hukum', 'ruu']);
+        } elseif ($resolved = IsfRubrik::resolve($normalized)) {
+            $aliases = array_merge($aliases, IsfRubrik::categories($resolved));
+        }
+
+        return array_values(array_unique(array_filter($aliases)));
+    }
+
+    private function computeUsage(Category $category): array
+    {
+        $slug = (string) $category->slug;
+
+        if ($category->parent_id) {
+            $parent = Category::find($category->parent_id);
+            $parentSlugs = $parent ? $this->resolveParentMatchSlugs((string) $parent->slug) : [];
+            $subSlugs = [$slug];
+            if ($parent && in_array($parent->slug, ['opini', 'opini-publik'], true)) {
+                $subSlugs[] = "opini-{$slug}";
+            }
+            $subSlugs = array_values(array_unique($subSlugs));
+
+            $articlesQuery = Article::query()->whereIn('subcategory', $subSlugs);
+            $lettersQuery = Letter::query()->whereIn('subcategory', $subSlugs);
+            if (! empty($parentSlugs)) {
+                $articlesQuery->whereIn('category', $parentSlugs);
+                $lettersQuery->whereIn('category', $parentSlugs);
+            }
+
+            $articles = $articlesQuery->count();
+            $letters = $lettersQuery->count();
+            $other = $letters;
+
+            return [
+                'is_subcategory' => true,
+                'articles' => $articles,
+                'letters' => $letters,
+                'infographics' => 0,
+                'member_reports' => 0,
+                'other_content' => $other,
+                'subcategories' => 0,
+                'total' => $articles + $other,
+            ];
+        }
+
+        $matchSlugs = $this->resolveParentMatchSlugs($slug);
+        $articles = Article::query()->whereIn('category', $matchSlugs)->count();
+        $letters = Letter::query()->whereIn('category', $matchSlugs)->count();
+        $infographics = Infographic::query()->whereIn('category', $matchSlugs)->count();
+        $memberReports = MemberReport::query()->whereIn('category', $matchSlugs)->count();
+        $subcategories = Category::query()->where('parent_id', $category->id)->count();
+        $other = $letters + $infographics + $memberReports;
+
+        return [
+            'is_subcategory' => false,
+            'articles' => $articles,
+            'letters' => $letters,
+            'infographics' => $infographics,
+            'member_reports' => $memberReports,
+            'other_content' => $other,
+            'subcategories' => $subcategories,
+            'total' => $articles + $other,
+        ];
+    }
+
+    private function cascadeSlugUpdate(Category $category, string $oldSlug, string $newSlug, ?int $oldParentId): void
+    {
+        if ($category->parent_id || $oldParentId) {
+            $parentId = $category->parent_id ?? $oldParentId;
+            $parent = $parentId ? Category::find($parentId) : null;
+            $parentSlugs = $parent ? $this->resolveParentMatchSlugs((string) $parent->slug) : [];
+
+            $subMatch = [$oldSlug];
+            if ($parent && in_array($parent->slug, ['opini', 'opini-publik'], true)) {
+                $subMatch[] = "opini-{$oldSlug}";
+            }
+
+            $articleQ = Article::query()->whereIn('subcategory', $subMatch);
+            $letterQ = Letter::query()->whereIn('subcategory', $subMatch);
+            if (! empty($parentSlugs)) {
+                $articleQ->whereIn('category', $parentSlugs);
+                $letterQ->whereIn('category', $parentSlugs);
+            }
+            $articleQ->update(['subcategory' => $newSlug]);
+            $letterQ->update(['subcategory' => $newSlug]);
+
+            return;
+        }
+
+        Article::query()->where('category', $oldSlug)->update(['category' => $newSlug]);
+        Letter::query()->where('category', $oldSlug)->update(['category' => $newSlug]);
+        Infographic::query()->where('category', $oldSlug)->update(['category' => $newSlug]);
+        MemberReport::query()->where('category', $oldSlug)->update(['category' => $newSlug]);
     }
 
     /**

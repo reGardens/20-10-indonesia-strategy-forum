@@ -480,10 +480,11 @@ body {
     display: none !important; /* Chrome, Safari, Edge */
 }
 
-/* Scroll halus & tanpa scroll-snap untuk seluruh halaman (dipertahankan dari main.css). */
+/* Tanpa scroll-snap & scroll-anchoring otomatis untuk mencegah anomali loncatan scroll saat refresh/load asinkron. */
 html, body {
-    scroll-behavior: smooth !important;
+    scroll-behavior: auto !important;
     scroll-snap-type: none !important;
+    overflow-anchor: none !important;
 }
 
 /* ── 4. Tema ISF ─────────────────────────────────────────────────────────────── */
@@ -1455,8 +1456,8 @@ html[data-isf-font="roboto"] .isf-initial-shell header * {
 .isf-initial-shell .isf-no-scrollbar { scrollbar-width: none; }
 .isf-initial-shell .isf-no-scrollbar::-webkit-scrollbar { display: none; }
 .isf-initial-shell header a { color: inherit; text-decoration: inherit; }
-/* = aturan wrap global :where(.isf-theme) di resources/js/assets/isf-theme.css (header Vue berada di dalam .isf-theme) */
-:where(.isf-initial-shell) :where(h1, h2, h3, h4, p, a, li, td, th) { overflow-wrap: anywhere; word-break: break-word; max-width: 100%; padding-right: 1px; }
+/* = aturan wrap global :where(.isf-theme) di bagian 4 (Tema ISF) file ini — header Vue berada di dalam .isf-theme; samakan bila salah satunya diubah. */
+:where(.isf-initial-shell) :where(h1, h2, h3, h4, p, a, li, td, th) { overflow-wrap: break-word; word-break: normal; max-width: 100%; }
 .isf-initial-shell header button { font-family: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-size: 100%; font-weight: inherit; line-height: inherit; letter-spacing: inherit; color: inherit; margin: 0; padding: 0; text-transform: none; -webkit-appearance: button; background-color: transparent; background-image: none; cursor: pointer; }
 .isf-initial-shell header ul { list-style: none; margin: 0; padding: 0; }
 .isf-initial-shell header svg { display: block; vertical-align: middle; }

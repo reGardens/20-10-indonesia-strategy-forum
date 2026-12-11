@@ -295,7 +295,7 @@ onMounted(async () => {
           <!-- Thumbnail Image Upload -->
           <div class="space-y-1.5">
             <Label class="text-xs font-medium text-foreground">
-              Thumbnail Gambar {{ isVertical ? '(Rasio 9:16 Vertikal — TikTok / Reels)' : '(1280x720 px — Rasio 16:9 YouTube)' }}
+              Thumbnail Gambar {{ isVertical ? '(Rasio 9:16 Vertikal — TikTok / Reels)' : '(1280x720 px — Rasio 16:9 YouTube)' }} <span class="text-red-500">*</span>
             </Label>
             <ImageUploadTab
               v-model="form.imageUrl"

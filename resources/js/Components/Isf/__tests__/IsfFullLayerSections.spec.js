@@ -7,10 +7,21 @@ import appRouter from "@/router/index.js";
 let app;
 let root;
 
+// Tabel rute asli (IsfLink memakai router.resolve untuk memilih <router-link>), tetapi komponen
+// halaman diganti stub: push('/beranda') tidak memuat seluruh halaman Beranda + header + footer,
+// sehingga test tidak timeout saat suite berjalan paralel.
+const RouteStub = { render: () => null };
+const stubRoutes = (routes) =>
+    routes.map((r) => ({
+        ...r,
+        ...(r.component ? { component: RouteStub } : {}),
+        ...(r.children ? { children: stubRoutes(r.children) } : {}),
+    }));
+
 async function renderSections(props = {}) {
     const router = createRouter({
         history: createMemoryHistory(),
-        routes: appRouter.options.routes,
+        routes: stubRoutes(appRouter.options.routes),
     });
     await router.push("/beranda");
     await router.isReady();

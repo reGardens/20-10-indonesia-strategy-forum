@@ -1,10 +1,12 @@
 <script setup>
 import { useCmsPagination } from '@/Composables/useCmsPagination'
-import { ref, onMounted } from 'vue'
+import { useCmsBatchSelection } from '@/Composables/useCmsBatchSelection'
+import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
-import { confirmDelete, alertSuccess, alertError } from '@/Composables/useAlert'
+import { confirmDelete, alertSuccess, alertError, confirmAction } from '@/Composables/useAlert'
+import CmsBatchToolbar from '@/Pages/Cms/components/shared/CmsBatchToolbar.vue'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -18,7 +20,8 @@ import {
   TableRow,
   TableHead,
   TableCell,
-  FilterSelect
+  FilterSelect,
+  MultiSelect
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -40,6 +43,31 @@ const statusFilter = ref('')
 const kategoriFilter = ref('')
 const page = useCmsPagination()
 let searchTimeout = null
+
+const {
+  selectionMode,
+  selectedIds,
+  selectedCount,
+  batchBusy,
+  toggleSelectionMode,
+  clearSelection,
+  exitSelectionMode,
+  isSelected,
+  toggleRow,
+  isAllSelected,
+  toggleSelectAll,
+} = useCmsBatchSelection()
+// Data terpilih untuk tabel popup Batch (data di halaman lain tampil sebagai #id).
+const batchSelectedItems = computed(() =>
+  selectedIds.value.map((id) => {
+    const row = (items.value).find((r) => r.id === id)
+    return row ? { id, title: row.name, meta: row.position || '' } : { id, title: '', meta: '' }
+  })
+)
+
+const batchLembagaCategories = ref([])
+const visibleItemIds = computed(() => items.value.map((it) => it.id))
+const batchLembagaOptions = computed(() => lembagaOptions.value.filter((opt) => opt.value !== ''))
 
 const DEFAULT_LEMBAGA_OPTIONS = [
   { value: '', label: 'Semua Lembaga' },
@@ -195,6 +223,52 @@ async function handleDelete(item) {
   }
 }
 
+async function handleBatchMove() {
+  if (!selectedIds.value.length || !batchLembagaCategories.value.length) return
+  const ok = await confirmAction({
+    title: 'Pindahkan Kategori Lembaga',
+    text: `Perbarui kategori lembaga untuk ${selectedIds.value.length} sosok terpilih?`,
+    confirmText: 'Ya, Pindahkan',
+  })
+  if (!ok) return
+  batchBusy.value = true
+  try {
+    const res = await cmsResources.tokoh.batch({
+      action: 'move_category',
+      ids: selectedIds.value,
+      role_categories: batchLembagaCategories.value,
+    })
+    alertSuccess(res.message || 'Kategori lembaga berhasil diperbarui.')
+    exitSelectionMode()
+    batchLembagaCategories.value = []
+    loadData()
+  } catch (err) {
+    alertError(err?.response?.data?.message || 'Gagal memindahkan kategori lembaga.')
+  } finally {
+    batchBusy.value = false
+  }
+}
+
+async function handleBatchDelete() {
+  if (!selectedIds.value.length) return
+  const ok = await confirmDelete(`${selectedIds.value.length} profil sosok terpilih`)
+  if (!ok) return
+  batchBusy.value = true
+  try {
+    const res = await cmsResources.tokoh.batch({
+      action: 'delete',
+      ids: selectedIds.value,
+    })
+    alertSuccess(res.message || 'Sosok terpilih berhasil dihapus.')
+    exitSelectionMode()
+    loadData()
+  } catch (err) {
+    alertError(err?.response?.data?.message || 'Gagal menghapus sosok terpilih.')
+  } finally {
+    batchBusy.value = false
+  }
+}
+
 onMounted(() => {
   loadLembagaOptions()
   loadData()
@@ -261,8 +335,38 @@ onMounted(() => {
           ]"
           @change="onStatusChange"
         />
+
+        <CmsBatchToolbar
+          @start="toggleSelectionMode"
+          :selection-mode="selectionMode"
+          :selected-count="selectedCount"
+          :selected-items="batchSelectedItems"
+          item-label="sosok"
+          meta-label="Jabatan"
+          move-title="Pindah Kategori Lembaga"
+          :busy="batchBusy"
+          :can-move="true"
+          :can-delete="true"
+          :move-disabled="batchLembagaCategories.length === 0"
+          move-label="Pindahkan Lembaga"
+          @move="handleBatchMove"
+          @delete="handleBatchDelete"
+          @close="exitSelectionMode"
+        >
+          <template #move-controls>
+            <div class="sm:col-span-2">
+              <MultiSelect
+                id="batch-tokoh-lembaga"
+                v-model="batchLembagaCategories"
+                :options="batchLembagaOptions"
+                placeholder="Pilih Kategori Lembaga..."
+              />
+            </div>
+          </template>
+        </CmsBatchToolbar>
       </div>
     </div>
+
 
     <!-- Loading & Error -->
     <LoadingIndicator v-if="loading && items.length === 0" text="Memuat daftar sosok..." />
@@ -280,7 +384,19 @@ onMounted(() => {
       >
         <TableHeader>
           <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
-            <TableHead class="w-12 text-center text-xs">#</TableHead>
+            <TableHead :class="[selectionMode ? 'w-20' : 'w-12', 'text-center text-xs']">
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <input
+                  v-if="selectionMode"
+                  type="checkbox"
+                  aria-label="Pilih semua sosok di halaman ini"
+                  class="h-3.5 w-3.5 rounded border-border accent-red-600 cursor-pointer"
+                  :checked="isAllSelected(visibleItemIds)"
+                  @change="toggleSelectAll(visibleItemIds)"
+                />
+                <span>#</span>
+              </div>
+            </TableHead>
             <TableHead class="w-16 text-center text-xs">Foto</TableHead>
             <TableHead class="min-w-[190px] w-[24%]">Sosok & Profil</TableHead>
             <TableHead class="w-40">Lembaga</TableHead>
@@ -305,7 +421,17 @@ onMounted(() => {
             class="hover:bg-muted/30 transition border-b border-border/50"
           >
             <TableCell class="text-center text-xs font-mono text-muted-foreground">
-              {{ (meta.current_page - 1) * meta.per_page + idx + 1 }}
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <input
+                  v-if="selectionMode"
+                  type="checkbox"
+                  :aria-label="`Pilih sosok ${item.name}`"
+                  class="h-3.5 w-3.5 rounded border-border accent-red-600 cursor-pointer"
+                  :checked="isSelected(item.id)"
+                  @change="toggleRow(item.id)"
+                />
+                <span>{{ (meta.current_page - 1) * meta.per_page + idx + 1 }}</span>
+              </div>
             </TableCell>
             <TableCell class="py-2.5 px-2 text-center">
               <div class="w-10 h-10 rounded-full overflow-hidden border border-border bg-muted/60 mx-auto flex items-center justify-center shrink-0 shadow-2xs">

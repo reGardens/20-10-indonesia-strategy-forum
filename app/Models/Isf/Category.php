@@ -25,11 +25,15 @@ class Category extends Model
         'color',
         'order',
         'status',
+        // false = disembunyikan dari menu header & side menu landing page (halaman/konten tetap ada).
+        'show_in_menu',
     ];
 
     protected $attributes = [
         'status' => 'terbit',
         'order' => 0,
+        // show_in_menu sengaja tidak diberi default di sini: default true ada di kolom DB. Default model
+        // akan ikut di-insert oleh migration seed lama yang berjalan sebelum kolom ini dibuat (DB baru/CI).
     ];
 
     protected function casts(): array
@@ -37,6 +41,7 @@ class Category extends Model
         return [
             'parent_id' => 'integer',
             'order' => 'integer',
+            'show_in_menu' => 'boolean',
         ];
     }
 

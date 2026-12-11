@@ -44,6 +44,8 @@ class CategoryRequest extends FormRequest
             'color' => ['nullable', 'string', 'max:50'],
             'order' => ['nullable', 'integer', 'min:0', 'max:999'],
             'status' => $this->statusRules(),
+            // Checkbox "Tampilkan di menu" (header & side menu landing page). Tidak dikirim = nilai lama.
+            'show_in_menu' => ['sometimes', 'boolean'],
         ];
     }
 }

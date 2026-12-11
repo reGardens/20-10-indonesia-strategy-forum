@@ -1,10 +1,10 @@
 <script setup>
 import { useCmsPagination } from '@/Composables/useCmsPagination'
 import { ref, computed, onMounted } from 'vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
-import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
+import { alertSuccess, alertError, confirmDelete, confirmTaxonomyEdit, alertTaxonomyDeleteBlocked } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
@@ -31,7 +31,41 @@ const search = ref('')
 const statusFilter = ref('')
 const currentPage = useCmsPagination()
 const perPage = ref(10)
+const reordering = ref(false)
 let searchTimeout = null
+
+const isFiltered = computed(() => Boolean(search.value || statusFilter.value))
+
+async function moveOrder(index, direction) {
+  const targetIndex = index + direction
+  if (targetIndex < 0 || targetIndex >= items.value.length || reordering.value) return
+  if (isFiltered.value) {
+    alertError('Harap reset pencarian dan filter status untuk mengubah urutan.')
+    return
+  }
+
+  reordering.value = true
+  const original = [...items.value]
+  try {
+    const updated = [...items.value]
+    const temp = updated[index]
+    updated[index] = updated[targetIndex]
+    updated[targetIndex] = temp
+
+    updated.forEach((it, i) => {
+      it.urutan = i + 1
+    })
+    items.value = updated
+
+    await cmsResources.kategoriLembaga.reorder(updated.map((it, i) => ({ id: it.id, urutan: i + 1 })))
+    alertSuccess('Urutan kategori lembaga berhasil diperbarui.')
+  } catch (err) {
+    items.value = original
+    alertError(errorMessage(err, 'Gagal memperbarui urutan kategori lembaga.'))
+  } finally {
+    reordering.value = false
+  }
+}
 
 const paginatedItems = computed(() => {
   const start = (currentPage.value - 1) * perPage.value
@@ -69,7 +103,38 @@ function onStatusChange(status) {
   loadData()
 }
 
+async function handleEdit(item) {
+  try {
+    const usage = await cmsResources.kategoriLembaga.usage(item.id)
+    if ((usage?.total || 0) > 0) {
+      const ok = await confirmTaxonomyEdit({
+        entityLabel: 'Kategori Lembaga',
+        name: item.nama || 'Kategori Lembaga',
+        usage,
+      })
+      if (!ok) return
+    }
+  } catch {
+    // Tetap izinkan navigasi ke edit
+  }
+  router.visit(`/cms/kategori-lembaga/${item.id}/edit`)
+}
+
 async function handleDelete(item) {
+  try {
+    const usage = await cmsResources.kategoriLembaga.usage(item.id)
+    if ((usage?.total || 0) > 0) {
+      await alertTaxonomyDeleteBlocked({
+        entityLabel: 'Kategori Lembaga',
+        name: item.nama || 'Kategori Lembaga',
+        usage,
+      })
+      return
+    }
+  } catch {
+    // Fallback ke konfirmasi standar + validasi 422 backend
+  }
+
   const confirmed = await confirmDelete(
     `Hapus kategori lembaga "${item.nama}"? Kategori ini digunakan untuk filter dan klasifikasi sosok.`
   )
@@ -158,18 +223,17 @@ onMounted(() => {
       >
         <TableHeader>
           <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
-            <TableHead class="w-12 text-center text-xs">#</TableHead>
+            <TableHead class="w-20 text-center text-xs">#</TableHead>
             <TableHead class="min-w-[180px]">Nama Lembaga</TableHead>
-            <TableHead class="w-36">Slug</TableHead>
+            <TableHead class="min-w-[170px] w-48 whitespace-nowrap">Slug</TableHead>
             <TableHead class="min-w-[220px]">Deskripsi Cakupan</TableHead>
-            <TableHead class="w-20 text-center">Urutan</TableHead>
             <TableHead class="w-24 text-center">Status</TableHead>
             <TableHead class="text-right">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="items.length === 0">
-            <TableCell colspan="7" class="text-center py-10 text-muted-foreground text-sm">
+            <TableCell colspan="6" class="text-center py-10 text-muted-foreground text-sm">
               Belum ada kategori lembaga. Klik tombol di atas untuk menambahkan.
             </TableCell>
           </TableRow>
@@ -179,31 +243,55 @@ onMounted(() => {
             class="hover:bg-muted/30 transition border-b border-border/50"
           >
             <TableCell class="text-center font-mono text-xs text-muted-foreground">
-              {{ idx + 1 + (currentPage - 1) * perPage }}
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <span class="font-bold text-foreground min-w-[1.25rem] text-center">
+                  {{ idx + 1 + (currentPage - 1) * perPage }}
+                </span>
+                <div class="inline-flex flex-col gap-0.5">
+                  <button
+                    type="button"
+                    :title="isFiltered ? 'Reset filter untuk mengubah urutan' : 'Pindah Urutan Naik'"
+                    :disabled="(idx + (currentPage - 1) * perPage) === 0 || reordering || isFiltered"
+                    @click="moveOrder(idx + (currentPage - 1) * perPage, -1)"
+                    class="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-25 disabled:cursor-not-allowed transition cursor-pointer"
+                  >
+                    <IconComponent name="ChevronUp" :size="13" />
+                  </button>
+                  <button
+                    type="button"
+                    :title="isFiltered ? 'Reset filter untuk mengubah urutan' : 'Pindah Urutan Turun'"
+                    :disabled="(idx + (currentPage - 1) * perPage) === items.length - 1 || reordering || isFiltered"
+                    @click="moveOrder(idx + (currentPage - 1) * perPage, 1)"
+                    class="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-25 disabled:cursor-not-allowed transition cursor-pointer"
+                  >
+                    <IconComponent name="ChevronDown" :size="13" />
+                  </button>
+                </div>
+              </div>
             </TableCell>
             <TableCell class="py-3 font-semibold text-foreground text-sm">
               {{ item.nama }}
             </TableCell>
-            <TableCell class="font-mono text-xs text-muted-foreground">
+            <TableCell class="font-mono text-xs text-muted-foreground whitespace-nowrap">
               {{ item.slug }}
             </TableCell>
             <TableCell class="text-xs text-muted-foreground line-clamp-2">
               {{ item.deskripsi || '-' }}
-            </TableCell>
-            <TableCell class="text-center font-mono text-xs text-muted-foreground">
-              {{ item.urutan ?? 0 }}
             </TableCell>
             <TableCell class="text-center">
               <StatusBadge :status="item.status" />
             </TableCell>
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">
-                <Link :href="`/cms/kategori-lembaga/${item.id}/edit`">
-                  <Button variant="outline" size="sm" class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center cursor-pointer">
-                    <IconComponent name="Edit" :size="14" class="mr-1" />
-                    Edit
-                  </Button>
-                </Link>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center cursor-pointer"
+                  @click="handleEdit(item)"
+                >
+                  <IconComponent name="Edit" :size="14" class="mr-1" />
+                  Edit
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
