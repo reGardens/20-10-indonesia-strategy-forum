@@ -425,7 +425,7 @@ function showInfografikCategory(item) {
                                         </div>
                                         <h1
                                             id="hero-title"
-                                            class="isf-headline font-headline mt-1 text-left text-[28px] !leading-[1.04] font-bold !text-[#0a0a0a] sm:text-[36px] lg:mt-1.5 lg:text-[48px] xl:text-[58px]"
+                                            class="isf-headline font-headline mt-1 text-left text-[28px] !leading-[1.04] font-bold !text-[#0a0a0a] sm:text-[36px] lg:mt-1.5 lg:text-[48px] xl:text-[50px]"
                                         >
                                             <IsfLink
                                                 v-if="hero.to"
