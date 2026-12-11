@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { Head, Link, router } from '@inertiajs/vue3'
+import { Head, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
@@ -430,23 +430,6 @@ onMounted(() => {
         </CardContent>
       </Card>
 
-      <!-- Bottom action buttons -->
-      <div class="flex items-center justify-end gap-3 pt-2">
-        <Link href="/cms/policy-brief">
-          <Button type="button" variant="outline" size="sm" class="h-9 text-xs">
-            Batal
-          </Button>
-        </Link>
-        <Button
-          type="submit"
-          :disabled="saving"
-          class="h-9 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 shadow-sm"
-        >
-          <IconComponent v-if="saving" name="Refresh" :size="14" class="mr-1.5 animate-spin" />
-          <IconComponent v-else name="Check" :size="14" class="mr-1.5" />
-          {{ saving ? 'Menyimpan...' : (isEdit ? 'Perbarui Policy Brief' : 'Simpan Policy Brief') }}
-        </Button>
-      </div>
     </form>
   </div>
 </template>

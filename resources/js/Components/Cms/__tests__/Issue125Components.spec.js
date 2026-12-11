@@ -5,9 +5,11 @@ import ArticleMultiSelect from '../ArticleMultiSelect.vue'
 import YearRangePicker from '@/Components/UI/YearRangePicker.vue'
 import DateRangePicker from '@/Components/UI/DateRangePicker.vue'
 import MemberSurveyWidget from '@/Components/Isf/Survey/MemberSurveyWidget.vue'
+import SosokView from '@/Pages/Isf/views/SosokView.vue'
 import Tabs from '@/Components/UI/Tabs.vue'
 import { buildSurveyEChartsOption } from '@/Utils/surveyChartOption'
 import * as memberSurveyService from '@/api/services/isfMemberSurveyService'
+import * as isfPublicService from '@/api/services/isfPublicService'
 import { cmsResources } from '@/api/services/isfCmsService'
 
 let app
@@ -199,5 +201,72 @@ describe('Issue 125 New Components & Survey Tabs', () => {
     expect(groupOpt.legend).toBeTruthy()
     expect(groupOpt.series.map((s) => s.name)).toEqual(['Puas', 'Tidak Puas'])
     expect(groupOpt.series.length).toBe(2)
+  })
+
+  it('SosokView hides hardcoded CTAs while loading and routes dynamic CMS categories safely via query string', async () => {
+    let resolveSosok
+    const pendingSosok = new Promise((resolve) => {
+      resolveSosok = resolve
+    })
+    vi.spyOn(isfPublicService, 'getSosok').mockImplementation(() => pendingSosok)
+
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/sosok', component: { render: () => null } },
+        { path: '/sosok/:kategori', component: { render: () => null } },
+        { path: '/beranda', component: { render: () => null } },
+      ],
+    })
+    await router.push('/sosok')
+    await router.isReady()
+
+    app = createApp({
+      render() {
+        return h(SosokView)
+      },
+    })
+    app.use(router)
+    app.mount(root)
+    await nextTick()
+
+    // While loading, hardcoded category pills must not flash
+    expect(root.querySelector('[role="tablist"]')).toBeNull()
+
+    resolveSosok({
+      rubrik: {
+        title: 'Sosok',
+        label: 'Sosok',
+        description: 'Direktori tokoh',
+        kategoriOptions: [
+          { slug: 'semua', name: 'Semua Tokoh' },
+          { slug: 'legislatif', name: 'Legislatif' },
+          { slug: 'politisi', name: 'Politisi' },
+        ],
+        isuOptions: [{ slug: 'semua', name: 'Semua Isu' }],
+      },
+      hero: null,
+      items: [],
+      meta: { currentPage: 1, lastPage: 1, total: 0, perPage: 12 },
+    })
+    await new Promise((r) => setTimeout(r, 30))
+    await nextTick()
+
+    const legBtn = Array.from(root.querySelectorAll('[role="tablist"] button')).find((b) =>
+      b.textContent.includes('Legislatif'),
+    )
+    expect(legBtn).toBeTruthy()
+    legBtn.click()
+    await new Promise((r) => setTimeout(r, 20))
+    await nextTick()
+    expect(router.currentRoute.value.fullPath).toBe('/sosok?kategori=legislatif')
+
+    const polBtn = Array.from(root.querySelectorAll('[role="tablist"] button')).find((b) =>
+      b.textContent.includes('Politisi'),
+    )
+    polBtn.click()
+    await new Promise((r) => setTimeout(r, 20))
+    await nextTick()
+    expect(router.currentRoute.value.fullPath).toBe('/sosok/politisi')
   })
 })

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { Head, Link, router } from '@inertiajs/vue3'
+import { Head, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
@@ -359,23 +359,6 @@ onMounted(() => {
       </CardContent>
     </Card>
 
-      <!-- Action Buttons -->
-      <div class="flex items-center justify-end gap-3 pt-4 border-t border-border">
-        <Link href="/cms/kutipan-publik">
-          <Button type="button" variant="outline" size="sm" :disabled="saving">
-            Batal
-          </Button>
-        </Link>
-        <Button
-          type="submit"
-          :disabled="saving"
-          class="bg-red-600 hover:bg-red-700 text-white font-medium text-sm shadow-sm inline-flex items-center gap-1.5"
-        >
-          <IconComponent v-if="saving" name="Refresh" :size="16" class="animate-spin" />
-          <IconComponent v-else name="DeviceFloppy" :size="16" />
-          <span>{{ saving ? 'Menyimpan...' : (isEdit ? 'Simpan Perubahan' : 'Tambah Kutipan') }}</span>
-        </Button>
-      </div>
     </form>
   </div>
 </template>
