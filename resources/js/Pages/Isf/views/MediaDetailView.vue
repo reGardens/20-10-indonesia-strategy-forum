@@ -8,8 +8,6 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   IconArrowLeft,
-  IconBrandWhatsapp,
-  IconBrandX,
   IconCheck,
   IconCopy,
   IconExternalLink
@@ -215,17 +213,6 @@ async function copyLink() {
     }, 2000)
   }
 }
-
-function shareTwitter() {
-  const text = encodeURIComponent(`${media.value?.title || 'Video Analisis'} — Indonesia Strategy Forum`)
-  const url = encodeURIComponent(window.location.href)
-  window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank', 'noopener,noreferrer')
-}
-
-function shareWhatsApp() {
-  const text = encodeURIComponent(`*${media.value?.title || 'Video Analisis'}*\n\nSimak ulasan lengkapnya di Indonesia Strategy Forum:\n${window.location.href}`)
-  window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank', 'noopener,noreferrer')
-}
 </script>
 
 <template>
@@ -289,31 +276,11 @@ function shareWhatsApp() {
                 type="button"
                 @click="copyLink"
                 title="Salin Tautan"
- class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 transition"
+                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 transition cursor-pointer"
               >
                 <IconCheck v-if="copied" :size="14" class="text-emerald-600" />
                 <IconCopy v-else :size="14" />
                 <span>{{ copied ? 'Tersalin' : 'Salin' }}</span>
-              </button>
-
-              <button
-                type="button"
-                @click="shareWhatsApp"
-                title="Bagikan ke WhatsApp"
- class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-neutral-300 bg-white hover:bg-emerald-50 hover:text-emerald-600 text-neutral-700 transition"
-              >
-                <IconBrandWhatsapp :size="14" />
-                <span class="hidden sm:inline">WhatsApp</span>
-              </button>
-
-              <button
-                type="button"
-                @click="shareTwitter"
-                title="Bagikan ke X"
- class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-700 transition"
-              >
-                <IconBrandX :size="14" />
-                <span class="hidden sm:inline">X (Twitter)</span>
               </button>
             </div>
 
@@ -455,29 +422,11 @@ function shareWhatsApp() {
               type="button"
               @click="copyLink"
               title="Salin Tautan"
- class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 transition"
+              class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 transition cursor-pointer"
             >
               <IconCheck v-if="copied" :size="14" class="text-emerald-600" />
               <IconCopy v-else :size="14" />
               <span>{{ copied ? 'Tersalin' : 'Salin Tautan' }}</span>
-            </button>
-            <button
-              type="button"
-              @click="shareWhatsApp"
-              title="Bagikan ke WhatsApp"
- class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-neutral-300 bg-white hover:bg-emerald-50 hover:text-emerald-600 text-neutral-700 transition"
-            >
-              <IconBrandWhatsapp :size="15" />
-              <span>WhatsApp</span>
-            </button>
-            <button
-              type="button"
-              @click="shareTwitter"
-              title="Bagikan ke X"
- class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-700 transition"
-            >
-              <IconBrandX :size="15" />
-              <span>X (Twitter)</span>
             </button>
           </div>
         </div>
@@ -625,25 +574,6 @@ function shareWhatsApp() {
             </ul>
           </div>
         </section>
-
-        <!-- Executive Briefing Box -->
- <div class="border border-neutral-300 bg-neutral-900 p-5 text-white space-y-3 shadow-sm">
-          <div class="flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-red-500 animate-pulse"></span>
-            <h4 class="text-xs font-bold tracking-wider uppercase text-neutral-300">
-              Executive Briefing ISF
-            </h4>
-          </div>
-          <p class="text-xs text-neutral-300 leading-relaxed">
-            Dapatkan ringkasan intelijen kebijakan, telaah draf regulasi, dan analisis perundang-undangan langsung di email Anda setiap pekan.
-          </p>
-          <router-link
-            to="/register"
-            class="inline-block w-full text-center rounded-xs bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-2 transition shadow-xs"
-          >
-            Daftar Akses Anggota
-          </router-link>
-        </div>
       </aside>
     </article>
   </div>
