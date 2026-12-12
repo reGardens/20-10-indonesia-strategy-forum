@@ -166,7 +166,7 @@ const editor = useEditor({
     ],
     editorProps: {
         attributes: {
-            class: "prose prose-sm dark:prose-invert focus:outline-none max-w-none min-h-[100px] p-3 rounded-md border border-input bg-background text-foreground",
+            class: "prose prose-sm focus:outline-none max-w-none min-h-[100px] p-3 rounded-b-md border border-input",
         },
         transformPastedHTML(html) {
             if (!html || typeof DOMParser === "undefined") return html;
@@ -215,6 +215,22 @@ const initialHighlight = ref("transparent");
 
 const showFontSizePicker = ref(false);
 const showSymbolPicker = ref(false);
+
+// Mode gelap/terang khusus kanvas RichTextEditor (terpisah dari tema CMS global).
+function loadEditorDark() {
+    if (typeof window === "undefined") return false;
+    return window.localStorage?.getItem("isf_rte_dark") === "true";
+}
+const editorDark = ref(loadEditorDark());
+function toggleEditorDark() {
+    editorDark.value = !editorDark.value;
+    if (typeof window !== "undefined") {
+        window.localStorage?.setItem(
+            "isf_rte_dark",
+            editorDark.value ? "true" : "false",
+        );
+    }
+}
 
 const fontSizes = [
     "8px",
@@ -1063,38 +1079,86 @@ async function handleImageUpload(event) {
             >
                 <IconComponent name="Redo" class="w-4 h-4" />
             </button>
+
+            <div class="w-px h-6 bg-border mx-1"></div>
+
+            <!-- Editor Independent Dark/Light Toggle (berbeda dari darkmode CMS global) -->
+            <button
+                @click="toggleEditorDark"
+                class="px-2 py-1 rounded transition-all inline-flex items-center gap-1 text-[11px] font-medium border"
+                :class="
+                    editorDark
+                        ? 'bg-slate-900 text-slate-100 border-slate-700 hover:bg-slate-800'
+                        : 'bg-white text-neutral-800 border-neutral-300 hover:bg-neutral-100'
+                "
+                type="button"
+                data-testid="rte-theme-toggle"
+                :aria-pressed="editorDark ? 'true' : 'false'"
+                :title="
+                    editorDark
+                        ? 'Mode Gelap Editor Aktif — klik untuk Mode Terang (terpisah dari tema CMS)'
+                        : 'Mode Terang Editor Aktif — klik untuk Mode Gelap (terpisah dari tema CMS)'
+                "
+            >
+                <IconComponent :name="editorDark ? 'Moon' : 'Sun'" class="w-3.5 h-3.5" />
+                <span>{{ editorDark ? "Gelap" : "Terang" }}</span>
+            </button>
         </div>
-        <EditorContent :editor="editor" />
+        <div
+            :class="
+                editorDark
+                    ? 'isf-rte-surface isf-rte-surface--dark'
+                    : 'isf-rte-surface isf-rte-surface--light'
+            "
+        >
+            <EditorContent :editor="editor" />
+        </div>
     </div>
 </template>
 
 <style>
-/* Basic Tiptap Styles */
-.ProseMirror {
-    color: hsl(var(--foreground));
+/* Kanvas RichTextEditor dengan mode terang/gelap independen (terpisah dari tema CMS global) */
+.isf-rte-surface--light .ProseMirror {
+    background-color: #ffffff;
+    color: #171717;
+}
+
+.isf-rte-surface--dark .ProseMirror {
+    background-color: #0b1220;
+    color: #f1f5f9;
+}
+
+.isf-rte-surface--dark .ProseMirror :where(h1, h2, h3, h4, h5, h6, strong, b, th) {
+    color: #ffffff;
 }
 
 .ProseMirror :where(p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th) {
     color: inherit;
 }
 
-.dark .ProseMirror [style*="color: rgb(0,"],
-.dark .ProseMirror [style*="color: rgb(1"],
-.dark .ProseMirror [style*="color: rgb(2"],
-.dark .ProseMirror [style*="color: rgb(3"],
-.dark .ProseMirror [style*="color: rgb(4"],
-.dark .ProseMirror [style*="color: #0"],
-.dark .ProseMirror [style*="color: #1"],
-.dark .ProseMirror [style*="color: #2"],
-.dark .ProseMirror [style*="color: #3"],
-.dark .ProseMirror [style*="color: black"] {
-    color: hsl(var(--foreground)) !important;
+.isf-rte-surface--dark .ProseMirror [style*="color: rgb(0,"],
+.isf-rte-surface--dark .ProseMirror [style*="color: rgb(1"],
+.isf-rte-surface--dark .ProseMirror [style*="color: rgb(2"],
+.isf-rte-surface--dark .ProseMirror [style*="color: rgb(3"],
+.isf-rte-surface--dark .ProseMirror [style*="color: rgb(4"],
+.isf-rte-surface--dark .ProseMirror [style*="color: #0"],
+.isf-rte-surface--dark .ProseMirror [style*="color: #1"],
+.isf-rte-surface--dark .ProseMirror [style*="color: #2"],
+.isf-rte-surface--dark .ProseMirror [style*="color: #3"],
+.isf-rte-surface--dark .ProseMirror [style*="color: black"] {
+    color: #f1f5f9 !important;
 }
 
-.dark .ProseMirror [style*="background-color: rgb(255"],
-.dark .ProseMirror [style*="background-color: #fff"],
-.dark .ProseMirror [style*="background-color: white"] {
+.isf-rte-surface--dark .ProseMirror [style*="background-color: rgb(255"],
+.isf-rte-surface--dark .ProseMirror [style*="background-color: #fff"],
+.isf-rte-surface--dark .ProseMirror [style*="background-color: white"] {
     background-color: transparent !important;
+}
+
+.isf-rte-surface--light .ProseMirror [style*="color: rgb(255,"],
+.isf-rte-surface--light .ProseMirror [style*="color: #fff"],
+.isf-rte-surface--light .ProseMirror [style*="color: white"] {
+    color: #171717 !important;
 }
 
 .ProseMirror p.is-editor-empty:first-child::before {

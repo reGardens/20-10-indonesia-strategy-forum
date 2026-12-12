@@ -80,12 +80,12 @@ describe('Sidebar.vue ACL visibility for member role', () => {
     expect(text).toContain('Artikel')
     expect(text).toContain('Aktifitas')
     expect(text).toContain('Report')
-    expect(text).not.toContain('Banner Sorotan')
+    expect(text).not.toContain('Hero Banner')
     expect(text).not.toContain('nav.dashboard')
     expect(text).not.toContain('ACL & Default Role')
   })
 
-  it('shows additional ACL-enabled menus such as Banner Sorotan for member', async () => {
+  it('shows additional ACL-enabled menus such as Hero Banner for member', async () => {
     const el = mountSidebar(['member'], ['artikel', 'banner'], '/cms/banner')
     await nextTick()
 
@@ -93,7 +93,7 @@ describe('Sidebar.vue ACL visibility for member role', () => {
     expect(text).toContain('Konten Member')
     expect(text).toContain('Artikel')
     expect(text).toContain('Beranda & Konten Umum')
-    expect(text).toContain('Banner Sorotan')
+    expect(text).toContain('Hero Banner')
     expect(text).not.toContain('Test Notifikasi')
     expect(text).not.toContain('Kelola Peran')
     expect(text).not.toContain('ACL & Default Role')

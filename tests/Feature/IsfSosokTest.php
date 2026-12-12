@@ -160,10 +160,11 @@ class IsfSosokTest extends TestCase
 
     public function test_cms_validation_blocks_reserved_category_slug(): void
     {
-        $admin = User::first() ?? User::create([
+        $admin = User::create([
             'name' => 'Admin Test',
             'email' => 'admin-test-' . uniqid() . '@example.test',
             'password' => bcrypt('password'),
+            'allowed_features' => ['tokoh'],
         ]);
 
         $response = $this->actingAs($admin)->postJson('/api/cms/tokoh', [

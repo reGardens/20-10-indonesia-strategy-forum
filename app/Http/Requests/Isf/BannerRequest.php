@@ -23,6 +23,7 @@ class BannerRequest extends FormRequest
             'deck' => $this->textRules(false, 1000),
             'to' => $this->linkRules(false),
             'image_url' => $this->urlRules(true),
+            'desktop_image_url' => $this->urlRules(false),
             'image_label' => $this->textRules(false, 255),
             'order' => ['nullable', 'integer', 'min:0', 'max:999'],
             'status' => $this->statusRules(),

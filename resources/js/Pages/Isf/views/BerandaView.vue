@@ -181,13 +181,18 @@ const mediaSorotan = computed(() => {
         return cards.slice(0, 2);
     }
 
-    // LATEST: beberapa media terbaru (urut tanggal rilis), ditampilkan sebagai daftar kecil.
+    // LATEST: media terbaru berdasarkan waktu unggah (created_at / id), fallback publishedAt.
     return [...list]
-        .sort(
-            (a, b) =>
-                new Date(b.publishedAt || b.published_at || 0) -
-                new Date(a.publishedAt || a.published_at || 0),
-        )
+        .sort((a, b) => {
+            const timeB = new Date(
+                b.created_at || b.createdAt || b.publishedAt || b.published_at || 0,
+            ).getTime();
+            const timeA = new Date(
+                a.created_at || a.createdAt || a.publishedAt || a.published_at || 0,
+            ).getTime();
+            if (timeB !== timeA) return timeB - timeA;
+            return (Number(b.id) || 0) - (Number(a.id) || 0);
+        })
         .slice(0, 5);
 });
 
@@ -373,7 +378,7 @@ function showInfografikCategory(item) {
                 <IsfBannerCarousel
                     :slides="bannerSlides"
                     :hot-news="hotNews"
-                    label="Banner sorotan"
+                    label="Hero banner"
                     class="mt-2.5 lg:mt-4"
                 />
 

@@ -22,7 +22,8 @@ import {
   SelectTrigger,
   SelectContent,
   SelectItem,
-  SelectValue
+  SelectValue,
+  Tabs
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -55,8 +56,20 @@ const kickerOptions = computed(() => {
   return list.map(item => ({ value: item, label: item }))
 })
 
-const targetType = ref('/tokoh')
-const targetPath = ref('')
+const LINK_TABS = [
+  { key: 'article', label: 'Pilih Artikel' },
+  { key: 'url', label: 'URL' }
+]
+
+const linkTab = ref('article')
+const articleOptions = ref([])
+const articleSearch = ref('')
+const articlePage = ref(1)
+const articleLastPage = ref(1)
+const articleTotal = ref(0)
+const articleLoading = ref(false)
+const articleLoadingMore = ref(false)
+let articleSearchTimer = null
 
 const { form, err, loading, loadError, saving, save, load } = useCmsForm({
   resource: cmsResources.banner,
@@ -66,6 +79,7 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
     kicker: 'Sorotan',
     title: '',
     to: '',
+    desktop_image_url: '',
     image_url: '',
     image_label: '',
     order: 0,
@@ -73,54 +87,80 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
   }
 })
 
-watch(() => form.to, (val) => {
-  if (!val) {
-    targetType.value = '/tokoh'
-    targetPath.value = ''
-    return
-  }
-  if (val.startsWith('/tokoh/')) {
-    targetType.value = '/tokoh'
-    targetPath.value = val.replace(/^\/tokoh\//, '')
-  } else if (val.startsWith('/artikel/')) {
-    targetType.value = '/artikel'
-    targetPath.value = val.replace(/^\/artikel\//, '')
-  } else if (val.startsWith('/infografik')) {
-    targetType.value = '/infografik'
-    targetPath.value = val.replace(/^\/infografik\/?/, '')
-  } else if (val.startsWith('http://') || val.startsWith('https://')) {
-    targetType.value = 'external'
-    targetPath.value = val
-  } else {
-    targetType.value = 'custom'
-    targetPath.value = val
-  }
-}, { immediate: true })
+function formatCategoryLabel(cat) {
+  const key = String(cat || '').trim().toLowerCase()
+  if (key === 'politik') return 'Politik'
+  if (key === 'hukum' || key === 'ruu') return 'Hukum'
+  if (key === 'kebijakan' || key === 'ekonomi') return 'Kebijakan'
+  if (key === 'opini' || key === 'opini-publik') return 'Opini Publik'
+  return cat ? String(cat) : ''
+}
 
-function updateFormTo() {
-  if (!targetPath.value || !targetPath.value.trim()) {
-    if (targetType.value === '/infografik') {
-      form.to = '/infografik'
-    } else {
-      form.to = ''
-    }
-    return
-  }
-  const cleanPath = targetPath.value.trim().replace(/^\/+/, '')
-  if (targetType.value === '/tokoh') {
-    form.to = `/tokoh/${cleanPath}`
-  } else if (targetType.value === '/artikel') {
-    form.to = `/artikel/${cleanPath}`
-  } else if (targetType.value === '/infografik') {
-    form.to = cleanPath ? `/infografik/${cleanPath}` : '/infografik'
-  } else if (targetType.value === 'external') {
-    form.to = targetPath.value.trim().startsWith('http') ? targetPath.value.trim() : `https://${cleanPath}`
+function buildArticleUrl(article) {
+  if (article?.link_url) return article.link_url
+  const rawCat = String(article?.category || 'kebijakan').trim().toLowerCase()
+  const cat = rawCat === 'ekonomi' ? 'kebijakan' : (rawCat === 'ruu' ? 'hukum' : rawCat)
+  return `/artikel/${cat}/${article?.slug || article?.id}`
+}
+
+async function fetchArticles({ reset = false } = {}) {
+  if (reset) {
+    articlePage.value = 1
+    articleLoading.value = true
   } else {
-    form.to = targetPath.value.trim()
+    articleLoadingMore.value = true
+  }
+  try {
+    const res = await cmsResources.artikel.list({
+      page: articlePage.value,
+      per_page: 10,
+      status: 'terbit',
+      q: articleSearch.value.trim() || undefined
+    })
+    const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+    const meta = res?.meta || {}
+    articleLastPage.value = Number(meta.last_page ?? res?.last_page) || 1
+    articleTotal.value = Number(meta.total ?? res?.total) || rows.length
+
+    if (reset) {
+      articleOptions.value = rows
+    } else {
+      const existingIds = new Set(articleOptions.value.map((a) => a.id))
+      articleOptions.value = [
+        ...articleOptions.value,
+        ...rows.filter((r) => !existingIds.has(r.id))
+      ]
+    }
+  } catch {
+    if (reset) articleOptions.value = []
+  } finally {
+    articleLoading.value = false
+    articleLoadingMore.value = false
   }
 }
 
+function loadMoreArticles() {
+  if (articleLoadingMore.value || articlePage.value >= articleLastPage.value) return
+  articlePage.value += 1
+  fetchArticles({ reset: false })
+}
+
+function onArticleSearchInput() {
+  clearTimeout(articleSearchTimer)
+  articleSearchTimer = setTimeout(() => {
+    fetchArticles({ reset: true })
+  }, 300)
+}
+
+const hasSelectedArticleInList = computed(() => {
+  if (!form.to) return true
+  return articleOptions.value.some((a) => buildArticleUrl(a) === form.to)
+})
+
+// Default selalu di tab Pilih Artikel; user dapat beralih ke tab URL kapan saja.
+
 onMounted(async () => {
+  fetchArticles({ reset: true })
   if (!isEdit.value) {
     try {
       const res = await cmsResources.banner.list({ per_page: 100 })
@@ -135,30 +175,30 @@ onMounted(async () => {
 </script>
 
 <template>
-  <Head :title="(isEdit ? 'Edit Banner Sorotan' : 'Tambah Banner Baru') + ' — Indonesia Strategy Forum'" />
+  <Head :title="(isEdit ? 'Edit Hero Banner' : 'Tambah Hero Banner Baru') + ' — Indonesia Strategy Forum'" />
 
   <div class="p-4 sm:p-6 space-y-6 w-full">
     <CmsFormHeader
       back-href="/cms/banner"
-      :title="isEdit ? 'Edit Banner Sorotan' : 'Tambah Banner Baru'"
-      :subtitle="isEdit ? `Mengubah data banner #${props.id}` : 'Tambahkan slide baru untuk carousel banner sorotan Beranda.'"
-      save-label="Simpan Banner"
+      :title="isEdit ? 'Edit Hero Banner' : 'Tambah Hero Banner Baru'"
+      :subtitle="isEdit ? `Mengubah data hero banner #${props.id}` : 'Tambahkan slide baru untuk carousel hero banner Beranda.'"
+      save-label="Simpan Hero Banner"
       :saving="saving"
       @save="save"
     />
 
     <!-- Loading / Error states -->
-    <LoadingIndicator v-if="loading" text="Memuat data banner..." />
+    <LoadingIndicator v-if="loading" text="Memuat data hero banner..." />
     <ErrorMessage v-else-if="loadError" :message="loadError" @retry="load" />
 
     <!-- Form Content -->
     <form v-else @submit.prevent="save" class="space-y-6">
-      <!-- Informasi Banner Card -->
+      <!-- Informasi Hero Banner Card -->
       <Card class="bg-card border-border shadow-sm">
         <CardHeader class="pb-4">
-          <CardTitle class="text-base font-semibold text-foreground">Informasi Banner</CardTitle>
+          <CardTitle class="text-base font-semibold text-foreground">Informasi Hero Banner</CardTitle>
           <CardDescription class="text-xs text-muted-foreground">
-            Kategori sorotan, nama banner untuk identifikasi di CMS serta tautan tujuan saat banner diklik.
+            Kategori sorotan, nama hero banner untuk identifikasi di CMS serta tautan tujuan saat banner diklik.
           </CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
@@ -195,47 +235,108 @@ onMounted(async () => {
             <p v-if="err('title')" class="text-xs text-red-400 mt-1">{{ err('title') }}</p>
           </div>
 
-          <!-- Tautan Tujuan Banner -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
+          <!-- Tautan Tujuan Banner (2 Tab: Pilih Artikel & URL) -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
               <Label for="target-path" class="text-xs font-medium text-foreground">Tautan Tujuan Banner (Opsional)</Label>
-              <span class="text-[11px] text-muted-foreground">Pilih kategori / jenis tujuan di depan</span>
+              <button
+                v-if="form.to"
+                type="button"
+                @click="form.to = ''"
+                class="text-[11px] text-red-500 hover:underline cursor-pointer"
+              >
+                Kosongkan tautan
+              </button>
             </div>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <div class="w-full sm:w-48 shrink-0">
-                <Select :model-value="targetType" @update:model-value="targetType = $event; updateFormTo()">
-                  <SelectTrigger class="h-9 text-xs font-medium bg-background border-input">
-                    <SelectValue placeholder="Pilih Jenis Tautan" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="/tokoh" class="text-xs font-medium">/tokoh (Profil Tokoh)</SelectItem>
-                    <SelectItem value="/artikel" class="text-xs font-medium">/artikel (Artikel)</SelectItem>
-                    <SelectItem value="/infografik" class="text-xs font-medium">/infografik (Infografik)</SelectItem>
-                    <SelectItem value="external" class="text-xs font-medium">https:// (Tautan Luar)</SelectItem>
-                    <SelectItem value="custom" class="text-xs font-medium">Kustom (Lainnya)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
 
-              <div class="flex-1 relative flex items-center">
-                <span
-                  v-if="['/tokoh', '/artikel', '/infografik'].includes(targetType)"
-                  class="absolute left-3 text-xs font-mono text-muted-foreground/80 pointer-events-none select-none font-medium"
-                >
-                  {{ targetType }}/
-                </span>
-                <Input
-                  id="target-path"
-                  v-model="targetPath"
-                  @input="updateFormTo"
-                  :placeholder="targetType === '/tokoh' ? 'budi-santoso' : (targetType === 'external' ? 'https://example.com' : 'Masukkan slug atau path...')"
-                  :class="[
-                    'h-9 text-xs font-mono w-full',
-                    ['/tokoh', '/artikel', '/infografik'].includes(targetType) ? 'pl-20 sm:pl-20' : 'pl-3'
-                  ]"
-                />
-              </div>
+            <Tabs v-model="linkTab" :tabs="LINK_TABS" />
+
+            <!-- Tab 1: Dropdown / SelectOption Artikel dengan Search & Load More (10 per muatan) -->
+            <div v-if="linkTab === 'article'" class="space-y-2">
+              <Select v-model="form.to">
+                <SelectTrigger id="target-path" class="h-9 text-xs font-medium bg-background border-input">
+                  <SelectValue placeholder="Pilih artikel tujuan..." />
+                </SelectTrigger>
+                <SelectContent class="w-[var(--radix-select-trigger-width)] max-h-80">
+                  <div class="sticky -top-1 -mx-1 -mt-1 z-30 bg-popover px-2.5 pt-2.5 pb-2 border-b border-border shadow-xs">
+                    <div class="relative">
+                      <IconComponent name="Search" :size="13" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                      <Input
+                        v-model="articleSearch"
+                        @input="onArticleSearchInput"
+                        @keydown.stop
+                        placeholder="Cari judul artikel..."
+                        class="h-8 pl-7 text-xs bg-background"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="relative z-0 pt-1">
+                    <div v-if="articleLoading" class="px-3 py-4 text-center text-xs text-muted-foreground">
+                      Memuat artikel...
+                    </div>
+                    <template v-else>
+                      <SelectItem
+                        v-if="form.to && form.to.startsWith('/artikel/') && !hasSelectedArticleInList"
+                        :value="form.to"
+                        class="text-xs font-mono"
+                      >
+                        {{ form.to }}
+                      </SelectItem>
+                      <div v-if="articleOptions.length === 0" class="px-3 py-4 text-center text-xs text-muted-foreground">
+                        Tidak ada artikel yang cocok.
+                      </div>
+                      <SelectItem
+                        v-for="art in articleOptions"
+                        :key="art.id"
+                        :value="buildArticleUrl(art)"
+                        class="text-xs cursor-pointer"
+                      >
+                        <div class="flex items-center justify-between gap-2 w-full min-w-0">
+                          <span class="truncate font-medium">{{ art.title }}</span>
+                          <span
+                            v-if="art.category"
+                            class="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground border border-border"
+                          >
+                            {{ formatCategoryLabel(art.category) }}
+                          </span>
+                        </div>
+                      </SelectItem>
+                    </template>
+                  </div>
+
+                  <div
+                    v-if="articlePage < articleLastPage"
+                    class="sticky -bottom-1 -mx-1 -mb-1 z-30 bg-popover px-3 pt-2 pb-2.5 border-t border-border flex items-center justify-start"
+                  >
+                    <button
+                      type="button"
+                      :disabled="articleLoadingMore"
+                      @pointerdown.stop.prevent
+                      @mousedown.stop.prevent
+                      @click.stop.prevent="loadMoreArticles"
+                      class="text-xs font-medium text-red-500 hover:text-red-600 hover:underline disabled:opacity-50 cursor-pointer bg-transparent border-0 p-0"
+                    >
+                      {{ articleLoadingMore ? 'Memuat...' : `Load more (${articleOptions.length}/${articleTotal})` }}
+                    </button>
+                  </div>
+                </SelectContent>
+              </Select>
+              <p v-if="form.to" class="text-[11px] font-mono text-muted-foreground truncate">
+                Tautan terpilih: {{ form.to }}
+              </p>
             </div>
+
+            <!-- Tab 2: URL Kustom -->
+            <div v-else class="space-y-1.5">
+              <Input
+                id="target-path"
+                v-model="form.to"
+                placeholder="https://example.com atau /tokoh/budi-santoso atau /infografik"
+                class="h-9 text-xs font-mono w-full"
+              />
+            </div>
+
             <p class="text-[11px] text-muted-foreground">
               Ketika pengunjung mengklik gambar banner di Beranda, browser akan menuju tautan ini. Kosongkan jika banner hanya untuk gambar pajangan.
             </p>
@@ -247,34 +348,46 @@ onMounted(async () => {
       <!-- Gambar & SEO Card -->
       <Card class="bg-card border-border shadow-sm">
         <CardHeader class="pb-4">
-          <CardTitle class="text-base font-semibold text-foreground">Gambar & Optimasi SEO</CardTitle>
+          <CardTitle class="text-base font-semibold text-foreground">Gambar &amp; Optimasi SEO</CardTitle>
           <CardDescription class="text-xs text-muted-foreground">
-            Visual banner (disarankan rasio 21:9 atau 16:9), metadata SEO gambar, urutan slide, dan status publikasi.
+            Unggah gambar terpisah untuk tampilan Desktop dan Mobile (disesuaikan dengan rasio landing page), beserta satu metadata SEO gambar, urutan slide, dan status publikasi.
           </CardDescription>
         </CardHeader>
-        <CardContent class="space-y-4">
-          <!-- Image URL — tabbed URL/Upload with preview -->
+        <CardContent class="space-y-5">
+          <!-- Desktop Banner Image -->
           <div class="space-y-1.5">
-            <Label class="text-xs font-medium text-foreground">URL Gambar Banner <span class="text-red-500">*</span></Label>
+            <Label class="text-xs font-medium text-foreground">Gambar Hero Banner Desktop</Label>
+            <ImageUploadTab
+              v-model="form.desktop_image_url"
+              aspect-class="aspect-[4/1]"
+              placeholder="https://images.unsplash.com/... atau /images/..."
+              hint="Sesuaikan dengan tampilan desktop landing page (rasio lebar ~4:1, rekomendasi 1600×400 px atau 1920×430 px), format JPG, PNG, atau WebP (maks. 5 MB). Kosongkan untuk memakai gambar mobile sebagai cadangan."
+            />
+            <p v-if="err('desktop_image_url')" class="text-xs text-red-400 mt-1">{{ err('desktop_image_url') }}</p>
+          </div>
+
+          <!-- Mobile Banner Image (existing image_url) -->
+          <div class="space-y-1.5">
+            <Label class="text-xs font-medium text-foreground">Gambar Hero Banner Mobile <span class="text-red-500">*</span></Label>
             <ImageUploadTab
               v-model="form.image_url"
               aspect-class="aspect-[21/9]"
               placeholder="https://images.unsplash.com/... atau /images/..."
-              hint="Rekomendasi ukuran rasio 21:9 (contoh 1680×720 px), format JPG, PNG, atau WebP (maks. 5 MB). Wajib diisi."
+              hint="Rekomendasi ukuran mobile rasio 21:9 / 16:9 (contoh 800×360 px atau 1200×520 px), format JPG, PNG, atau WebP (maks. 5 MB). Wajib diisi."
             />
             <p v-if="err('image_url')" class="text-xs text-red-400 mt-1">{{ err('image_url') }}</p>
           </div>
 
-          <!-- Alt Text / SEO -->
+          <!-- Single Alt Text / SEO -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
-              <Label for="image_label" class="text-xs font-medium text-foreground">Alt Text Gambar & SEO Title</Label>
+              <Label for="image_label" class="text-xs font-medium text-foreground">Alt Text Gambar &amp; SEO Title</Label>
               <span class="text-[10px] bg-red-600/20 text-red-400 border border-red-500/30 px-1.5 py-0.5 rounded font-mono">SEO Friendly</span>
             </div>
             <Input
               id="image_label"
               v-model="form.image_label"
-              placeholder="Contoh: Banner Sorotan Analisis Regulasi dan Bisnis 2026..."
+              placeholder="Contoh: Hero Banner Analisis Regulasi dan Bisnis 2026..."
               class="h-9 text-xs"
             />
             <p class="text-[11px] text-muted-foreground">

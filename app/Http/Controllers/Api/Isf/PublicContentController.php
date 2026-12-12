@@ -35,6 +35,7 @@ use App\Support\IsfRubrik;
 use App\Models\Isf\Setting;
 use App\Models\Isf\Tokoh;
 use App\Services\Isf\IsfCacheService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -147,6 +148,8 @@ class PublicContentController extends Controller
                     'deck' => $b->deck,
                     'to' => $b->to ?: '#',
                     'imageUrl' => $b->image_url,
+                    'desktopImageUrl' => $b->desktop_image_url ?: $b->image_url,
+                    'mobileImageUrl' => $b->image_url ?: $b->desktop_image_url,
                     'imageLabel' => $b->image_label ?: $b->title,
                 ]);
 
@@ -180,6 +183,10 @@ class PublicContentController extends Controller
                 $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? ($a['published_at'] ?? ($a['publishedAt'] ?? '1970-01-01'))));
                 $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? ($b['published_at'] ?? ($b['publishedAt'] ?? '1970-01-01'))));
                 if ($timeA === $timeB) {
+                    $idCmp = ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
+                    if ($idCmp !== 0) {
+                        return $idCmp;
+                    }
                     return ((int) ($a['order'] ?? 0)) <=> ((int) ($b['order'] ?? 0));
                 }
                 return $timeB <=> $timeA;
@@ -542,7 +549,11 @@ class PublicContentController extends Controller
         $related = array_values(array_filter($activeMedia, fn($it) => (string) ($it['id'] ?? '') !== (string) ($item['id'] ?? '')));
         $related = array_slice($related, 0, 4);
 
-        $recentArticles = Article::query()->terbit()->latest('published_at')->take(4)->get();
+        $recentArticles = Article::query()->terbit()
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->take(4)
+            ->get();
         $recentArticlesFormatted = ArticleResource::collection($recentArticles)->resolve($request);
 
         return response()->json([
@@ -554,7 +565,7 @@ class PublicContentController extends Controller
 
     /**
      * GET /api/isf/media-sorotan
-     * Menyajikan daftar item sorotan terurut berdasarkan berita terbaru (published_at desc) dengan status terbit.
+     * Menyajikan daftar item sorotan terurut berdasarkan unggahan terbaru (created_at desc) dengan status terbit.
      */
     public function mediaSorotan(Request $request): JsonResponse
     {
@@ -567,9 +578,13 @@ class PublicContentController extends Controller
         }
 
         usort($activeMedia, function ($a, $b) {
-            $timeA = strtotime($a['published_at'] ?? ($a['publishedAt'] ?? '1970-01-01'));
-            $timeB = strtotime($b['published_at'] ?? ($b['publishedAt'] ?? '1970-01-01'));
+            $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? ($a['published_at'] ?? ($a['publishedAt'] ?? '1970-01-01'))));
+            $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? ($b['published_at'] ?? ($b['publishedAt'] ?? '1970-01-01'))));
             if ($timeA === $timeB) {
+                $idCmp = ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
+                if ($idCmp !== 0) {
+                    return $idCmp;
+                }
                 return ((int) ($a['order'] ?? 0)) <=> ((int) ($b['order'] ?? 0));
             }
             return $timeB <=> $timeA;
@@ -1604,15 +1619,27 @@ class PublicContentController extends Controller
     }
 
     /**
-     * Helper voter hash untuk Reader Poll.
+     * Helper voter hash untuk Reader Poll (tanpa bergantung User-Agent atau cookie bebas klien).
      */
     protected function getVoterHash(Request $request): string
     {
+        $key = (string) config('app.key');
+        if ($userId = $request->user()?->id) {
+            return hash_hmac('sha256', 'usr:' . $userId, $key);
+        }
+
+        // Validasi signed cookie jika ada (abaikan cookie palsu/unsigned & abaikan User-Agent)
+        $signedCookie = (string) $request->cookie('isf_voter_token', '');
+        if ($signedCookie !== '' && str_contains($signedCookie, '.')) {
+            [$tokenId, $sig] = explode('.', $signedCookie, 2);
+            if ($tokenId !== '' && hash_equals(hash_hmac('sha256', 'vtr:' . $tokenId, $key), $sig)) {
+                return hash_hmac('sha256', 'vtr:' . $tokenId, $key);
+            }
+        }
+
         $ip = $request->ip() ?? '127.0.0.1';
-        $ua = $request->header('User-Agent') ?? 'unknown';
-        $userId = $request->user()?->id ? ('usr:' . $request->user()->id) : '';
-        $cookie = $request->cookie('isf_voter_id') ?? '';
-        return hash('sha256', $ip . '|' . $ua . '|' . $userId . '|' . $cookie);
+
+        return hash_hmac('sha256', 'ip:' . $ip, $key);
     }
 
     /**
@@ -2042,59 +2069,88 @@ class PublicContentController extends Controller
 
         $voterHash = $this->getVoterHash($request);
 
-        // Cek apakah perangkat/voter ini sudah memberikan suara
-        $existing = ReaderPollVote::where('poll_id', $poll->id)
-            ->where('voter_hash', $voterHash)
-            ->first();
+        try {
+            $txResult = DB::transaction(function () use ($id, $optionId, $voterHash, $request) {
+                $poll = ReaderPoll::where('id', $id)->lockForUpdate()->first();
+                if (! $poll) {
+                    return ['status' => 404, 'payload' => ['message' => 'Polling tidak ditemukan.']];
+                }
 
-        if ($existing) {
-            return response()->json([
-                'message' => 'Anda sudah memberikan suara pada jajak pendapat ini.',
-                'voted_option_id' => $existing->option_id,
-                'poll' => $this->formatPollResponse($poll, $voterHash),
-            ], 422);
-        }
+                if ($poll->status !== 'aktif') {
+                    return ['status' => 422, 'payload' => ['message' => 'Polling ini sudah ditutup atau tidak aktif.']];
+                }
 
-        $options = is_array($poll->options) ? $poll->options : [];
-        $found = false;
+                $existing = ReaderPollVote::where('poll_id', $poll->id)
+                    ->where('voter_hash', $voterHash)
+                    ->lockForUpdate()
+                    ->first();
 
-        foreach ($options as &$opt) {
-            $currKey = (string) ($opt['id'] ?? $opt['key'] ?? '');
-            if ($currKey === $optionId) {
-                $opt['votes'] = ((int) ($opt['votes'] ?? 0)) + 1;
-                $found = true;
-                break;
+                if ($existing) {
+                    return [
+                        'status' => 422,
+                        'payload' => [
+                            'message' => 'Anda sudah memberikan suara pada jajak pendapat ini.',
+                            'voted_option_id' => $existing->option_id,
+                            'poll' => $this->formatPollResponse($poll, $voterHash),
+                        ],
+                    ];
+                }
+
+                $options = is_array($poll->options) ? $poll->options : [];
+                $found = false;
+
+                foreach ($options as &$opt) {
+                    $currKey = (string) ($opt['id'] ?? $opt['key'] ?? '');
+                    if ($currKey === $optionId) {
+                        $opt['votes'] = ((int) ($opt['votes'] ?? 0)) + 1;
+                        $found = true;
+                        break;
+                    }
+                }
+                unset($opt);
+
+                if (! $found) {
+                    return ['status' => 422, 'payload' => ['message' => 'Opsi pilihan tidak valid.']];
+                }
+
+                ReaderPollVote::create([
+                    'poll_id' => $poll->id,
+                    'option_id' => $optionId,
+                    'voter_hash' => $voterHash,
+                    'ip_address' => $request->ip(),
+                    'user_id' => $request->user()?->id,
+                ]);
+
+                $poll->options = $options;
+                $poll->total_votes = ((int) $poll->total_votes) + 1;
+                $poll->save();
+
+                return [
+                    'status' => 200,
+                    'payload' => [
+                        'success' => true,
+                        'message' => 'Suara Anda berhasil dicatat. Terima kasih telah berpartisipasi!',
+                        'data' => [
+                            'id' => $poll->id,
+                            'total_votes' => $poll->total_votes,
+                            'voted_option_id' => $optionId,
+                        ],
+                        'voted_option_id' => $optionId,
+                        'poll' => $this->formatPollResponse($poll, $voterHash),
+                    ],
+                ];
+            });
+        } catch (QueryException $e) {
+            if ($e->getCode() === '23000') {
+                return response()->json([
+                    'message' => 'Anda sudah memberikan suara pada jajak pendapat ini.',
+                    'poll' => $this->formatPollResponse($poll, $voterHash),
+                ], 422);
             }
-        }
-        unset($opt);
-
-        if (! $found) {
-            return response()->json(['message' => 'Opsi pilihan tidak valid.'], 422);
+            throw $e;
         }
 
-        ReaderPollVote::create([
-            'poll_id' => $poll->id,
-            'option_id' => $optionId,
-            'voter_hash' => $voterHash,
-            'ip_address' => $request->ip(),
-            'user_id' => $request->user()?->id,
-        ]);
-
-        $poll->options = $options;
-        $poll->total_votes = ((int) $poll->total_votes) + 1;
-        $poll->save();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Suara Anda berhasil dicatat. Terima kasih telah berpartisipasi!',
-            'data' => [
-                'id' => $poll->id,
-                'total_votes' => $poll->total_votes,
-                'voted_option_id' => $optionId,
-            ],
-            'voted_option_id' => $optionId,
-            'poll' => $this->formatPollResponse($poll, $voterHash),
-        ]);
+        return response()->json($txResult['payload'], $txResult['status']);
     }
 
     /**

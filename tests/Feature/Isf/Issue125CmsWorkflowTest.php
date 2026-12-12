@@ -4,14 +4,14 @@ namespace Tests\Feature\Isf;
 
 use App\Models\Isf\Article;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class Issue125CmsWorkflowTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     protected function makeAdmin(): User
     {
@@ -85,14 +85,15 @@ class Issue125CmsWorkflowTest extends TestCase
     public function test_superadmin_password_sync_migration_updates_existing_superadmin_from_config(): void
     {
         Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web']);
+        $testEmail = 'superadmin-test-' . uniqid() . '@gmail.com';
         $superAdmin = User::create([
-            'name' => 'Super Admin',
-            'email' => 'superadmin@gmail.com',
+            'name' => 'Super Admin Test',
+            'email' => $testEmail,
             'password' => Hash::make('old-password-123'),
         ]);
         $superAdmin->assignRole('super-admin');
 
-        config()->set('app.superadmin_email', 'superadmin@gmail.com');
+        config()->set('app.superadmin_email', $testEmail);
         config()->set('app.superadmin_password', 'NewSuperAdminSecret99');
 
         $migration = require database_path('migrations/2026_12_11_000001_update_superadmin_password_from_env.php');
