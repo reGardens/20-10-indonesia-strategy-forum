@@ -47,14 +47,10 @@ class IsfRegisterController extends Controller
                     'allowed_features' => $defaultMemberFeatures,
                 ]);
 
-                // Assign standard 'member' role safely with cache reset
-                try {
-                    app(PermissionRegistrar::class)->forgetCachedPermissions();
-                    $role = Role::firstOrCreate(['name' => 'member', 'guard_name' => 'web']);
-                    $newUser->assignRole($role);
-                } catch (Throwable $roleErr) {
-                    Log::warning('Spatie role assignment warning: ' . $roleErr->getMessage());
-                }
+                // Assign standard 'member' role atomically within transaction (abort on failure)
+                app(PermissionRegistrar::class)->forgetCachedPermissions();
+                $role = Role::firstOrCreate(['name' => 'member', 'guard_name' => 'web']);
+                $newUser->assignRole($role);
 
                 return $newUser;
             });

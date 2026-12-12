@@ -15,7 +15,7 @@ class BannerController extends CmsResourceController
 {
     protected string $model = Banner::class;
 
-    protected array $listColumns = ['id', 'kicker', 'title', 'image_url', 'order', 'status', 'updated_at'];
+    protected array $listColumns = ['id', 'kicker', 'title', 'image_url', 'desktop_image_url', 'order', 'status', 'updated_at'];
 
     protected array $searchColumns = ['title', 'kicker', 'deck'];
 

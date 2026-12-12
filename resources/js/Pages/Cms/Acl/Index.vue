@@ -25,7 +25,7 @@ const props = defineProps({
 });
 
 const features = [
-    { key: "banner", label: "Banner Sorotan", desc: "Kelola carousel banner sorotan di bagian atas beranda publik (judul, kicker, gambar, dan urutan)" },
+    { key: "banner", label: "Hero Banner", desc: "Kelola carousel hero banner di bagian atas beranda publik (judul, kicker, gambar desktop/mobile, dan urutan)" },
     { key: "artikel", label: "Artikel", desc: "Hero beranda, artikel terkini, isu terpopuler, dan konten editorial analitis" },
     { key: "infografik", label: "Infografik", desc: "Grafik data visual, infografik terbaru, dan aset publikasi" },
     { key: "tokoh", label: "Tokoh", desc: "Profil tokoh pekan ini, skor sorotan, jejak legislasi, dan jejaring relasi" },

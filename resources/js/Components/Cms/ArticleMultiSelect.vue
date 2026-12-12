@@ -111,8 +111,8 @@ async function fetchArticles({ reset = false } = {}) {
 
     const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
     const meta = res?.meta || {}
-    lastPage.value = Number(meta.last_page) || 1
-    totalArticles.value = Number(meta.total) || rows.length
+    lastPage.value = Number(meta.last_page ?? res?.last_page) || 1
+    totalArticles.value = Number(meta.total ?? res?.total) || rows.length
 
     if (reset) {
       articles.value = rows

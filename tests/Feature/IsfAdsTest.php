@@ -43,6 +43,7 @@ class IsfAdsTest extends TestCase
             'name' => 'Admin Iklan',
             'email' => 'uji-iklan-' . uniqid() . '@example.test',
             'password' => Hash::make('rahasia-123'),
+            'allowed_features' => ['pengaturan_halaman'],
         ]);
     }
 

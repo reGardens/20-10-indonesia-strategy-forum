@@ -25,12 +25,10 @@ class MemberReportController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        $isOnlyMember = $user->hasRole('member') && !$user->hasAnyRole(['admin', 'editor', 'super-admin']);
-
         $query = MemberReport::with(['user:id,name,email,whatsapp'])
             ->orderByDesc('id');
 
-        if ($isOnlyMember) {
+        if (! $user->isStaff()) {
             $query->where('user_id', $user->id);
         } else {
             // Filter status untuk admin / editor / super-admin
@@ -56,8 +54,20 @@ class MemberReportController extends Controller
             }
         }
 
+        $request->validate([
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $perPage = (int) $request->query('per_page', 15);
         $reports = $query->paginate($perPage);
+
+        $countsBase = MemberReport::query();
+        $query = MemberReport::with(['user:id,name,email,whatsapp'])
+            ->orderByDesc('id');
+
+        if (! $user->isStaff()) {
+            $countsBase->where('user_id', $user->id);
+        }
 
         return response()->json([
             'data' => $reports->items(),
@@ -68,9 +78,9 @@ class MemberReportController extends Controller
                 'total' => $reports->total(),
             ],
             'counts' => [
-                'pending' => MemberReport::where('status', 'pending')->count(),
-                'in_review' => MemberReport::where('status', 'in_review')->count(),
-                'resolved' => MemberReport::where('status', 'resolved')->count(),
+                'pending' => (clone $countsBase)->where('status', 'pending')->count(),
+                'in_review' => (clone $countsBase)->where('status', 'in_review')->count(),
+                'resolved' => (clone $countsBase)->where('status', 'resolved')->count(),
             ],
         ]);
     }
@@ -170,10 +180,15 @@ class MemberReportController extends Controller
     public function show(Request $request, $id): JsonResponse
     {
         $user = $request->user();
-        $isOnlyMember = $user->hasRole('member') && !$user->hasAnyRole(['admin', 'editor', 'super-admin']);
+        if (! $user) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
 
         $query = MemberReport::with(['user:id,name,email,whatsapp']);
-        if ($isOnlyMember) {
+        $query = MemberReport::with(['user:id,name,email,whatsapp'])
+            ->orderByDesc('id');
+
+        if (! $user->isStaff()) {
             $query->where('user_id', $user->id);
         }
 
@@ -193,7 +208,7 @@ class MemberReportController extends Controller
     public function update(Request $request, $id): JsonResponse
     {
         $user = $request->user();
-        if ($user->hasRole('member') && !$user->hasAnyRole(['admin', 'editor', 'super-admin'])) {
+        if (! $user || ! $user->isStaff()) {
             return response()->json(['message' => 'Akses ditolak.'], 403);
         }
 

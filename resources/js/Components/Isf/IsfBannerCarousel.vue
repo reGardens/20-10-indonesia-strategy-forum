@@ -35,7 +35,7 @@ const props = defineProps({
     },
     label: {
         type: String,
-        default: "Banner sorotan",
+        default: "Hero banner",
     },
     class: {
         type: String,
@@ -212,12 +212,33 @@ onBeforeUnmount(() => {
                     <IsfLink
                         :to="slide.to || '#'"
                         :title="slide.imageLabel || slide.title || 'Buka tautan banner'"
-                        :aria-label="`Buka banner: ${slide.imageLabel || slide.title || 'Banner Sorotan'}`"
+                        :aria-label="`Buka banner: ${slide.imageLabel || slide.title || 'Hero Banner'}`"
                         class="group block relative w-full overflow-hidden h-[clamp(140px,20vh,190px)] sm:h-[clamp(220px,31vh,320px)] lg:h-[clamp(280px,40vh,430px)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2 select-none"
                     >
+                        <template v-if="slide.desktopImageUrl && slide.desktopImageUrl !== (slide.mobileImageUrl || slide.imageUrl)">
+                            <ImagePlaceholder
+                                :label="slide.imageLabel || slide.title || 'Hero Banner'"
+                                :src="slide.desktopImageUrl"
+                                :priority="i === 0"
+                                aspect="banner"
+                                bare
+                                fill
+                                class="hidden lg:block h-full w-full pointer-events-none select-none transition-transform duration-300 ease-out group-hover:scale-[1.008]"
+                            />
+                            <ImagePlaceholder
+                                :label="slide.imageLabel || slide.title || 'Hero Banner'"
+                                :src="slide.mobileImageUrl || slide.imageUrl || ''"
+                                :priority="i === 0"
+                                aspect="banner"
+                                bare
+                                fill
+                                class="lg:hidden h-full w-full pointer-events-none select-none transition-transform duration-300 ease-out group-hover:scale-[1.008]"
+                            />
+                        </template>
                         <ImagePlaceholder
-                            :label="slide.imageLabel || slide.title || 'Banner Sorotan'"
-                            :src="slide.imageUrl || ''"
+                            v-else
+                            :label="slide.imageLabel || slide.title || 'Hero Banner'"
+                            :src="slide.desktopImageUrl || slide.imageUrl || ''"
                             :priority="i === 0"
                             aspect="banner"
                             bare

@@ -216,9 +216,13 @@ class SettingController extends Controller
         $sort = (string) $request->input('sort', '');
         if ($sort === 'latest' || $sort === 'published_at' || $sort === 'newest') {
             usort($items, function ($a, $b) {
-                $timeA = strtotime($a['published_at'] ?? $a['publishedAt'] ?? '1970-01-01');
-                $timeB = strtotime($b['published_at'] ?? $b['publishedAt'] ?? '1970-01-01');
+                $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? ($a['published_at'] ?? ($a['publishedAt'] ?? '1970-01-01'))));
+                $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? ($b['published_at'] ?? ($b['publishedAt'] ?? '1970-01-01'))));
                 if ($timeA === $timeB) {
+                    $idCmp = ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
+                    if ($idCmp !== 0) {
+                        return $idCmp;
+                    }
                     return ((int) ($a['order'] ?? 0)) <=> ((int) ($b['order'] ?? 0));
                 }
                 return $timeB <=> $timeA;
@@ -305,6 +309,7 @@ class SettingController extends Controller
             'is_popular' => (bool) ($validated['is_popular'] ?? false),
             'duration' => $validated['duration'] ?? '',
             'label' => $validated['label'] ?? '',
+            'created_at' => now()->toIso8601String(),
             'to' => '/media/' . $nextId,
         ];
 
@@ -570,9 +575,9 @@ class SettingController extends Controller
         $categoriesBySlug = Category::query()->terbit()->pluck('name', 'slug')->all();
 
         $articles = Article::query()->terbit()
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(15)
+            ->limit(200)
             ->get(['id', 'slug', 'title', 'category', 'link_url', 'published_at'])
             ->map(function ($a) use ($categoriesBySlug) {
                 $catSlug = strtolower(trim((string) $a->category));
@@ -596,7 +601,7 @@ class SettingController extends Controller
         $categoriesBySlug = Category::query()->terbit()->pluck('name', 'slug')->all();
 
         $articles = Article::query()->terbit()
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(5)
             ->get();
@@ -778,9 +783,9 @@ class SettingController extends Controller
     public function getTopRankArticleOptions(): JsonResponse
     {
         $articles = Article::query()->terbit()
-            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(50)
+            ->limit(200)
             ->get(['id', 'title', 'slug', 'category', 'author_name', 'summary', 'body', 'image_url', 'published_at'])
             ->map(function ($a) {
                 return [
@@ -807,7 +812,7 @@ class SettingController extends Controller
         $items = $beranda['topRank'] ?? [];
 
         if (empty($items)) {
-            $defaultArticles = Article::query()->terbit()->orderByDesc('published_at')->limit(3)->get();
+            $defaultArticles = Article::query()->terbit()->orderByDesc('created_at')->orderByDesc('id')->limit(3)->get();
             $items = [
                 [
                     'rank' => 1,

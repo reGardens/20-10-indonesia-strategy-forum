@@ -89,8 +89,8 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Features granted when no custom ACL is stored for a role/user.
-     * Member defaults to ['artikel'] to match the active CMS Member menu; staff roles default to all ISF_FEATURES.
+     * Features granted when no custom ACL is stored for a specific role.
+     * Member defaults to ['artikel']; staff roles default to all ISF_FEATURES; null/unknown role is fail-closed ([]).
      *
      * @return list<string>
      */
@@ -100,7 +100,19 @@ class User extends Authenticatable implements MustVerifyEmail
             return ['artikel'];
         }
 
-        return self::ISF_FEATURES;
+        if (in_array($roleName, ['super-admin', 'admin', 'editor'], true)) {
+            return self::ISF_FEATURES;
+        }
+
+        return [];
+    }
+
+    /**
+     * Positive staff check (explicit role whitelist instead of negated member role).
+     */
+    public function isStaff(): bool
+    {
+        return $this->hasAnyRole(['super-admin', 'admin', 'editor']);
     }
 
     /**
@@ -178,6 +190,10 @@ class User extends Authenticatable implements MustVerifyEmail
 
         if (in_array('member', $roleNames, true) && count($roleNames) === 1) {
             return self::defaultFeatures('member');
+        }
+
+        if (! empty(array_intersect($roleNames, ['super-admin', 'admin', 'editor']))) {
+            return self::defaultFeatures('admin');
         }
 
         return null;

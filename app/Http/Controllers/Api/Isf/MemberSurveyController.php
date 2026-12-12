@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\Isf;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Isf\MemberSurveyResponseRequest;
 use App\Models\Isf\Survey;
 use App\Models\Isf\SurveyResponse;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -207,7 +209,7 @@ class MemberSurveyController extends Controller
     /**
      * POST /api/isf/member/survei/{id}/draft — Simpan draf jawaban sementara (Auto-Save / Simpan).
      */
-    public function saveDraft(Request $request, $id): JsonResponse
+    public function saveDraft(MemberSurveyResponseRequest $request, $id): JsonResponse
     {
         $survey = $this->findSurvey($id);
         if (!$survey) {
@@ -219,42 +221,51 @@ class MemberSurveyController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        // Cek double-voting / sudah selesai: Draf tidak boleh menimpa jawaban yang sudah final
-        $existing = SurveyResponse::where('survey_id', $survey->id)
-            ->where('user_id', $user->id)
-            ->first();
+        $validated = $request->validated();
 
-        if ($existing && $existing->status === 'completed') {
+        $result = DB::transaction(function () use ($survey, $user, $validated) {
+            // Kunci baris respons agar draf tidak menimpa jawaban final akibat race condition
+            $existing = SurveyResponse::where('survey_id', $survey->id)
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing && $existing->status === 'completed') {
+                return null;
+            }
+
+            return SurveyResponse::updateOrCreate(
+                [
+                    'survey_id' => $survey->id,
+                    'user_id' => $user->id,
+                ],
+                [
+                    'status' => 'draft',
+                    'answers' => $validated['answers'] ?? [],
+                    'demographics' => $validated['demographics'] ?? [],
+                    'current_step' => (int) ($validated['current_step'] ?? 1),
+                ]
+            );
+        });
+
+        if (! $result) {
             return response()->json([
                 'message' => 'Survei ini sudah diselesaikan dan tidak dapat diubah kembali.',
             ], 422);
         }
 
-        $response = SurveyResponse::updateOrCreate(
-            [
-                'survey_id' => $survey->id,
-                'user_id' => $user->id,
-            ],
-            [
-                'status' => 'draft',
-                'answers' => $request->input('answers', []),
-                'demographics' => $request->input('demographics', []),
-                'current_step' => (int) $request->input('current_step', 1),
-            ]
-        );
-
         return response()->json([
             'success' => true,
             'message' => 'Draf berhasil disimpan.',
             'saved_at' => now()->format('H:i:s'),
-            'response_id' => $response->id,
+            'response_id' => $result->id,
         ]);
     }
 
     /**
      * POST /api/isf/member/survei/{id}/submit — Kirim jawaban final dengan pencegahan double-voting.
      */
-    public function submit(Request $request, $id): JsonResponse
+    public function submit(MemberSurveyResponseRequest $request, $id): JsonResponse
     {
         $survey = $this->findSurvey($id);
         if (!$survey) {
@@ -266,21 +277,11 @@ class MemberSurveyController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        // 1. Pencegahan Double-Voting (Satu Akun, Satu Suara)
-        $existing = SurveyResponse::where('survey_id', $survey->id)
-            ->where('user_id', $user->id)
-            ->first();
+        $validated = $request->validated();
+        $answers = $validated['answers'] ?? [];
+        $demographics = $validated['demographics'] ?? [];
 
-        if ($existing && $existing->status === 'completed') {
-            return response()->json([
-                'message' => 'Anda sudah pernah mengisi survei ini. Satu akun hanya dapat memberikan satu suara.',
-            ], 422);
-        }
-
-        $answers = $request->input('answers', []);
-        $demographics = $request->input('demographics', []);
-
-        // 2. Validasi Pertanyaan Wajib (Required)
+        // 1. Validasi Pertanyaan Wajib (Required)
         $questions = is_array($survey->questions) ? $survey->questions : [];
         $errors = [];
 
@@ -298,7 +299,7 @@ class MemberSurveyController extends Controller
             }
         }
 
-        // 3. Validasi Data Demografi Wajib
+        // 2. Validasi Data Demografi Wajib
         if (empty($demographics['age'])) {
             $errors['demographics.age'] = 'Kelompok usia wajib dipilih untuk analisis segmen data.';
         }
@@ -316,21 +317,48 @@ class MemberSurveyController extends Controller
             ], 422);
         }
 
-        // 4. Simpan Final Jawaban secara Atomik
-        DB::transaction(function () use ($survey, $user, $answers, $demographics) {
-            SurveyResponse::updateOrCreate(
-                [
-                    'survey_id' => $survey->id,
-                    'user_id' => $user->id,
-                ],
-                [
-                    'status' => 'completed',
-                    'answers' => $answers,
-                    'demographics' => $demographics,
-                    'completed_at' => now(),
-                ]
-            );
-        });
+        // 3. Simpan Final Jawaban secara Atomik dengan Row Lock (Pencegahan Race Condition & Double-Voting)
+        try {
+            $saved = DB::transaction(function () use ($survey, $user, $answers, $demographics) {
+                $existing = SurveyResponse::where('survey_id', $survey->id)
+                    ->where('user_id', $user->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existing && $existing->status === 'completed') {
+                    return false;
+                }
+
+                SurveyResponse::updateOrCreate(
+                    [
+                        'survey_id' => $survey->id,
+                        'user_id' => $user->id,
+                    ],
+                    [
+                        'status' => 'completed',
+                        'answers' => $answers,
+                        'demographics' => $demographics,
+                        'completed_at' => now(),
+                    ]
+                );
+
+                return true;
+            });
+        } catch (QueryException $e) {
+            // Tangkap benturan unique key (survey_id, user_id) bila dua request submit pertama tiba bersamaan
+            if ($e->getCode() === '23000') {
+                return response()->json([
+                    'message' => 'Anda sudah pernah mengisi survei ini. Satu akun hanya dapat memberikan satu suara.',
+                ], 422);
+            }
+            throw $e;
+        }
+
+        if (! $saved) {
+            return response()->json([
+                'message' => 'Anda sudah pernah mengisi survei ini. Satu akun hanya dapat memberikan satu suara.',
+            ], 422);
+        }
 
         return response()->json([
             'success' => true,

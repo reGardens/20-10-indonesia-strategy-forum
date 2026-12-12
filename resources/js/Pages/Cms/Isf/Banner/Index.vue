@@ -129,7 +129,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <Head title="Kelola Banner Sorotan — Indonesia Strategy Forum" />
+  <Head title="Kelola Hero Banner — Indonesia Strategy Forum" />
 
   <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header -->
@@ -137,17 +137,17 @@ onMounted(() => {
       <div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
           <IconComponent name="Slideshow" :size="22" class="text-red-500 shrink-0" />
-          Kelola Banner Sorotan
+          Kelola Hero Banner
         </h1>
         <p class="text-xs text-muted-foreground mt-0.5">
-          Atur carousel banner utama di bagian atas Beranda publik ISF (nama, gambar, tautan tujuan, dan urutan rotasi).
+          Atur carousel hero banner utama di bagian atas Beranda publik ISF (nama, gambar desktop &amp; mobile, tautan tujuan, dan urutan rotasi).
         </p>
       </div>
       <div class="shrink-0">
         <Link href="/cms/banner/create">
           <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 bg-red-600 hover:bg-red-700 text-white font-semibold shadow-sm inline-flex items-center gap-1.5">
             <IconComponent name="Plus" :size="15" />
-            <span>Tambah Banner</span>
+            <span>Tambah Hero Banner</span>
           </Button>
         </Link>
       </div>
@@ -180,7 +180,7 @@ onMounted(() => {
     </div>
 
     <!-- Loading & Error -->
-    <LoadingIndicator v-if="loading" text="Memuat banner sorotan..." />
+    <LoadingIndicator v-if="loading" text="Memuat hero banner..." />
     <ErrorMessage v-else-if="errorMsg" :message="errorMsg" @retry="loadData" />
 
     <!-- Table -->
@@ -246,8 +246,8 @@ onMounted(() => {
             <TableCell>
               <div class="w-24 h-14 rounded overflow-hidden bg-neutral-900 border border-border/60 flex items-center justify-center">
                 <img
-                  v-if="item.image_url"
-                  :src="item.image_url"
+                  v-if="item.desktop_image_url || item.image_url"
+                  :src="item.desktop_image_url || item.image_url"
                   :alt="item.title"
                   class="w-full h-full object-cover"
                   loading="lazy"

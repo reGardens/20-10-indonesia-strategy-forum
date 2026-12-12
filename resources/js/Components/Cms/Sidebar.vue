@@ -106,7 +106,7 @@ const menuGroups = computed(() => {
         collapsible: true,
         items: [
             {
-                label: locale.value === "id" ? "Banner Sorotan" : "Hero Banners",
+                label: locale.value === "id" ? "Hero Banner" : "Hero Banners",
                 href: "/cms/banner",
                 icon: "Slideshow",
                 visible: hasFeature("banner"),

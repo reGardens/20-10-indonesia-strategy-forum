@@ -107,7 +107,7 @@ class BerandaSectionsCmsTest extends TestCase
     public function test_media_sorotan_label_and_duration_are_saved_and_shown_in_video_section(): void
     {
         $this->actingAs(User::create([
-            'name' => 'Admin Uji', 'email' => 'uji-media-' . uniqid() . '@example.test', 'password' => Hash::make('rahasia-123'),
+            'name' => 'Admin Uji', 'email' => 'uji-media-' . uniqid() . '@example.test', 'password' => Hash::make('rahasia-123'), 'allowed_features' => ['pengaturan_halaman'],
         ]));
 
         $this->postJson('/api/cms/media-sorotan', ['title' => 'Uji Video', 'duration' => '18:4x'])
@@ -142,7 +142,7 @@ class BerandaSectionsCmsTest extends TestCase
     public function test_media_sorotan_latest_sorting_and_api(): void
     {
         $this->actingAs(User::create([
-            'name' => 'Admin Uji Berita', 'email' => 'uji-berita-' . uniqid() . '@example.test', 'password' => Hash::make('rahasia-123'),
+            'name' => 'Admin Uji Berita', 'email' => 'uji-berita-' . uniqid() . '@example.test', 'password' => Hash::make('rahasia-123'), 'allowed_features' => ['pengaturan_halaman'],
         ]));
 
         $form = [

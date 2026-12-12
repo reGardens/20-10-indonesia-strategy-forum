@@ -14,7 +14,7 @@ class Banner extends Model
     use CleansUpLocalMedia, HasPublishStatus;
 
     /** @var string[] */
-    public static array $mediaUrlFields = ['image_url'];
+    public static array $mediaUrlFields = ['image_url', 'desktop_image_url'];
 
     protected $table = 'isf_banners';
 
@@ -24,6 +24,7 @@ class Banner extends Model
         'deck',
         'to',
         'image_url',
+        'desktop_image_url',
         'image_label',
         'order',
         'status',

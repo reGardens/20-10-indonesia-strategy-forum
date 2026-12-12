@@ -111,9 +111,11 @@ const currentDateStr = computed(() => {
 
 // ─── Scroll state ────────────────────────────────────────────────────────────
 const isScrolled = ref(false);
+const isNavHidden = ref(false);
+let lastScrollY = 0;
 let scrollTicking = false;
 
-// Fixed Row 3 hysteresis thresholds (~130px): collapse at 65px, expand at 20px
+// Fixed Row 3 hysteresis thresholds (~130px): collapse masthead at 65px, reveal nav immediately on upward scroll
 const collapseThreshold = 65;
 const expandThreshold = 20;
 
@@ -127,13 +129,27 @@ function handleScroll() {
             scrollTicking = false;
             return;
         }
-        const y = window.scrollY;
+        const y = Math.max(0, window.scrollY || 0);
+        const delta = y - lastScrollY;
+
         if (!isScrolled.value && y > collapseThreshold) {
             isScrolled.value = true;
             searchOpen.value = false;
         } else if (isScrolled.value && y <= expandThreshold) {
             isScrolled.value = false;
         }
+
+        // Scroll ke bawah menyembunyikan nav row; scroll ke atas memunculkannya kembali
+        if (y <= expandThreshold) {
+            isNavHidden.value = false;
+        } else if (y > collapseThreshold && delta > 4) {
+            isNavHidden.value = true;
+            searchOpen.value = false;
+        } else if (delta < -4) {
+            isNavHidden.value = false;
+        }
+
+        lastScrollY = y;
         scrollTicking = false;
     });
 }
@@ -364,6 +380,7 @@ function handleGlobalKeydown(e) {
 
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 onMounted(() => {
+    lastScrollY = Math.max(0, window.scrollY || 0);
     window.addEventListener("keydown", handleGlobalKeydown);
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", updateSpacerHeight, { passive: true });
@@ -399,6 +416,7 @@ onBeforeUnmount(() => {
 
 watch(() => route?.fullPath, () => {
     menuOpen.value = false;
+    isNavHidden.value = false;
 });
 
 defineExpose({
@@ -447,7 +465,7 @@ defineExpose({
         :class="[
             'isf-header fixed top-0 left-0 right-0 z-50 w-full bg-isf-navy text-white',
             'isf-font-' + currentFont,
-            { 'isf-header--scrolled': isScrolled },
+            { 'isf-header--scrolled': isScrolled, 'isf-header--nav-hidden': isNavHidden },
         ]"
         style="overflow-anchor: none;"
     >
@@ -886,13 +904,13 @@ defineExpose({
     pointer-events: auto;
 }
 
-/* ── Nav row: collapse when scrolled ────────────────────────────────────── */
+/* ── Nav row: hide only while scrolling down, reveal when scrolling up ────── */
 .isf-nav-row {
     max-height: 3.25rem; /* ~52px matches nav row exactly */
     opacity: 1;
     transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
 }
-.isf-header--scrolled .isf-nav-row {
+.isf-header--nav-hidden .isf-nav-row {
     max-height: 0;
     opacity: 0;
     pointer-events: none;
