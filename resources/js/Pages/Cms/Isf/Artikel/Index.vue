@@ -8,6 +8,7 @@ import { confirmDelete, alertSuccess, alertError, confirmAction } from '@/Compos
 import Swal from 'sweetalert2'
 import { useCmsPagination } from '@/Composables/useCmsPagination'
 import { useCmsBatchSelection } from '@/Composables/useCmsBatchSelection'
+import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import CmsBatchToolbar from '@/Pages/Cms/components/shared/CmsBatchToolbar.vue'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LiveBadge from '@/Pages/Cms/components/shared/LiveBadge.vue'
@@ -28,6 +29,8 @@ import {
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 defineOptions({ layout: CmsLayout })
+
+const { canCreate, canEdit, canDelete } = useFeaturePermission('artikel')
 
 const inertiaPage = usePage()
 const authUser = computed(() => inertiaPage.props.auth?.user)
@@ -423,7 +426,7 @@ onMounted(() => {
           {{ isMember ? 'Kelola dan tulis artikel Anda untuk dikurasi redaksi Indonesia Strategy Forum.' : 'Kelola berita, opini kebijakan, artikel hero, serta blok fakta kunci untuk halaman publik.' }}
         </p>
       </div>
-      <Link href="/cms/artikel/create" class="shrink-0">
+      <Link v-if="canCreate" href="/cms/artikel/create" class="shrink-0">
         <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5">
           <IconComponent name="Plus" :size="15" />
           <span>Tambah Artikel</span>
@@ -476,6 +479,7 @@ onMounted(() => {
         />
 
         <CmsBatchToolbar
+          v-if="canEdit || (canDelete && !isMember)"
           @start="toggleSelectionMode"
           :selection-mode="selectionMode"
           :selected-count="selectedCount"
@@ -483,8 +487,8 @@ onMounted(() => {
           item-label="artikel"
           meta-label="Kategori"
           :busy="batchBusy"
-          :can-move="true"
-          :can-delete="!isMember"
+          :can-move="canEdit"
+          :can-delete="canDelete && !isMember"
           :move-disabled="!batchCategory"
           move-label="Pindahkan"
           move-title="Pindah Kategori & Sub-Kategori"
@@ -844,9 +848,9 @@ onMounted(() => {
                   </Button>
                 </Link>
 
-                <!-- Edit (artikel regular dan artikel member bisa diedit oleh admin & super-admin) -->
+                <!-- Edit (artikel regular dan artikel member bisa diedit oleh admin & super-admin sesuai ACL edit) -->
                 <Button
-                  v-if="!isMember"
+                  v-if="!isMember && canEdit"
                   type="button"
                   variant="outline"
                   size="sm"
@@ -857,9 +861,9 @@ onMounted(() => {
                   Edit
                 </Button>
 
-                <!-- Hapus (artikel regular dan artikel member bisa dihapus oleh admin & super-admin) -->
+                <!-- Hapus (artikel regular dan artikel member bisa dihapus oleh admin & super-admin sesuai ACL delete) -->
                 <Button
-                  v-if="!isMember"
+                  v-if="!isMember && canDelete"
                   variant="outline"
                   size="sm"
                   class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"

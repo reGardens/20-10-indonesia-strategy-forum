@@ -37,7 +37,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'kutipan_publik',
         'surat_pembaca',
         'survei',
+        'qris',
     ];
+
+    public const CRUD_ACTIONS = ['create', 'edit', 'delete'];
 
     /**
      * Role yang bisa dipilih di Kelola Pengguna (Issue #42: user → member, tambah admin).
@@ -60,6 +63,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'email_verified_at',
         'password',
         'allowed_features',
+        'crud_permissions',
     ];
 
     /**
@@ -83,6 +87,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'allowed_features' => 'array',
+            'crud_permissions' => 'array',
             'age_verified' => 'boolean',
             'whatsapp_verified_at' => 'datetime',
         ];
@@ -152,6 +157,37 @@ class User extends Authenticatable implements MustVerifyEmail
                 ->value('default_features');
 
             return self::decodeRoleFeatures($raw);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Return configured default CRUD permissions for a specific role name, or null if unset.
+     *
+     * @return array<string, array{create: bool, edit: bool, delete: bool}>|null
+     */
+    public static function defaultCrudPermissionsForRole(string $roleName): ?array
+    {
+        if ($roleName === 'super-admin') {
+            return self::mergeCrudPermissions(self::ISF_FEATURES);
+        }
+
+        try {
+            $role = \Spatie\Permission\Models\Role::query()
+                ->where('name', $roleName)
+                ->where('guard_name', 'web')
+                ->first(['active_features', 'default_features', 'default_crud_permissions']);
+
+            if (! $role) {
+                return null;
+            }
+
+            $features = self::decodeRoleFeatures($role->default_features ?? null)
+                ?? self::defaultFeatures($roleName);
+            $decodedCrud = self::decodeCrudPermissions($role->default_crud_permissions ?? null);
+
+            return empty($decodedCrud) ? null : self::mergeCrudPermissions($features, $decodedCrud);
         } catch (\Throwable) {
             return null;
         }
@@ -228,6 +264,138 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         return in_array($feature, $this->features(), true);
+    }
+
+    /**
+     * Normalize stored CRUD permissions map: ['artikel' => ['create' => true, 'edit' => true, 'delete' => false]].
+     *
+     * @return array<string, array{create: bool, edit: bool, delete: bool}>
+     */
+    public static function decodeCrudPermissions(mixed $raw): array
+    {
+        if (is_null($raw)) {
+            return [];
+        }
+
+        $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($decoded as $feature => $actions) {
+            if (! in_array($feature, self::ISF_FEATURES, true) || ! is_array($actions)) {
+                continue;
+            }
+            $out[$feature] = [
+                'create' => array_key_exists('create', $actions) ? (bool) $actions['create'] : true,
+                'edit' => array_key_exists('edit', $actions) ? (bool) $actions['edit'] : true,
+                'delete' => array_key_exists('delete', $actions) ? (bool) $actions['delete'] : true,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Build effective CRUD permissions map for a feature list merged with stored overrides.
+     *
+     * @param list<string> $features
+     * @param array<string, array{create: bool, edit: bool, delete: bool}> $overrides
+     * @return array<string, array{create: bool, edit: bool, delete: bool}>
+     */
+    public static function mergeCrudPermissions(array $features, array $overrides = []): array
+    {
+        $result = [];
+        foreach ($features as $feature) {
+            if (! in_array($feature, self::ISF_FEATURES, true)) {
+                continue;
+            }
+            $cfg = $overrides[$feature] ?? [];
+            $result[$feature] = [
+                'create' => array_key_exists('create', $cfg) ? (bool) $cfg['create'] : true,
+                'edit' => array_key_exists('edit', $cfg) ? (bool) $cfg['edit'] : true,
+                'delete' => array_key_exists('delete', $cfg) ? (bool) $cfg['delete'] : true,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Effective CRUD permissions map from this user's assigned roles.
+     *
+     * @return array<string, array{create: bool, edit: bool, delete: bool}>
+     */
+    public function resolveRoleCrudPermissions(): array
+    {
+        try {
+            $roles = $this->relationLoaded('roles') ? $this->roles : $this->roles()->get();
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $merged = [];
+        foreach ($roles as $role) {
+            $raw = $role->active_crud_permissions ?? $role->default_crud_permissions ?? null;
+            foreach (self::decodeCrudPermissions($raw) as $feature => $actions) {
+                if (! isset($merged[$feature])) {
+                    $merged[$feature] = $actions;
+                } else {
+                    foreach (self::CRUD_ACTIONS as $action) {
+                        $merged[$feature][$action] = $merged[$feature][$action] || $actions[$action];
+                    }
+                }
+            }
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Resolved per-feature CRUD permissions for this user.
+     *
+     * @return array<string, array{create: bool, edit: bool, delete: bool}>
+     */
+    public function featurePermissions(): array
+    {
+        $enabled = $this->features();
+        if ($this->hasRole('super-admin')) {
+            return self::mergeCrudPermissions(self::ISF_FEATURES);
+        }
+
+        $roleCrud = $this->resolveRoleCrudPermissions();
+        $userCrud = self::decodeCrudPermissions($this->crud_permissions ?? null);
+
+        $merged = [];
+        foreach ($enabled as $feature) {
+            $cfg = $userCrud[$feature] ?? $roleCrud[$feature] ?? [];
+            $merged[$feature] = [
+                'create' => array_key_exists('create', $cfg) ? (bool) $cfg['create'] : true,
+                'edit' => array_key_exists('edit', $cfg) ? (bool) $cfg['edit'] : true,
+                'delete' => array_key_exists('delete', $cfg) ? (bool) $cfg['delete'] : true,
+            ];
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Check if the user can perform a specific CRUD action ('create' | 'edit' | 'delete') on a feature.
+     */
+    public function hasFeatureAction(string $feature, string $action): bool
+    {
+        if (! $this->hasFeature($feature)) {
+            return false;
+        }
+        if ($this->hasRole('super-admin')) {
+            return true;
+        }
+        if (! in_array($action, self::CRUD_ACTIONS, true)) {
+            return true;
+        }
+
+        return (bool) ($this->featurePermissions()[$feature][$action] ?? true);
     }
 
     /**

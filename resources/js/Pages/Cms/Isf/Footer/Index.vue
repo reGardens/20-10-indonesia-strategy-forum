@@ -4,6 +4,7 @@ import { Head } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { footerService, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError, confirmAction } from '@/Composables/useAlert'
+import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import {
@@ -22,6 +23,8 @@ import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 import { blockNonNumericKeydown, handleNumericInput, sanitizeDigitsOnly } from '@/Utils/phoneValidation'
 
 defineOptions({ layout: CmsLayout })
+
+const { canEdit } = useFeaturePermission('pengaturan_halaman')
 
 const loading = ref(true)
 const loadError = ref('')
@@ -119,7 +122,7 @@ onMounted(() => {
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <div v-if="canEdit" class="flex flex-wrap items-center gap-2 shrink-0">
         <Button
           variant="outline"
           size="sm"

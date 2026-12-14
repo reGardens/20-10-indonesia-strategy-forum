@@ -6,6 +6,7 @@ import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { activeCategories as CATEGORIES, loadCategories, getSubcategoriesFor, getAllSubcategories, getSubcategoryLabel } from '@/Pages/Cms/Isf/options'
 import { alertSuccess, alertError, confirmAction, confirmDelete } from '@/Composables/useAlert'
 import { useCmsBatchSelection } from '@/Composables/useCmsBatchSelection'
+import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import CmsBatchToolbar from '@/Pages/Cms/components/shared/CmsBatchToolbar.vue'
 import Swal from 'sweetalert2'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
@@ -25,6 +26,8 @@ import {
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 defineOptions({ layout: CmsLayout })
+
+const { canEdit, canDelete } = useFeaturePermission('surat_pembaca')
 
 const page = usePage()
 const userRoles = computed(() => {
@@ -373,6 +376,7 @@ onMounted(async () => {
         />
 
         <CmsBatchToolbar
+          v-if="canEdit || canDelete"
           @start="toggleSelectionMode"
           :selection-mode="selectionMode"
           :selected-count="selectedCount"
@@ -381,8 +385,8 @@ onMounted(async () => {
           meta-label="Kategori"
           move-title="Pindah Kategori & Sub-Kategori"
           :busy="batchBusy"
-          :can-move="true"
-          :can-delete="true"
+          :can-move="canEdit"
+          :can-delete="canDelete"
           :move-disabled="!batchCategory"
           move-label="Pindahkan Kategori"
           @move="handleBatchMove"
@@ -620,7 +624,7 @@ onMounted(async () => {
 
                 <!-- Quick Approve Button (Hanya jika pending & belum pernah ditolak/disetujui) -->
                 <Button
-                  v-if="canApprove && isPending(item)"
+                  v-if="canApprove && canEdit && isPending(item)"
                   variant="outline"
                   size="sm"
                   class="h-8 px-2.5 text-xs font-medium text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-700 hover:border-emerald-500 inline-flex items-center"
@@ -642,7 +646,7 @@ onMounted(async () => {
 
                 <!-- Quick Reject Button (Hanya jika pending & belum pernah disetujui/ditolak) -->
                 <Button
-                  v-if="isPending(item)"
+                  v-if="canEdit && isPending(item)"
                   variant="outline"
                   size="sm"
                   class="h-8 px-2.5 text-xs font-medium text-amber-600 border-amber-500/30 hover:bg-amber-500/10 hover:text-amber-700 hover:border-amber-500 inline-flex items-center"

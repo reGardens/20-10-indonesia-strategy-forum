@@ -657,15 +657,36 @@ class PublicContentController extends Controller
             ->values()
             ->all();
 
+        $customParentCat = null;
+        if (!$categoryKey && $article->category) {
+            $customParentCat = Category::query()
+                ->whereNull('parent_id')
+                ->where('slug', strtolower(trim((string) $article->category)))
+                ->first(['slug', 'name', 'description']);
+        }
+
+        $resolvedKategori = $categoryKey
+            ? array_merge(IsfRubrik::summary($categoryKey) ?? [], [
+                'rubrikTo' => IsfRubrik::rubrikPath($categoryKey),
+            ])
+            : ($customParentCat ? [
+                'key' => $customParentCat->slug,
+                'title' => $customParentCat->name,
+                'label' => $customParentCat->name,
+                'description' => $customParentCat->description ?? '',
+                'to' => '/artikel/' . $customParentCat->slug,
+                'rubrikTo' => '/' . $customParentCat->slug,
+            ] : null);
+
         return response()->json([
             'data' => [
                 'slug' => $article->slug,
                 'title' => $article->title,
-                'category' => $categoryKey ? IsfRubrik::label($categoryKey) : $categoryLabel($article->category),
+                'category' => $categoryKey ? IsfRubrik::label($categoryKey) : ($customParentCat?->name ?? $categoryLabel($article->category)),
                 'categorySlug' => $categoryKey ?? $article->category,
                 // URL kanonis /artikel/{kategori}/{slug} + kategori untuk breadcrumb (→ /artikel/{kategori}).
                 'path' => $article->detailPath(),
-                'kategori' => $categoryKey ? IsfRubrik::summary($categoryKey) : null,
+                'kategori' => $resolvedKategori,
                 'summary' => $article->summary ?? '',
                 'body' => $article->body ?? '',
                 'publishedAt' => $article->published_at?->format('Y-m-d'),
@@ -691,14 +712,31 @@ class PublicContentController extends Controller
      */
     public function kategori(Request $request, string $kategori): JsonResponse
     {
+        $slug = strtolower(trim($kategori));
+        $subkategori = $request->query('subkategori') ? strtolower(trim((string) $request->query('subkategori'))) : null;
+
+        $cmsCategory = Category::query()
+            ->whereNull('parent_id')
+            ->where('slug', $slug)
+            ->first(['id', 'slug', 'name', 'description']);
+
+        $customCategory = null;
         if (!IsfRubrik::exists($kategori)) {
-            return $this->notFound('Kategori tidak ditemukan.');
+            $customCategory = $cmsCategory;
+            if (!$customCategory) {
+                return $this->notFound('Kategori tidak ditemukan.');
+            }
         }
 
         $offset = max(0, (int) $request->input('offset', 0));
         $limit = min(24, max(1, (int) $request->input('limit', 7)));
 
-        $query = Article::query()->terbit()->whereIn('category', IsfRubrik::categories($kategori));
+        $matchSlugs = $customCategory ? [$customCategory->slug] : IsfRubrik::categories($kategori);
+        $query = Article::query()->terbit()->whereIn('category', $matchSlugs);
+        if ($subkategori && !in_array($subkategori, ['all', 'semua'], true)) {
+            $query->whereIn('subcategory', [$subkategori, "{$slug}-{$subkategori}"]);
+        }
+
         $total = (clone $query)->count();
         $items = $query->orderByDesc('created_at')->orderByDesc('id')
             ->skip($offset)->take($limit)->get();
@@ -706,8 +744,42 @@ class PublicContentController extends Controller
         $card = $this->articleCardMapper($this->categoryLabeler());
         $next = $offset + $items->count();
 
+        $parentForSubs = $cmsCategory ?: IsfRubrik::cmsCategory($kategori);
+        $subcategories = $parentForSubs
+            ? Category::query()
+                ->terbit()
+                ->where('parent_id', $parentForSubs->id)
+                ->orderBy('order', 'asc')
+                ->orderBy('id', 'asc')
+                ->get(['id', 'name', 'slug', 'description', 'color'])
+                ->map(fn (Category $c) => [
+                    'id' => $c->id,
+                    'name' => $c->name,
+                    'slug' => $this->normalizeCardSubcategory(strtolower(trim((string) $c->slug))) ?? strtolower(trim((string) $c->slug)),
+                    'description' => $c->description ?? '',
+                    'color' => $c->color,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $kategoriSummary = $customCategory ? [
+            'key' => $customCategory->slug,
+            'title' => $customCategory->name,
+            'label' => $customCategory->name,
+            'description' => $customCategory->description ?? '',
+            'to' => '/artikel/' . $customCategory->slug,
+            'rubrikTo' => '/' . $customCategory->slug,
+            'subkategori' => $subcategories,
+            'activeSubkategori' => $subkategori,
+        ] : array_merge(IsfRubrik::summary($kategori) ?? [], [
+            'rubrikTo' => IsfRubrik::rubrikPath($kategori),
+            'subkategori' => $subcategories,
+            'activeSubkategori' => $subkategori,
+        ]);
+
         return response()->json([
-            'kategori' => IsfRubrik::summary($kategori),
+            'kategori' => $kategoriSummary,
             'data' => $items->map($card)->values()->all(),
             'meta' => [
                 'offset' => $offset,
@@ -941,11 +1013,14 @@ class PublicContentController extends Controller
                 ];
             })->values()->all();
 
+        $politikTitle = $politikCat?->name ?: IsfRubrik::label('politik');
+
         return response()->json([
             'rubrik' => [
                 'key' => 'politik',
-                'title' => 'Politik',
-                'label' => 'Politik',
+                'title' => $politikTitle,
+                'label' => $politikTitle,
+                'to' => IsfRubrik::rubrikPath('politik'),
                 'description' => $politikCat?->description ?: 'Dinamika politik nasional, parlemen, partai, pemilu, dan lembaga negara.',
                 'subkategori' => $subcategories,
                 'activeSubkategori' => $subkategori,
@@ -1051,7 +1126,7 @@ class PublicContentController extends Controller
 
         if (empty($subcategories)) {
             $subcategories = [
-                ['name' => 'Regulasi & Perundang-undangan', 'slug' => 'regulasi', 'description' => 'UU, Perpres, Perda baru, dan analisis kepatuhan regulasi.'],
+                ['name' => 'Perundang-undangan', 'slug' => 'regulasi', 'description' => 'UU, Perpres, Perda baru, dan analisis kepatuhan regulasi.'],
                 ['name' => 'Putusan Peradilan', 'slug' => 'putusan', 'description' => 'Analisis Putusan MK, MA, dan peradilan umum.'],
                 ['name' => 'Kasus Hukum', 'slug' => 'kasus', 'description' => 'Kasus hukum besar, tipikor, dan proses peradilan.'],
                 ['name' => 'Penegakkan Hukum', 'slug' => 'penegakkan-hukum', 'description' => 'Penegakan hukum nasional, aparat penegak hukum, dan proses keadilan pidana maupun perdata.'],
@@ -1151,11 +1226,14 @@ class PublicContentController extends Controller
             'istilah_terkait' => $g->istilah_terkait ?: [],
         ])->values()->all();
 
+        $hukumTitle = $hukumCat?->name ?: IsfRubrik::label('hukum');
+
         return response()->json([
             'rubrik' => [
                 'key' => 'hukum',
-                'title' => 'Hukum',
-                'label' => 'Hukum',
+                'title' => $hukumTitle,
+                'label' => $hukumTitle,
+                'to' => IsfRubrik::rubrikPath('hukum'),
                 'description' => $hukumCat?->description ?: 'Analisis yuridis, RUU, putusan peradilan, penegakan hukum, dan kepatuhan regulasi.',
                 'subkategori' => $subcategories,
                 'activeSubkategori' => $subkategori,
@@ -1374,7 +1452,7 @@ class PublicContentController extends Controller
             'pendidikan' => ['slug' => 'pendidikan', 'name' => 'Pendidikan', 'description' => 'Kurikulum, alokasi anggaran pendidikan, riset teknologi, dan pengembangan SDM.'],
         ];
         ['parent' => $kebijakanCat, 'subcategories' => $subcategories] = $this->resolveTopicSubcategories(
-            ['kebijakan'],
+            ['kebijakan', 'kebijakan-publik'],
             'kebijakan',
             $defaultKebijakanSubcategories,
             ['kesehatan', 'pertahanan', 'lingkungan'],
@@ -1505,11 +1583,14 @@ class PublicContentController extends Controller
                 'lembaga' => $dp->lembaga,
             ])->values()->all();
 
+        $kebijakanTitle = $kebijakanCat?->name ?: IsfRubrik::label('kebijakan');
+
         return response()->json([
             'rubrik' => [
                 'key' => 'kebijakan',
-                'title' => 'Kebijakan Publik',
-                'label' => 'Kebijakan Publik',
+                'title' => $kebijakanTitle,
+                'label' => $kebijakanTitle,
+                'to' => IsfRubrik::rubrikPath('kebijakan'),
                 'description' => $kebijakanCat?->description ?: 'Kebijakan publik, ekonomi, fiskal, moneter, dan regulasi sektoral.',
                 'subkategori' => $subcategories,
                 'activeSubkategori' => $subkategori,
@@ -1902,11 +1983,14 @@ class PublicContentController extends Controller
             ];
         }
 
+        $opiniTitle = $parent?->name ?: IsfRubrik::label('opini');
+
         return response()->json([
             'rubrik' => [
                 'key' => 'opini',
-                'title' => 'Opini Publik',
-                'label' => 'Opini Publik',
+                'title' => $opiniTitle,
+                'label' => $opiniTitle,
+                'to' => IsfRubrik::rubrikPath('opini'),
                 'description' => $parent?->description ?: 'Wadah pemikiran kritis, pandangan resmi redaksi, dan suara kontribusi publik.',
                 'subkategori' => $subcategories,
                 'activeSubkategori' => $subkategori,
@@ -3602,13 +3686,19 @@ HTML;
 
         return [
             'politik' => [
+                'title' => IsfRubrik::label('politik'),
+                'to' => IsfRubrik::rubrikPath('politik'),
                 'lead' => $politikLead,
                 'items' => $politikItems,
             ],
             'hukum' => [
+                'title' => IsfRubrik::label('hukum'),
+                'to' => IsfRubrik::rubrikPath('hukum'),
                 'items' => $hukumItems,
             ],
             'kebijakan' => [
+                'title' => IsfRubrik::label('kebijakan'),
+                'to' => IsfRubrik::rubrikPath('kebijakan'),
                 'items' => $kebijakanItems,
                 'lead' => $kebijakanLead,
                 'impact' => $kebijakanImpact,
@@ -3707,11 +3797,13 @@ HTML;
 
         $lastPage = max(1, (int) ceil($total / $limit));
 
+        $surveiTitle = IsfRubrik::label('survei');
+
         return response()->json([
             'rubrik' => [
                 'key' => 'survei',
-                'title' => 'Survei',
-                'label' => 'Survei',
+                'title' => $surveiTitle,
+                'label' => $surveiTitle,
                 'description' => 'Dashboard rilis survei opini publik, metodologi riset terpercaya, agregasi persepsi nasional, dan visualisasi data interaktif.',
                 'topics' => [
                     ['slug' => 'semua', 'name' => 'Semua Isu'],
@@ -4402,7 +4494,7 @@ HTML;
                     ['label' => 'Kegiatan Istana', 'slug' => 'kegiatan-istana'],
                 ],
                 'hukum' => [
-                    ['label' => 'Regulasi & Perundang-undangan', 'slug' => 'regulasi'],
+                    ['label' => 'Perundang-undangan', 'slug' => 'regulasi'],
                     ['label' => 'Putusan Peradilan', 'slug' => 'putusan'],
                     ['label' => 'Kasus Hukum', 'slug' => 'kasus'],
                     ['label' => 'Penegakkan Hukum', 'slug' => 'penegakkan-hukum'],
@@ -4446,7 +4538,7 @@ HTML;
                 $seenKeys[$canonicalKey] = true;
 
                 $meta = $rubrikMeta[$canonicalKey] ?? null;
-                $baseTo = $meta['to'] ?? "/artikel/{$slug}";
+                $baseTo = "/{$slug}";
                 $allLabel = $meta['allLabel'] ?? "Semua {$cat->name}";
                 $children = [['label' => $allLabel, 'to' => $baseTo]];
 
@@ -4474,7 +4566,7 @@ HTML;
                     }
                     $subItems[$cleanSub] = [
                         'label' => $sub->name,
-                        'to' => $meta ? "{$baseTo}/{$cleanSub}" : "{$baseTo}?subkategori={$cleanSub}",
+                        'to' => "{$baseTo}/{$cleanSub}",
                     ];
                 }
 
@@ -4493,7 +4585,11 @@ HTML;
                 }
                 if ($meta && ! empty($meta['modules'])) {
                     foreach ($meta['modules'] as $mod) {
-                        $children[] = $mod;
+                        $modSlug = basename((string) ($mod['to'] ?? ''));
+                        $children[] = [
+                            'label' => $mod['label'],
+                            'to' => $modSlug !== '' ? "{$baseTo}/{$modSlug}" : $mod['to'],
+                        ];
                     }
                 }
 

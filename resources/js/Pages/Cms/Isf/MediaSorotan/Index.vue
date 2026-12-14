@@ -1,5 +1,6 @@
 <script setup>
 import { useCmsPagination } from '@/Composables/useCmsPagination'
+import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
@@ -22,6 +23,8 @@ import {
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 defineOptions({ layout: CmsLayout })
+
+const { canCreate, canEdit, canDelete } = useFeaturePermission('pengaturan_halaman')
 
 const items = ref([])
 const loading = ref(true)
@@ -140,7 +143,7 @@ onMounted(loadData)
           Kelola video/konten multimedia yang tampil di sebelah kanan Beranda artikel ISF (maksimal 2 sorotan aktif).
         </p>
       </div>
-      <div class="shrink-0">
+      <div v-if="canCreate" class="shrink-0">
         <Link href="/cms/media-sorotan/create">
           <Button
             type="button"
@@ -209,7 +212,7 @@ onMounted(loadData)
               <div class="flex flex-col items-center justify-center gap-2">
                 <IconComponent name="Video" :size="32" class="text-muted-foreground/40" />
                 <p>Belum ada media sorotan yang ditambahkan.</p>
-                <Link href="/cms/media-sorotan/create">
+                <Link v-if="canCreate" href="/cms/media-sorotan/create">
                   <Button
                     variant="outline"
                     size="sm"
@@ -231,7 +234,7 @@ onMounted(loadData)
                 <span class="font-bold text-foreground min-w-[1.25rem] text-center">
                   {{ idx + 1 + (currentPage - 1) * perPage }}
                 </span>
-                <div class="inline-flex flex-col gap-0.5">
+                <div v-if="canEdit" class="inline-flex flex-col gap-0.5">
                   <button
                     type="button"
                     :title="isFiltered ? 'Reset filter untuk mengubah urutan' : 'Pindah Urutan Naik'"
@@ -327,7 +330,7 @@ onMounted(loadData)
                     Detail
                   </Button>
                 </a>
-                <Link :href="`/cms/media-sorotan/${item.id}/edit`">
+                <Link v-if="canEdit" :href="`/cms/media-sorotan/${item.id}/edit`">
                   <Button
                     type="button"
                     variant="outline"
@@ -339,6 +342,7 @@ onMounted(loadData)
                   </Button>
                 </Link>
                 <Button
+                  v-if="canDelete"
                   type="button"
                   variant="outline"
                   size="sm"

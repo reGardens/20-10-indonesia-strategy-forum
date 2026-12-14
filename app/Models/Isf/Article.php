@@ -106,10 +106,17 @@ class Article extends Model
      */
     public function detailPath(): string
     {
-        $category = $this->categoryKey();
-
-        if (! $this->slug || ! $category) {
+        if (! $this->slug) {
             return '/beranda';
+        }
+
+        $category = $this->categoryKey();
+        if (! $category) {
+            $raw = strtolower(trim((string) $this->category));
+            if ($raw === '' || ! preg_match('/^[a-z0-9-]+$/', $raw)) {
+                return '/beranda';
+            }
+            $category = $raw;
         }
 
         return IsfRubrik::path($category) . '/' . $this->slug;

@@ -14,18 +14,39 @@ class AclController extends Controller
     /**
      * Show Role-based ACL & Default ACL Role settings (plus legacy users prop for compatibility).
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $roles = Role::where('guard_name', 'web')
-            ->where('name', '!=', 'super-admin')
+        $actor = $request->user();
+        $isSuperAdmin = $actor?->hasRole('super-admin') ?? false;
+
+        // Hierarki ACL:
+        // - Super Admin dapat mengedit Admin & Member
+        // - Admin hanya dapat mengedit role di bawahnya (Member)
+        $rolesQuery = Role::where('guard_name', 'web')
+            ->where('name', '!=', 'super-admin');
+
+        if (! $isSuperAdmin) {
+            $rolesQuery->where('name', '!=', 'admin');
+        }
+
+        $roles = $rolesQuery
             ->withCount('users')
-            ->orderBy('id')
+            ->orderBy('name', 'asc')
             ->get()
             ->map(function (Role $role) {
                 $roleDefault = User::defaultFeatures($role->name);
                 $defaultFeatures = User::decodeRoleFeatures($role->default_features ?? null);
                 $effectiveDefault = $defaultFeatures ?? $roleDefault;
                 $activeFeatures = User::decodeRoleFeatures($role->active_features ?? null) ?? $effectiveDefault;
+
+                $defaultCrud = User::mergeCrudPermissions(
+                    $effectiveDefault,
+                    User::decodeCrudPermissions($role->default_crud_permissions ?? null)
+                );
+                $activeCrud = User::mergeCrudPermissions(
+                    $activeFeatures,
+                    User::decodeCrudPermissions($role->active_crud_permissions ?? ($role->default_crud_permissions ?? null))
+                );
 
                 $sortedActive = $activeFeatures;
                 $sortedDefault = $effectiveDefault;
@@ -38,8 +59,10 @@ class AclController extends Controller
                     'users_count' => $role->users_count,
                     'active_features' => $activeFeatures,
                     'default_features' => $effectiveDefault,
+                    'active_crud_permissions' => $activeCrud,
+                    'default_crud_permissions' => $defaultCrud,
                     'is_custom_default' => is_array($defaultFeatures),
-                    'is_modified_from_default' => $sortedActive !== $sortedDefault,
+                    'is_modified_from_default' => $sortedActive !== $sortedDefault || $activeCrud !== $defaultCrud,
                 ];
             })
             ->values();
@@ -79,19 +102,68 @@ class AclController extends Controller
         $current = User::decodeRoleFeatures($role->active_features ?? null)
             ?? User::decodeRoleFeatures($role->default_features ?? null)
             ?? User::defaultFeatures($role->name);
+        $currentCrud = User::decodeCrudPermissions($role->active_crud_permissions ?? ($role->default_crud_permissions ?? null));
 
         if (in_array($feature, $current, true)) {
             $updated = array_values(array_diff($current, [$feature]));
+            unset($currentCrud[$feature]);
             $status = 'dinonaktifkan';
         } else {
             $updated = array_values(array_unique(array_merge($current, [$feature])));
+            $currentCrud[$feature] = $currentCrud[$feature] ?? ['create' => true, 'edit' => true, 'delete' => true];
             $status = 'diaktifkan';
         }
 
-        $this->persistRoleActiveFeatures($role, $updated);
+        $mergedCrud = User::mergeCrudPermissions($updated, $currentCrud);
+        $this->persistRoleActiveFeatures($role, $updated, $mergedCrud);
 
         return redirect()->route('cms.acl.index')
             ->with('success', "Fitur \"{$feature}\" berhasil {$status} untuk role {$role->name}.");
+    }
+
+    /**
+     * Toggle a CRUD action ('create' | 'edit' | 'delete') for an active feature on a Role.
+     */
+    public function toggleRoleAction(Request $request, Role $role)
+    {
+        $this->authorizeRoleMutation($request, $role);
+
+        $validated = $request->validate([
+            'feature' => ['required', 'string', Rule::in(User::ISF_FEATURES)],
+            'action' => ['required', 'string', Rule::in(User::CRUD_ACTIONS)],
+        ]);
+
+        $feature = $validated['feature'];
+        $action = $validated['action'];
+
+        $current = User::decodeRoleFeatures($role->active_features ?? null)
+            ?? User::decodeRoleFeatures($role->default_features ?? null)
+            ?? User::defaultFeatures($role->name);
+
+        if (! in_array($feature, $current, true)) {
+            return redirect()->route('cms.acl.index')
+                ->with('error', 'Aktifkan modul terlebih dahulu sebelum mengatur akses Create/Edit/Delete.');
+        }
+
+        $currentCrud = User::mergeCrudPermissions(
+            $current,
+            User::decodeCrudPermissions($role->active_crud_permissions ?? ($role->default_crud_permissions ?? null))
+        );
+
+        $nextValue = ! ((bool) ($currentCrud[$feature][$action] ?? true));
+        $currentCrud[$feature][$action] = $nextValue;
+
+        $this->persistRoleActiveFeatures($role, $current, $currentCrud);
+
+        $actionLabel = match ($action) {
+            'create' => 'Create',
+            'edit' => 'Edit',
+            'delete' => 'Delete',
+        };
+        $status = $nextValue ? 'diaktifkan' : 'dinonaktifkan';
+
+        return redirect()->route('cms.acl.index')
+            ->with('success', "Akses {$actionLabel} pada \"{$feature}\" berhasil {$status} untuk role {$role->name}.");
     }
 
     /**
@@ -104,12 +176,19 @@ class AclController extends Controller
         $validated = $request->validate([
             'features' => ['present', 'array'],
             'features.*' => ['string', Rule::in(User::ISF_FEATURES)],
+            'crud_permissions' => ['nullable', 'array'],
         ]);
 
         $features = array_values(array_unique($validated['features']));
+        $existingDefaultCrud = User::decodeCrudPermissions($role->default_crud_permissions ?? null);
+        $incomingCrud = is_array($validated['crud_permissions'] ?? null)
+            ? User::decodeCrudPermissions($validated['crud_permissions'])
+            : $existingDefaultCrud;
+        $mergedCrud = User::mergeCrudPermissions($features, $incomingCrud);
 
         $role->forceFill([
             'default_features' => json_encode($features),
+            'default_crud_permissions' => json_encode($mergedCrud),
         ])->save();
 
         return redirect()->route('cms.acl.index')
@@ -125,14 +204,20 @@ class AclController extends Controller
 
         $defaultFeatures = User::decodeRoleFeatures($role->default_features ?? null);
         $targetFeatures = $defaultFeatures ?? User::defaultFeatures($role->name);
+        $rawDefaultCrud = User::decodeCrudPermissions($role->default_crud_permissions ?? null);
+        $targetCrud = User::mergeCrudPermissions($targetFeatures, $rawDefaultCrud);
 
         $role->forceFill([
             'active_features' => is_array($defaultFeatures) ? json_encode($defaultFeatures) : null,
+            'active_crud_permissions' => ! empty($rawDefaultCrud) ? json_encode($targetCrud) : null,
         ])->save();
 
-        User::role($role->name)->each(function (User $u) use ($targetFeatures) {
+        User::role($role->name)->each(function (User $u) use ($targetFeatures, $targetCrud) {
             if (! $u->hasRole('super-admin')) {
-                $u->update(['allowed_features' => $targetFeatures]);
+                $u->update([
+                    'allowed_features' => $targetFeatures,
+                    'crud_permissions' => $targetCrud,
+                ]);
             }
         });
 
@@ -175,19 +260,29 @@ class AclController extends Controller
     }
 
     /**
-     * Persist active_features on the Role row and sync users with that role.
+     * Persist active_features & active_crud_permissions on the Role row and sync users with that role.
      *
      * @param list<string> $features
+     * @param array<string, array{create: bool, edit: bool, delete: bool}>|null $crudPermissions
      */
-    private function persistRoleActiveFeatures(Role $role, array $features): void
+    private function persistRoleActiveFeatures(Role $role, array $features, ?array $crudPermissions = null): void
     {
+        $crud = $crudPermissions ?? User::mergeCrudPermissions(
+            $features,
+            User::decodeCrudPermissions($role->active_crud_permissions ?? ($role->default_crud_permissions ?? null))
+        );
+
         $role->forceFill([
             'active_features' => json_encode($features),
+            'active_crud_permissions' => json_encode($crud),
         ])->save();
 
-        User::role($role->name)->each(function (User $u) use ($features) {
+        User::role($role->name)->each(function (User $u) use ($features, $crud) {
             if (! $u->hasRole('super-admin')) {
-                $u->update(['allowed_features' => $features]);
+                $u->update([
+                    'allowed_features' => $features,
+                    'crud_permissions' => $crud,
+                ]);
             }
         });
     }

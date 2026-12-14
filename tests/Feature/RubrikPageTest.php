@@ -86,7 +86,7 @@ class RubrikPageTest extends TestCase
             // Navbar shell awal menautkan halaman kategori (bukan '#').
             $this->assertTrue(str_contains($html, 'href="/politik"') || str_contains($html, 'href="/artikel/politik"'));
             $this->assertTrue(str_contains($html, 'href="/hukum"') || str_contains($html, 'href="/artikel/hukum"'));
-            $this->assertTrue(str_contains($html, 'href="/kebijakan-publik"') || str_contains($html, 'href="/artikel/kebijakan"'));
+            $this->assertTrue(str_contains($html, 'href="/kebijakan"') || str_contains($html, 'href="/kebijakan-publik"') || str_contains($html, 'href="/artikel/kebijakan"'));
         }
     }
 

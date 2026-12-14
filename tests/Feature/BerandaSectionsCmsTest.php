@@ -67,9 +67,10 @@ class BerandaSectionsCmsTest extends TestCase
         // Tautan lama /isu/... (rute sudah dihapus) diarahkan ke detail artikel.
         $this->assertSame('/artikel/kebijakan/' . $lead->slug, $sec['lead']['to']);
         $this->assertSame('Penulis Uji, Peneliti ISF', $sec['lead']['author']);
+        $expectedKicker = mb_strtoupper(\App\Support\IsfRubrik::label('kebijakan'));
         // Label kartu = kategori CMS artikel (bukan teks tetap).
-        $this->assertSame('KEBIJAKAN PUBLIK', $sec['lead']['kicker']);
-        $this->assertSame('KEBIJAKAN PUBLIK', $sec['impact']['kicker']);
+        $this->assertSame($expectedKicker, $sec['lead']['kicker']);
+        $this->assertSame($expectedKicker, $sec['impact']['kicker']);
 
         $this->assertSame('Uji Ekonomi Dampak', $sec['impact']['title']);
         $this->assertSame(['Poin satu', 'Poin dua'], $sec['impact']['keyPoints']);

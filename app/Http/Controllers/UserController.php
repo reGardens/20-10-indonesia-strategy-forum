@@ -13,6 +13,8 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    /** Role yang boleh dipilih melalui form Tambah/Edit Pengguna (super-admin dikecualikan). */
+    private const FORM_ROLES = ['admin', 'member'];
     /**
      * Display a paginated list of users.
      */
@@ -38,7 +40,7 @@ class UserController extends Controller
      */
     public function create(): Response
     {
-        $roles = Role::whereIn('name', User::ASSIGNABLE_ROLES)
+        $roles = Role::whereIn('name', self::FORM_ROLES)
             ->where('guard_name', 'web')
             ->get();
 
@@ -52,42 +54,51 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
+        $passwordRules = [
+            'required',
+            'string',
+            'min:8',
+            'regex:/^(?=.*[a-zA-Z])(?=.*\d)/',
+        ];
+        if ($request->has('password_confirmation')) {
+            $passwordRules[] = 'confirmed';
+        }
+
         $validated = $request->validate([
             'name' => ['nullable', 'string', 'min:2'],
-            'first_name' => ['nullable', 'string', 'max:100'],
+            'first_name' => ['required_without:name', 'nullable', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
-            'whatsapp' => ['nullable', 'string', 'max:25', fn (string $attr, mixed $value, \Closure $fail) => WhatsAppNumber::isValid($value) || $fail('Gunakan nomor seluler Indonesia aktif, contoh 0812xxxxxxxx.')],
+            'whatsapp' => ['nullable', 'string', 'max:25', fn (string $attr, mixed $value, \Closure $fail) => ($value === null || $value === '' || WhatsAppNumber::isValid($value)) || $fail('Gunakan nomor seluler Indonesia aktif, contoh 0812xxxxxxxx.')],
             'email' => ['required', 'email', 'unique:users,email'],
-            'password' => [
-                'required',
-                'string',
-                'min:8',
-                'regex:/^(?=.*[a-zA-Z])(?=.*\d)/',
-            ],
-            'role' => ['required', 'string', Rule::in(User::ASSIGNABLE_ROLES)],
+            'password' => $passwordRules,
+            'role' => ['required', 'string', Rule::in(self::FORM_ROLES)],
         ], [
+            'first_name.required_without' => 'Nama depan wajib diisi.',
             'email.unique' => 'Email sudah digunakan',
             'password.regex' => 'Password harus mengandung huruf dan angka',
+            'password.confirmed' => 'Verifikasi password tidak cocok.',
         ]);
 
-        $name = $validated['name'] ?? null;
-        if (! $name && (! empty($validated['first_name']) || ! empty($validated['last_name']))) {
-            $name = trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? ''));
+        $name = trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? ''));
+        if ($name === '') {
+            $name = trim((string) ($validated['name'] ?? ''));
         }
-        if (! $name) {
+        if ($name === '') {
             $name = $validated['email'];
         }
 
         $defaultRoleFeatures = User::defaultFeaturesForRole($validated['role']);
+        $defaultCrud = User::defaultCrudPermissionsForRole($validated['role']);
 
         $user = User::create([
             'name' => $name,
             'first_name' => $validated['first_name'] ?? null,
             'last_name' => $validated['last_name'] ?? null,
             'whatsapp' => WhatsAppNumber::normalize($validated['whatsapp'] ?? null),
-            'email' => $validated['email'],
+            'email' => strtolower(trim($validated['email'])),
             'password' => Hash::make($validated['password']),
-            'allowed_features' => $validated['role'] === 'super-admin' ? null : $defaultRoleFeatures,
+            'allowed_features' => $defaultRoleFeatures,
+            'crud_permissions' => $defaultCrud,
         ]);
 
         $user->assignRole($validated['role']);
@@ -107,7 +118,7 @@ class UserController extends Controller
         }
 
         $user->load('roles');
-        $roles = Role::whereIn('name', User::ASSIGNABLE_ROLES)
+        $roles = Role::whereIn('name', self::FORM_ROLES)
             ->where('guard_name', 'web')
             ->get();
 
@@ -127,29 +138,39 @@ class UserController extends Controller
                 ->with('error', 'Super Admin tidak dapat diubah.');
         }
 
+        $passwordRules = [
+            'nullable',
+            'string',
+            'min:8',
+            'regex:/^(?=.*[a-zA-Z])(?=.*\d)/',
+        ];
+        if ($request->filled('password') && $request->has('password_confirmation')) {
+            $passwordRules[] = 'confirmed';
+        }
+
         $validated = $request->validate([
             'name' => ['nullable', 'string', 'min:2'],
-            'first_name' => ['nullable', 'string', 'max:100'],
+            'first_name' => ['required_without:name', 'nullable', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
-            'whatsapp' => ['nullable', 'string', 'max:25', fn (string $attr, mixed $value, \Closure $fail) => WhatsAppNumber::isValid($value) || $fail('Gunakan nomor seluler Indonesia aktif, contoh 0812xxxxxxxx.')],
+            'whatsapp' => ['nullable', 'string', 'max:25', fn (string $attr, mixed $value, \Closure $fail) => ($value === null || $value === '' || WhatsAppNumber::isValid($value)) || $fail('Gunakan nomor seluler Indonesia aktif, contoh 0812xxxxxxxx.')],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
-            'password' => [
-                'nullable',
-                'string',
-                'min:8',
-                'regex:/^(?=.*[a-zA-Z])(?=.*\d)/',
-            ],
-            'role' => ['required', 'string', Rule::in(User::ASSIGNABLE_ROLES)],
+            'password' => $passwordRules,
+            'role' => ['required', 'string', Rule::in(self::FORM_ROLES)],
         ], [
+            'first_name.required_without' => 'Nama depan wajib diisi.',
             'email.unique' => 'Email sudah digunakan',
             'password.regex' => 'Password harus mengandung huruf dan angka',
+            'password.confirmed' => 'Verifikasi password tidak cocok.',
         ]);
 
-        $name = $validated['name'] ?? null;
-        if (! $name && (! empty($validated['first_name']) || ! empty($validated['last_name']))) {
+        $name = '';
+        if (array_key_exists('first_name', $validated) || array_key_exists('last_name', $validated)) {
             $name = trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? ''));
         }
-        if (! $name) {
+        if ($name === '') {
+            $name = trim((string) ($validated['name'] ?? ''));
+        }
+        if ($name === '') {
             $name = $user->name ?: $validated['email'];
         }
 
@@ -157,7 +178,7 @@ class UserController extends Controller
             'name' => $name,
             'first_name' => $validated['first_name'] ?? $user->first_name,
             'last_name' => $validated['last_name'] ?? $user->last_name,
-            'email' => $validated['email'],
+            'email' => strtolower(trim($validated['email'])),
         ]);
 
         // Nomor diubah admin → status verifikasi direset (member memverifikasi ulang via OTP).

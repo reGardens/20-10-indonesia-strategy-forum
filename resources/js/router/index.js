@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { getBeranda, getAnggota, getInfografik, getTokoh, getMediaDetail, getArtikel, getInfografikDetail, getKategori, getPolitik, getSosok, getSosokDetail, getPenulisDetail } from '@/api/services/isfPublicService'
 import { useIsfSession } from '@/Composables/useIsfSession'
+import { extractDynamicRubrikSlugs, buildDynamicRubrikRoutes } from './dynamicRubrikRoutes'
 
 const IsfPublicLayout = () => import('../Layouts/IsfPublicLayout.vue')
 const IsfMemberLayout = () => import('../Layouts/IsfMemberLayout.vue')
@@ -160,6 +161,24 @@ const routes = [
     redirect: '/hukum'
   },
   {
+    path: '/kebijakan',
+    component: IsfPublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'isf-kebijakan',
+        component: () => import('../Pages/Isf/views/KebijakanPublikView.vue'),
+        meta: { title: 'Kebijakan · Indonesia Strategy Forum' }
+      },
+      {
+        path: ':subkategori',
+        name: 'isf-kebijakan-subkategori',
+        component: () => import('../Pages/Isf/views/KebijakanPublikView.vue'),
+        meta: { title: 'Kebijakan · Indonesia Strategy Forum' }
+      }
+    ]
+  },
+  {
     path: '/kebijakan-publik',
     component: IsfPublicLayout,
     children: [
@@ -179,7 +198,25 @@ const routes = [
   },
   {
     path: '/artikel/kebijakan',
-    redirect: '/kebijakan-publik'
+    redirect: '/kebijakan'
+  },
+  {
+    path: '/opini',
+    component: IsfPublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'isf-opini',
+        component: () => import('../Pages/Isf/views/OpiniPublikView.vue'),
+        meta: { title: 'Opini Publik · Indonesia Strategy Forum' }
+      },
+      {
+        path: ':subkategori',
+        name: 'isf-opini-subkategori',
+        component: () => import('../Pages/Isf/views/OpiniPublikView.vue'),
+        meta: { title: 'Opini Publik · Indonesia Strategy Forum' }
+      }
+    ]
   },
   {
     path: '/opini-publik',
@@ -201,7 +238,7 @@ const routes = [
   },
   {
     path: '/artikel/opini',
-    redirect: '/opini-publik'
+    redirect: '/opini'
   },
   {
     path: '/artikel/opini-publik',
@@ -453,6 +490,12 @@ const routes = [
   }
 ]
 
+if (typeof window !== 'undefined' && Array.isArray(window.__ISF_NAVIGATION__)) {
+  for (const slug of extractDynamicRubrikSlugs(window.__ISF_NAVIGATION__)) {
+    routes.push(...buildDynamicRubrikRoutes(slug))
+  }
+}
+
 const router = createRouter({
   history: createWebHistory(),
   routes,
@@ -502,8 +545,8 @@ router.beforeResolve((to) => {
       getArtikel(to.params.slug)
     } else if (to.name === 'isf-infografik-detail' && to.params.slug) {
       getInfografikDetail(to.params.slug)
-    } else if (to.name === 'isf-kategori' && to.params.kategori) {
-      getKategori(to.params.kategori)
+    } else if ((to.name === 'isf-kategori' || Boolean(to.meta?.dynamicKategori)) && (to.params.kategori || to.meta?.dynamicKategori)) {
+      getKategori(to.params.kategori || to.meta?.dynamicKategori, 0, 7, to.params.subkategori || null)
     } else if (to.name === 'isf-politik' || to.name === 'isf-politik-subkategori') {
       getPolitik(to.params.subkategori)
     } else if (to.name === 'isf-sosok' || to.name === 'isf-sosok-kategori') {

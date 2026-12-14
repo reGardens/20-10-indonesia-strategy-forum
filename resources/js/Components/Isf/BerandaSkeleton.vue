@@ -1,6 +1,6 @@
 <template>
     <div
-        class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 pb-10 pt-2 sm:px-6 md:px-8 lg:pt-3 xl:px-12 animate-pulse"
+        class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 pb-10 pt-0 sm:px-6 md:px-8 xl:px-12 animate-pulse"
         aria-busy="true"
         aria-label="Memuat beranda"
     >

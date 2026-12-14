@@ -174,12 +174,17 @@ const insightSlides = computed(() =>
     })),
 );
 
+const basePath = computed(() => {
+    const firstSeg = (route.path || "").split("/").filter(Boolean)[0];
+    return firstSeg ? `/${firstSeg}` : rubrik.value?.to || "/kebijakan-publik";
+});
+
 function navigateSubkategori(slug) {
     currentPage.value = 1;
     if (!slug) {
-        router.push({ path: "/kebijakan-publik" });
+        router.push({ path: basePath.value });
     } else {
-        router.push({ path: `/kebijakan-publik/${slug}` });
+        router.push({ path: `${basePath.value}/${slug}` });
     }
 }
 
@@ -228,7 +233,7 @@ watch(
                     >
                     <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
                     <RouterLink
-                        to="/kebijakan-publik"
+                        :to="basePath"
                         :class="[
                             'whitespace-nowrap shrink-0 transition-colors',
                             !currentSubkategori
@@ -236,7 +241,7 @@ watch(
                                 : 'hover:text-white',
                         ]"
                     >
-                        Kebijakan Publik
+                        {{ rubrik.title || 'Kebijakan Publik' }}
                     </RouterLink>
                     <template v-if="activeSubkategoriName">
                         <IconChevronRight
@@ -258,9 +263,9 @@ watch(
                         <span>RUBRIK ANALISIS KEBIJAKAN & REGULASI PUBLIK</span>
                     </div>
                     <h1
-                        class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white"
+                        class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white uppercase"
                     >
-                        KEBIJAKAN PUBLIK
+                        {{ (rubrik.title || 'Kebijakan Publik').toUpperCase() }}
                     </h1>
                     <p
                         class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3"

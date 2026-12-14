@@ -29,26 +29,88 @@ Route::get('/infografik', [SpaController::class, 'index'])->name('isf.infografik
 Route::get('/infografik/{slug}', [SpaController::class, 'index'])->name('isf.infografik.show');
 Route::redirect('/tokoh/{slug}', '/sosok/{slug}', 301);
 Route::get('/media/{id}', [SpaController::class, 'index'])->name('isf.media.show');
+$isValidSubkategori = static function (string $parentKey, string $subkategori): bool {
+    $sub = strtolower(trim($subkategori));
+    $defaults = [
+        'politik' => ['pemilu', 'parlemen', 'pemerintahan', 'partai', 'sorotan', 'eksekutif', 'legislatif', 'dinamika-partai', 'pemilu-pilkada', 'kegiatan-istana'],
+        'hukum' => ['regulasi', 'perundang-undangan', 'putusan', 'kasus', 'penegakkan-hukum', 'glosarium'],
+        'kebijakan' => ['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan', 'policy-brief', 'monitoring', 'data-statistik', 'isf-insight', 'database-peraturan'],
+        'opini' => ['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan', 'op-ed', 'editorial', 'surat-pembaca', 'polling', 'kutipan'],
+    ];
+
+    if (in_array($sub, $defaults[$parentKey] ?? [], true)) {
+        return true;
+    }
+
+    $parent = IsfRubrik::cmsCategory($parentKey);
+    $parentSlugs = array_values(array_unique(array_filter([
+        $parentKey,
+        $parentKey === 'kebijakan' ? 'kebijakan-publik' : null,
+        $parentKey === 'opini' ? 'opini-publik' : null,
+        $parent?->slug,
+    ])));
+
+    $parentIds = \App\Models\Isf\Category::query()
+        ->terbit()
+        ->whereNull('parent_id')
+        ->whereIn('slug', $parentSlugs)
+        ->pluck('id');
+    if ($parent && ! $parentIds->contains($parent->id)) {
+        $parentIds->push($parent->id);
+    }
+
+    if ($parentIds->isEmpty()) {
+        return false;
+    }
+
+    $candidates = [$sub];
+    foreach ($parentSlugs as $ps) {
+        $candidates[] = "{$ps}-{$sub}";
+    }
+
+    return \App\Models\Isf\Category::query()
+        ->terbit()
+        ->whereIn('parent_id', $parentIds)
+        ->whereIn('slug', array_values(array_unique($candidates)))
+        ->exists();
+};
+
 Route::get('/politik', [SpaController::class, 'index'])->name('isf.politik');
-Route::get('/politik/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['pemilu', 'parlemen', 'pemerintahan', 'partai', 'sorotan', 'eksekutif', 'legislatif', 'dinamika-partai', 'pemilu-pilkada', 'kegiatan-istana'])->name('isf.politik.subkategori');
+Route::get('/politik/{subkategori}', fn (string $subkategori) => $isValidSubkategori('politik', $subkategori) ? app(SpaController::class)->index() : abort(404))
+    ->where('subkategori', '[a-z0-9-]+')
+    ->name('isf.politik.subkategori');
 Route::get('/hukum', [SpaController::class, 'index'])->name('isf.hukum');
-Route::get('/hukum/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['regulasi', 'putusan', 'kasus', 'penegakkan-hukum', 'glosarium'])->name('isf.hukum.subkategori');
+Route::get('/hukum/{subkategori}', fn (string $subkategori) => $isValidSubkategori('hukum', $subkategori) ? app(SpaController::class)->index() : abort(404))
+    ->where('subkategori', '[a-z0-9-]+')
+    ->name('isf.hukum.subkategori');
+Route::get('/kebijakan', [SpaController::class, 'index'])->name('isf.kebijakan');
+Route::get('/kebijakan/{subkategori}', fn (string $subkategori) => $isValidSubkategori('kebijakan', $subkategori) ? app(SpaController::class)->index() : abort(404))
+    ->where('subkategori', '[a-z0-9-]+')
+    ->name('isf.kebijakan.subkategori');
 Route::get('/kebijakan-publik', [SpaController::class, 'index'])->name('isf.kebijakan-publik');
-Route::get('/kebijakan-publik/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan', 'policy-brief', 'monitoring', 'data-statistik', 'isf-insight', 'database-peraturan'])->name('isf.kebijakan-publik.subkategori');
+Route::get('/kebijakan-publik/{subkategori}', fn (string $subkategori) => $isValidSubkategori('kebijakan', $subkategori) ? app(SpaController::class)->index() : abort(404))
+    ->where('subkategori', '[a-z0-9-]+')
+    ->name('isf.kebijakan-publik.subkategori');
 Route::get('/sosok', [SpaController::class, 'index'])->name('isf.sosok');
 Route::get('/sosok/{kategori}', [SpaController::class, 'index'])->whereIn('kategori', ['politisi', 'akademisi', 'pengamat', 'aktivis', 'tokoh-masyarakat'])->name('isf.sosok.kategori');
 Route::get('/sosok/{slug}', [SpaController::class, 'index'])->name('isf.sosok.show');
 Route::get('/sosok/{slug}/{tab}', [SpaController::class, 'index'])->whereIn('tab', ['profil', 'analisis', 'jejaring', 'berita', 'kontroversi'])->name('isf.sosok.tab');
+Route::get('/opini', [SpaController::class, 'index'])->name('isf.opini');
+Route::get('/opini/{subkategori}', fn (string $subkategori) => $isValidSubkategori('opini', $subkategori) ? app(SpaController::class)->index() : abort(404))
+    ->where('subkategori', '[a-z0-9-]+')
+    ->name('isf.opini.subkategori');
 Route::get('/opini-publik', [SpaController::class, 'index'])->name('isf.opini-publik');
-Route::get('/opini-publik/{subkategori}', [SpaController::class, 'index'])->whereIn('subkategori', ['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan', 'op-ed', 'editorial', 'surat-pembaca', 'polling', 'kutipan'])->name('isf.opini-publik.subkategori');
+Route::get('/opini-publik/{subkategori}', fn (string $subkategori) => $isValidSubkategori('opini', $subkategori) ? app(SpaController::class)->index() : abort(404))
+    ->where('subkategori', '[a-z0-9-]+')
+    ->name('isf.opini-publik.subkategori');
 Route::get('/penulis/{slug}', [SpaController::class, 'index'])->name('isf.penulis.show');
 Route::get('/survei', [SpaController::class, 'index'])->name('isf.survei');
 Route::get('/survei/{slug}', [SpaController::class, 'index'])->name('isf.survei.show');
-// Artikel per kategori: /artikel/{kategori} = daftar (mis. /artikel/ruu), /artikel/{kategori}/{slug} = detail.
-Route::get('/artikel/{kategori}', [SpaController::class, 'index'])->whereIn('kategori', IsfRubrik::keys())->name('isf.kategori');
-Route::get('/artikel/{kategori}/{slug}', [ArticlePageController::class, 'show'])->whereIn('kategori', IsfRubrik::keys())->name('isf.artikel.show');
 // Kategori lama yang digabung (ruu → hukum, ekonomi → kebijakan): 301 ke URL kanonis.
 Route::get('/artikel/{lama}/{slug}', [ArticlePageController::class, 'legacyCategory'])->whereIn('lama', array_keys(IsfRubrik::LEGACY))->name('isf.artikel.legacy-category');
+// Artikel per kategori: /artikel/{kategori} = daftar (mis. /artikel/ruu), /artikel/{kategori}/{slug} = detail (mendukung kategori kustom CMS).
+Route::get('/artikel/{kategori}', [SpaController::class, 'index'])->whereIn('kategori', IsfRubrik::keys())->name('isf.kategori');
+Route::get('/artikel/{kategori}/{slug}', [ArticlePageController::class, 'show'])->where('kategori', '[a-z0-9-]+')->name('isf.artikel.show');
 // Tautan lama /artikel/{slug} (tanpa kategori) dialihkan (301) ke URL kategori kanonis.
 Route::get('/artikel/{slug}', [ArticlePageController::class, 'plain'])->name('isf.artikel.plain');
 // Tautan lama Anatomi Isu (/isu/{slug}, dihapus di #34) diarahkan ke detail artikel.
@@ -101,6 +163,7 @@ Route::middleware(['auth', 'role:super-admin'])->group(function () {
 Route::middleware(['auth', 'role:super-admin|admin'])->prefix('cms/acl')->group(function () {
     Route::get('/', [\App\Http\Controllers\AclController::class, 'index'])->name('cms.acl.index');
     Route::post('/roles/{role}/toggle', [\App\Http\Controllers\AclController::class, 'toggleRole'])->name('cms.acl.roles.toggle');
+    Route::post('/roles/{role}/toggle-action', [\App\Http\Controllers\AclController::class, 'toggleRoleAction'])->name('cms.acl.roles.toggle-action');
     Route::put('/roles/{role}/defaults', [\App\Http\Controllers\AclController::class, 'updateRoleDefaults'])->name('cms.acl.roles.defaults');
     Route::post('/roles/{role}/reset', [\App\Http\Controllers\AclController::class, 'resetRole'])->name('cms.acl.roles.reset');
     Route::post('/{user}/toggle', [\App\Http\Controllers\AclController::class, 'toggle'])->name('cms.acl.toggle');
@@ -143,6 +206,7 @@ Route::middleware('auth')->group(function () {
         'kutipan-publik' => 'kutipan_publik',
         'surat-pembaca' => 'surat_pembaca',
         'survei' => 'survei',
+        'qris' => 'qris',
     ];
     foreach ($isfModules as $segment => $feature) {
         Route::middleware("feature:{$feature}")->prefix("cms/{$segment}")->group(function () use ($segment) {
@@ -200,3 +264,32 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });
+
+// Fallback rubrik dinamis mengikuti slug kategori & sub-kategori yang diedit/dibuat dari CMS
+Route::get('/{kategori}/{subkategori?}', function (string $kategori, ?string $subkategori = null) {
+    $parent = \App\Models\Isf\Category::query()
+        ->terbit()
+        ->whereNull('parent_id')
+        ->where('slug', strtolower(trim($kategori)))
+        ->first();
+    if (! $parent) {
+        abort(404);
+    }
+
+    if ($subkategori !== null && $subkategori !== '') {
+        $sub = strtolower(trim($subkategori));
+        $subExists = \App\Models\Isf\Category::query()
+            ->terbit()
+            ->where('parent_id', $parent->id)
+            ->whereIn('slug', [$sub, "{$parent->slug}-{$sub}"])
+            ->exists();
+        if (! $subExists) {
+            abort(404);
+        }
+    }
+
+    return app(SpaController::class)->index();
+})->where([
+    'kategori' => '(?!cms|api|storage|build|fonts|icons|images|login|logout|register|up|robots\.txt|sitemap\.xml)[a-z0-9-]+',
+    'subkategori' => '[a-z0-9-]+',
+])->name('isf.dynamic-category');

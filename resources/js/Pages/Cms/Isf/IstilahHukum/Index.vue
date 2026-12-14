@@ -1,5 +1,6 @@
 <script setup>
 import { useCmsPagination } from '@/Composables/useCmsPagination'
+import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
@@ -22,6 +23,8 @@ import {
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 defineOptions({ layout: CmsLayout })
+
+const { canCreate, canEdit, canDelete } = useFeaturePermission('glosarium_hukum')
 
 const items = ref([])
 const loading = ref(true)
@@ -98,7 +101,7 @@ onMounted(loadData)
           Kelola master kategori kata/istilah hukum yang digunakan sebagai pilihan dropdown pada Glosarium Hukum.
         </p>
       </div>
-      <Link href="/cms/istilah-hukum/create" class="shrink-0">
+      <Link v-if="canCreate" href="/cms/istilah-hukum/create" class="shrink-0">
         <Button class="bg-red-600 hover:bg-red-700 text-white font-semibold text-xs h-8 px-2.5 sm:h-9 sm:px-4 shadow-sm inline-flex items-center gap-1.5">
           <IconComponent name="Plus" :size="15" />
           <span>Tambah Istilah</span>
@@ -176,7 +179,7 @@ onMounted(loadData)
             </TableCell>
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">
-                <Link :href="`/cms/istilah-hukum/${item.id}/edit`">
+                <Link v-if="canEdit" :href="`/cms/istilah-hukum/${item.id}/edit`">
                   <Button
                     type="button"
                     variant="outline"
@@ -188,6 +191,7 @@ onMounted(loadData)
                   </Button>
                 </Link>
                 <Button
+                  v-if="canDelete"
                   type="button"
                   variant="outline"
                   size="sm"

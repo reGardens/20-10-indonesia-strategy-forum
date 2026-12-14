@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Isf\Cms\MediaUploadController;
 use App\Http\Controllers\Api\Isf\Cms\MemberReportController;
 use App\Http\Controllers\Api\Isf\Cms\ParliamentSeatController;
 use App\Http\Controllers\Api\Isf\Cms\PolicyBriefController;
+use App\Http\Controllers\Api\Isf\Cms\QrisController;
 use App\Http\Controllers\Api\Isf\Cms\KategoriLembagaController;
 use App\Http\Controllers\Api\Isf\Cms\PolicyMonitoringController;
 use App\Http\Controllers\Api\Isf\Cms\PolicySectorController;
@@ -196,6 +197,8 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->parameters(['email-briefing' => 'briefing'])->middleware('feature:email_briefing');
     Route::get('kategori/{category}/usage', [CategoryController::class, 'usage'])
         ->middleware('feature:kategori')->name('kategori.usage');
+    Route::post('kategori/{category}/deactivate-menu', [CategoryController::class, 'deactivateMenu'])
+        ->middleware('feature:kategori')->name('kategori.deactivate-menu');
     Route::apiResource('kategori', CategoryController::class)
         ->parameters(['kategori' => 'category'])->middleware('feature:kategori');
     Route::post('kursi-parlemen/reorder', [ParliamentSeatController::class, 'reorder'])
@@ -234,6 +237,8 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:survei')->name('survei.batch');
     Route::apiResource('survei', SurveyController::class)
         ->parameters(['survei' => 'survei'])->middleware('feature:survei');
+    Route::apiResource('qris', QrisController::class)
+        ->parameters(['qris' => 'qris'])->middleware('feature:qris');
 
     Route::get('/pengaturan-halaman', [SettingController::class, 'show'])
         ->middleware('feature:pengaturan_halaman')->name('pengaturan-halaman.show');

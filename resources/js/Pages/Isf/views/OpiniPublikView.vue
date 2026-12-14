@@ -332,14 +332,19 @@ onMounted(async () => {
     }
 });
 
+const basePath = computed(() => {
+    const firstSeg = (route.path || "").split("/").filter(Boolean)[0];
+    return firstSeg ? `/${firstSeg}` : rubrik.value?.to || "/opini-publik";
+});
+
 function navigateSubkategori(slug) {
     sorotanCurrentPage.value = 1;
     showingAllArticles.value = false;
     loadedAllArticles.value = [];
     if (!slug) {
-        router.push({ path: "/opini-publik" });
+        router.push({ path: basePath.value });
     } else {
-        router.push({ path: `/opini-publik/${slug}` });
+        router.push({ path: `${basePath.value}/${slug}` });
     }
 }
 
@@ -437,7 +442,7 @@ watch(
                     >
                     <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
                     <RouterLink
-                        to="/opini-publik"
+                        :to="basePath"
                         :class="[
                             'whitespace-nowrap shrink-0 transition-colors',
                             !currentSubkategori
@@ -445,7 +450,7 @@ watch(
                                 : 'hover:text-white',
                         ]"
                     >
-                        Opini Publik
+                        {{ rubrik.title || 'Opini Publik' }}
                     </RouterLink>
                     <template v-if="activeSubkategoriName">
                         <IconChevronRight
@@ -467,9 +472,9 @@ watch(
                         <span>RUBRIK DISKURSUS, OPINI &amp; SUARA PUBLIK</span>
                     </div>
                     <h1
-                        class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white"
+                        class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white uppercase"
                     >
-                        OPINI PUBLIK
+                        {{ (rubrik.title || 'Opini Publik').toUpperCase() }}
                     </h1>
                     <p
                         class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3"

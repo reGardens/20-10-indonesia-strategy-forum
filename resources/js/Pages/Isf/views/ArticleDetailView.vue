@@ -68,7 +68,7 @@ const kategori = computed(() => {
     };
     return {
         ...k,
-        to: rubrikPathMap[k.key] || k.to,
+        to: k.rubrikTo || rubrikPathMap[k.key] || k.to,
     };
 });
 
@@ -201,7 +201,7 @@ watch(
                             <span class="isf-kicker">{{ article.category }}</span>
                             <h1
                                 id="judul-artikel"
-                                class="isf-headline font-headline font-bold mt-1 text-[30px] leading-[1.08] sm:text-[38px] xl:text-[44px]"
+                                class="isf-headline font-headline font-bold mt-1 text-[30px] !leading-none sm:text-[38px] xl:text-[44px]"
                             >
                                 {{ article.title }}
                             </h1>
@@ -264,7 +264,7 @@ watch(
                         <div :class="['py-6 lg:py-8', sectionPad]">
                             <div
                                 v-if="hasBody"
-                                class="isf-article-body max-w-[46rem]"
+                                class="isf-article-body w-full"
                                 data-testid="artikel-body"
                                 v-html="sanitizeHtml(article.body)"
                             ></div>
@@ -339,7 +339,7 @@ watch(
                                     item.category
                                 }}</span>
                                 <h3
-                                    class="isf-headline mt-1 text-[17px] leading-[1.2] group-hover:text-isf-red xl:text-[19px]"
+                                    class="isf-headline mt-1 text-[17px] leading-none group-hover:text-isf-red xl:text-[19px]"
                                 >
                                     {{ item.title }}
                                 </h3>

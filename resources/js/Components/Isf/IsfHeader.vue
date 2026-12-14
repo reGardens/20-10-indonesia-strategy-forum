@@ -28,6 +28,7 @@ import { useIsfHeaderLayout } from "@/Composables/useIsfHeaderLayout";
 import { useIsfHeaderFont } from "@/Composables/useIsfHeaderFont";
 import { logout } from "@/api/services/isfSessionService";
 import { searchContent, getNavigation } from "@/api/services/isfPublicService";
+import { syncDynamicRubrikRoutes } from "@/router/dynamicRubrikRoutes";
 import { useIsfSession } from "@/Composables/useIsfSession";
 import IsfProfileMenu from "@/Components/Isf/IsfProfileMenu.vue";
 import IsfNotificationMenu from "@/Components/Isf/IsfNotificationMenu.vue";
@@ -115,9 +116,11 @@ const isNavHidden = ref(false);
 let lastScrollY = 0;
 let scrollTicking = false;
 
-// Fixed Row 3 hysteresis thresholds (~130px): collapse masthead at 65px, reveal nav immediately on upward scroll
-const collapseThreshold = 65;
-const expandThreshold = 20;
+// NOTE PENTING: THRESHOLD HARUS MEMENUHI expandThreshold >= (spacerHeight - compactHeight) DAN navHideThreshold >= spacerHeight - 34
+// AGAR SAAT SCROLL NAIK ATAU TURUN HEADER TIDAK PERNAH LEBIH PENDEK DARI SISA SPACER (MENCEGAH GAP PUTIH DI BAWAH MENU).
+const collapseThreshold = 110;
+const navHideThreshold = 120;
+const expandThreshold = 56;
 
 function handleScroll() {
     if (typeof window === "undefined" || scrollTicking) return;
@@ -139,10 +142,11 @@ function handleScroll() {
             isScrolled.value = false;
         }
 
-        // Scroll ke bawah menyembunyikan nav row; scroll ke atas memunculkannya kembali
+        // Scroll ke bawah menyembunyikan nav row (setelah y > navHideThreshold agar tidak ada gap putih);
+        // scroll ke atas memunculkannya kembali seketika
         if (y <= expandThreshold) {
             isNavHidden.value = false;
-        } else if (y > collapseThreshold && delta > 4) {
+        } else if (y > navHideThreshold && delta > 4) {
             isNavHidden.value = true;
             searchOpen.value = false;
         } else if (delta < -4) {
@@ -160,12 +164,32 @@ const { currentFont, setFont, fontOptions } = useIsfHeaderFont();
 
 // ─── Header ref & dynamic spacer height ──────────────────────────────────────
 const headerRef = ref(null);
-const spacerHeight = ref(130);
+const mastheadRef = ref(null);
+const navRowRef = ref(null);
+// NOTE PENTING: JANGAN KEMBALIKAN <style scoped> DI KOMPONEN INI. SEMUA CSS HEADER (.isf-header, .isf-masthead, .isf-wordmark-*) HARUS TETAP DI resources/css/isf.css BAGIAN 5 AGAR TIDAK SPLIT KE CHUNK ASINKRON DAN TIDAK GLITCH SAAT REFRESH.
+// NOTE PENTING: GUNAKAN Math.floor(headerRef.getBoundingClientRect().height) AGAR SPACER TIDAK MELEBIHI TINGGI HEADER DAN TIDAK MUNCUL GAP PUTIH DI BAWAH MENU.
+const spacerHeight = ref(
+    typeof window !== "undefined"
+        ? window.innerWidth >= 768
+            ? 139
+            : window.innerWidth >= 640
+              ? 124
+              : 116
+        : 116,
+);
+let headerResizeObserver = null;
 
 function updateSpacerHeight() {
-    // Only update when headerRef is present and NOT scrolled
-    if (headerRef.value && !isScrolled.value) {
-        const h = headerRef.value.offsetHeight;
+    if (isScrolled.value || isNavHidden.value || menuOpen.value || searchOpen.value) return;
+    if (headerRef.value) {
+        const rectHeight = Math.floor(headerRef.value.getBoundingClientRect().height);
+        if (rectHeight > 60) {
+            spacerHeight.value = rectHeight;
+            return;
+        }
+    }
+    if (mastheadRef.value && navRowRef.value) {
+        const h = mastheadRef.value.offsetHeight + 2 + navRowRef.value.offsetHeight;
         if (h > 60) {
             spacerHeight.value = h;
         }
@@ -222,7 +246,7 @@ const DEFAULT_NAV_LINKS = [
         group: "rubrik",
         children: [
             { label: "Semua Artikel Hukum", to: "/hukum" },
-            { label: "Regulasi & Perundang-undangan", to: "/hukum/regulasi" },
+            { label: "Perundang-undangan", to: "/hukum/regulasi" },
             { label: "Putusan Peradilan", to: "/hukum/putusan" },
             { label: "Kasus Hukum", to: "/hukum/kasus" },
             { label: "Penegakkan Hukum", to: "/hukum/penegakkan-hukum" },
@@ -292,6 +316,7 @@ async function loadNavigation() {
         const res = await getNavigation();
         if (Array.isArray(res?.data) && res.data.length > 0) {
             navLinks.value = res.data;
+            syncDynamicRubrikRoutes(router, res.data);
             await nextTick(updateSpacerHeight);
         }
     } catch {
@@ -381,10 +406,18 @@ function handleGlobalKeydown(e) {
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 onMounted(() => {
     lastScrollY = Math.max(0, window.scrollY || 0);
+    isScrolled.value = lastScrollY > collapseThreshold;
     window.addEventListener("keydown", handleGlobalKeydown);
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", updateSpacerHeight, { passive: true });
+    updateSpacerHeight();
     nextTick(updateSpacerHeight);
+    if (typeof ResizeObserver !== "undefined") {
+        headerResizeObserver = new ResizeObserver(() => updateSpacerHeight());
+        if (headerRef.value) headerResizeObserver.observe(headerRef.value);
+        if (mastheadRef.value) headerResizeObserver.observe(mastheadRef.value);
+        if (navRowRef.value) headerResizeObserver.observe(navRowRef.value);
+    }
     if (typeof document !== "undefined" && document.fonts?.ready) {
         document.fonts.ready.then(() => {
             nextTick(updateSpacerHeight);
@@ -409,6 +442,8 @@ watch(menuOpen, (isOpen) => {
 
 onBeforeUnmount(() => {
     setBodyScrollLock(false);
+    headerResizeObserver?.disconnect();
+    headerResizeObserver = null;
     window.removeEventListener("keydown", handleGlobalKeydown);
     window.removeEventListener("scroll", handleScroll);
     window.removeEventListener("resize", updateSpacerHeight);
@@ -417,6 +452,7 @@ onBeforeUnmount(() => {
 watch(() => route?.fullPath, () => {
     menuOpen.value = false;
     isNavHidden.value = false;
+    nextTick(updateSpacerHeight);
 });
 
 defineExpose({
@@ -471,6 +507,7 @@ defineExpose({
     >
         <!-- ═══ MASTHEAD ════════════════════════════════════════════════════ -->
         <div
+            ref="mastheadRef"
             class="isf-masthead isf-masthead--row3 w-full flex items-center justify-between px-4 sm:px-6 md:px-8 xl:px-12"
         >
 
@@ -509,16 +546,16 @@ defineExpose({
                     opacity-1 → 0 when isScrolled via CSS class on <header>
                 -->
                 <div v-else class="isf-title isf-title--normal flex items-center justify-center select-none">
+                    <!-- NOTE PENTING: CLASS .isf-wordmark-row3 / .isf-wordmark-isf / .isf-wordmark-divider / .isf-wordmark-name WAJIB SAMA PERSIS DENGAN isf-masthead.blade.php DAN BAGIAN 5 resources/css/isf.css AGAR TIDAK GLITCH SAAT REFRESH. -->
                     <div
-                        class="inline-flex items-center justify-center gap-x-2.5 sm:gap-x-3 md:gap-x-3.5 xl:gap-x-4 py-0.5 sm:py-1 max-w-full select-none whitespace-nowrap"
+                        class="isf-wordmark-row3 inline-flex items-stretch sm:items-center justify-center gap-x-2.5 sm:gap-x-3.5 md:gap-x-4 xl:gap-x-5 max-w-full select-none"
                     >
-                        <span class="text-[1.3rem] sm:text-[1.65rem] md:text-[2.1rem] xl:text-[2.6rem] font-bold text-isf-red font-dinish leading-none shrink-0">ISF</span>
-                        <span aria-hidden="true" class="h-3.5 sm:h-7 md:h-8 xl:h-9 w-px bg-white/25 sm:bg-white/20 shrink-0"></span>
+                        <span class="isf-wordmark-isf text-[65px] font-black text-isf-red font-dinish leading-[0.82] sm:leading-[0.9] tracking-tight shrink-0 flex items-center">ISF</span>
+                        <span aria-hidden="true" class="isf-wordmark-divider w-px bg-white/30 self-stretch my-[2px] sm:self-auto sm:my-0 sm:h-11 md:h-12 xl:h-[3.2rem] shrink-0"></span>
                         {{ " " }}
                         <span
-                            class="text-[11px] sm:text-[1.65rem] md:text-[2.1rem] xl:text-[2.6rem] font-bold text-white font-dinish leading-none uppercase sm:normal-case tracking-[1.5px] sm:tracking-[1px] md:tracking-[1.5px] xl:tracking-[2px] shrink-0"
-                            style="letter-spacing:1.5px"
-                        >Indonesia Strategy Forum</span>
+                            class="isf-wordmark-name flex flex-col justify-between text-left font-black sm:font-bold text-[16px] leading-[1.02] sm:text-[2.15rem] md:text-[2.8rem] xl:text-[3.4rem] sm:leading-none text-white font-dinish uppercase sm:normal-case tracking-[1.2px] sm:tracking-[1.5px] sm:flex-row sm:items-center sm:gap-x-2.5 sm:whitespace-nowrap shrink-0 py-[1px] sm:py-0 sm:pt-[0.04em]"
+                        ><span class="font-dinish">Indonesia</span>{{ " " }}<span class="font-dinish">Strategy</span>{{ " " }}<span class="font-dinish">Forum</span></span>
                     </div>
                 </div>
             </router-link>
@@ -546,11 +583,11 @@ defineExpose({
         <div class="h-[2px] w-full bg-isf-red shrink-0"></div>
 
         <!-- ═══ NAVIGATION ROW ════════════════════════════════════════════════ -->
-        <div class="isf-nav-row border-b border-neutral-800 bg-isf-navy overflow-hidden shrink-0">
+        <div ref="navRowRef" class="isf-nav-row border-b border-neutral-800 bg-isf-navy overflow-hidden shrink-0">
             <div class="w-full flex items-center justify-between gap-3 px-4 sm:px-6 md:px-8 xl:px-12 py-1.5">
 
                 <!-- Hamburger (kiri) -->
-                <div class="flex items-center justify-start shrink-0 xl:min-w-[220px]">
+                <div class="flex items-center justify-start shrink-0 md:min-w-[140px] xl:min-w-[220px]">
                     <button
                         ref="menuToggle"
                         type="button"
@@ -568,12 +605,12 @@ defineExpose({
                     </button>
                 </div>
 
-                <!-- Nav links (tengah) - Scrollable start-aligned saat overflow agar Beranda tidak terpotong, terpusat jika muat -->
+                <!-- Nav links (tengah) - Terpusat di semua viewport bila muat, scrollable start saat overflow -->
                 <nav
                     aria-label="Navigasi utama"
-                    class="isf-no-scrollbar min-w-0 flex-1 overflow-x-auto overflow-y-hidden px-1 sm:px-2 flex items-center justify-start xl:justify-center scroll-smooth overscroll-x-contain"
+                    class="isf-no-scrollbar min-w-0 flex-1 overflow-x-auto overflow-y-hidden px-1 sm:px-2 flex items-center scroll-smooth overscroll-x-contain"
                 >
-                    <ul class="flex items-center gap-x-3 sm:gap-x-5 xl:gap-x-6 py-1 font-ui text-[12px] sm:text-[13px] font-semibold xl:text-[14px] whitespace-nowrap shrink-0">
+                    <ul class="mx-auto flex items-center gap-x-3 sm:gap-x-5 xl:gap-x-6 py-1 font-ui text-[12px] sm:text-[13px] font-semibold xl:text-[14px] whitespace-nowrap shrink-0">
                         <template v-for="(group, groupIndex) in NAV_GROUPS" :key="groupIndex">
                             <li v-if="groupIndex > 0 && group.length > 0" aria-hidden="true" class="mx-1 h-3.5 w-px bg-neutral-700 shrink-0"></li>
                             <li v-for="link in group" :key="link.label" class="shrink-0">
@@ -597,7 +634,7 @@ defineExpose({
                 </nav>
 
                 <!-- Portal Anggota / Login / Search / Member Profile (kanan) -->
-                <div class="flex items-center gap-2 sm:gap-3 shrink-0 justify-end xl:min-w-[220px]">
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0 justify-end md:min-w-[140px] xl:min-w-[220px]">
                     <template v-if="isLoggedIn">
                         <!-- Menu Notifikasi Lonceng (Landing Page) -->
                         <IsfNotificationMenu />
@@ -800,120 +837,3 @@ defineExpose({
         />
     </header>
 </template>
-
-<style scoped>
-/* ── Typography Emulator Variants ────────────────────────────────────────── */
-.isf-header.isf-font-montserrat,
-.isf-header.isf-font-montserrat :where(.font-space-grotesk, .font-ui, .font-dinish, span, a, button, nav, p, input):not(.isf-wordmark):not(.isf-wordmark *) {
-    font-family: "DINish", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
-}
-
-.isf-header.isf-font-montserrat :where(.isf-wordmark, .isf-wordmark *) {
-    font-family: "DINish", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
-}
-
-.isf-header.isf-font-arial,
-.isf-header.isf-font-arial :where(.font-space-grotesk, span, a, button, nav, p, input) {
-    font-family: Arial, 'Arial Rounded MT Bold', sans-serif !important;
-}
-
-.isf-header.isf-font-roboto,
-.isf-header.isf-font-roboto :where(.font-space-grotesk, span, a, button, nav, p, input) {
-    font-family: 'Roboto', sans-serif !important;
-}
-
-/* ── Masthead: padding collapses when scrolled ───────────────────────────── */
-.isf-masthead {
-    transition: padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    padding-top: 0.875rem;
-    padding-bottom: 0.875rem;
-}
-
-/* When scrolled: minimal padding so the whole masthead collapses to ~40px */
-.isf-header--scrolled .isf-masthead {
-    padding-top: 0.35rem;
-    padding-bottom: 0.35rem;
-}
-
-/* ── Side widgets: fade out and collapse when scrolled ──────────────────── */
-.isf-side {
-    max-height: 50px;
-    min-height: 0;
-    overflow: hidden;
-    transition: opacity 0.2s ease, max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.isf-header--scrolled .isf-side {
-    opacity: 0;
-    max-height: 0;
-    min-height: 0;
-    pointer-events: none;
-}
-
-/* On mobile in Row 3: title is already compact identical to scrolled, no scale jump */
-@media (max-width: 639px) {
-    .isf-masthead--row3 .isf-title {
-        transform: none !important;
-    }
-}
-
-/* ── Wordmark: stack both titles, only one visible at a time ────────────── */
-.isf-wordmark {
-    position: relative;
-    /* Use a grid so both children occupy same cell */
-    display: grid;
-    place-items: center;
-    min-height: 0;
-}
-
-.isf-title {
-    grid-area: 1 / 1; /* Both in same grid cell */
-    min-height: 0;
-    will-change: opacity, transform, max-height;
-}
-
-/* Normal title: visible by default */
-.isf-title--normal {
-    opacity: 1;
-    max-height: 70px; /* Tailored for Row 1 & Row 3 so max-height collapse starts immediately */
-    min-height: 0;
-    overflow: hidden;
-    transform: scale(1);
-    transition: opacity 0.2s ease, max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s ease;
-}
-
-/* Compact title: hidden by default */
-.isf-title--compact {
-    opacity: 0;
-    transform: scale(0.96);
-    pointer-events: none;
-    transition: opacity 0.25s ease 0.05s, transform 0.25s ease 0.05s;
-}
-
-/* When scrolled: swap visibility & collapse normal title so header shrinks */
-.isf-header--scrolled .isf-title--normal {
-    opacity: 0;
-    max-height: 0 !important;
-    min-height: 0;
-    overflow: hidden;
-    transform: scale(0.96);
-    pointer-events: none;
-}
-.isf-header--scrolled .isf-title--compact {
-    opacity: 1;
-    transform: scale(1);
-    pointer-events: auto;
-}
-
-/* ── Nav row: hide only while scrolling down, reveal when scrolling up ────── */
-.isf-nav-row {
-    max-height: 3.25rem; /* ~52px matches nav row exactly */
-    opacity: 1;
-    transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
-}
-.isf-header--nav-hidden .isf-nav-row {
-    max-height: 0;
-    opacity: 0;
-    pointer-events: none;
-    border-color: transparent;
-}
-</style>

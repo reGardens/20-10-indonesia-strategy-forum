@@ -468,13 +468,13 @@ const videoData = computed(() => {
         >
             <SectionHeading
                 id="section-politik"
-                title="Politik"
+                :title="sections?.politik?.title || 'Politik'"
                 size="lg"
                 :class="cellPad"
             >
                 <template #action>
                     <IsfLink
-                        to="/artikel/politik"
+                        :to="sections?.politik?.to || '/artikel/politik'"
                         :class="[
                             linkClass,
                             'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark',
@@ -548,13 +548,13 @@ const videoData = computed(() => {
         >
             <SectionHeading
                 id="section-hukum"
-                title="Hukum"
+                :title="sections?.hukum?.title || 'Hukum'"
                 size="lg"
                 :class="cellPad"
             >
                 <template #action>
                     <IsfLink
-                        to="/artikel/hukum"
+                        :to="sections?.hukum?.to || '/artikel/hukum'"
                         :class="[
                             linkClass,
                             'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark',
@@ -862,13 +862,13 @@ const videoData = computed(() => {
         >
             <SectionHeading
                 id="section-kebijakan"
-                title="Kebijakan Publik"
+                :title="sections?.kebijakan?.title || 'Kebijakan Publik'"
                 size="lg"
                 :class="cellPad"
             >
                 <template #action>
                     <IsfLink
-                        to="/artikel/kebijakan"
+                        :to="sections?.kebijakan?.to || '/artikel/kebijakan'"
                         :class="[
                             linkClass,
                             'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark',
