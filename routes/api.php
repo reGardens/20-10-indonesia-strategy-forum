@@ -117,7 +117,9 @@ Route::middleware(['web'])->prefix('isf')->group(function () {
     Route::get('/navigation', [PublicContentController::class, 'navigation'])->name('api.isf.navigation');
     Route::get('/infografik', [PublicContentController::class, 'infografik'])->name('api.isf.infografik');
     Route::get('/infografik/{slug}', [PublicContentController::class, 'infografikDetail'])->name('api.isf.infografik.show');
-    Route::get('/anggota', [PublicContentController::class, 'anggota'])->name('api.isf.anggota');
+    Route::get('/anggota', [PublicContentController::class, 'anggota'])
+        ->middleware('auth')
+        ->name('api.isf.anggota');
     Route::get('/captcha', [IsfCaptchaController::class, 'generate'])->name('api.isf.captcha');
     Route::get('/captcha/puzzle', [IsfCaptchaController::class, 'generatePuzzle'])->name('api.isf.captcha.puzzle');
     Route::post('/captcha/puzzle/verify', [IsfCaptchaController::class, 'verifyPuzzle'])

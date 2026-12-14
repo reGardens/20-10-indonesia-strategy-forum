@@ -1,6 +1,8 @@
 /node_modules
 /landing/node_modules
 /public/build
+/public/sw.js
+/public/workbox-*.js
 /public/hot
 /public/sitemap.xml
 /public/storage

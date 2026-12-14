@@ -97,9 +97,7 @@ class IsfRegisterController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kendala saat pendaftaran: ' . $e->getMessage(),
-                'error_detail' => $e->getMessage(),
-                'file' => basename($e->getFile()) . ':' . $e->getLine(),
+                'message' => 'Terjadi kendala saat pendaftaran. Silakan coba lagi beberapa saat.',
             ], 500);
         }
     }

@@ -55,12 +55,10 @@ Route::get('/artikel/{slug}', [ArticlePageController::class, 'plain'])->name('is
 Route::get('/isu/{slug}', [ArticlePageController::class, 'legacyIsu'])->name('isf.isu.legacy');
 Route::get('/pencarian', [SpaController::class, 'index'])->name('isf.pencarian');
 Route::get('/search', [SpaController::class, 'index'])->name('isf.search');
-// ISF member portal (B2B) — NOT protected by auth yet (UI preview only)
-Route::get('/anggota', [SpaController::class, 'index'])->name('isf.anggota.dashboard');
-Route::get('/anggota/briefing/preview', [BriefingPreviewController::class, 'show'])->name('isf.anggota.briefing.preview');
-
-// ISF Member Area & Survei (Auth Guard: Wajib Login)
+// ISF Member Area, Anggota Portal & Survei (Auth Guard: Wajib Login)
 Route::middleware(['auth'])->group(function () {
+    Route::get('/anggota', [SpaController::class, 'index'])->name('isf.anggota.dashboard');
+    Route::get('/anggota/briefing/preview', [BriefingPreviewController::class, 'show'])->name('isf.anggota.briefing.preview');
     Route::get('/member', [SpaController::class, 'index'])->name('isf.member');
     Route::get('/member/dashboard', [SpaController::class, 'index'])->name('isf.member.dashboard');
     Route::get('/member/survei', [SpaController::class, 'index'])->name('isf.member.survei');

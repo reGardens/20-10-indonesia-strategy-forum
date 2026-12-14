@@ -43,12 +43,13 @@ class MemberReportController extends Controller
                 }
             }
             if ($q = $request->query('search')) {
-                $query->where(function ($sub) use ($q) {
-                    $sub->where('subject', 'like', "%{$q}%")
-                        ->orWhere('message', 'like', "%{$q}%")
-                        ->orWhereHas('user', function ($uq) use ($q) {
-                            $uq->where('name', 'like', "%{$q}%")
-                                ->orWhere('email', 'like', "%{$q}%");
+                $escaped = addcslashes(mb_substr(trim((string) $q), 0, 120), '%_\\');
+                $query->where(function ($sub) use ($escaped) {
+                    $sub->where('subject', 'like', "%{$escaped}%")
+                        ->orWhere('message', 'like', "%{$escaped}%")
+                        ->orWhereHas('user', function ($uq) use ($escaped) {
+                            $uq->where('name', 'like', "%{$escaped}%")
+                                ->orWhere('email', 'like', "%{$escaped}%");
                         });
                 });
             }
