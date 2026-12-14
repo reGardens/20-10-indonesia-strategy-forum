@@ -8,7 +8,7 @@
  * Satu komponen dipakai ulang untuk semua kategori (route.params.kategori).
  */
 import { computed, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { IconArrowLeft, IconClock, IconChevronDown } from "@tabler/icons-vue";
 import {
     ArtikelSkeleton,
@@ -22,14 +22,18 @@ import { getKategori } from "@/api/services/isfPublicService";
 import { useIsfContent } from "@/Composables/useIsfContent";
 
 const route = useRoute();
+const router = useRouter();
 
 // = sectionPad di BerandaView / TokohProfileView / ArticleDetailView.
 const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
 const linkClass =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2";
 
-const rubrikKey = computed(() => route.params.kategori);
-const { data, status, load } = useIsfContent(() => getKategori(rubrikKey.value));
+const rubrikKey = computed(() => route.params.kategori || route.meta?.dynamicKategori);
+const currentSubkategori = computed(() => route.params.subkategori || null);
+const { data, status, load } = useIsfContent(() =>
+    getKategori(rubrikKey.value, 0, 7, currentSubkategori.value),
+);
 
 // Artikel halaman berikutnya ("Muat lebih banyak") ditambahkan di bawah halaman pertama.
 const extra = ref([]);
@@ -43,15 +47,34 @@ const meta = computed(() => extraMeta.value ?? data.value?.meta ?? null);
 const lead = computed(() => items.value[0] ?? null);
 const rest = computed(() => items.value.slice(1));
 const hasMore = computed(() => meta.value?.nextOffset != null);
+const basePath = computed(() => rubrik.value?.rubrikTo || `/${rubrikKey.value}`);
+const subkategoriList = computed(() => rubrik.value?.subkategori || []);
+const activeSubkategoriName = computed(() => {
+    if (!currentSubkategori.value) return null;
+    const found = subkategoriList.value.find((s) => s.slug === currentSubkategori.value);
+    return found?.name || currentSubkategori.value;
+});
+
+function navigateSubkategori(subSlug) {
+    extra.value = [];
+    extraMeta.value = null;
+    moreError.value = false;
+    if (!subSlug) {
+        router.push({ path: basePath.value });
+    } else {
+        router.push({ path: `${basePath.value}/${subSlug}` });
+    }
+}
 
 async function loadMore() {
     if (!hasMore.value || loadingMore.value) return;
     const key = rubrikKey.value;
+    const sub = currentSubkategori.value;
     loadingMore.value = true;
     moreError.value = false;
     try {
-        const res = await getKategori(key, meta.value.nextOffset, 6);
-        if (key !== rubrikKey.value) return;
+        const res = await getKategori(key, meta.value.nextOffset, 6, sub);
+        if (key !== rubrikKey.value || sub !== currentSubkategori.value) return;
         extra.value = [...extra.value, ...(res.data ?? [])];
         extraMeta.value = res.meta;
     } catch {
@@ -70,9 +93,9 @@ watch(
     },
 );
 
-// Pindah antar rubrik memakai instance komponen yang sama: reset lalu muat ulang.
+// Pindah antar rubrik atau subkategori memakai instance komponen yang sama: reset lalu muat ulang.
 watch(
-    rubrikKey,
+    [rubrikKey, currentSubkategori],
     () => {
         extra.value = [];
         extraMeta.value = null;
@@ -131,9 +154,16 @@ watch(
                             </router-link>
                         </li>
                         <li aria-hidden="true" class="text-neutral-400">/</li>
-                        <li class="text-isf-red" aria-current="page">
-                            {{ rubrik.label }}
+                        <li :class="activeSubkategoriName ? 'text-neutral-600' : 'text-isf-red'" :aria-current="activeSubkategoriName ? undefined : 'page'">
+                            <router-link v-if="activeSubkategoriName" :to="basePath" class="hover:text-isf-red">
+                                {{ rubrik.label }}
+                            </router-link>
+                            <template v-else>{{ rubrik.label }}</template>
                         </li>
+                        <template v-if="activeSubkategoriName">
+                            <li aria-hidden="true" class="text-neutral-400">/</li>
+                            <li class="text-isf-red" aria-current="page">{{ activeSubkategoriName }}</li>
+                        </template>
                     </ol>
                 </nav>
                 <h1
@@ -146,6 +176,39 @@ watch(
                 >
                     {{ rubrik.description }}
                 </p>
+                <div
+                    v-if="subkategoriList.length > 0"
+                    class="mt-4 flex flex-wrap items-center gap-2"
+                    role="tablist"
+                    aria-label="Filter Subkategori"
+                >
+                    <button
+                        type="button"
+                        @click="navigateSubkategori(null)"
+                        :class="[
+                            'px-3 py-1.5 text-xs font-ui font-bold uppercase tracking-wider border transition-colors cursor-pointer',
+                            !currentSubkategori
+                                ? 'bg-isf-red text-white border-isf-red'
+                                : 'bg-white text-neutral-700 border-neutral-300 hover:border-isf-red hover:text-isf-red',
+                        ]"
+                    >
+                        Semua
+                    </button>
+                    <button
+                        v-for="sub in subkategoriList"
+                        :key="sub.slug"
+                        type="button"
+                        @click="navigateSubkategori(sub.slug)"
+                        :class="[
+                            'px-3 py-1.5 text-xs font-ui font-bold uppercase tracking-wider border transition-colors cursor-pointer',
+                            currentSubkategori === sub.slug
+                                ? 'bg-isf-red text-white border-isf-red'
+                                : 'bg-white text-neutral-700 border-neutral-300 hover:border-isf-red hover:text-isf-red',
+                        ]"
+                    >
+                        {{ sub.name }}
+                    </button>
+                </div>
             </header>
 
             <p

@@ -83,6 +83,8 @@ export const cmsResources = {
         ...createCmsResource("kategori"),
         usage: (id) =>
             http.get(`/cms/kategori/${id}/usage`).then((r) => r.data.data),
+        deactivateMenu: (id, payload) =>
+            http.post(`/cms/kategori/${id}/deactivate-menu`, payload).then((r) => r.data),
     },
     kursiParlemen: {
         ...createCmsResource("kursi-parlemen"),
@@ -112,6 +114,7 @@ export const cmsResources = {
             http.post(`/cms/surat-pembaca/${id}/reject`, { notes }).then((r) => r.data),
     },
     survei: createCmsResource("survei"),
+    qris: createCmsResource("qris"),
     laporanMember: createCmsResource("laporan-member"),
     iklan: {
         ...createCmsResource("iklan"),

@@ -48,6 +48,7 @@ const router = useRouter();
 
 const loading = ref(true);
 const loadError = ref(false);
+const authRequired = ref(false);
 const data = ref(null);
 
 const alerts = computed(() => data.value?.alerts || []);
@@ -88,7 +89,7 @@ const filteredAlerts = computed(() => {
                     .toLowerCase()
                     .includes(keyword),
         )
-        .sort((a, b) => b.date.localeCompare(a.date));
+        .sort((a, b) => String(b?.date || "").localeCompare(String(a?.date || "")));
 });
 
 const user = computed(
@@ -105,11 +106,11 @@ const user = computed(
 const { session, isLoggedIn, ensureLoaded: loadSession } = useIsfSession();
 const loginHref = computed(() => `/login?redirect=${encodeURIComponent(route.fullPath || "/anggota")}`);
 const initials = computed(() =>
-    (session.value.name || "")
+    String(session.value?.name || "")
         .split(" ")
         .filter(Boolean)
         .slice(0, 2)
-        .map((part) => part[0].toUpperCase())
+        .map((part) => (part?.[0] ? part[0].toUpperCase() : ""))
         .join(""),
 );
 
@@ -229,6 +230,7 @@ const paginatedActivities = computed(() => {
 async function load() {
     loading.value = !data.value;
     loadError.value = false;
+    authRequired.value = false;
     try {
         const [anggotaRes] = await Promise.all([
             getAnggota(),
@@ -253,7 +255,12 @@ async function load() {
                 };
             }
         }
-    } catch {
+    } catch (err) {
+        const status = err?.response?.status;
+        if (status === 401 || status === 403) {
+            authRequired.value = true;
+            return;
+        }
         loadError.value = true;
     } finally {
         loading.value = false;
@@ -313,6 +320,24 @@ function dismissVerificationBanner() {
 <template>
     <div class="space-y-6">
         <AnggotaSkeleton v-if="loading && !data" />
+
+        <div
+            v-else-if="authRequired && !data"
+            class="border border-neutral-200 bg-neutral-50 p-8 text-center space-y-3"
+        >
+            <p class="font-headline text-lg font-bold text-neutral-900">
+                Masuk untuk Mengakses Portal Anggota
+            </p>
+            <p class="text-sm text-neutral-600 max-w-md mx-auto">
+                Silakan masuk ke akun Anda terlebih dahulu untuk melihat peringatan dini regulasi dan riwayat aktifitas anggota.
+            </p>
+            <a
+                :href="loginHref"
+                class="inline-flex h-9 items-center rounded-sm bg-isf-red px-5 font-ui text-xs font-bold uppercase tracking-wider text-white hover:bg-isf-red-dark"
+            >
+                Masuk Sekarang
+            </a>
+        </div>
 
         <ErrorMessage
             v-else-if="loadError && !data"

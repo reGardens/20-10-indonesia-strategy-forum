@@ -67,7 +67,7 @@
         window.__ISF_NAVIGATION__ = @json($isfNavigation);
         (function() {
             try {
-                var font = localStorage.getItem('isf_header_font') || 'montserrat';
+                var font = 'montserrat';
                 document.documentElement.setAttribute('data-isf-font', font);
                 // Font header Roboto (pilihan pengguna) ikut di-preload agar tidak tampil sebagai font sistem dulu.
                 if (font === 'roboto') {
@@ -92,6 +92,9 @@
         href="{{ asset('fonts/dinish-700.woff2') }}">
     <link rel="preload" as="font" type="font/woff2" crossorigin
         href="{{ asset('fonts/dinish-800.woff2') }}">
+    {{-- NOTE PENTING: JANGAN HAPUS PRELOAD dinish-900.woff2 (UNTUK ISF font-black) DAN INLINE CRITICAL CSS BAGIAN 5 DI BAWAH INI. MENGHAPUSNYA MENYEBABKAN JUDUL HEADER GLITCH / BERGESER SAAT REFRESH. --}}
+    <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ asset('fonts/dinish-900.woff2') }}">
     <link rel="preload" as="font" type="font/woff2" crossorigin
         href="{{ asset('fonts/zilla-slab-600-latin.woff2') }}">
     <link rel="preload" as="font" type="font/woff2" crossorigin
@@ -102,18 +105,19 @@
         href="{{ asset('fonts/anton-latin.woff2') }}">
     <link rel="preload" as="font" type="font/woff2" crossorigin
         href="{{ asset('fonts/pinyon-script-400.woff2') }}">
+    @php
+        $isfCss = (string) @file_get_contents(resource_path('css/isf.css'));
+        $isfPart3 = strpos($isfCss, '/* ── 3. ');
+        $isfPart5 = strpos($isfCss, '/* ── 5. ');
+    @endphp
     @if (\Illuminate\Support\Facades\Vite::isRunningHot())
-        {{-- Hanya saat npm run dev: CSS dari Vite baru masuk lewat JavaScript, jadi bagian font, skeleton,
-             dan header loading dari resources/css/isf.css disisipkan di sini agar layout tidak bergeser saat refresh.
-             Staging/production memakai file CSS hasil build di <head> (sudah termuat sebelum halaman tampil). --}}
-        @php
-            $isfCss = (string) @file_get_contents(resource_path('css/isf.css'));
-            $isfPart3 = strpos($isfCss, '/* ── 3. ');
-            $isfPart5 = strpos($isfCss, '/* ── 5. ');
-        @endphp
+        {{-- Saat npm run dev: font, skeleton, dan header loading disisipkan agar layout tidak bergeser saat refresh. --}}
         @if ($isfPart3 !== false && $isfPart5 !== false)
             <style>{!! substr($isfCss, 0, $isfPart3) . substr($isfCss, $isfPart5) !!}</style>
         @endif
+    @elseif ($isfPart5 !== false)
+        {{-- Produksi: inline critical CSS masthead SSR agar refresh selalu 0ms identik tanpa flash mobile/menu geser. --}}
+        <style>{!! substr($isfCss, $isfPart5) !!}</style>
     @endif
     @vite(['resources/js/spa.js'])
 </head>

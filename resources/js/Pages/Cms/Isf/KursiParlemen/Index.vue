@@ -1,5 +1,6 @@
 <script setup>
 import { useCmsPagination } from '@/Composables/useCmsPagination'
+import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
@@ -22,6 +23,8 @@ import {
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 defineOptions({ layout: CmsLayout })
+
+const { canCreate, canEdit, canDelete } = useFeaturePermission('kursi_parlemen')
 
 const items = ref([])
 const loading = ref(true)
@@ -127,7 +130,7 @@ onMounted(loadData)
           Kelola komposisi kursi DPR RI per partai/fraksi, logo resmi, warna partai, serta urutan infografis interaktif.
         </p>
       </div>
-      <div class="shrink-0">
+      <div v-if="canCreate" class="shrink-0">
         <Link href="/cms/kursi-parlemen/create">
           <Button
             type="button"
@@ -186,7 +189,7 @@ onMounted(loadData)
               <div class="flex flex-col items-center justify-center gap-2">
                 <IconComponent name="BuildingBank" :size="32" class="text-muted-foreground/40" />
                 <p>Belum ada data kursi parlemen yang sesuai filter.</p>
-                <Link href="/cms/kursi-parlemen/create">
+                <Link v-if="canCreate" href="/cms/kursi-parlemen/create">
                   <Button variant="outline" size="sm" class="mt-2 text-xs">
                     Tambah Kursi Pertama
                   </Button>
@@ -204,7 +207,7 @@ onMounted(loadData)
             <TableCell class="text-center text-xs font-mono text-muted-foreground w-20">
               <div class="flex items-center justify-center gap-1.5">
                 <span class="font-bold text-foreground">{{ idx + 1 + (currentPage - 1) * perPage }}</span>
-                <div class="inline-flex flex-col">
+                <div v-if="canEdit" class="inline-flex flex-col">
                   <button
                     type="button"
                     :title="search ? 'Reset pencarian untuk mengubah urutan' : 'Pindah Urutan Naik'"
@@ -261,7 +264,7 @@ onMounted(loadData)
             </TableCell>
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">
-                <Link :href="`/cms/kursi-parlemen/${item.id}/edit`">
+                <Link v-if="canEdit" :href="`/cms/kursi-parlemen/${item.id}/edit`">
                   <Button
                     type="button"
                     variant="outline"
@@ -273,6 +276,7 @@ onMounted(loadData)
                   </Button>
                 </Link>
                 <Button
+                  v-if="canDelete"
                   type="button"
                   variant="outline"
                   size="sm"

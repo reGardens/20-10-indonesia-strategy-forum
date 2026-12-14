@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Isf\Category;
+
 /**
  * Kategori artikel publik ISF = menu navbar (1 banding 1), SATU nama per kategori:
  * nama yang sama dipakai di navbar, breadcrumb, judul halaman, kicker kartu, dan CMS.
@@ -81,9 +83,55 @@ final class IsfRubrik
         return '/artikel/' . $category;
     }
 
-    /** Label pendek untuk kicker kartu, mis. "Hukum". */
+    /** URL halaman rubrik publik (mengikuti slug kategori CMS bila ada). */
+    public static function rubrikPath(string $category): string
+    {
+        $cmsCat = self::cmsCategory($category);
+        if ($cmsCat && trim((string) $cmsCat->slug) !== '') {
+            return '/' . ltrim(trim((string) $cmsCat->slug), '/');
+        }
+
+        return match ($category) {
+            'kebijakan' => '/kebijakan-publik',
+            'opini' => '/opini-publik',
+            default => '/' . ltrim($category, '/'),
+        };
+    }
+
+    /** Ambil data kategori induk live dari CMS (`isf_categories`) bila tersedia. */
+    public static function cmsCategory(string $category): ?Category
+    {
+        $slugs = self::categories($category);
+        if ($category === 'kebijakan') {
+            $slugs[] = 'kebijakan-publik';
+        } elseif ($category === 'opini') {
+            $slugs[] = 'opini-publik';
+        } elseif ($category === 'kebijakan-publik') {
+            $slugs[] = 'kebijakan';
+        } elseif ($category === 'opini-publik') {
+            $slugs[] = 'opini';
+        }
+
+        try {
+            $rows = Category::query()
+                ->whereNull('parent_id')
+                ->whereIn('slug', array_values(array_unique($slugs)))
+                ->get(['slug', 'name', 'description']);
+
+            return $rows->firstWhere('slug', $category) ?? $rows->first();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** Label pendek untuk kicker kartu & judul section (mengikuti nama CMS bila ada). */
     public static function label(string $category): string
     {
+        $cmsName = self::cmsCategory($category)?->name;
+        if (is_string($cmsName) && trim($cmsName) !== '') {
+            return trim($cmsName);
+        }
+
         return self::CATEGORIES[$category]['label'] ?? ucfirst($category);
     }
 
@@ -94,11 +142,19 @@ final class IsfRubrik
             return null;
         }
 
+        $cmsCat = self::cmsCategory($category);
+        $name = ($cmsCat && trim((string) $cmsCat->name) !== '')
+            ? trim((string) $cmsCat->name)
+            : self::CATEGORIES[$category]['title'];
+        $desc = ($cmsCat && trim((string) $cmsCat->description) !== '')
+            ? trim((string) $cmsCat->description)
+            : self::CATEGORIES[$category]['description'];
+
         return [
             'key' => $category,
-            'title' => self::CATEGORIES[$category]['title'],
-            'label' => self::CATEGORIES[$category]['label'],
-            'description' => self::CATEGORIES[$category]['description'],
+            'title' => $name,
+            'label' => $name,
+            'description' => $desc,
             'to' => self::path($category),
         ];
     }

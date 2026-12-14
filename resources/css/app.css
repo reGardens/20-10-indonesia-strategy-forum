@@ -36,6 +36,30 @@
     font-display: block;
 }
 
+@font-face {
+    font-family: "DINish";
+    src: url("/fonts/dinish-400.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "DINish";
+    src: url("/fonts/dinish-600.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "DINish";
+    src: url("/fonts/dinish-700.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: block;
+}
+
 /* ── Animasi spinner layar loading (#splash-screen di app.blade.php) ── */
 @keyframes spin {
     to {
@@ -129,6 +153,15 @@
 @layer base {
     * {
         @apply border-border;
+    }
+    .dark input:-webkit-autofill,
+    .dark input:-webkit-autofill:hover,
+    .dark input:-webkit-autofill:focus,
+    .dark textarea:-webkit-autofill {
+        -webkit-box-shadow: 0 0 0 1000px hsl(var(--background)) inset !important;
+        -webkit-text-fill-color: hsl(var(--foreground)) !important;
+        caret-color: hsl(var(--foreground));
+        transition: background-color 5000s ease-in-out 0s;
     }
     html,
     body {

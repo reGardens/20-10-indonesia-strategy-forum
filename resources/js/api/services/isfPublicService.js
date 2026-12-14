@@ -68,8 +68,10 @@ export function getInfografikDetail(slug) {
 }
 
 // offset 0 = 1 Sorotan Utama + 6 Artikel Terbaru (limit 7); "Lihat lainnya" = 6 berikutnya.
-export function getKategori(kategori, offset = 0, limit = 7) {
-  return get('/isf/kategori/' + encodeURIComponent(kategori) + '?offset=' + Number(offset) + '&limit=' + Number(limit))
+export function getKategori(kategori, offset = 0, limit = 7, subkategori = null) {
+  let url = '/isf/kategori/' + encodeURIComponent(kategori) + '?offset=' + Number(offset) + '&limit=' + Number(limit)
+  if (subkategori) url += '&subkategori=' + encodeURIComponent(subkategori)
+  return get(url)
 }
 
 export function getPolitik(subkategori = null, page = 1, limit = 12, params = {}) {

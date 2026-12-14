@@ -1,5 +1,6 @@
 <script setup>
 import { useCmsPagination } from '@/Composables/useCmsPagination'
+import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
@@ -22,6 +23,8 @@ import {
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 defineOptions({ layout: CmsLayout })
+
+const { canCreate, canEdit, canDelete } = useFeaturePermission('kutipan_publik')
 
 const items = ref([])
 const loading = ref(true)
@@ -135,7 +138,7 @@ onMounted(() => {
           Kumpulan kutipan tajam dari tokoh bangsa dan warganet terkait isu strategis nasional, sumber resmi, dan profil terkait.
         </p>
       </div>
-      <Link href="/cms/kutipan-publik/create" class="shrink-0">
+      <Link v-if="canCreate" href="/cms/kutipan-publik/create" class="shrink-0">
         <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5">
           <IconComponent name="Plus" :size="15" />
           <span>Tambah Kutipan</span>
@@ -283,13 +286,14 @@ onMounted(() => {
 
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">
-                <Link :href="`/cms/kutipan-publik/${item.id}/edit`">
+                <Link v-if="canEdit" :href="`/cms/kutipan-publik/${item.id}/edit`">
                   <Button variant="outline" size="sm" class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center">
                     <IconComponent name="Edit" :size="14" class="mr-1" />
                     Edit
                   </Button>
                 </Link>
                 <Button
+                  v-if="canDelete"
                   variant="outline"
                   size="sm"
                   class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"

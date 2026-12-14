@@ -141,6 +141,12 @@ const menuGroups = computed(() => {
                 icon: "ChartBar",
                 visible: hasFeature("data_grafik"),
             },
+            {
+                label: locale.value === "id" ? "Upload QRIS" : "QRIS Images",
+                href: "/cms/qris",
+                icon: "Image",
+                visible: hasFeature("qris"),
+            },
         ],
     },
     {

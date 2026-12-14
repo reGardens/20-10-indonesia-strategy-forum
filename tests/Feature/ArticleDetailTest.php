@@ -60,7 +60,8 @@ class ArticleDetailTest extends TestCase
         // Nilai lama ruu/ekonomi (sebelum digabung) memakai URL kategori gabungan.
         $this->assertSame('/artikel/hukum/' . $ruu->slug, $ruu->publicUrl());
         $this->assertSame('/artikel/kebijakan/' . $ekonomi->slug, $ekonomi->publicUrl());
-        $this->assertSame('KEBIJAKAN PUBLIK', $ekonomi->categoryLabel());
+        $expectedKebijakanLabel = mb_strtoupper(\App\Support\IsfRubrik::label('kebijakan'));
+        $this->assertSame($expectedKebijakanLabel, $ekonomi->categoryLabel());
         $this->assertSame('/artikel/politik/' . $politik->slug, $politik->publicUrl());
     }
 
@@ -135,11 +136,13 @@ class ArticleDetailTest extends TestCase
     {
         $art = $this->article(['category' => 'kebijakan']);
 
-        // Nama sama dengan menu navbar: breadcrumb, judul, dan label kartu.
+        $expectedKebijakanTitle = \App\Support\IsfRubrik::label('kebijakan');
+
+        // Nama sama dengan menu navbar / CMS: breadcrumb, judul, dan label kartu.
         $this->getJson('/api/isf/artikel/' . $art->slug)->assertOk()
             ->assertJsonPath('data.path', '/artikel/kebijakan/' . $art->slug)
-            ->assertJsonPath('data.category', 'Kebijakan Publik')
-            ->assertJsonPath('data.kategori.title', 'Kebijakan Publik')
+            ->assertJsonPath('data.category', $expectedKebijakanTitle)
+            ->assertJsonPath('data.kategori.title', $expectedKebijakanTitle)
             ->assertJsonPath('data.kategori.to', '/artikel/kebijakan');
     }
 

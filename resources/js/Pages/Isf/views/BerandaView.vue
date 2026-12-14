@@ -309,7 +309,7 @@ function showInfografikCategory(item) {
         </div>
         <template v-else>
             <div
-                class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 pb-10 pt-2 sm:px-6 md:px-8 lg:pt-3 xl:px-12"
+                class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 pb-10 pt-0 sm:px-6 md:px-8 xl:px-12"
             >
                 <!-- Sorotan (CMS topBar): Running text marquee -->
                 <div
@@ -430,7 +430,7 @@ function showInfografikCategory(item) {
                                         </div>
                                         <h1
                                             id="hero-title"
-                                            class="isf-headline font-headline mt-1 text-left text-[28px] !leading-[1.04] font-bold !text-[#0a0a0a] sm:text-[36px] lg:mt-1.5 lg:text-[48px] xl:text-[50px]"
+                                            class="isf-headline font-headline mt-1 text-left text-[28px] !leading-none font-bold !text-[#0a0a0a] sm:text-[36px] lg:mt-1.5 lg:text-[48px] xl:text-[50px]"
                                         >
                                             <IsfLink
                                                 v-if="hero.to"

@@ -96,7 +96,8 @@ class SecurityMediumIssue123Test extends TestCase
         $res->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         $res->assertHeader('X-Content-Type-Options', 'nosniff');
         $res->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $this->assertNotEmpty($res->headers->get('Content-Security-Policy'));
+        $res->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        $this->assertNull($res->headers->get('Content-Security-Policy'));
     }
 
     public function test_bug15_member_report_counts_are_scoped_per_page_bounded_and_update_requires_staff(): void

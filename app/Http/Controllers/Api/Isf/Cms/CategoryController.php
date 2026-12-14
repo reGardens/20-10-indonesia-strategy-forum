@@ -39,6 +39,64 @@ class CategoryController extends CmsResourceController
         ]);
     }
 
+    /**
+     * Nonaktifkan tampilan menu sub-kategori beserta penanganan artikel terkait:
+     * - action = 'move' : pindahkan artikel terkait ke sub-kategori tujuan
+     * - action = 'hide' : sembunyikan artikel terkait (ubah status ke 'draf')
+     */
+    public function deactivateMenu(\Illuminate\Http\Request $request, Category $category): JsonResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'string', 'in:move,hide'],
+            'target_subcategory_id' => ['required_if:action,move', 'nullable', 'integer', 'exists:isf_categories,id'],
+        ]);
+
+        $usage = $this->computeUsage($category);
+        $affectedCount = 0;
+
+        DB::transaction(function () use ($category, $validated, &$affectedCount) {
+            if ($category->parent_id) {
+                $parent = Category::find($category->parent_id);
+                $parentSlugs = $parent ? $this->resolveParentMatchSlugs((string) $parent->slug) : [];
+                $subSlugs = $this->resolveSubMatchSlugs($category, $parent);
+
+                $articlesQuery = Article::query()->whereIn('subcategory', $subSlugs);
+                if (! empty($parentSlugs)) {
+                    $articlesQuery->whereIn('category', $parentSlugs);
+                }
+
+                if ($validated['action'] === 'move') {
+                    $target = Category::findOrFail($validated['target_subcategory_id']);
+                    abort_if((int) $target->id === (int) $category->id || ! $target->parent_id, 422, 'Pilih sub-kategori tujuan yang valid.');
+                    $targetParent = Category::find($target->parent_id);
+
+                    $payload = ['subcategory' => $target->slug];
+                    if ($targetParent) {
+                        $payload['category'] = $targetParent->slug;
+                    }
+                    $affectedCount = $articlesQuery->update($payload);
+                } else {
+                    $affectedCount = $articlesQuery->where('status', '!=', 'draf')->update(['status' => 'draf']);
+                }
+            }
+
+            $category->update(['show_in_menu' => false]);
+        });
+
+        IsfCacheService::clearAll();
+
+        $msg = $validated['action'] === 'move'
+            ? "Sub-kategori \"{$category->name}\" dinonaktifkan dan {$affectedCount} artikel dipindahkan."
+            : "Sub-kategori \"{$category->name}\" dinonaktifkan dan {$affectedCount} artikel disembunyikan (status draf).";
+
+        return response()->json([
+            'message' => $msg,
+            'affected_articles' => $affectedCount,
+            'usage' => $usage,
+            'data' => $category->fresh(),
+        ]);
+    }
+
     public function store(CategoryRequest $request): JsonResponse
     {
         return $this->storeModel($request->validated());
@@ -100,6 +158,20 @@ class CategoryController extends CmsResourceController
         return array_values(array_unique(array_filter($aliases)));
     }
 
+    private function resolveSubMatchSlugs(Category $category, ?Category $parent): array
+    {
+        $slug = (string) $category->slug;
+        $subSlugs = [$slug];
+        if ($parent) {
+            $subSlugs[] = "{$parent->slug}-{$slug}";
+            if (in_array($parent->slug, ['opini', 'opini-publik'], true)) {
+                $subSlugs[] = "opini-{$slug}";
+            }
+        }
+
+        return array_values(array_unique(array_filter($subSlugs)));
+    }
+
     private function computeUsage(Category $category): array
     {
         $slug = (string) $category->slug;
@@ -107,11 +179,7 @@ class CategoryController extends CmsResourceController
         if ($category->parent_id) {
             $parent = Category::find($category->parent_id);
             $parentSlugs = $parent ? $this->resolveParentMatchSlugs((string) $parent->slug) : [];
-            $subSlugs = [$slug];
-            if ($parent && in_array($parent->slug, ['opini', 'opini-publik'], true)) {
-                $subSlugs[] = "opini-{$slug}";
-            }
-            $subSlugs = array_values(array_unique($subSlugs));
+            $subSlugs = $this->resolveSubMatchSlugs($category, $parent);
 
             $articlesQuery = Article::query()->whereIn('subcategory', $subSlugs);
             $lettersQuery = Letter::query()->whereIn('subcategory', $subSlugs);

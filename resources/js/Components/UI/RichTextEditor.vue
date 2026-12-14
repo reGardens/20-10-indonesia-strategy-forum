@@ -166,7 +166,7 @@ const editor = useEditor({
     ],
     editorProps: {
         attributes: {
-            class: "prose prose-sm focus:outline-none max-w-none min-h-[100px] p-3 rounded-b-md border border-input",
+            class: "focus:outline-none max-w-none min-h-[100px] p-3 rounded-b-md border border-input",
         },
         transformPastedHTML(html) {
             if (!html || typeof DOMParser === "undefined") return html;
@@ -1136,6 +1136,47 @@ async function handleImageUpload(event) {
     color: inherit;
 }
 
+/* NOTE PENTING: JAGA RULE .ProseMirror (font-family, font-size, line-height: 1.45, p margin-bottom: 1.35rem, HEADING MARGIN, NORMALISASI 11pt) TETAP SINKRON 1:1 DENGAN .isf-article-body DI resources/css/isf.css. */
+.isf-rte-surface .ProseMirror {
+    font-family: Georgia, "Newsreader", Times, "Times New Roman", serif;
+    font-size: 1rem;
+    line-height: 1.45;
+    text-align: left;
+}
+
+@media (min-width: 640px) {
+    .isf-rte-surface .ProseMirror {
+        font-size: 1.125rem;
+    }
+}
+
+.isf-rte-surface .ProseMirror blockquote {
+    border-left: 3px solid #e10600;
+    background-color: #fbf9f4;
+    padding: 0.75em 1em;
+    font-style: italic;
+    color: #404040;
+}
+
+.isf-rte-surface--dark .ProseMirror blockquote {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #cbd5e1;
+}
+
+.isf-rte-surface .ProseMirror ul {
+    list-style: disc;
+    padding-left: 1.4em;
+}
+
+.isf-rte-surface .ProseMirror ol {
+    list-style: decimal;
+    padding-left: 1.4em;
+}
+
+.isf-rte-surface .ProseMirror li::marker {
+    color: #e10600;
+}
+
 .isf-rte-surface--dark .ProseMirror [style*="color: rgb(0,"],
 .isf-rte-surface--dark .ProseMirror [style*="color: rgb(1"],
 .isf-rte-surface--dark .ProseMirror [style*="color: rgb(2"],
@@ -1192,22 +1233,65 @@ async function handleImageUpload(event) {
     font-style: italic !important;
 }
 
-.ProseMirror h2 {
-    font-size: 1.5rem !important;
-    font-weight: bold !important;
-    margin-top: 1rem !important;
-    margin-bottom: 0.5rem !important;
+.ProseMirror > :first-child {
+    margin-top: 0 !important;
 }
 
-.ProseMirror h3 {
-    font-size: 1.25rem !important;
-    font-weight: bold !important;
-    margin-top: 0.75rem !important;
-    margin-bottom: 0.5rem !important;
+.ProseMirror h1,
+.ProseMirror h2 {
+    font-family: "DINish", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 1.45rem !important;
+    font-weight: 700 !important;
+    line-height: 1.05 !important;
+    margin-top: 1.25em !important;
+    margin-bottom: 0.75rem !important;
+}
+
+.ProseMirror h3,
+.ProseMirror h4 {
+    font-family: "DINish", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 1.2rem !important;
+    font-weight: 700 !important;
+    line-height: 1.08 !important;
+    margin-top: 1.25em !important;
+    margin-bottom: 0.75rem !important;
+}
+
+.ProseMirror :where(h1, h2, h3, h4) span[style*="font-size"] {
+    line-height: 1.05;
 }
 
 .ProseMirror p {
-    margin-bottom: 0.5rem !important;
+    margin-top: 0 !important;
+    margin-bottom: 1.35rem !important;
+}
+
+.ProseMirror > p:last-child {
+    margin-bottom: 0 !important;
+}
+
+.ProseMirror :where(ul, ol) p {
+    margin-bottom: 0.25rem !important;
+}
+
+.ProseMirror p:has(> br.ProseMirror-trailingBreak:only-child),
+.ProseMirror p:empty {
+    line-height: 0.4 !important;
+    min-height: 0.35em !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
+
+.ProseMirror :where(p:empty, p:has(> br.ProseMirror-trailingBreak:only-child)) + :where(h1, h2, h3, h4) {
+    margin-top: 0 !important;
+}
+
+.ProseMirror p span[style*="font-size: 11pt"] {
+    font-size: inherit !important;
+}
+
+.ProseMirror p span[style*="font-size"] {
+    line-height: 1.45;
 }
 
 .ProseMirror sup {

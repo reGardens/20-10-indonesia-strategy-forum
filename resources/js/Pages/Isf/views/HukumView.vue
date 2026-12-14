@@ -63,7 +63,7 @@ const rubrik = computed(() => data.value?.rubrik || {
   label: 'Hukum',
   description: 'Analisis yuridis, RUU, putusan peradilan, penegakan hukum, dan kepatuhan regulasi.',
   subkategori: [
-    { slug: 'regulasi', name: 'Regulasi & Perundang-undangan', description: 'UU, Perpres, Perda baru dan kepatuhan regulasi.' },
+    { slug: 'regulasi', name: 'Perundang-undangan', description: 'UU, Perpres, Perda baru dan kepatuhan regulasi.' },
     { slug: 'putusan', name: 'Putusan Peradilan', description: 'Analisis Putusan MK, MA, dan peradilan umum.' },
     { slug: 'kasus', name: 'Kasus Hukum', description: 'Kasus hukum besar, tipikor, dan proses peradilan.' },
     { slug: 'penegakkan-hukum', name: 'Penegakkan Hukum', description: 'Penegakan hukum nasional, aparat penegak hukum, dan proses keadilan pidana maupun perdata.' },
@@ -94,12 +94,17 @@ const opiniPakar = computed(() => data.value?.opiniPakar || [])
 const timelineKasus = computed(() => data.value?.timelineKasus || [])
 const glosarium = computed(() => data.value?.glosarium || [])
 
+const basePath = computed(() => {
+  const firstSeg = (route.path || '').split('/').filter(Boolean)[0]
+  return firstSeg ? `/${firstSeg}` : rubrik.value?.to || '/hukum'
+})
+
 function navigateSubkategori(slug) {
   currentPage.value = 1
   if (!slug) {
-    router.push({ path: '/hukum' })
+    router.push({ path: basePath.value })
   } else {
-    router.push({ path: `/hukum/${slug}` })
+    router.push({ path: `${basePath.value}/${slug}` })
   }
 }
 
@@ -137,13 +142,13 @@ watch(
           <RouterLink to="/beranda" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Beranda</RouterLink>
           <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
           <RouterLink
-            to="/hukum"
+            :to="basePath"
             :class="[
               'whitespace-nowrap shrink-0 transition-colors',
               !currentSubkategori ? 'text-white font-bold' : 'hover:text-white'
             ]"
           >
-            Hukum
+            {{ rubrik.title || 'Hukum' }}
           </RouterLink>
           <template v-if="activeSubkategoriName">
             <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
@@ -157,8 +162,8 @@ watch(
             <span class="isf-dot-outline" aria-hidden="true"></span>
             <span>RUBRIK KAJIAN YURIDIS & REGULASI</span>
           </div>
-          <h1 class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white">
-            HUKUM
+          <h1 class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white uppercase">
+            {{ (rubrik.title || 'Hukum').toUpperCase() }}
           </h1>
           <p class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3">
             {{ rubrik.description }}

@@ -1,5 +1,6 @@
 <script setup>
 import { useCmsPagination } from '@/Composables/useCmsPagination'
+import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
@@ -23,6 +24,8 @@ import {
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 defineOptions({ layout: CmsLayout })
+
+const { canCreate, canEdit, canDelete } = useFeaturePermission('glosarium_hukum')
 
 const items = ref([])
 const loading = ref(true)
@@ -118,7 +121,7 @@ onMounted(() => {
           Kamus istilah hukum interaktif, definisi yuridis, dasar hukum perundang-undangan, dan istilah terkait.
         </p>
       </div>
-      <Link href="/cms/glosarium-hukum/create" class="shrink-0">
+      <Link v-if="canCreate" href="/cms/glosarium-hukum/create" class="shrink-0">
         <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5">
           <IconComponent name="Plus" :size="15" />
           <span>Tambah Istilah</span>
@@ -241,7 +244,7 @@ onMounted(() => {
             </TableCell>
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">
-                <Link :href="`/cms/glosarium-hukum/${item.id}/edit`">
+                <Link v-if="canEdit" :href="`/cms/glosarium-hukum/${item.id}/edit`">
                   <Button
                     type="button"
                     variant="outline"
@@ -253,6 +256,7 @@ onMounted(() => {
                   </Button>
                 </Link>
                 <Button
+                  v-if="canDelete"
                   type="button"
                   variant="outline"
                   size="sm"

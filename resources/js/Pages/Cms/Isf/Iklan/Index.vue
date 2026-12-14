@@ -1,5 +1,6 @@
 <script setup>
 import { useCmsPagination } from '@/Composables/useCmsPagination'
+import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import { ref, computed, onMounted, watch } from "vue";
 import { Head, Link } from "@inertiajs/vue3";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
@@ -27,6 +28,8 @@ import {
 import IconComponent from "@/Components/IconComponent/IconComponent.vue";
 
 defineOptions({ layout: CmsLayout });
+
+const { canCreate, canEdit, canDelete } = useFeaturePermission('pengaturan_halaman');
 
 const POPUP_DEFAULT_FIRST_DELAY_SEC = 5;
 const POPUP_DEFAULT_INTERVAL_MIN = 30;
@@ -312,7 +315,7 @@ onMounted(loadData);
             </div>
 
             <!-- Button Tambah Iklan (Navigasi ke Form Create) -->
-            <div class="flex items-center gap-2 shrink-0">
+            <div v-if="canCreate" class="flex items-center gap-2 shrink-0">
                 <Link href="/cms/iklan/create">
                     <Button
                         type="button"
@@ -500,7 +503,7 @@ onMounted(loadData);
                                 >
                                     {{ popupPosition[item.id] ?? ((currentPage - 1) * perPage + idx + 1) }}
                                 </span>
-                                <div class="inline-flex flex-col gap-0.5">
+                                <div v-if="canEdit" class="inline-flex flex-col gap-0.5">
                                     <button
                                         type="button"
                                         :title="
@@ -808,7 +811,7 @@ onMounted(loadData);
                         <!-- Aksi (Edit & Hapus) -->
                         <TableCell class="text-right">
                             <div class="flex items-center justify-end gap-1.5">
-                                <Link :href="`/cms/iklan/${item.id}/edit`">
+                                <Link v-if="canEdit" :href="`/cms/iklan/${item.id}/edit`">
                                     <Button
                                         type="button"
                                         variant="outline"
@@ -824,6 +827,7 @@ onMounted(loadData);
                                     </Button>
                                 </Link>
                                 <Button
+                                    v-if="canDelete"
                                     type="button"
                                     variant="outline"
                                     size="sm"

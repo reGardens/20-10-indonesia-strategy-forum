@@ -220,15 +220,15 @@ watch(
         <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 leading-none">
           <RouterLink to="/beranda" class="hover:text-white transition-colors">Beranda</RouterLink>
           <IconChevronRight class="w-3 h-3 opacity-60" />
-          <span class="text-white font-bold">Survei</span>
+          <span class="text-white font-bold">{{ rubrik.title || 'Survei' }}</span>
         </nav>
 
         <div class="flex items-center gap-2 text-[10px] sm:text-xs font-ui tabular-nums font-bold tracking-widest text-isf-red uppercase mb-1">
           <span class="isf-dot-outline" style="width: 0.5rem; height: 0.5rem" aria-hidden="true"></span>
           <span>SURVEI OPINI PUBLIK</span>
         </div>
-        <h1 class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-tight text-white">
-          SURVEI
+        <h1 class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white uppercase">
+          {{ (rubrik.title || 'Survei').toUpperCase() }}
         </h1>
         <p class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-2xl leading-relaxed line-clamp-3">
           Pilih survei yang tersedia di bawah ini untuk memberikan pendapat Anda.
@@ -252,20 +252,21 @@ watch(
         </div>
         <div class="p-3 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-5">
           <div v-for="n in 6" :key="n" class="border border-neutral-200 bg-white overflow-hidden">
-            <div class="h-40 sm:h-44 lg:h-48 border-b border-neutral-200 bg-neutral-200"></div>
-            <div class="p-5 sm:p-6 space-y-3.5">
-              <div class="flex justify-between gap-2">
-                <div class="h-5 w-24 bg-neutral-200"></div>
-                <div class="h-5 w-20 bg-neutral-200"></div>
+            <div class="flex items-start gap-3.5 sm:gap-4 p-4 sm:p-5">
+              <div class="w-24 sm:w-28 md:w-32 shrink-0 aspect-square bg-neutral-200"></div>
+              <div class="flex-1 min-w-0 space-y-2.5">
+                <div class="flex justify-between gap-2">
+                  <div class="h-4 w-20 bg-neutral-200"></div>
+                  <div class="h-4 w-16 bg-neutral-200"></div>
+                </div>
+                <div class="h-5 w-11/12 bg-neutral-300"></div>
+                <div class="space-y-1.5">
+                  <div class="h-3.5 w-full bg-neutral-200"></div>
+                  <div class="h-3.5 w-4/5 bg-neutral-200"></div>
+                </div>
               </div>
-              <div class="h-6 w-11/12 bg-neutral-300"></div>
-              <div class="space-y-1.5">
-                <div class="h-3.5 w-full bg-neutral-200"></div>
-                <div class="h-3.5 w-full bg-neutral-200"></div>
-                <div class="h-3.5 w-4/5 bg-neutral-200"></div>
-              </div>
-              <div class="h-9 w-full bg-neutral-100 border-t border-neutral-200 pt-2"></div>
             </div>
+            <div class="h-11 w-full bg-neutral-100 border-t border-neutral-200"></div>
           </div>
         </div>
       </div>

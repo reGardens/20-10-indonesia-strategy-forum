@@ -1,5 +1,6 @@
 <script setup>
 import { useCmsPagination } from '@/Composables/useCmsPagination'
+import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
@@ -24,6 +25,8 @@ import {
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 defineOptions({ layout: CmsLayout })
+
+const { canCreate, canEdit, canDelete } = useFeaturePermission('banner')
 
 const items = ref([])
 const loading = ref(true)
@@ -143,7 +146,7 @@ onMounted(() => {
           Atur carousel hero banner utama di bagian atas Beranda publik ISF (nama, gambar desktop &amp; mobile, tautan tujuan, dan urutan rotasi).
         </p>
       </div>
-      <div class="shrink-0">
+      <div v-if="canCreate" class="shrink-0">
         <Link href="/cms/banner/create">
           <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 bg-red-600 hover:bg-red-700 text-white font-semibold shadow-sm inline-flex items-center gap-1.5">
             <IconComponent name="Plus" :size="15" />
@@ -220,7 +223,7 @@ onMounted(() => {
                 <span class="font-mono font-bold text-foreground text-xs min-w-[1.25rem] text-center">
                   {{ item.order ?? (idx + 1 + (currentPage - 1) * perPage) }}
                 </span>
-                <div class="inline-flex flex-col gap-0.5">
+                <div v-if="canEdit" class="inline-flex flex-col gap-0.5">
                   <button
                     type="button"
                     :title="isFiltered ? 'Reset filter untuk mengubah urutan' : 'Pindah Urutan Naik'"
@@ -278,13 +281,14 @@ onMounted(() => {
 
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">
-                <Link :href="`/cms/banner/${item.id}/edit`">
+                <Link v-if="canEdit" :href="`/cms/banner/${item.id}/edit`">
                   <Button variant="outline" size="sm" class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center">
                     <IconComponent name="Edit" :size="14" class="mr-1" />
                     Edit
                   </Button>
                 </Link>
                 <Button
+                  v-if="canDelete"
                   variant="outline"
                   size="sm"
                   class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"

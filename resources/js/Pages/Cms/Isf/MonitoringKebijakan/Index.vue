@@ -1,5 +1,6 @@
 <script setup>
 import { useCmsPagination } from "@/Composables/useCmsPagination";
+import { useFeaturePermission } from "@/Composables/useFeaturePermission";
 import { ref, computed, onMounted } from "vue";
 import { Head, Link } from "@inertiajs/vue3";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
@@ -27,6 +28,8 @@ import {
 import IconComponent from "@/Components/IconComponent/IconComponent.vue";
 
 defineOptions({ layout: CmsLayout });
+
+const { canCreate, canEdit, canDelete } = useFeaturePermission("monitoring_kebijakan");
 
 const items = ref([]);
 const loading = ref(true);
@@ -215,7 +218,7 @@ onMounted(() => {
                     target, status hambatan, dan evaluasi berkala.
                 </p>
             </div>
-            <Link href="/cms/monitoring-kebijakan/create" class="shrink-0">
+            <Link v-if="canCreate" href="/cms/monitoring-kebijakan/create" class="shrink-0">
                 <Button
                     class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5"
                 >
@@ -416,6 +419,7 @@ onMounted(() => {
                         <TableCell class="text-right">
                             <div class="flex items-center justify-end gap-1.5">
                                 <Link
+                                    v-if="canEdit"
                                     :href="`/cms/monitoring-kebijakan/${item.id}/edit`"
                                 >
                                     <Button
@@ -432,6 +436,7 @@ onMounted(() => {
                                     </Button>
                                 </Link>
                                 <Button
+                                    v-if="canDelete"
                                     variant="outline"
                                     size="sm"
                                     class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"

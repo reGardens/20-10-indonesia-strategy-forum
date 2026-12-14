@@ -3,7 +3,7 @@ import { Head, router, usePage } from "@inertiajs/vue3";
 import { ref, computed, watch } from "vue";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import IconComponent from "@/Components/IconComponent/IconComponent.vue";
-import { alertSuccess } from "@/Composables/useAlert";
+import { alertSuccess, alertError } from "@/Composables/useAlert";
 import {
     Badge,
     Button,
@@ -24,6 +24,15 @@ const props = defineProps({
     users: { type: Array, default: () => [] },
 });
 
+const actorRoles = computed(() => page.props?.auth?.user?.roles || []);
+const isSuperAdminActor = computed(() => actorRoles.value.includes("super-admin"));
+
+const crudActionMeta = [
+    { key: "create", label: "Create", title: "Izinkan menambah data baru" },
+    { key: "edit", label: "Edit", title: "Izinkan mengubah data & status" },
+    { key: "delete", label: "Delete", title: "Izinkan menghapus data" },
+];
+
 const features = [
     { key: "banner", label: "Hero Banner", desc: "Kelola carousel hero banner di bagian atas beranda publik (judul, kicker, gambar desktop/mobile, dan urutan)" },
     { key: "artikel", label: "Artikel", desc: "Hero beranda, artikel terkini, isu terpopuler, dan konten editorial analitis" },
@@ -43,10 +52,12 @@ const features = [
     { key: "survei", label: "Survei Opini Publik", desc: "Kelola survei opini publik lembaga riset/ISF, metodologi, segmen grafik interaktif, dan PDF laporan" },
     { key: "kutipan_publik", label: "Kutipan Publik", desc: "Kumpulan kutipan tokoh dan warga netizen terkait isu strategis nasional, sumber, dan tautan profil" },
     { key: "surat_pembaca", label: "Moderasi Surat Pembaca", desc: "Kelola dan moderasi antrean surat pembaca publik (setujui, tolak, penyuntingan editorial)" },
+    { key: "qris", label: "Upload Image QRIS", desc: "Kelola gambar QRIS rasio 1:1, judul, deskripsi, dan status di CMS" },
 ];
 
 const selectedRole = ref(props.roles[0] || null);
 const resettingRole = ref(false);
+const togglingBusy = ref(false);
 
 watch(
     () => props.roles,
@@ -75,6 +86,17 @@ function hasRoleFeature(role, featureKey) {
     return Array.isArray(role?.active_features) && role.active_features.includes(featureKey);
 }
 
+function hasRoleCrudAction(role, featureKey, actionKey) {
+    if (!hasRoleFeature(role, featureKey)) return false;
+    const map = role?.active_crud_permissions?.[featureKey];
+    if (!map) return true;
+    return map[actionKey] !== false;
+}
+
+function countEnabledActions(role, featureKey) {
+    return crudActionMeta.filter((a) => hasRoleCrudAction(role, featureKey, a.key)).length;
+}
+
 function roleDisplayName(name) {
     if (!name) return "-";
     if (name === "admin") return "Admin";
@@ -83,7 +105,8 @@ function roleDisplayName(name) {
 }
 
 function toggleRoleFeature(featureKey) {
-    if (!selectedRole.value) return;
+    if (!selectedRole.value || togglingBusy.value) return;
+    togglingBusy.value = true;
 
     router.post(
         `/cms/acl/roles/${selectedRole.value.id}/toggle`,
@@ -93,6 +116,38 @@ function toggleRoleFeature(featureKey) {
             onSuccess: () => {
                 const updated = props.roles.find((r) => r.id === selectedRole.value?.id);
                 if (updated) selectedRole.value = updated;
+                const msg = page.props?.flash?.success;
+                if (msg) alertSuccess(msg);
+            },
+            onError: () => {
+                alertError("Gagal mengubah hak akses modul.");
+            },
+            onFinish: () => {
+                togglingBusy.value = false;
+            },
+        }
+    );
+}
+
+function toggleRoleFeatureAction(featureKey, actionKey) {
+    if (!selectedRole.value || togglingBusy.value) return;
+    if (!hasRoleFeature(selectedRole.value, featureKey)) return;
+    togglingBusy.value = true;
+
+    router.post(
+        `/cms/acl/roles/${selectedRole.value.id}/toggle-action`,
+        { feature: featureKey, action: actionKey },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                const updated = props.roles.find((r) => r.id === selectedRole.value?.id);
+                if (updated) selectedRole.value = updated;
+            },
+            onError: () => {
+                alertError("Gagal mengubah izin CRUD modul.");
+            },
+            onFinish: () => {
+                togglingBusy.value = false;
             },
         }
     );
@@ -125,28 +180,39 @@ const initialQuery = typeof window !== "undefined" ? new URLSearchParams(window.
 const showDefaultModal = ref(initialQuery?.get("mode") === "default-role");
 const defaultRoleId = ref(props.roles[0]?.id || null);
 const draftDefaultFeatures = ref([...(props.roles[0]?.default_features || [])]);
+const draftDefaultCrud = ref(JSON.parse(JSON.stringify(props.roles[0]?.default_crud_permissions || {})));
 const savingDefaults = ref(false);
 
 const activeDefaultRole = computed(
     () => props.roles.find((r) => r.id === defaultRoleId.value) || props.roles[0] || null
 );
 
+function syncDraftFromRole(role) {
+    if (!role) return;
+    defaultRoleId.value = role.id;
+    draftDefaultFeatures.value = [...(role.default_features || [])];
+    draftDefaultCrud.value = JSON.parse(JSON.stringify(role.default_crud_permissions || {}));
+}
+
 function openDefaultAclModal(role = null) {
     const target = role || selectedRole.value || props.roles[0] || null;
-    if (target) {
-        defaultRoleId.value = target.id;
-        draftDefaultFeatures.value = [...(target.default_features || [])];
-    }
+    syncDraftFromRole(target);
     showDefaultModal.value = true;
 }
 
 function switchDefaultModalRole(role) {
-    defaultRoleId.value = role.id;
-    draftDefaultFeatures.value = [...(role.default_features || [])];
+    syncDraftFromRole(role);
 }
 
 function isDraftChecked(featureKey) {
     return draftDefaultFeatures.value.includes(featureKey);
+}
+
+function hasDraftCrudAction(featureKey, actionKey) {
+    if (!isDraftChecked(featureKey)) return false;
+    const map = draftDefaultCrud.value?.[featureKey];
+    if (!map) return true;
+    return map[actionKey] !== false;
 }
 
 function toggleDraftFeature(featureKey) {
@@ -154,15 +220,36 @@ function toggleDraftFeature(featureKey) {
         draftDefaultFeatures.value = draftDefaultFeatures.value.filter((k) => k !== featureKey);
     } else {
         draftDefaultFeatures.value = [...draftDefaultFeatures.value, featureKey];
+        if (!draftDefaultCrud.value[featureKey]) {
+            draftDefaultCrud.value[featureKey] = { create: true, edit: true, delete: true };
+        }
     }
+}
+
+function toggleDraftCrudAction(featureKey, actionKey) {
+    if (!isDraftChecked(featureKey)) return;
+    const prev = draftDefaultCrud.value[featureKey] || { create: true, edit: true, delete: true };
+    draftDefaultCrud.value = {
+        ...draftDefaultCrud.value,
+        [featureKey]: {
+            ...prev,
+            [actionKey]: prev[actionKey] === false,
+        },
+    };
 }
 
 function selectAllDraftFeatures() {
     draftDefaultFeatures.value = features.map((f) => f.key);
+    const nextCrud = {};
+    features.forEach((f) => {
+        nextCrud[f.key] = { create: true, edit: true, delete: true };
+    });
+    draftDefaultCrud.value = nextCrud;
 }
 
 function clearAllDraftFeatures() {
     draftDefaultFeatures.value = [];
+    draftDefaultCrud.value = {};
 }
 
 function saveDefaultAclRole() {
@@ -173,6 +260,7 @@ function saveDefaultAclRole() {
         `/cms/acl/roles/${activeDefaultRole.value.id}/defaults`,
         {
             features: draftDefaultFeatures.value,
+            crud_permissions: draftDefaultCrud.value,
         },
         {
             preserveScroll: true,
@@ -200,7 +288,10 @@ function saveDefaultAclRole() {
                     <span>ACL (Access Control List)</span>
                 </h1>
                 <p class="text-muted-foreground text-xs mt-0.5">
-                    Atur hak akses modul berdasarkan Role (Peran) serta konfigurasi Default ACL untuk akun pengguna baru.
+                    Atur hak akses modul serta izin Create, Edit, Delete per peran.
+                    <span class="font-medium text-foreground">
+                        {{ isSuperAdminActor ? "Super Admin mengelola ACL Admin & Member." : "Admin mengelola ACL Member." }}
+                    </span>
                 </p>
             </div>
 
@@ -216,10 +307,10 @@ function saveDefaultAclRole() {
         </div>
 
         <div class="grid gap-6 md:grid-cols-5">
-            <!-- Left Side: Roles list -->
+            <!-- Left Side: Editable Roles list (below actor role) -->
             <div class="md:col-span-2 rounded-xl border border-border bg-card overflow-hidden h-fit">
                 <div class="p-4 border-b border-border bg-muted/20 flex items-center justify-between">
-                    <h2 class="font-semibold text-sm">Daftar Role (Peran)</h2>
+                    <h2 class="font-semibold text-sm">Daftar Role yang Dapat Dikelola</h2>
                     <span class="text-[11px] text-muted-foreground">{{ roles.length }} Role</span>
                 </div>
                 <div class="divide-y divide-border max-h-[60vh] overflow-y-auto">
@@ -249,17 +340,17 @@ function saveDefaultAclRole() {
                             </p>
                         </div>
                         <Badge class="bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 text-[10px] shrink-0">
-                            {{ r.active_features ? r.active_features.length : 0 }} / {{ features.length }} Fitur
+                            {{ r.active_features ? r.active_features.length : 0 }} / {{ features.length }} Modul
                         </Badge>
                     </div>
 
                     <div v-if="roles.length === 0" class="p-8 text-center text-muted-foreground text-sm">
-                        Belum ada role non super-admin terdaftar.
+                        Tidak ada role di bawah peran Anda yang dapat dikonfigurasi.
                     </div>
                 </div>
             </div>
 
-            <!-- Right Side: Role features checklist -->
+            <!-- Right Side: Role features checklist + Granular CRUD switches -->
             <div class="md:col-span-3 rounded-xl border border-border bg-card flex flex-col">
                 <div v-if="selectedRole" class="flex-1 flex flex-col">
                     <div class="p-4 border-b border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -269,7 +360,7 @@ function saveDefaultAclRole() {
                                 <span class="text-red-600 dark:text-red-400">{{ roleDisplayName(selectedRole.name) }}</span>
                             </h2>
                             <p class="text-xs text-muted-foreground mt-0.5">
-                                Default ACL tersimpan: {{ selectedRole.default_features?.length ?? 0 }} dari {{ features.length }} fitur.
+                                Aktifkan modul di kanan, lalu klik tombol Create / Edit / Delete untuk mengatur izin aksi.
                             </p>
                         </div>
 
@@ -286,52 +377,86 @@ function saveDefaultAclRole() {
                         </Button>
                     </div>
 
-                    <div class="p-6 space-y-4 max-h-[65vh] overflow-y-auto divide-y divide-border/60">
+                    <div class="p-4 sm:p-6 space-y-1 max-h-[65vh] overflow-y-auto divide-y divide-border/60">
                         <div
                             v-for="(feat, idx) in features"
                             :key="feat.key"
-                            :class="['flex items-start justify-between gap-4 py-3.5', idx === 0 ? '' : 'pt-4']"
+                            :class="['py-3.5 space-y-2.5', idx === 0 ? 'pt-0' : '']"
                         >
-                            <div class="space-y-1 pr-4">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-semibold text-sm text-foreground">{{ feat.label }}</span>
-                                    <Badge
-                                        :class="[
-                                            'text-[9px] px-1 py-0.5 rounded',
-                                            hasRoleFeature(selectedRole, feat.key)
-                                                ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'
-                                                : 'bg-muted text-muted-foreground',
-                                        ]"
-                                    >
-                                        {{ hasRoleFeature(selectedRole, feat.key) ? 'Aktif' : 'Non-aktif' }}
-                                    </Badge>
+                            <div class="flex items-start justify-between gap-4">
+                                <div class="space-y-1 pr-2 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-semibold text-sm text-foreground">{{ feat.label }}</span>
+                                        <Badge
+                                            :class="[
+                                                'text-[10px] px-1.5 py-0 rounded',
+                                                hasRoleFeature(selectedRole, feat.key)
+                                                    ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'
+                                                    : 'bg-muted text-muted-foreground',
+                                            ]"
+                                        >
+                                            {{ hasRoleFeature(selectedRole, feat.key) ? `Aktif (${countEnabledActions(selectedRole, feat.key)}/3 CRUD)` : 'Non-aktif' }}
+                                        </Badge>
+                                    </div>
+                                    <p class="text-xs text-muted-foreground leading-relaxed">{{ feat.desc }}</p>
                                 </div>
-                                <p class="text-xs text-muted-foreground leading-relaxed">{{ feat.desc }}</p>
+
+                                <!-- Toggle button -->
+                                <button
+                                    type="button"
+                                    :disabled="togglingBusy"
+                                    @click="toggleRoleFeature(feat.key)"
+                                    :class="[
+                                        'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none shrink-0 cursor-pointer disabled:opacity-60',
+                                        hasRoleFeature(selectedRole, feat.key)
+                                            ? 'bg-red-600 dark:bg-red-500'
+                                            : 'bg-gray-300 dark:bg-gray-700',
+                                    ]"
+                                    role="switch"
+                                    :aria-checked="hasRoleFeature(selectedRole, feat.key)"
+                                    :aria-label="`Toggle ${feat.label} untuk role ${selectedRole.name}`"
+                                >
+                                    <span
+                                        :class="[
+                                            'inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-sm',
+                                            hasRoleFeature(selectedRole, feat.key)
+                                                ? 'translate-x-6'
+                                                : 'translate-x-1',
+                                        ]"
+                                    />
+                                </button>
                             </div>
 
-                            <!-- Toggle button -->
-                            <button
-                                type="button"
-                                @click="toggleRoleFeature(feat.key)"
-                                :class="[
-                                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none shrink-0',
-                                    hasRoleFeature(selectedRole, feat.key)
-                                        ? 'bg-red-600 dark:bg-red-500'
-                                        : 'bg-gray-300 dark:bg-gray-700',
-                                ]"
-                                role="switch"
-                                :aria-checked="hasRoleFeature(selectedRole, feat.key)"
-                                :aria-label="`Toggle ${feat.label} untuk role ${selectedRole.name}`"
+                            <!-- Opsi CRUD (muncul saat toggle modul aktif) -->
+                            <div
+                                v-if="hasRoleFeature(selectedRole, feat.key)"
+                                class="flex flex-wrap items-center gap-2 pt-0.5"
+                                :data-testid="`crud-controls-${feat.key}`"
                             >
-                                <span
+                                <span class="text-[11px] font-medium text-muted-foreground mr-1">Izin Aksi:</span>
+                                <button
+                                    v-for="act in crudActionMeta"
+                                    :key="act.key"
+                                    type="button"
+                                    :disabled="togglingBusy"
+                                    :title="act.title"
+                                    :aria-pressed="hasRoleCrudAction(selectedRole, feat.key, act.key)"
+                                    :data-testid="`crud-${feat.key}-${act.key}`"
+                                    @click="toggleRoleFeatureAction(feat.key, act.key)"
                                     :class="[
-                                        'inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-sm',
-                                        hasRoleFeature(selectedRole, feat.key)
-                                            ? 'translate-x-6'
-                                            : 'translate-x-1',
+                                        'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-60',
+                                        hasRoleCrudAction(selectedRole, feat.key, act.key)
+                                            ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                                            : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
                                     ]"
-                                />
-                            </button>
+                                >
+                                    <IconComponent
+                                        :name="hasRoleCrudAction(selectedRole, feat.key, act.key) ? 'Check' : 'X'"
+                                        :size="12"
+                                    />
+                                    <span>{{ act.label }}</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -353,7 +478,7 @@ function saveDefaultAclRole() {
                     <span>Set Default ACL Role</span>
                 </DialogTitle>
                 <DialogDescription>
-                    Tentukan modul bawaan yang otomatis diwarisi oleh setiap pengguna baru saat mendaftar atau dibuat dengan role tertentu.
+                    Tentukan modul bawaan beserta izin Create, Edit, dan Delete yang otomatis diwarisi oleh setiap pengguna baru dengan role tertentu.
                 </DialogDescription>
             </DialogHeader>
 
@@ -388,35 +513,56 @@ function saveDefaultAclRole() {
 
             <!-- Checklist -->
             <div class="flex-1 overflow-y-auto divide-y divide-border/60 pr-1 max-h-[45vh]">
-                <label
+                <div
                     v-for="feat in features"
                     :key="feat.key"
-                    class="flex items-start justify-between gap-4 py-3 cursor-pointer hover:bg-muted/30 px-2 rounded transition-colors"
+                    class="py-3 px-2 rounded hover:bg-muted/30 transition-colors space-y-2"
                 >
-                    <div class="space-y-0.5">
-                        <div class="flex items-center gap-2">
-                            <span class="text-sm font-medium text-foreground">{{ feat.label }}</span>
-                            <Badge
-                                :class="[
-                                    'text-[9px] px-1 py-0 rounded',
-                                    isDraftChecked(feat.key)
-                                        ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'
-                                        : 'bg-muted text-muted-foreground',
-                                ]"
-                            >
-                                {{ isDraftChecked(feat.key) ? 'Aktif' : 'Non-aktif' }}
-                            </Badge>
+                    <label class="flex items-start justify-between gap-4 cursor-pointer">
+                        <div class="space-y-0.5">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-medium text-foreground">{{ feat.label }}</span>
+                                <Badge
+                                    :class="[
+                                        'text-[9px] px-1 py-0 rounded',
+                                        isDraftChecked(feat.key)
+                                            ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'
+                                            : 'bg-muted text-muted-foreground',
+                                    ]"
+                                >
+                                    {{ isDraftChecked(feat.key) ? 'Aktif' : 'Non-aktif' }}
+                                </Badge>
+                            </div>
+                            <p class="text-xs text-muted-foreground">{{ feat.desc }}</p>
                         </div>
-                        <p class="text-xs text-muted-foreground">{{ feat.desc }}</p>
-                    </div>
 
-                    <input
-                        type="checkbox"
-                        :checked="isDraftChecked(feat.key)"
-                        class="mt-1 h-4 w-4 rounded border-border accent-red-600 cursor-pointer shrink-0"
-                        @change="toggleDraftFeature(feat.key)"
-                    />
-                </label>
+                        <input
+                            type="checkbox"
+                            :checked="isDraftChecked(feat.key)"
+                            class="mt-1 h-4 w-4 rounded border-border accent-red-600 cursor-pointer shrink-0"
+                            @change="toggleDraftFeature(feat.key)"
+                        />
+                    </label>
+
+                    <div v-if="isDraftChecked(feat.key)" class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] text-muted-foreground mr-1">CRUD:</span>
+                        <button
+                            v-for="act in crudActionMeta"
+                            :key="act.key"
+                            type="button"
+                            @click="toggleDraftCrudAction(feat.key, act.key)"
+                            :class="[
+                                'inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer',
+                                hasDraftCrudAction(feat.key, act.key)
+                                    ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                    : 'border-border bg-muted/40 text-muted-foreground',
+                            ]"
+                        >
+                            <IconComponent :name="hasDraftCrudAction(feat.key, act.key) ? 'Check' : 'X'" :size="11" />
+                            <span>{{ act.label }}</span>
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <div class="pt-3 border-t border-border">

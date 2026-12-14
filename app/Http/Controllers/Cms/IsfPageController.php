@@ -42,6 +42,7 @@ class IsfPageController extends Controller
         'kutipan-publik' => 'PublicQuote',
         'surat-pembaca' => 'Letter',
         'survei' => 'Survey',
+        'qris' => 'Qris',
         'laporan-member' => 'MemberReport',
         'aktifitas' => 'Activity',
         'test-notifikasi' => 'TestNotifikasi',
