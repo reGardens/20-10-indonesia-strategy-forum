@@ -52,6 +52,14 @@ use Illuminate\Support\Str;
 class PublicContentController extends Controller
 {
     /**
+     * Escape SQL LIKE wildcard characters (%, _, \) and cap query length.
+     */
+    protected function escapeLike(string $value, int $maxLength = 120): string
+    {
+        return addcslashes(mb_substr(trim($value), 0, $maxLength), '%_\\');
+    }
+
+    /**
      * Helper untuk membungkus respons dengan diagnostic cache headers.
      */
     protected function cachedResponse(array $result): JsonResponse
@@ -864,10 +872,11 @@ class PublicContentController extends Controller
 
         // Filter search pencarian
         if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('summary', 'like', "%{$search}%")
-                    ->orWhere('author_name', 'like', "%{$search}%");
+            $escaped = $this->escapeLike((string) $search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('title', 'like', "%{$escaped}%")
+                    ->orWhere('summary', 'like', "%{$escaped}%")
+                    ->orWhere('author_name', 'like', "%{$escaped}%");
             });
         }
 
@@ -1182,12 +1191,13 @@ class PublicContentController extends Controller
         }
 
         if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('istilah', 'like', "%{$q}%")
-                    ->orWhere('definisi', 'like', "%{$q}%")
-                    ->orWhere('dasar_hukum', 'like', "%{$q}%");
+            $escaped = $this->escapeLike($q);
+            $query->where(function ($sub) use ($escaped) {
+                $sub->where('istilah', 'like', "%{$escaped}%")
+                    ->orWhere('definisi', 'like', "%{$escaped}%")
+                    ->orWhere('dasar_hukum', 'like', "%{$escaped}%");
             });
-            $query->orderByRaw("CASE WHEN istilah LIKE ? THEN 0 ELSE 1 END", ["%{$q}%"]);
+            $query->orderByRaw("CASE WHEN istilah LIKE ? THEN 0 ELSE 1 END", ["%{$escaped}%"]);
         }
 
         $items = $query->orderBy('abjad', 'asc')
@@ -1536,10 +1546,11 @@ class PublicContentController extends Controller
         }
 
         if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('title', 'like', "%{$q}%")
-                    ->orWhere('author', 'like', "%{$q}%")
-                    ->orWhere('executive_summary', 'like', "%{$q}%");
+            $escaped = $this->escapeLike($q);
+            $query->where(function ($sub) use ($escaped) {
+                $sub->where('title', 'like', "%{$escaped}%")
+                    ->orWhere('author', 'like', "%{$escaped}%")
+                    ->orWhere('executive_summary', 'like', "%{$escaped}%");
             });
         }
 
@@ -1588,10 +1599,11 @@ class PublicContentController extends Controller
         }
 
         if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('program_name', 'like', "%{$q}%")
-                    ->orWhere('promise', 'like', "%{$q}%")
-                    ->orWhere('realization', 'like', "%{$q}%");
+            $escaped = $this->escapeLike($q);
+            $query->where(function ($sub) use ($escaped) {
+                $sub->where('program_name', 'like', "%{$escaped}%")
+                    ->orWhere('promise', 'like', "%{$escaped}%")
+                    ->orWhere('realization', 'like', "%{$escaped}%");
             });
         }
 
@@ -1939,7 +1951,8 @@ class PublicContentController extends Controller
         });
 
         // Cari di User
-        $user = \App\Models\User::where('name', 'like', "%{$slug}%")
+        $escapedSlug = $this->escapeLike((string) $slug);
+        $user = \App\Models\User::where('name', 'like', "%{$escapedSlug}%")
             ->orWhereRaw("LOWER(REPLACE(name, ' ', '-')) = ?", [$normalizedSlug])
             ->first();
 
@@ -2171,10 +2184,11 @@ class PublicContentController extends Controller
         }
 
         if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('quote', 'like', "%{$q}%")
-                    ->orWhere('author_name', 'like', "%{$q}%")
-                    ->orWhere('topic', 'like', "%{$q}%");
+            $escaped = $this->escapeLike($q);
+            $query->where(function ($sub) use ($escaped) {
+                $sub->where('quote', 'like', "%{$escaped}%")
+                    ->orWhere('author_name', 'like', "%{$escaped}%")
+                    ->orWhere('topic', 'like', "%{$escaped}%");
             });
         }
 
@@ -2219,11 +2233,12 @@ class PublicContentController extends Controller
         $query = Letter::query()->disetujui()->terbit();
 
         if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('title', 'like', "%{$q}%")
-                    ->orWhere('body', 'like', "%{$q}%")
-                    ->orWhere('sender_name', 'like', "%{$q}%")
-                    ->orWhere('sender_city', 'like', "%{$q}%");
+            $escaped = $this->escapeLike($q);
+            $query->where(function ($sub) use ($escaped) {
+                $sub->where('title', 'like', "%{$escaped}%")
+                    ->orWhere('body', 'like', "%{$escaped}%")
+                    ->orWhere('sender_name', 'like', "%{$escaped}%")
+                    ->orWhere('sender_city', 'like', "%{$escaped}%");
             });
         }
 
@@ -3625,7 +3640,7 @@ HTML;
         }
 
         if ($q && trim($q) !== '') {
-            $term = '%' . trim($q) . '%';
+            $term = '%' . $this->escapeLike((string) $q) . '%';
             $query->where(function ($sub) use ($term) {
                 $sub->where('title', 'like', $term)
                     ->orWhere('institution', 'like', $term)
@@ -3994,7 +4009,7 @@ HTML;
         }
 
         if ($q && trim($q) !== '') {
-            $term = '%' . trim($q) . '%';
+            $term = '%' . $this->escapeLike((string) $q) . '%';
             $query->where(function ($sub) use ($term) {
                 $sub->where('name', 'like', $term)
                     ->orWhere('position', 'like', $term)
@@ -4148,8 +4163,8 @@ HTML;
         $articleQuery = Article::query()->terbit();
         $articleQuery->where(function ($q) use ($aliases, $tokoh) {
             foreach ($aliases as $alias) {
-                if (trim($alias) !== '') {
-                    $term = '%' . trim($alias) . '%';
+                if (trim((string) $alias) !== '') {
+                    $term = '%' . $this->escapeLike((string) $alias) . '%';
                     $q->orWhere('title', 'like', $term)
                       ->orWhere('summary', 'like', $term)
                       ->orWhere('body', 'like', $term);
@@ -4158,7 +4173,7 @@ HTML;
             if (!empty($tokoh->related_articles)) {
                 foreach ($tokoh->related_articles as $ra) {
                     if (!empty($ra['title'])) {
-                        $q->orWhere('title', 'like', '%' . trim($ra['title']) . '%');
+                        $q->orWhere('title', 'like', '%' . $this->escapeLike((string) $ra['title']) . '%');
                     }
                 }
             }
@@ -4173,8 +4188,9 @@ HTML;
         // 5. Tab Kutipan & Kontroversi
         $quotes = $tokoh->quotes ?? [];
         $controversies = $tokoh->controversies ?? [];
+        $escapedName = $this->escapeLike((string) $tokoh->name);
         $publicQuotes = PublicQuote::query()->terbit()
-            ->where('author_name', 'like', "%{$tokoh->name}%")
+            ->where('author_name', 'like', "%{$escapedName}%")
             ->limit(5)
             ->get();
 

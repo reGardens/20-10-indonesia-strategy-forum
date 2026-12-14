@@ -113,11 +113,14 @@ class IsfEmailVerificationController extends Controller
                 'message' => 'Tautan verifikasi baru telah dikirimkan ke email Anda. Silakan periksa kotak masuk atau spam.',
             ]);
         } catch (\Throwable $e) {
-            Log::error('Gagal mengirim ulang email verifikasi: ' . $e->getMessage());
+            Log::error('Gagal mengirim ulang email verifikasi: ' . $e->getMessage(), [
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengirim email verifikasi: ' . $e->getMessage(),
+                'message' => 'Gagal mengirim email verifikasi. Silakan coba lagi nanti.',
             ], 500);
         }
     }

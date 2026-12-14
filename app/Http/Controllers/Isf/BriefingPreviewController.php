@@ -12,8 +12,8 @@ use Illuminate\Support\Carbon;
  *
  * Preview only: no mail is sent, no scheduler, no mail configuration.
  * Content comes from the CMS module "Email Briefing" (isf_briefings).
- * The public route is NOT protected by auth yet; it shows only the latest
- * published briefing. Drafts are previewable from the CMS (auth) route.
+ * Protected by `auth` middleware; shows only the latest published briefing.
+ * Drafts are previewable from the CMS (auth) route.
  */
 class BriefingPreviewController extends Controller
 {
