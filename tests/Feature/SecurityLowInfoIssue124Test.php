@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\Auth\IsfRegisterController;
 use App\Http\Requests\Auth\IsfRegisterRequest;
+use App\Models\Isf\Briefing;
 use App\Models\Isf\LegalGlossary;
 use App\Models\Isf\MemberReport;
 use App\Models\User;
@@ -98,6 +99,21 @@ class SecurityLowInfoIssue124Test extends TestCase
         $this->getJson('/api/isf/anggota')->assertStatus(401);
 
         $member = $this->createUserWithRole('member');
+
+        Briefing::create([
+            'tanggal' => now()->format('Y-m-d'),
+            'penerima' => 'Anggota Uji',
+            'organisasi' => 'ISF',
+            'ringkasan_judul' => 'Ringkasan Uji Keamanan',
+            'ringkasan_catatan' => 'Catatan singkat uji Issue 124.',
+            'ringkasan_data' => [],
+            'pembuka' => 'Pembuka briefing uji.',
+            'poin' => [],
+            'penutup' => 'Penutup briefing uji.',
+            'cta_url' => '/anggota',
+            'tautan' => [],
+            'status' => 'terbit',
+        ]);
 
         $this->actingAs($member)->get('/anggota')->assertOk();
         $this->actingAs($member)->get('/anggota/briefing/preview')->assertOk();
