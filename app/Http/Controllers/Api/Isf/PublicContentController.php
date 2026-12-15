@@ -4040,9 +4040,9 @@ HTML;
         $labelMap = $this->lembagaLabelMap();
 
         return function (Tokoh $t) use ($labelMap) {
-            $categories = $t->resolvedRoleCategories();
-            $labels = $t->roleCategoryLabels($labelMap);
-            $primaryCategory = $categories[0] ?? 'politisi';
+            $categories = array_slice($t->resolvedRoleCategories(), 0, 2);
+            $labels = array_slice($t->roleCategoryLabels($labelMap), 0, 2);
+            $primaryCategory = $categories[0] ?? 'legislatif-politisi';
             $primaryLabel = $labels[0] ?? ($labelMap[$primaryCategory] ?? ucfirst($primaryCategory));
 
             return [
@@ -4139,13 +4139,10 @@ HTML;
                 ->all();
         }
         if (empty($dynamicLembaga)) {
-            $dynamicLembaga = [
-                ['slug' => 'politisi', 'name' => 'Politisi'],
-                ['slug' => 'akademisi', 'name' => 'Akademisi'],
-                ['slug' => 'pengamat', 'name' => 'Pengamat'],
-                ['slug' => 'aktivis', 'name' => 'Aktivis'],
-                ['slug' => 'tokoh-masyarakat', 'name' => 'Tokoh Masyarakat'],
-            ];
+            $dynamicLembaga = [];
+            foreach (Tokoh::ROLE_CATEGORIES as $slug => $name) {
+                $dynamicLembaga[] = ['slug' => $slug, 'name' => $name];
+            }
         }
         $kategoriOptions = array_merge($kategoriOptions, $dynamicLembaga);
 
@@ -4321,7 +4318,8 @@ HTML;
             ->withCount('reviews as rating_count')
             ->where('id', '!=', $tokoh->id)
             ->where(function ($q) {
-                $q->where('role_category', 'eksekutif')
+                $q->whereIn('role_category', ['eksekutif-birokrat', 'eksekutif'])
+                  ->orWhereJsonContains('role_categories', 'eksekutif-birokrat')
                   ->orWhere('position', 'like', '%menteri%')
                   ->orWhere('position', 'like', '%presiden%')
                   ->orWhere('position', 'like', '%gubernur%');
@@ -4344,7 +4342,8 @@ HTML;
             ->withCount('reviews as rating_count')
             ->where('id', '!=', $tokoh->id)
             ->where(function ($q) {
-                $q->where('role_category', 'legislatif')
+                $q->whereIn('role_category', ['legislatif-politisi', 'legislatif', 'politisi'])
+                  ->orWhereJsonContains('role_categories', 'legislatif-politisi')
                   ->orWhere('position', 'like', '%dpr%')
                   ->orWhere('position', 'like', '%dpd%')
                   ->orWhere('position', 'like', '%mpr%')
@@ -4623,25 +4622,29 @@ HTML;
                 }
             }
 
-            // Sosok: sinkron dengan Kategori Lembaga aktif dari CMS
+            // Sosok: sinkron dengan Kategori Sosok aktif dari CMS
             $lembagaChildren = [['label' => 'Semua Tokoh', 'to' => '/sosok']];
             $lembagas = Schema::hasTable('isf_kategori_lembagas')
                 ? DB::table('isf_kategori_lembagas')
                     ->where('status', 'terbit')
                     ->orderBy('urutan', 'asc')
-                    ->orderBy('nama', 'asc')
+                    ->orderBy('id', 'asc')
                     ->get(['nama', 'slug'])
                 : collect();
 
+            $canonicalSosokSlugs = array_keys(Tokoh::ROLE_CATEGORIES);
             if ($lembagas->isNotEmpty()) {
                 foreach ($lembagas as $l) {
+                    $lSlug = strtolower(trim((string) $l->slug));
                     $lembagaChildren[] = [
                         'label' => $l->nama,
-                        'to' => '/sosok?kategori=' . $l->slug,
+                        'to' => in_array($lSlug, $canonicalSosokSlugs, true)
+                            ? "/sosok/{$lSlug}"
+                            : '/sosok?kategori=' . $lSlug,
                     ];
                 }
             } else {
-                foreach (['politisi' => 'Politisi', 'akademisi' => 'Akademisi', 'pengamat' => 'Pengamat', 'aktivis' => 'Aktivis', 'tokoh-masyarakat' => 'Tokoh Masyarakat'] as $slug => $label) {
+                foreach (Tokoh::ROLE_CATEGORIES as $slug => $label) {
                     $lembagaChildren[] = [
                         'label' => $label,
                         'to' => "/sosok/{$slug}",

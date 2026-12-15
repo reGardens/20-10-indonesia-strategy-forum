@@ -84,7 +84,7 @@ class KategoriLembagaController extends CmsResourceController
         $tokohCount = Tokoh::query()->roleCategory((string) $kategoriLembaga->slug)->count();
         if ($tokohCount > 0) {
             return response()->json([
-                'message' => "Tidak dapat menghapus kategori lembaga \"{$kategoriLembaga->nama}\" karena masih terhubung dengan {$tokohCount} profil sosok. Harap pindahkan kategori lembaga profil sosok tersebut terlebih dahulu.",
+                'message' => "Tidak dapat menghapus kategori sosok \"{$kategoriLembaga->nama}\" karena masih terhubung dengan {$tokohCount} profil sosok. Harap pindahkan kategori sosok profil tersebut terlebih dahulu.",
                 'counts' => [
                     'tokoh' => $tokohCount,
                     'total' => $tokohCount,
@@ -111,7 +111,7 @@ class KategoriLembagaController extends CmsResourceController
 
         IsfCacheService::clearAll();
 
-        return response()->json(['message' => 'Urutan kategori lembaga berhasil diperbarui.']);
+        return response()->json(['message' => 'Urutan kategori sosok berhasil diperbarui.']);
     }
 }
 

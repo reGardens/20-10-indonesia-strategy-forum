@@ -701,7 +701,7 @@ onMounted(() => {
               placeholder="https://... atau /images/survei/survei-politik.jpg"
             />
             <p class="text-[11px] text-muted-foreground">
-              Rekomendasi ukuran rasio 16:9 (contoh 1280×720 px), format JPG, PNG, atau WebP (maks. 5 MB). Wajib diisi.
+              Rekomendasi ukuran rasio 16:9 (contoh 1280×720 px), format JPG, PNG, atau WebP (maks. 3 MB). Wajib diisi.
             </p>
             <p v-if="errors.thumbnail_url" class="text-xs text-red-500 mt-1">{{ errors.thumbnail_url[0] }}</p>
           </div>

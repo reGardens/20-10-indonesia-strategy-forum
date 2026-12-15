@@ -9,6 +9,7 @@ use App\Models\Isf\Infographic;
 use App\Models\Isf\Letter;
 use App\Models\Isf\MemberReport;
 use App\Services\Isf\IsfCacheService;
+use App\Support\IsfOptions;
 use App\Support\IsfRubrik;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -61,8 +62,10 @@ class CategoryController extends CmsResourceController
                 $subSlugs = $this->resolveSubMatchSlugs($category, $parent);
 
                 $articlesQuery = Article::query()->whereIn('subcategory', $subSlugs);
+                $lettersQuery = Letter::query()->whereIn('subcategory', $subSlugs);
                 if (! empty($parentSlugs)) {
                     $articlesQuery->whereIn('category', $parentSlugs);
+                    $lettersQuery->whereIn('category', $parentSlugs);
                 }
 
                 if ($validated['action'] === 'move') {
@@ -74,9 +77,10 @@ class CategoryController extends CmsResourceController
                     if ($targetParent) {
                         $payload['category'] = $targetParent->slug;
                     }
-                    $affectedCount = $articlesQuery->update($payload);
+                    $affectedCount = $articlesQuery->update($payload) + $lettersQuery->update($payload);
                 } else {
-                    $affectedCount = $articlesQuery->where('status', '!=', 'draf')->update(['status' => 'draf']);
+                    $affectedCount = $articlesQuery->where('status', '!=', 'draf')->update(['status' => 'draf'])
+                        + $lettersQuery->where('status', '!=', 'draf')->update(['status' => 'draf']);
                 }
             }
 
@@ -158,14 +162,50 @@ class CategoryController extends CmsResourceController
         return array_values(array_unique(array_filter($aliases)));
     }
 
-    private function resolveSubMatchSlugs(Category $category, ?Category $parent): array
+    private function resolveSubMatchSlugs(Category $category, ?Category $parent, ?string $overrideSlug = null): array
     {
-        $slug = (string) $category->slug;
-        $subSlugs = [$slug];
-        if ($parent) {
-            $subSlugs[] = "{$parent->slug}-{$slug}";
-            if (in_array($parent->slug, ['opini', 'opini-publik'], true)) {
-                $subSlugs[] = "opini-{$slug}";
+        $slug = strtolower(trim((string) ($overrideSlug ?? $category->slug)));
+        if ($slug === '') {
+            return [];
+        }
+
+        $parentSlugs = $parent ? $this->resolveParentMatchSlugs((string) $parent->slug) : [];
+        $stripped = $slug;
+        $stripPrefixes = array_values(array_unique(array_merge(
+            $parentSlugs,
+            ['kebijakan-publik', 'opini-publik', 'politik', 'hukum', 'kebijakan', 'opini']
+        )));
+        usort($stripPrefixes, fn (string $a, string $b) => strlen($b) <=> strlen($a));
+
+        foreach ($stripPrefixes as $prefix) {
+            if ($prefix !== '' && str_starts_with($stripped, "{$prefix}-")) {
+                $stripped = substr($stripped, strlen($prefix) + 1);
+                break;
+            }
+        }
+
+        $subSlugs = array_merge(
+            [$slug, $stripped],
+            IsfOptions::expandSubcategoryFilterCandidates($slug),
+            IsfOptions::expandSubcategoryFilterCandidates($stripped)
+        );
+
+        $extraAliases = [
+            'regulasi' => ['regulasi', 'perundang-undangan', 'regulasi-perundang-undangan'],
+            'perundang-undangan' => ['perundang-undangan', 'regulasi', 'regulasi-perundang-undangan'],
+            'putusan' => ['putusan', 'putusan-peradilan'],
+            'putusan-peradilan' => ['putusan-peradilan', 'putusan'],
+            'kasus' => ['kasus', 'kasus-hukum'],
+            'kasus-hukum' => ['kasus-hukum', 'kasus'],
+            'penegakkan-hukum' => ['penegakkan-hukum', 'penegakan-hukum'],
+            'penegakan-hukum' => ['penegakan-hukum', 'penegakkan-hukum'],
+        ];
+
+        $seeds = array_values(array_unique(array_merge([$slug, $stripped], $extraAliases[$stripped] ?? [])));
+        foreach ($seeds as $seed) {
+            $subSlugs[] = $seed;
+            foreach ($parentSlugs as $pSlug) {
+                $subSlugs[] = "{$pSlug}-{$seed}";
             }
         }
 
@@ -230,11 +270,7 @@ class CategoryController extends CmsResourceController
             $parentId = $category->parent_id ?? $oldParentId;
             $parent = $parentId ? Category::find($parentId) : null;
             $parentSlugs = $parent ? $this->resolveParentMatchSlugs((string) $parent->slug) : [];
-
-            $subMatch = [$oldSlug];
-            if ($parent && in_array($parent->slug, ['opini', 'opini-publik'], true)) {
-                $subMatch[] = "opini-{$oldSlug}";
-            }
+            $subMatch = $this->resolveSubMatchSlugs($category, $parent, $oldSlug);
 
             $articleQ = Article::query()->whereIn('subcategory', $subMatch);
             $letterQ = Letter::query()->whereIn('subcategory', $subMatch);
@@ -248,10 +284,11 @@ class CategoryController extends CmsResourceController
             return;
         }
 
-        Article::query()->where('category', $oldSlug)->update(['category' => $newSlug]);
-        Letter::query()->where('category', $oldSlug)->update(['category' => $newSlug]);
-        Infographic::query()->where('category', $oldSlug)->update(['category' => $newSlug]);
-        MemberReport::query()->where('category', $oldSlug)->update(['category' => $newSlug]);
+        $oldMatch = $this->resolveParentMatchSlugs($oldSlug);
+        Article::query()->whereIn('category', $oldMatch)->update(['category' => $newSlug]);
+        Letter::query()->whereIn('category', $oldMatch)->update(['category' => $newSlug]);
+        Infographic::query()->whereIn('category', $oldMatch)->update(['category' => $newSlug]);
+        MemberReport::query()->whereIn('category', $oldMatch)->update(['category' => $newSlug]);
     }
 
     /**

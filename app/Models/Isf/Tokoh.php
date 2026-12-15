@@ -20,19 +20,47 @@ class Tokoh extends Model
     protected $table = 'isf_tokohs';
 
     public const ROLE_CATEGORIES = [
-        'politisi' => 'Politisi',
-        'akademisi' => 'Akademisi',
-        'pengamat' => 'Pengamat',
-        'aktivis' => 'Aktivis',
-        'tokoh-masyarakat' => 'Tokoh Masyarakat',
+        'eksekutif-birokrat' => 'Eksekutif & Birokrat',
+        'legislatif-politisi' => 'Legislatif & Politisi',
+        'hukum-yudikatif' => 'Hukum & Yudikatif',
+        'akademisi-pakar' => 'Akademisi & Pakar',
+        'ekonom-pelaku-usaha' => 'Ekonom & Pelaku Usaha',
+        'aktivis-masyarakat-sipil' => 'Aktivis & Masyarakat Sipil',
+        'tokoh-masyarakat-agama' => 'Tokoh Masyarakat & Agama',
     ];
 
     public const RESERVED_CATEGORIES = [
+        'eksekutif-birokrat',
+        'legislatif-politisi',
+        'hukum-yudikatif',
+        'akademisi-pakar',
+        'ekonom-pelaku-usaha',
+        'aktivis-masyarakat-sipil',
+        'tokoh-masyarakat-agama',
         'politisi',
         'akademisi',
         'pengamat',
         'aktivis',
         'tokoh-masyarakat',
+        'eksekutif',
+        'legislatif',
+        'yudikatif',
+        'pakar',
+    ];
+
+    public const CATEGORY_ALIASES = [
+        'eksekutif' => 'eksekutif-birokrat',
+        'politisi' => 'legislatif-politisi',
+        'legislatif' => 'legislatif-politisi',
+        'yudikatif' => 'hukum-yudikatif',
+        'hukum' => 'hukum-yudikatif',
+        'akademisi' => 'akademisi-pakar',
+        'pakar' => 'akademisi-pakar',
+        'pengamat' => 'akademisi-pakar',
+        'ekonom' => 'ekonom-pelaku-usaha',
+        'pengusaha' => 'ekonom-pelaku-usaha',
+        'aktivis' => 'aktivis-masyarakat-sipil',
+        'tokoh-masyarakat' => 'tokoh-masyarakat-agama',
     ];
 
     protected $fillable = [
@@ -108,34 +136,35 @@ class Tokoh extends Model
     }
 
     /**
-     * Daftar slug kategori lembaga milik tokoh (unik, lowercase), fallback ke role_category.
+     * Daftar slug kategori sosok milik tokoh (maksimal 2: 1 Kategori Utama + 1 Kategori Tambahan opsional).
      *
      * @return string[]
      */
     public function resolvedRoleCategories(): array
     {
-        $items = is_array($this->role_categories) ? $this->role_categories : [];
         $normalized = [];
 
+        $primary = strtolower(trim((string) ($this->role_category ?? '')));
+        if ($primary !== '') {
+            $normalized[] = $primary;
+        }
+
+        $items = is_array($this->role_categories) ? $this->role_categories : [];
         foreach ($items as $item) {
             $slug = strtolower(trim((string) $item));
             if ($slug !== '' && ! in_array($slug, $normalized, true)) {
                 $normalized[] = $slug;
             }
-        }
-
-        $primary = strtolower(trim((string) ($this->role_category ?? '')));
-        if ($primary !== '' && ! in_array($primary, $normalized, true)) {
-            if (empty($normalized)) {
-                $normalized[] = $primary;
+            if (count($normalized) >= 2) {
+                break;
             }
         }
 
-        return ! empty($normalized) ? $normalized : ['politisi'];
+        return ! empty($normalized) ? array_slice($normalized, 0, 2) : ['legislatif-politisi'];
     }
 
     /**
-     * Label manusiawi terurut untuk setiap kategori lembaga tokoh.
+     * Label manusiawi terurut untuk setiap kategori sosok tokoh (maksimal 2).
      *
      * @param  array<string, string>  $labelMap
      * @return string[]
@@ -151,7 +180,30 @@ class Tokoh extends Model
     }
 
     /**
-     * Scope to filter by role category (supports primary column & role_categories JSON array).
+     * @return string[]
+     */
+    public static function expandCategoryTerms(string $category): array
+    {
+        $term = strtolower(trim($category));
+        if ($term === '') {
+            return [];
+        }
+
+        $terms = [$term];
+        if (isset(self::CATEGORY_ALIASES[$term])) {
+            $terms[] = self::CATEGORY_ALIASES[$term];
+        }
+        foreach (self::CATEGORY_ALIASES as $legacy => $canonical) {
+            if ($canonical === $term) {
+                $terms[] = $legacy;
+            }
+        }
+
+        return array_values(array_unique($terms));
+    }
+
+    /**
+     * Scope to filter by role category (supports primary column & secondary role_categories JSON array).
      */
     public function scopeRoleCategory(Builder $query, ?string $category): Builder
     {
@@ -159,11 +211,13 @@ class Tokoh extends Model
             return $query;
         }
 
-        $term = strtolower(trim($category));
+        $terms = self::expandCategoryTerms($category);
 
-        return $query->where(function (Builder $q) use ($term) {
-            $q->where('role_category', $term)
-                ->orWhereJsonContains('role_categories', $term);
+        return $query->where(function (Builder $q) use ($terms) {
+            $q->whereIn('role_category', $terms);
+            foreach ($terms as $term) {
+                $q->orWhereJsonContains('role_categories', $term);
+            }
         });
     }
 

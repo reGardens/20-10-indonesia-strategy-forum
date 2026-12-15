@@ -22,7 +22,7 @@ import {
   TableHead,
   TableCell,
   FilterSelect,
-  MultiSelect
+  MultiSelect,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -68,27 +68,31 @@ const batchSelectedItems = computed(() =>
   })
 )
 
-const batchLembagaCategories = ref([])
+const batchKategoriSosok = ref([])
 const visibleItemIds = computed(() => items.value.map((it) => it.id))
-const batchLembagaOptions = computed(() => lembagaOptions.value.filter((opt) => opt.value !== ''))
+const batchKategoriOptions = computed(() => kategoriSosokOptions.value.filter((opt) => opt.value !== ''))
 
-const DEFAULT_LEMBAGA_OPTIONS = [
-  { value: '', label: 'Semua Lembaga' },
-  { value: 'politisi', label: 'Politisi' },
-  { value: 'akademisi', label: 'Akademisi' },
-  { value: 'pengamat', label: 'Pengamat' },
-  { value: 'aktivis', label: 'Aktivis' },
-  { value: 'tokoh-masyarakat', label: 'Tokoh Masyarakat' }
+const DEFAULT_KATEGORI_OPTIONS = [
+  { value: '', label: 'Semua Kategori' },
+  { value: 'eksekutif-birokrat', label: 'Eksekutif & Birokrat' },
+  { value: 'legislatif-politisi', label: 'Legislatif & Politisi' },
+  { value: 'hukum-yudikatif', label: 'Hukum & Yudikatif' },
+  { value: 'akademisi-pakar', label: 'Akademisi & Pakar' },
+  { value: 'ekonom-pelaku-usaha', label: 'Ekonom & Pelaku Usaha' },
+  { value: 'aktivis-masyarakat-sipil', label: 'Aktivis & Masyarakat Sipil' },
+  { value: 'tokoh-masyarakat-agama', label: 'Tokoh Masyarakat & Agama' }
 ]
-const lembagaOptions = ref([...DEFAULT_LEMBAGA_OPTIONS])
+const kategoriSosokOptions = ref([...DEFAULT_KATEGORI_OPTIONS])
 
-async function loadLembagaOptions() {
+async function loadKategoriSosokOptions() {
   try {
-    const res = await cmsResources.kategoriLembaga.list({ per_page: 100, status: 'terbit' })
+    const resource = cmsResources.kategoriSosok || cmsResources.kategoriLembaga
+    if (!resource) return
+    const res = await resource.list({ per_page: 100, status: 'terbit' })
     const data = Array.isArray(res) ? res : (res?.data || [])
     if (data.length > 0) {
-      lembagaOptions.value = [
-        { value: '', label: 'Semua Lembaga' },
+      kategoriSosokOptions.value = [
+        { value: '', label: 'Semua Kategori' },
         ...data.map((item) => ({ value: item.slug, label: item.nama }))
       ]
     }
@@ -97,26 +101,43 @@ async function loadLembagaOptions() {
 
 function getItemRoleCategories(item) {
   const list = Array.isArray(item?.role_categories) ? item.role_categories.filter(Boolean) : []
-  if (list.length > 0) return list
-  return item?.role_category ? [item.role_category] : ['politisi']
+  const primary = item?.role_category ? String(item.role_category) : ''
+  const ordered = primary ? [primary, ...list.filter((c) => c !== primary)] : list
+  if (ordered.length > 0) return ordered.slice(0, 2)
+  return ['legislatif-politisi']
 }
 
 function getCategoryLabel(slug) {
-  const found = lembagaOptions.value.find((opt) => opt.value === slug)
+  const found = kategoriSosokOptions.value.find((opt) => opt.value === slug)
   if (found?.label) return found.label
   return String(slug || 'Tokoh').replace(/-/g, ' ')
 }
 
 function getCategoryColor(cat) {
   switch (cat) {
+    case 'eksekutif-birokrat':
+    case 'eksekutif':
+      return 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900/60'
+    case 'legislatif-politisi':
     case 'politisi':
+    case 'legislatif':
       return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/60'
+    case 'hukum-yudikatif':
+    case 'yudikatif':
+      return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900/60'
+    case 'akademisi-pakar':
     case 'akademisi':
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60'
     case 'pengamat':
+    case 'pakar':
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60'
+    case 'ekonom-pelaku-usaha':
+    case 'ekonom':
+    case 'pengusaha':
       return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/60'
+    case 'aktivis-masyarakat-sipil':
     case 'aktivis':
       return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60'
+    case 'tokoh-masyarakat-agama':
     case 'tokoh-masyarakat':
       return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/60'
     default:
@@ -227,10 +248,10 @@ async function handleDelete(item) {
 }
 
 async function handleBatchMove() {
-  if (!selectedIds.value.length || !batchLembagaCategories.value.length) return
+  if (!selectedIds.value.length || !batchKategoriSosok.value.length) return
   const ok = await confirmAction({
-    title: 'Pindahkan Kategori Lembaga',
-    text: `Perbarui kategori lembaga untuk ${selectedIds.value.length} sosok terpilih?`,
+    title: 'Pindahkan Kategori Sosok',
+    text: `Perbarui kategori sosok untuk ${selectedIds.value.length} sosok terpilih?`,
     confirmText: 'Ya, Pindahkan',
   })
   if (!ok) return
@@ -239,14 +260,14 @@ async function handleBatchMove() {
     const res = await cmsResources.tokoh.batch({
       action: 'move_category',
       ids: selectedIds.value,
-      role_categories: batchLembagaCategories.value,
+      role_categories: batchKategoriSosok.value.slice(0, 2),
     })
-    alertSuccess(res.message || 'Kategori lembaga berhasil diperbarui.')
+    alertSuccess(res.message || 'Kategori sosok berhasil diperbarui.')
     exitSelectionMode()
-    batchLembagaCategories.value = []
+    batchKategoriSosok.value = []
     loadData()
   } catch (err) {
-    alertError(err?.response?.data?.message || 'Gagal memindahkan kategori lembaga.')
+    alertError(err?.response?.data?.message || 'Gagal memindahkan kategori sosok.')
   } finally {
     batchBusy.value = false
   }
@@ -273,7 +294,7 @@ async function handleBatchDelete() {
 }
 
 onMounted(() => {
-  loadLembagaOptions()
+  loadKategoriSosokOptions()
   loadData()
 })
 </script>
@@ -323,8 +344,8 @@ onMounted(() => {
         <FilterSelect
           id="filter-lembaga"
           v-model="kategoriFilter"
-          placeholder="Semua Lembaga"
-          :options="lembagaOptions"
+          placeholder="Semua Kategori"
+          :options="kategoriSosokOptions"
           @change="onKategoriChange"
         />
 
@@ -347,12 +368,12 @@ onMounted(() => {
           :selected-items="batchSelectedItems"
           item-label="sosok"
           meta-label="Jabatan"
-          move-title="Pindah Kategori Lembaga"
+          move-title="Pindah Kategori Sosok"
           :busy="batchBusy"
           :can-move="canEdit"
           :can-delete="canDelete"
-          :move-disabled="batchLembagaCategories.length === 0"
-          move-label="Pindahkan Lembaga"
+          :move-disabled="batchKategoriSosok.length === 0"
+          move-label="Pindahkan Kategori"
           @move="handleBatchMove"
           @delete="handleBatchDelete"
           @close="exitSelectionMode"
@@ -361,9 +382,11 @@ onMounted(() => {
             <div class="sm:col-span-2">
               <MultiSelect
                 id="batch-tokoh-lembaga"
-                v-model="batchLembagaCategories"
-                :options="batchLembagaOptions"
-                placeholder="Pilih Kategori Lembaga..."
+                v-model="batchKategoriSosok"
+                :options="batchKategoriOptions"
+                :max-selected="2"
+                :selection-role-labels="['Primary Category', 'Secondary Tag']"
+                placeholder="Pilih Kategori Sosok (maks. 2)..."
               />
             </div>
           </template>
@@ -403,7 +426,7 @@ onMounted(() => {
             </TableHead>
             <TableHead class="w-16 text-center text-xs">Foto</TableHead>
             <TableHead class="min-w-[190px] w-[24%]">Sosok & Profil</TableHead>
-            <TableHead class="w-40">Lembaga</TableHead>
+            <TableHead class="w-40">Kategori Sosok</TableHead>
             <TableHead class="min-w-[150px] w-[18%]">Jabatan / Posisi</TableHead>
             <TableHead class="w-20 text-center">Status</TableHead>
             <TableHead class="w-36 text-center">Sosok Pekan Ini</TableHead>
@@ -438,7 +461,7 @@ onMounted(() => {
               </div>
             </TableCell>
             <TableCell class="py-2.5 px-2 text-center">
-              <div class="w-10 h-10 rounded-full overflow-hidden border border-border bg-muted/60 mx-auto flex items-center justify-center shrink-0 shadow-2xs">
+              <div class="w-11 h-11 rounded-md overflow-hidden border border-border bg-muted/60 mx-auto flex items-center justify-center shrink-0 shadow-2xs">
                 <img
                   v-if="item.photo_url"
                   :src="item.photo_url"

@@ -185,7 +185,8 @@ onMounted(() => {
         <TableHeader>
           <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
             <TableHead class="w-12 text-center text-xs">#</TableHead>
-            <TableHead class="w-[50%]">Judul & Slug</TableHead>
+            <TableHead class="w-20 text-center text-xs">Gambar</TableHead>
+            <TableHead class="w-[46%]">Judul & Slug</TableHead>
             <TableHead>Kategori</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Tanggal</TableHead>
@@ -194,7 +195,7 @@ onMounted(() => {
         </TableHeader>
         <TableBody>
           <TableRow v-if="items.length === 0">
-            <TableCell colspan="6" class="text-center py-10 text-muted-foreground text-sm">
+            <TableCell colspan="7" class="text-center py-10 text-muted-foreground text-sm">
               Tidak ada infografik ditemukan.
             </TableCell>
           </TableRow>
@@ -205,6 +206,18 @@ onMounted(() => {
           >
             <TableCell class="text-center text-xs font-mono text-muted-foreground">
               {{ (meta.current_page - 1) * meta.per_page + idx + 1 }}
+            </TableCell>
+            <TableCell class="py-2.5 px-2 text-center">
+              <div class="w-14 h-10 rounded-md overflow-hidden border border-border bg-muted/60 mx-auto flex items-center justify-center shrink-0">
+                <img
+                  v-if="item.image_url"
+                  :src="item.image_url"
+                  :alt="item.image_alt || item.title"
+                  class="w-full h-full object-cover"
+                  loading="lazy"
+                />
+                <IconComponent v-else name="Image" :size="16" class="text-muted-foreground/40" />
+              </div>
             </TableCell>
             <TableCell class="py-3">
               <div class="font-semibold text-foreground text-sm leading-snug line-clamp-2">

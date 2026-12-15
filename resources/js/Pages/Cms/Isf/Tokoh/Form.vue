@@ -37,21 +37,25 @@ const props = defineProps({
 
 const isEdit = computed(() => Boolean(props.id))
 
-const DEFAULT_LEMBAGA_OPTIONS = [
-  { value: 'politisi', label: 'Politisi' },
-  { value: 'akademisi', label: 'Akademisi' },
-  { value: 'pengamat', label: 'Pengamat' },
-  { value: 'aktivis', label: 'Aktivis' },
-  { value: 'tokoh-masyarakat', label: 'Tokoh Masyarakat' }
+const DEFAULT_KATEGORI_OPTIONS = [
+  { value: 'eksekutif-birokrat', label: 'Eksekutif & Birokrat' },
+  { value: 'legislatif-politisi', label: 'Legislatif & Politisi' },
+  { value: 'hukum-yudikatif', label: 'Hukum & Yudikatif' },
+  { value: 'akademisi-pakar', label: 'Akademisi & Pakar' },
+  { value: 'ekonom-pelaku-usaha', label: 'Ekonom & Pelaku Usaha' },
+  { value: 'aktivis-masyarakat-sipil', label: 'Aktivis & Masyarakat Sipil' },
+  { value: 'tokoh-masyarakat-agama', label: 'Tokoh Masyarakat & Agama' }
 ]
-const lembagaOptions = ref([...DEFAULT_LEMBAGA_OPTIONS])
+const kategoriSosokOptions = ref([...DEFAULT_KATEGORI_OPTIONS])
 
-async function loadLembagaOptions() {
+async function loadKategoriSosokOptions() {
   try {
-    const res = await cmsResources.kategoriLembaga.list({ per_page: 100, status: 'terbit' })
+    const resource = cmsResources.kategoriSosok || cmsResources.kategoriLembaga
+    if (!resource) return
+    const res = await resource.list({ per_page: 100, status: 'terbit' })
     const data = Array.isArray(res) ? res : (res?.data || [])
     if (data.length > 0) {
-      lembagaOptions.value = data.map((item) => ({ value: item.slug, label: item.nama }))
+      kategoriSosokOptions.value = data.map((item) => ({ value: item.slug, label: item.nama }))
     }
   } catch (e) {}
 }
@@ -80,8 +84,8 @@ const { form, loading, saving, loadError, err, load, save } = useCmsForm({
     slug: '',
     name: '',
     position: '',
-    role_category: 'politisi',
-    role_categories: ['politisi'],
+    role_category: 'legislatif-politisi',
+    role_categories: ['legislatif-politisi'],
     issues: ['politik', 'hukum'],
     summary_analysis: '',
     bio: '',
@@ -116,7 +120,7 @@ const { form, loading, saving, loadError, err, load, save } = useCmsForm({
 })
 
 onMounted(() => {
-  loadLembagaOptions()
+  loadKategoriSosokOptions()
   if (props.id) {
     load()
   }
@@ -130,18 +134,23 @@ async function handleSave() {
   if (!form.slug && form.name) {
     form.slug = generateSlug(form.name)
   }
+  const cleaned = Array.isArray(form.role_categories)
+    ? Array.from(new Set(form.role_categories.filter(Boolean))).slice(0, 2)
+    : []
+  form.role_categories = cleaned
+  form.role_category = cleaned[0] || form.role_category || ''
   await save()
 }
 
 const roleCategoriesModel = computed({
   get() {
     if (Array.isArray(form.role_categories) && form.role_categories.length > 0) {
-      return form.role_categories
+      return form.role_categories.filter(Boolean).slice(0, 2)
     }
     return form.role_category ? [form.role_category] : []
   },
   set(next) {
-    const cleaned = Array.isArray(next) ? Array.from(new Set(next.filter(Boolean))) : []
+    const cleaned = Array.isArray(next) ? Array.from(new Set(next.filter(Boolean))).slice(0, 2) : []
     form.role_categories = cleaned
     form.role_category = cleaned[0] || ''
   }
@@ -151,12 +160,12 @@ watch(
   () => loading.value,
   (isLoading) => {
     if (!isLoading && props.id) {
-      if (!Array.isArray(form.role_categories) || form.role_categories.length === 0) {
-        form.role_categories = form.role_category ? [form.role_category] : ['politisi']
-      }
-      if (!form.role_category && form.role_categories.length > 0) {
-        form.role_category = form.role_categories[0]
-      }
+      const list = Array.isArray(form.role_categories) ? form.role_categories.filter(Boolean) : []
+      const primary = form.role_category || list[0] || 'legislatif-politisi'
+      const ordered = primary ? [primary, ...list.filter((c) => c !== primary)] : list
+      const normalized = Array.from(new Set(ordered)).slice(0, 2)
+      form.role_category = normalized[0] || 'legislatif-politisi'
+      form.role_categories = normalized.length > 0 ? normalized : ['legislatif-politisi']
     }
   }
 )
@@ -227,7 +236,7 @@ function onMatrixColumnsChange(newColumns) {
       <Card class="border border-border/80 shadow-xs">
         <CardHeader class="pb-3">
           <CardTitle class="text-base font-semibold">Identitas & Klasifikasi Sosok</CardTitle>
-          <CardDescription class="text-xs">Nama lengkap, kategori lembaga, jabatan formal, foto profil, dan status publikasi.</CardDescription>
+          <CardDescription class="text-xs">Nama lengkap, kategori sosok (1 utama + maks. 1 tambahan), jabatan formal, foto profil, dan status publikasi.</CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -259,15 +268,20 @@ function onMatrixColumnsChange(newColumns) {
 
           <div class="space-y-1.5">
             <Label for="role-categories-select" class="text-xs font-medium">
-              Kategori Lembaga <span class="text-red-500">*</span>
-              <span class="text-[11px] font-normal text-muted-foreground ml-1">(Pilih 1 atau lebih)</span>
+              Kategori Sosok <span class="text-red-500">*</span>
+              <span class="text-[11px] font-normal text-muted-foreground ml-1">(Pilih 1 Primary Category wajib + maksimal 1 Secondary Tag opsional)</span>
             </Label>
             <MultiSelect
               id="role-categories-select"
               v-model="roleCategoriesModel"
-              :options="lembagaOptions"
-              placeholder="Pilih kategori lembaga..."
+              :options="kategoriSosokOptions"
+              :max-selected="2"
+              :selection-role-labels="['Primary Category', 'Secondary Tag']"
+              placeholder="Pilih kategori sosok (maks. 2)..."
             />
+            <p class="text-[11px] text-muted-foreground">
+              Catatan: Pilihan pertama menjadi <strong>Primary Category</strong> (label utama pada kartu tokoh) dan pilihan kedua menjadi <strong>Secondary Tag</strong> (opsional, maksimal 1).
+            </p>
             <p v-if="err('role_categories') || err('role_category')" class="text-xs text-red-500 font-medium">
               {{ err('role_categories') || err('role_category') }}
             </p>
@@ -293,29 +307,27 @@ function onMatrixColumnsChange(newColumns) {
             />
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="space-y-1.5">
-              <Label class="text-xs font-medium">URL Foto Profil <span class="text-red-500">*</span></Label>
-              <ImageUploadTab
-                v-model="form.photo_url"
-                aspect-class="aspect-square"
-                placeholder="https://..."
-                :show-hint="false"
-                hint="Rekomendasi rasio 1:1 (contoh 600×600 px), format JPG, PNG, atau WebP (maks. 5 MB). Wajib diisi."
-              />
-              <p v-if="err('photo_url')" class="text-xs text-red-500 font-medium">{{ err('photo_url') }}</p>
-            </div>
+          <div class="space-y-1.5">
+            <Label class="text-xs font-medium">URL Foto Profil <span class="text-red-500">*</span></Label>
+            <ImageUploadTab
+              v-model="form.photo_url"
+              aspect-class="aspect-square"
+              placeholder="https://..."
+              preview-label="Pratinjau Foto Profil"
+              hint="Rekomendasi rasio 1:1 (contoh 600×600 px), format JPG, PNG, atau WebP (maks. 3 MB). Wajib diisi."
+            />
+            <p v-if="err('photo_url')" class="text-xs text-red-500 font-medium">{{ err('photo_url') }}</p>
+          </div>
 
-            <div v-if="form.photo_url" class="space-y-1.5">
-              <Label for="photo_alt" class="text-xs font-medium">Alt Text Foto <span class="text-red-500">*</span></Label>
-              <Input
-                id="photo_alt"
-                v-model="form.photo_alt"
-                placeholder="Foto profil tokoh saat memimpin rapat kerja"
-                class="h-9 text-xs"
-              />
-              <p v-if="err('photo_alt')" class="text-xs text-red-500 font-medium">{{ err('photo_alt') }}</p>
-            </div>
+          <div v-if="form.photo_url" class="space-y-1.5">
+            <Label for="photo_alt" class="text-xs font-medium">Alt Text Foto <span class="text-red-500">*</span></Label>
+            <Input
+              id="photo_alt"
+              v-model="form.photo_alt"
+              placeholder="Foto profil tokoh saat memimpin rapat kerja"
+              class="h-9 text-xs"
+            />
+            <p v-if="err('photo_alt')" class="text-xs text-red-500 font-medium">{{ err('photo_alt') }}</p>
           </div>
 
           <!-- Highlight Checkboxes -->

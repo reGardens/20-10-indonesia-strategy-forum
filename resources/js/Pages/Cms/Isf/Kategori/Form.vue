@@ -83,7 +83,7 @@ async function handleSave() {
   if (
     isEdit.value &&
     usageInfo.value &&
-    (usageInfo.value.total || 0) > 0 &&
+    ((usageInfo.value.total || 0) > 0 || (usageInfo.value.subcategories || 0) > 0) &&
     initialSlug.value &&
     form.slug !== initialSlug.value
   ) {
@@ -133,7 +133,7 @@ function onNameInput(e) {
         class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-300"
       >
         <p class="font-semibold">
-          Peringatan Relasi Konten ({{ usageInfo.total || 0 }} konten terhubung{{ usageInfo.subcategories ? `, ${usageInfo.subcategories} sub-kategori` : '' }})
+          Peringatan Relasi Konten <strong>({{ usageInfo.total || 0 }} konten terhubung{{ usageInfo.subcategories ? `, ${usageInfo.subcategories} sub-kategori` : '' }})</strong>
         </p>
         <p class="mt-1 opacity-90">
           Jika Anda mengubah nama/slug {{ isSubcategoryMode ? 'sub-kategori' : 'kategori' }} ini, seluruh artikel dan konten lain yang terhubung akan otomatis diperbarui mengikuti {{ isSubcategoryMode ? 'sub-kategori' : 'kategori' }} yang baru.

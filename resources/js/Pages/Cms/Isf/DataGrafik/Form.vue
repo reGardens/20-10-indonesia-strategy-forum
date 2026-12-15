@@ -233,7 +233,7 @@ onMounted(async () => {
               v-model="form.author_avatar"
               aspect-class="aspect-square"
               placeholder="https://images.unsplash.com/..."
-              hint="Rekomendasi rasio 1:1 (contoh 400×400 px), format JPG, PNG, atau WebP."
+              hint="Rekomendasi rasio 1:1 (contoh 400×400 px), format JPG, PNG, atau WebP (maks. 3 MB)."
             />
           </div>
 

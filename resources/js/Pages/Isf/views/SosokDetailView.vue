@@ -386,7 +386,20 @@ watch(
   { immediate: true }
 )
 
-const STATIC_SOSOK_KATEGORI = ['politisi', 'akademisi', 'pengamat', 'aktivis', 'tokoh-masyarakat']
+const STATIC_SOSOK_KATEGORI = [
+  'eksekutif-birokrat',
+  'legislatif-politisi',
+  'hukum-yudikatif',
+  'akademisi-pakar',
+  'ekonom-pelaku-usaha',
+  'aktivis-masyarakat-sipil',
+  'tokoh-masyarakat-agama',
+  'politisi',
+  'akademisi',
+  'pengamat',
+  'aktivis',
+  'tokoh-masyarakat',
+]
 
 function tokohKategoriRoute(catSlug) {
   if (!catSlug) return '/sosok'
@@ -485,7 +498,7 @@ watch(
               <div class="flex flex-wrap items-center gap-1.5 mb-1.5 md:mb-2.5">
                 <template v-if="Array.isArray(tokoh.role_category_labels) && tokoh.role_category_labels.length > 0">
                   <span
-                    v-for="(label, bIdx) in tokoh.role_category_labels"
+                    v-for="(label, bIdx) in tokoh.role_category_labels.slice(0, 2)"
                     :key="tokoh.role_categories?.[bIdx] || bIdx"
                     class="px-1.5 py-0.5 rounded bg-isf-red text-white text-[9px] md:text-[10px] font-ui tabular-nums font-bold uppercase tracking-wider leading-tight"
                   >

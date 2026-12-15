@@ -80,11 +80,13 @@ const rubrik = computed(() => data.value?.rubrik || {
   description: 'Direktori komprehensif profil tokoh nasional, rekam jejak, skor pengaruh, dan pemetaan jejaring strategis.',
   kategoriOptions: [
     { slug: 'semua', name: 'Semua Tokoh' },
-    { slug: 'politisi', name: 'Politisi' },
-    { slug: 'akademisi', name: 'Akademisi' },
-    { slug: 'pengamat', name: 'Pengamat' },
-    { slug: 'aktivis', name: 'Aktivis' },
-    { slug: 'tokoh-masyarakat', name: 'Tokoh Masyarakat' },
+    { slug: 'eksekutif-birokrat', name: 'Eksekutif & Birokrat' },
+    { slug: 'legislatif-politisi', name: 'Legislatif & Politisi' },
+    { slug: 'hukum-yudikatif', name: 'Hukum & Yudikatif' },
+    { slug: 'akademisi-pakar', name: 'Akademisi & Pakar' },
+    { slug: 'ekonom-pelaku-usaha', name: 'Ekonom & Pelaku Usaha' },
+    { slug: 'aktivis-masyarakat-sipil', name: 'Aktivis & Masyarakat Sipil' },
+    { slug: 'tokoh-masyarakat-agama', name: 'Tokoh Masyarakat & Agama' },
   ],
   isuOptions: [
     { slug: 'semua', name: 'Semua Isu' },
@@ -99,7 +101,20 @@ const rubrik = computed(() => data.value?.rubrik || {
   activeAbjad: 'semua',
 })
 
-const STATIC_SOSOK_KATEGORI = ['politisi', 'akademisi', 'pengamat', 'aktivis', 'tokoh-masyarakat']
+const STATIC_SOSOK_KATEGORI = [
+  'eksekutif-birokrat',
+  'legislatif-politisi',
+  'hukum-yudikatif',
+  'akademisi-pakar',
+  'ekonom-pelaku-usaha',
+  'aktivis-masyarakat-sipil',
+  'tokoh-masyarakat-agama',
+  'politisi',
+  'akademisi',
+  'pengamat',
+  'aktivis',
+  'tokoh-masyarakat',
+]
 
 const hero = computed(() => data.value?.hero || null)
 const items = computed(() => data.value?.items || [])
