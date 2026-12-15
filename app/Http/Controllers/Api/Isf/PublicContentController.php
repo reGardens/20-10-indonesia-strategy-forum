@@ -162,8 +162,11 @@ class PublicContentController extends Controller
                 ]);
 
             $hero = Article::currentHero();
+            if ($hero) {
+                $hero->load(['relatedTokohs' => fn ($q) => $q->terbit()->select('isf_tokohs.id', 'slug', 'name', 'position', 'photo_url', 'status')]);
+            }
 
-            $terkini = Article::query()->terbit()->where('show_in_terkini', true)
+            $terkini = Article::query()->terbit()->withPublicRelatedTokohs()->where('show_in_terkini', true)
                 ->orderByDesc('created_at')->orderByDesc('id')->limit(6)->get();
 
             $infografik = Infographic::query()->terbit()
@@ -620,7 +623,7 @@ class PublicContentController extends Controller
      */
     public function artikel(Request $request, string $slug): JsonResponse
     {
-        $article = Article::query()->terbit()->where('slug', $slug)->first();
+        $article = Article::query()->terbit()->withPublicRelatedTokohs()->where('slug', $slug)->first();
 
         if (!$article) {
             return $this->notFound('Artikel tidak ditemukan.');
@@ -634,14 +637,14 @@ class PublicContentController extends Controller
         $relatedCategories = $categoryKey ? IsfRubrik::categories($categoryKey) : array_filter([$article->category]);
 
         $related = $relatedCategories
-            ? Article::query()->terbit()
+            ? Article::query()->terbit()->withPublicRelatedTokohs()
                 ->whereIn('category', $relatedCategories)
                 ->whereKeyNot($article->getKey())
                 ->orderByDesc('created_at')->orderByDesc('id')
                 ->take(3)->get()
             : collect();
 
-        $recent = Article::query()->terbit()
+        $recent = Article::query()->terbit()->withPublicRelatedTokohs()
             ->whereKeyNot($article->getKey())
             ->orderByDesc('created_at')->orderByDesc('id')
             ->take(5)->get();
@@ -698,6 +701,7 @@ class PublicContentController extends Controller
                     'role' => $article->author_role ?? '',
                 ],
                 'factBlocks' => $factBlocks,
+                'relatedTokoh' => $article->publicRelatedTokohsPayload(),
             ],
             'related' => $related->map($card)->values()->all(),
             'recentArticles' => $recent->map($card)->values()->all(),
@@ -732,7 +736,7 @@ class PublicContentController extends Controller
         $limit = min(24, max(1, (int) $request->input('limit', 7)));
 
         $matchSlugs = $customCategory ? [$customCategory->slug] : IsfRubrik::categories($kategori);
-        $query = Article::query()->terbit()->whereIn('category', $matchSlugs);
+        $query = Article::query()->terbit()->withPublicRelatedTokohs()->whereIn('category', $matchSlugs);
         if ($subkategori && !in_array($subkategori, ['all', 'semua'], true)) {
             $query->whereIn('subcategory', [$subkategori, "{$slug}-{$subkategori}"]);
         }
@@ -847,6 +851,7 @@ class PublicContentController extends Controller
             'imageAlt' => $a->image_alt ?: $a->title,
             'author' => $a->author_name ?: 'Tim Riset ISF',
             'to' => $a->publicUrl(),
+            'relatedTokoh' => $a->publicRelatedTokohsPayload(),
         ];
     }
 
@@ -904,7 +909,7 @@ class PublicContentController extends Controller
         }
 
         // Query artikel politik
-        $query = Article::query()->terbit()->where(function ($q) {
+        $query = Article::query()->terbit()->withPublicRelatedTokohs()->where(function ($q) {
             $q->where('category', 'politik')
                 ->orWhere('category', 'like', '%politik%');
         });
@@ -1134,7 +1139,7 @@ class PublicContentController extends Controller
         }
 
         // Query artikel kategori hukum (termasuk legacy 'ruu')
-        $query = Article::query()->terbit()->whereIn('category', ['hukum', 'ruu']);
+        $query = Article::query()->terbit()->withPublicRelatedTokohs()->whereIn('category', ['hukum', 'ruu']);
 
         if ($subkategori && $subkategori !== 'semua' && $subkategori !== 'glosarium') {
             $query->where(function ($q) use ($subkategori) {
@@ -1466,6 +1471,7 @@ class PublicContentController extends Controller
         // Query artikel kategori kebijakan (termasuk legacy 'ekonomi')
         $query = Article::query()
             ->terbit()
+            ->withPublicRelatedTokohs()
             ->whereIn('category', ['kebijakan', 'ekonomi'])
             ->orderByDesc('created_at')
             ->orderByDesc('id');
@@ -1821,6 +1827,7 @@ class PublicContentController extends Controller
         // Query artikel opini
         $query = Article::query()
             ->terbit()
+            ->withPublicRelatedTokohs()
             ->where('category', 'opini')
             ->orderByDesc('created_at')
             ->orderByDesc('id');
@@ -1931,7 +1938,7 @@ class PublicContentController extends Controller
             ])->values()->all();
 
         // Artikel Sorotan Member (terbaru yang dibuat/disetujui member, mendukung grid 4x3 dan filter CTA subkategori)
-        $memberArticlesQuery = Article::query()->terbit()->where('is_by_member', true);
+        $memberArticlesQuery = Article::query()->terbit()->withPublicRelatedTokohs()->where('is_by_member', true);
         if ($subkategori && in_array($subkategori, $allowedOpiniSubcategories, true)) {
             $memberArticlesQuery->whereIn('subcategory', [$subkategori, "opini-{$subkategori}"]);
         }
@@ -2028,7 +2035,7 @@ class PublicContentController extends Controller
         });
 
         // Cari di Article (artikel umum / by member)
-        $articles = Article::query()->terbit()->get();
+        $articles = Article::query()->terbit()->withPublicRelatedTokohs()->get();
         $matchingArticles = $articles->filter(function (Article $a) use ($normalizedSlug) {
             $authorSlug = Str::slug($a->author_name ?: '');
             return $authorSlug === $normalizedSlug || Str::contains($authorSlug, $normalizedSlug) || Str::contains($normalizedSlug, $authorSlug);
@@ -2431,7 +2438,7 @@ class PublicContentController extends Controller
         ['suggestions' => $suggestions, 'popularKeywords' => $popularKeywords] = $this->buildDynamicSearchMetadata();
 
         // 1. Artikel
-        $articleQuery = Article::query()->terbit();
+        $articleQuery = Article::query()->terbit()->withPublicRelatedTokohs();
         if (! empty($tokens)) {
             $this->applyTokenSearch($articleQuery, [
                 'title',
@@ -2466,6 +2473,7 @@ class PublicContentController extends Controller
                 'imageUrl' => $a->image_url ?: 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?q=80&w=800&auto=format&fit=crop',
                 'to' => $a->publicUrl(),
                 'readingMinutes' => $a->reading_minutes ?: 5,
+                'relatedTokoh' => $a->publicRelatedTokohsPayload(),
             ];
         });
 
@@ -3259,7 +3267,7 @@ HTML;
     private function getBerandaSections(Request $request, array $activeMedia): array
     {
         // 1. Politik
-        $politikArticles = Article::query()->terbit()
+        $politikArticles = Article::query()->terbit()->withPublicRelatedTokohs()
             ->whereIn('category', IsfRubrik::categories('politik'))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -3286,6 +3294,7 @@ HTML;
                 'readingMinutes' => $first->reading_minutes ?: 5,
                 'imageUrl' => $first->image_url ?: 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?q=80&w=1200&auto=format&fit=crop',
                 'to' => $first->publicUrl(),
+                'relatedTokoh' => $first->publicRelatedTokohsPayload(),
             ];
 
             foreach ($politikArticles as $art) {
@@ -3297,6 +3306,7 @@ HTML;
                     'summary' => $art->summary ?: '',
                     'imageUrl' => $art->image_url ?: '',
                     'to' => $art->publicUrl(),
+                    'relatedTokoh' => $art->publicRelatedTokohsPayload(),
                 ];
             }
         }
@@ -3361,7 +3371,7 @@ HTML;
         // bila jatuh di slot tengah, ditukar dengan artikel berikutnya.
         // Bila artikel < 4, slot diisi konten contoh sampai 4 (perilaku lama tidak berubah).
         $heroId = Article::currentHero()?->id;
-        $hukumArticles = Article::query()->terbit()
+        $hukumArticles = Article::query()->terbit()->withPublicRelatedTokohs()
             ->whereIn('category', IsfRubrik::categories('hukum'))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -3386,6 +3396,7 @@ HTML;
                 'summary' => $art->summary ?: 'Ulasan mendalam aspek yuridis, kepatuhan tata kelola, dan konsekuensi hukum bagi pemangku kepentingan.',
                 'imageUrl' => $art->image_url ?: '',
                 'to' => $art->publicUrl(),
+                'relatedTokoh' => $art->publicRelatedTokohsPayload(),
             ];
         }
 
@@ -3436,7 +3447,7 @@ HTML;
         }
 
         // 3. Kebijakan (4 Cards Layout)
-        $kebijakanArticles = Article::query()->terbit()
+        $kebijakanArticles = Article::query()->terbit()->withPublicRelatedTokohs()
             ->whereIn('category', IsfRubrik::categories('kebijakan'))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -3456,6 +3467,7 @@ HTML;
                 'publishedAt' => $art->published_at ? $art->published_at->format('Y-m-d') : date('Y-m-d'),
                 'author' => trim(($art->author_name ?: 'Tim Riset Kebijakan ISF') . ($art->author_role ? ', ' . $art->author_role : '')),
                 'to' => $art->publicUrl(),
+                'relatedTokoh' => $art->publicRelatedTokohsPayload(),
             ];
         }
 
@@ -4247,10 +4259,12 @@ HTML;
             'critics' => $tokoh->critics ?? [],
         ];
 
-        // 4. Tab Berita & Aktivitas (otomatis dari artikel yang menyebut nama/alias)
+        // 4. Tab Berita & Aktivitas (otomatis dari tautan dua arah isf_article_tokoh, kurasi related_articles, dan penyebutan nama/alias)
         $aliases = array_filter(array_merge([$tokoh->name], (array) ($tokoh->aliases ?? [])));
-        $articleQuery = Article::query()->terbit();
+        $articleQuery = Article::query()->terbit()->withPublicRelatedTokohs();
         $articleQuery->where(function ($q) use ($aliases, $tokoh) {
+            $q->whereHas('relatedTokohs', fn ($tq) => $tq->where('isf_tokohs.id', $tokoh->id));
+
             foreach ($aliases as $alias) {
                 if (trim((string) $alias) !== '') {
                     $term = '%' . $this->escapeLike((string) $alias) . '%';
@@ -4261,13 +4275,20 @@ HTML;
             }
             if (!empty($tokoh->related_articles)) {
                 foreach ($tokoh->related_articles as $ra) {
+                    $raTo = trim((string) ($ra['to'] ?? ''));
+                    $raPath = $raTo !== '' ? trim((string) (parse_url($raTo, PHP_URL_PATH) ?: $raTo), '/') : '';
+                    $raParts = $raPath !== '' ? explode('/', $raPath) : [];
+                    $raSlug = $raParts ? strtolower(trim((string) end($raParts))) : '';
+                    if ($raSlug !== '') {
+                        $q->orWhere('slug', $raSlug);
+                    }
                     if (!empty($ra['title'])) {
                         $q->orWhere('title', 'like', '%' . $this->escapeLike((string) $ra['title']) . '%');
                     }
                 }
             }
         });
-        $feedArticles = $articleQuery->orderByDesc('created_at')->limit(8)->get();
+        $feedArticles = $articleQuery->orderByDesc('created_at')->orderByDesc('id')->limit(100)->get();
         $articleCard = $this->articleCardMapper($this->categoryLabeler());
 
         $berita = [

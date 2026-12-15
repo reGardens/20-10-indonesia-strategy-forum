@@ -13,6 +13,7 @@ import { computed } from "vue";
 import SectionHeading from "@/Components/Isf/SectionHeading.vue";
 import ImagePlaceholder from "@/Components/Isf/ImagePlaceholder.vue";
 import IsfLink from "@/Components/Isf/IsfLink.vue";
+import SosokTerkaitLinks from "@/Components/Isf/SosokTerkaitLinks.vue";
 
 const props = defineProps({
     sections: {
@@ -489,13 +490,14 @@ const videoData = computed(() => {
             <div
                 class="divide-y divide-neutral-300 lg:divide-y-0 lg:grid lg:grid-cols-4"
             >
-                <IsfLink
+                <article
                     v-for="(item, idx) in politikCards"
                     :key="item.id || item.title || idx"
-                    :to="item.to || '#'"
-                    :class="[linkClass, fourColCardClass]"
-                    ><div
-                        class="w-20 shrink-0 overflow-hidden bg-neutral-100 lg:w-full"
+                    :class="fourColCardClass"
+                >
+                    <IsfLink
+                        :to="item.to || '#'"
+                        :class="[linkClass, 'block w-20 shrink-0 overflow-hidden bg-neutral-100 lg:w-full']"
                     >
                         <ImagePlaceholder
                             :label="item.title"
@@ -505,7 +507,7 @@ const videoData = computed(() => {
                             :priority="idx === 0"
                             class="[&_img]:max-lg:aspect-square [&>div]:max-lg:aspect-square"
                         />
-                    </div>
+                    </IsfLink>
                     <div class="min-w-0 flex-1 flex flex-col lg:w-full">
                         <span
                             v-if="item.displayKicker"
@@ -520,8 +522,16 @@ const videoData = computed(() => {
                                     : 'lg:mt-2.5',
                             ]"
                         >
-                            {{ item.title }}
+                            <IsfLink :to="item.to || '#'" :class="linkClass">
+                                {{ item.title }}
+                            </IsfLink>
                         </h3>
+                        <SosokTerkaitLinks
+                            :items="item.relatedTokoh"
+                            variant="compact"
+                            :max-items="2"
+                            class="hidden lg:flex mt-1.5"
+                        />
                         <div
                             class="isf-byline isf-byline--compact mt-1.5 lg:mt-auto lg:pt-1.5 flex items-center justify-between gap-2 text-neutral-600"
                         >
@@ -530,12 +540,19 @@ const videoData = computed(() => {
                             >
                                 {{ getAuthorName(item) }}
                             </span>
-                            <time :datetime="item.publishedAt" class="isf-date shrink-0 font-semibold text-neutral-600">
-                                {{ formatDate(item.publishedAt) }}
-                            </time>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <time :datetime="item.publishedAt" class="isf-date shrink-0 font-semibold text-neutral-600">
+                                    {{ formatDate(item.publishedAt) }}
+                                </time>
+                                <SosokTerkaitLinks
+                                    :items="item.relatedTokoh"
+                                    mode="icon"
+                                    class="lg:hidden"
+                                />
+                            </div>
                         </div>
                     </div>
-                </IsfLink>
+                </article>
             </div>
         </section>
 
@@ -704,12 +721,25 @@ const videoData = computed(() => {
                                         {{ item.title }}
                                     </IsfLink>
                                 </h3>
-                                <time
-                                    :datetime="item.publishedAt"
-                                    class="isf-byline isf-date mt-1 block"
-                                >
-                                    {{ formatDate(item.publishedAt) }}
-                                </time>
+                                <SosokTerkaitLinks
+                                    :items="item.relatedTokoh"
+                                    variant="compact"
+                                    :max-items="2"
+                                    class="hidden lg:flex mt-1"
+                                />
+                                <div class="mt-1 flex items-center justify-between gap-2">
+                                    <time
+                                        :datetime="item.publishedAt"
+                                        class="isf-byline isf-date block"
+                                    >
+                                        {{ formatDate(item.publishedAt) }}
+                                    </time>
+                                    <SosokTerkaitLinks
+                                        :items="item.relatedTokoh"
+                                        mode="icon"
+                                        class="lg:hidden shrink-0"
+                                    />
+                                </div>
                             </div>
                         </div>
                     </article>
@@ -766,12 +796,19 @@ const videoData = computed(() => {
                                         {{ item.title }}
                                     </IsfLink>
                                 </h3>
-                                <time
-                                    :datetime="item.publishedAt"
-                                    class="isf-byline isf-date mt-1 block"
-                                >
-                                    {{ formatDate(item.publishedAt) }}
-                                </time>
+                                <div class="mt-1 flex items-center justify-between gap-2">
+                                    <time
+                                        :datetime="item.publishedAt"
+                                        class="isf-byline isf-date block"
+                                    >
+                                        {{ formatDate(item.publishedAt) }}
+                                    </time>
+                                    <SosokTerkaitLinks
+                                        :items="item.relatedTokoh"
+                                        mode="icon"
+                                        class="shrink-0"
+                                    />
+                                </div>
                             </div>
                         </div>
 
@@ -883,14 +920,14 @@ const videoData = computed(() => {
             <div
                 class="divide-y divide-neutral-300 lg:divide-y-0 lg:grid lg:grid-cols-4"
             >
-                <IsfLink
+                <article
                     v-for="(item, idx) in kebijakanCards"
                     :key="item.id || item.title || idx"
-                    :to="item.to || '#'"
-                    :class="[linkClass, fourColCardClass]"
+                    :class="fourColCardClass"
                 >
-                    <div
-                        class="w-20 shrink-0 overflow-hidden bg-neutral-100 lg:w-full"
+                    <IsfLink
+                        :to="item.to || '#'"
+                        :class="[linkClass, 'block w-20 shrink-0 overflow-hidden bg-neutral-100 lg:w-full']"
                     >
                         <ImagePlaceholder
                             :label="item.title"
@@ -900,7 +937,7 @@ const videoData = computed(() => {
                             :priority="idx === 0"
                             class="[&_img]:max-lg:aspect-square [&>div]:max-lg:aspect-square"
                         />
-                    </div>
+                    </IsfLink>
                     <div class="min-w-0 flex-1 flex flex-col lg:w-full">
                         <span
                             v-if="item.displayKicker"
@@ -915,8 +952,16 @@ const videoData = computed(() => {
                                     : 'lg:mt-2.5',
                             ]"
                         >
-                            {{ item.title }}
+                            <IsfLink :to="item.to || '#'" :class="linkClass">
+                                {{ item.title }}
+                            </IsfLink>
                         </h3>
+                        <SosokTerkaitLinks
+                            :items="item.relatedTokoh"
+                            variant="compact"
+                            :max-items="2"
+                            class="hidden lg:flex mt-1.5"
+                        />
                         <div
                             class="isf-byline isf-byline--compact mt-1.5 lg:mt-auto lg:pt-1.5 flex items-center justify-between gap-2 text-neutral-600"
                         >
@@ -925,12 +970,19 @@ const videoData = computed(() => {
                             >
                                 {{ getAuthorName(item) }}
                             </span>
-                            <time :datetime="item.publishedAt" class="isf-date shrink-0 font-semibold text-neutral-600">
-                                {{ formatDate(item.publishedAt) }}
-                            </time>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <time :datetime="item.publishedAt" class="isf-date shrink-0 font-semibold text-neutral-600">
+                                    {{ formatDate(item.publishedAt) }}
+                                </time>
+                                <SosokTerkaitLinks
+                                    :items="item.relatedTokoh"
+                                    mode="icon"
+                                    class="lg:hidden"
+                                />
+                            </div>
                         </div>
                     </div>
-                </IsfLink>
+                </article>
             </div>
         </section>
 

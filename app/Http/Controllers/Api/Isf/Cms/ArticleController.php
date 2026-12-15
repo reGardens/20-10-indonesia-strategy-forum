@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\Isf\Cms;
 use App\Http\Requests\Isf\ArticleRequest;
 use App\Models\Isf\Article;
 use App\Models\Isf\Letter;
+use App\Models\Isf\Tokoh;
+use App\Services\Isf\ArticleTokohSyncService;
 use App\Services\Isf\IsfCacheService;
 use App\Support\IsfOptions;
 use Illuminate\Http\JsonResponse;
@@ -195,7 +197,72 @@ class ArticleController extends CmsResourceController
             abort(403, 'Anda tidak memiliki hak untuk melihat artikel ini.');
         }
 
-        return $this->showModel($article);
+        $article->load(['relatedTokohs' => function ($q) {
+            $q->select('isf_tokohs.id', 'slug', 'name', 'position', 'role_category', 'photo_url', 'status');
+        }]);
+
+        $payload = $article->toArray();
+        $payload['related_tokoh_ids'] = $article->relatedTokohs->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $payload['related_tokohs'] = $article->relatedTokohs->map(fn (Tokoh $t) => [
+            'id' => (int) $t->id,
+            'slug' => $t->slug,
+            'name' => $t->name,
+            'position' => $t->position,
+            'role_category' => $t->role_category,
+            'photo_url' => $t->photo_url,
+            'status' => $t->status,
+        ])->values()->all();
+
+        return response()->json(['data' => $payload]);
+    }
+
+    /**
+     * Daftar master Sosok berpaginasi + pencarian untuk komponen multi-select Sosok Terkait di Form Artikel.
+     */
+    public function tokohOptions(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'ids' => ['nullable', 'string', 'max:500'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $query = Tokoh::query()
+            ->select(['id', 'slug', 'name', 'position', 'role_category', 'photo_url', 'status']);
+
+        if ($idsParam = trim((string) $request->query('ids', ''))) {
+            $ids = array_values(array_filter(array_map('intval', explode(',', $idsParam)), fn ($v) => $v > 0));
+            if (empty($ids)) {
+                return response()->json(['data' => [], 'total' => 0, 'last_page' => 1, 'current_page' => 1]);
+            }
+            $rows = $query->whereIn('id', $ids)->orderBy('name')->get();
+
+            return response()->json([
+                'data' => $rows,
+                'total' => $rows->count(),
+                'current_page' => 1,
+                'last_page' => 1,
+            ]);
+        }
+
+        if ($keyword = trim((string) $request->query('q', ''))) {
+            $like = '%' . addcslashes($keyword, '\\%_') . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                    ->orWhere('position', 'like', $like)
+                    ->orWhere('slug', 'like', $like);
+            });
+        }
+
+        $perPage = (int) $request->query('per_page', 10);
+        if ($perPage < 1 || $perPage > 100) {
+            $perPage = 10;
+        }
+
+        $query->orderByRaw("CASE WHEN status = 'terbit' THEN 0 ELSE 1 END")
+            ->orderBy('name');
+
+        return response()->json($query->paginate($perPage)->withQueryString());
     }
 
     public function store(ArticleRequest $request): JsonResponse
@@ -237,10 +304,17 @@ class ArticleController extends CmsResourceController
         $shouldPush = $request->has('send_push_notification')
             ? ($request->boolean('send_push_notification') && $isPublished)
             : ($isPublished && $isStaff);
-        unset($data['send_push_notification']);
+        $hasRelatedTokohs = array_key_exists('related_tokoh_ids', $data);
+        $tokohIds = $hasRelatedTokohs ? (array) ($data['related_tokoh_ids'] ?? []) : [];
+        unset($data['send_push_notification'], $data['related_tokoh_ids']);
 
         $res = $this->storeModel($data);
         $createdArticle = Article::where('slug', $data['slug'])->first();
+
+        if ($createdArticle) {
+            ArticleTokohSyncService::syncFromArticle($createdArticle, $tokohIds);
+            IsfCacheService::clearAll();
+        }
 
         if ($shouldPush && $createdArticle) {
             $this->dispatchArticlePush($createdArticle);
@@ -333,7 +407,9 @@ class ArticleController extends CmsResourceController
         $shouldPush = $request->has('send_push_notification')
             ? ($request->boolean('send_push_notification') && $newStatus === 'terbit')
             : $isPublishing;
-        unset($data['send_push_notification']);
+        $hasRelatedTokohs = array_key_exists('related_tokoh_ids', $data);
+        $tokohIds = $hasRelatedTokohs ? (array) ($data['related_tokoh_ids'] ?? []) : null;
+        unset($data['send_push_notification'], $data['related_tokoh_ids']);
 
         $res = $this->updateModel($article, $data);
         $this->resequenceRunningTexts();
@@ -341,6 +417,9 @@ class ArticleController extends CmsResourceController
 
         $oldSlug = $article->getOriginal('slug') ?: $article->slug;
         $article->refresh();
+
+        ArticleTokohSyncService::syncFromArticle($article, $tokohIds);
+        IsfCacheService::clearAll();
 
         // Sinkronkan perubahan status/konten artikel member ke tabel isf_letters jika ada
         if ($article->is_by_member || ! empty($oldSlug)) {
@@ -696,6 +775,8 @@ class ArticleController extends CmsResourceController
         $slug = $article->slug;
         $isByMember = (bool) $article->is_by_member;
 
+        ArticleTokohSyncService::detachArticleFromAllTokohs($article);
+
         $res = $this->destroyModel($article);
 
         if ($isByMember && $slug) {
@@ -751,6 +832,7 @@ class ArticleController extends CmsResourceController
                 }
                 $slug = $article->slug;
                 $isByMember = (bool) $article->is_by_member;
+                ArticleTokohSyncService::detachArticleFromAllTokohs($article);
                 $article->delete();
                 if ($isByMember && $slug) {
                     Letter::where('slug', $slug)->delete();

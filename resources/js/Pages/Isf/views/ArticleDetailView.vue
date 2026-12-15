@@ -23,6 +23,7 @@ import {
     IsfLink,
     IsfShareBar,
     SectionHeading,
+    SosokTerkaitLinks,
 } from "@/Components/Isf";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
@@ -201,13 +202,13 @@ watch(
                             <span class="isf-kicker">{{ article.category }}</span>
                             <h1
                                 id="judul-artikel"
-                                class="isf-headline font-headline font-bold mt-1 text-[30px] !leading-none sm:text-[38px] xl:text-[44px]"
+                                class="isf-headline font-headline font-bold mt-1 text-[24px] !leading-none sm:text-[38px] xl:text-[44px]"
                             >
                                 {{ article.title }}
                             </h1>
                             <p
                                 v-if="article.summary"
-                                class="mt-3 font-serif text-[16px] leading-[1.45] text-neutral-600 sm:text-[18px]"
+                                class="mt-3 font-serif text-[14px] leading-[1.45] text-neutral-600 sm:text-[18px]"
                             >
                                 {{ article.summary }}
                             </p>
@@ -250,6 +251,11 @@ watch(
                                     label="Bagikan artikel"
                                 />
                             </div>
+                            <SosokTerkaitLinks
+                                :items="article.relatedTokoh"
+                                variant="detail"
+                                :max-items="0"
+                            />
                         </header>
 
                         <figure v-if="article.imageUrl" class="m-0">
@@ -320,36 +326,49 @@ watch(
                             :class="sectionPad"
                         />
                         <div class="grid grid-cols-1 sm:grid-cols-3">
-                            <IsfLink
+                            <article
                                 v-for="item in related"
                                 :key="item.slug"
-                                :to="item.to"
-                                :class="[
-                                    linkClass,
-                                    'group block min-w-0 border-b border-neutral-300 px-3 py-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0 lg:px-4 lg:py-5 xl:px-[30px]',
-                                ]"
+                                class="group flex flex-col min-w-0 border-b border-neutral-300 px-3 py-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0 lg:px-4 lg:py-5 xl:px-[30px]"
                             >
-                                <ImagePlaceholder
-                                    :label="item.imageAlt"
-                                    :src="item.imageUrl || ''"
-                                    aspect="photo"
-                                    bare
-                                />
+                                <IsfLink :to="item.to" :class="[linkClass, 'block']">
+                                    <ImagePlaceholder
+                                        :label="item.imageAlt"
+                                        :src="item.imageUrl || ''"
+                                        aspect="photo"
+                                        bare
+                                    />
+                                </IsfLink>
                                 <span class="isf-kicker mt-3">{{
                                     item.category
                                 }}</span>
                                 <h3
                                     class="isf-headline mt-1 text-[17px] leading-none group-hover:text-isf-red xl:text-[19px]"
                                 >
-                                    {{ item.title }}
+                                    <IsfLink :to="item.to" :class="[linkClass, 'block']">
+                                        {{ item.title }}
+                                    </IsfLink>
                                 </h3>
-                                <time
-                                    v-if="item.publishedAt"
-                                    :datetime="item.publishedAt"
-                                    class="isf-byline mt-2 block"
-                                    >{{ formatDate(item.publishedAt) }}</time
-                                >
-                            </IsfLink>
+                                <SosokTerkaitLinks
+                                    :items="item.relatedTokoh"
+                                    variant="compact"
+                                    :max-items="2"
+                                    class="hidden sm:flex mt-2"
+                                />
+                                <div class="mt-2 flex items-center justify-between gap-2">
+                                    <time
+                                        v-if="item.publishedAt"
+                                        :datetime="item.publishedAt"
+                                        class="isf-byline block"
+                                        >{{ formatDate(item.publishedAt) }}</time
+                                    >
+                                    <SosokTerkaitLinks
+                                        :items="item.relatedTokoh"
+                                        mode="icon"
+                                        class="sm:hidden shrink-0 ml-auto"
+                                    />
+                                </div>
+                            </article>
                         </div>
                     </section>
                 </div>

@@ -11,7 +11,7 @@ import { ref, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { searchContent } from "@/api/services/isfPublicService";
 import { formatDate } from "@/Utils/formatters";
-import { IsfLink } from "@/Components/Isf";
+import { IsfLink, SosokTerkaitLinks } from "@/Components/Isf";
 
 const route = useRoute();
 const router = useRouter();
@@ -517,6 +517,13 @@ watch(
                                 >
                                     {{ item.snippet || item.summary }}
                                 </p>
+                                <SosokTerkaitLinks
+                                    v-if="item.type === 'artikel'"
+                                    :items="item.relatedTokoh"
+                                    variant="compact"
+                                    :max-items="3"
+                                    class="hidden lg:flex mt-2"
+                                />
                             </div>
 
                             <!-- Byline, Date (di bawah deskripsi) & Action Footer -->
@@ -560,13 +567,21 @@ watch(
                                     </div>
                                 </div>
 
-                                <IsfLink
-                                    :to="item.to || '/beranda'"
-                                    class="inline-flex items-center gap-1 text-[11px] font-bold text-isf-red hover:text-isf-red-dark transition-colors shrink-0"
-                                >
-                                    <span>Buka Konten</span>
-                                    <span class="text-sm">›</span>
-                                </IsfLink>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <SosokTerkaitLinks
+                                        v-if="item.type === 'artikel'"
+                                        :items="item.relatedTokoh"
+                                        mode="icon"
+                                        class="lg:hidden"
+                                    />
+                                    <IsfLink
+                                        :to="item.to || '/beranda'"
+                                        class="inline-flex items-center gap-1 text-[11px] font-bold text-isf-red hover:text-isf-red-dark transition-colors shrink-0"
+                                    >
+                                        <span>Buka Konten</span>
+                                        <span class="text-sm">›</span>
+                                    </IsfLink>
+                                </div>
                             </div>
                         </div>
                     </div>

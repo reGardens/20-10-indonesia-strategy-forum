@@ -136,6 +136,15 @@ class Tokoh extends Model
     }
 
     /**
+     * Artikel yang menautkan profil tokoh ini melalui relasi dua arah `isf_article_tokoh`.
+     */
+    public function linkedArticles(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Article::class, 'isf_article_tokoh', 'tokoh_id', 'article_id')
+            ->withTimestamps();
+    }
+
+    /**
      * Daftar slug kategori sosok milik tokoh (maksimal 2: 1 Kategori Utama + 1 Kategori Tambahan opsional).
      *
      * @return string[]

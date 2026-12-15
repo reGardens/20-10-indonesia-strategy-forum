@@ -75,6 +75,8 @@ class ArticleRequest extends FormRequest
             'popular_rank' => ['nullable', 'integer', 'min:1', 'max:99'],
             'status' => $this->statusRules(),
             'send_push_notification' => ['nullable', 'boolean'],
+            'related_tokoh_ids' => ['nullable', 'array', 'max:50'],
+            'related_tokoh_ids.*' => ['integer', 'exists:isf_tokohs,id'],
         ];
     }
 

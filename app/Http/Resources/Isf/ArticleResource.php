@@ -26,6 +26,7 @@ class ArticleResource extends JsonResource
             // Thumbnail untuk daftar Terkini (sidebar halaman Media); null bila belum ada gambar.
             'imageUrl' => $this->image_url,
             'to' => $this->publicUrl(),
+            'relatedTokoh' => $this->publicRelatedTokohsPayload(),
         ];
     }
 
@@ -48,6 +49,7 @@ class ArticleResource extends JsonResource
             'readingMinutes' => $this->reading_minutes,
             'infographicAlt' => $this->image_alt ?? $this->title,
             'imageUrl' => $this->image_url,
+            'relatedTokoh' => $this->publicRelatedTokohsPayload(),
         ];
     }
 
