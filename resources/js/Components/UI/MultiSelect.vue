@@ -23,6 +23,14 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  maxSelected: {
+    type: Number,
+    default: null,
+  },
+  selectionRoleLabels: {
+    type: Array,
+    default: () => [],
+  },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -34,15 +42,41 @@ const selectedValues = computed(() =>
   Array.isArray(props.modelValue) ? props.modelValue : [],
 )
 
+const isAtLimit = computed(() =>
+  Boolean(props.maxSelected && selectedValues.value.length >= props.maxSelected),
+)
+
+function roleLabelForValue(val) {
+  const idx = selectedValues.value.indexOf(val)
+  if (idx < 0 || !Array.isArray(props.selectionRoleLabels)) return ''
+  return props.selectionRoleLabels[idx] || ''
+}
+
+function roleBadgeClassForValue(val) {
+  const idx = selectedValues.value.indexOf(val)
+  if (idx === 0) {
+    return 'bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30'
+  }
+  return 'bg-muted text-muted-foreground border-border'
+}
+
 const selectedItems = computed(() =>
   selectedValues.value.map((val) => {
     const found = props.options.find((opt) => opt.value === val)
     return {
       value: val,
       label: found?.label || String(val).replace(/-/g, ' '),
+      roleLabel: roleLabelForValue(val),
+      roleBadgeClass: roleBadgeClassForValue(val),
     }
   }),
 )
+
+function isOptionDisabled(val) {
+  if (props.disabled) return true
+  if (isAtLimit.value && !selectedValues.value.includes(val)) return true
+  return false
+}
 
 function toggleDropdown() {
   if (props.disabled) return
@@ -56,6 +90,9 @@ function toggleOption(val) {
   if (idx > -1) {
     next.splice(idx, 1)
   } else {
+    if (props.maxSelected && next.length >= props.maxSelected) {
+      return
+    }
     next.push(val)
   }
   emit('update:modelValue', next)
@@ -119,6 +156,12 @@ onBeforeUnmount(() => {
         >
           <span class="truncate max-w-[140px]">{{ item.label }}</span>
           <span
+            v-if="item.roleLabel"
+            :class="['text-[9px] font-semibold px-1 py-0.2 rounded border leading-none shrink-0', item.roleBadgeClass]"
+          >
+            {{ item.roleLabel }}
+          </span>
+          <span
             role="button"
             tabindex="0"
             :aria-label="`Hapus ${item.label}`"
@@ -151,16 +194,35 @@ onBeforeUnmount(() => {
       <label
         v-for="opt in options"
         :key="opt.value"
-        class="flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs cursor-pointer transition-colors hover:bg-accent hover:text-accent-foreground select-none"
+        :class="[
+          'flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs transition-colors select-none',
+          isOptionDisabled(opt.value)
+            ? 'opacity-50 cursor-not-allowed'
+            : 'cursor-pointer hover:bg-accent hover:text-accent-foreground'
+        ]"
       >
         <input
           type="checkbox"
           :checked="selectedValues.includes(opt.value)"
+          :disabled="isOptionDisabled(opt.value)"
           @change="toggleOption(opt.value)"
-          class="h-3.5 w-3.5 shrink-0 rounded border-input text-red-600 focus:ring-red-500"
+          class="h-3.5 w-3.5 shrink-0 rounded border-input text-red-600 focus:ring-red-500 disabled:cursor-not-allowed"
         />
-        <span class="flex-1 truncate font-medium">{{ opt.label }}</span>
+        <span class="truncate font-medium">{{ opt.label }}</span>
+        <span
+          v-if="roleLabelForValue(opt.value)"
+          data-testid="multiselect-role-label"
+          :class="['ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded border leading-none shrink-0', roleBadgeClassForValue(opt.value)]"
+        >
+          {{ roleLabelForValue(opt.value) }}
+        </span>
       </label>
+      <div
+        v-if="isAtLimit && selectionRoleLabels.length > 0"
+        class="border-t border-border/60 mt-1 px-2.5 py-1.5 text-[10px] text-muted-foreground"
+      >
+        Maksimal {{ maxSelected }} kategori dipilih ({{ selectionRoleLabels.join(' & ') }}). Hapus salah satu untuk mengganti.
+      </div>
     </div>
   </div>
 </template>

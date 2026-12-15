@@ -22,6 +22,7 @@ class IsfPageController extends Controller
         'artikel' => 'Artikel',
         'infografik' => 'Infografik',
         'tokoh' => 'Tokoh',
+        'kategori-sosok' => 'KategoriLembaga',
         'kategori-lembaga' => 'KategoriLembaga',
         'data-grafik' => 'DataGrafik',
         'alert' => 'Alert',

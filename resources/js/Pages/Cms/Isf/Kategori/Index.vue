@@ -5,25 +5,13 @@ import { ref, computed, onMounted } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
-import { alertSuccess, alertError, confirmDelete, confirmTaxonomyEdit, alertTaxonomyDeleteBlocked } from '@/Composables/useAlert'
+import { alertSuccess, alertError, confirmDelete, confirmTaxonomyEdit, alertTaxonomyDeleteBlocked, confirmTaxonomyToggleDeactivate } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import {
   Button,
   Input,
   Badge,
-  Label,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
   Table,
   TableHeader,
   TableBody,
@@ -202,27 +190,41 @@ async function handleDelete(item) {
 
 // Toggle aktif/nonaktif tampil di menu header & side menu landing page
 const togglingMenu = ref(new Set())
-const deactivateModalOpen = ref(false)
-const deactivateTarget = ref(null)
-const deactivateUsage = ref({ articles: 0, total: 0 })
-const deactivating = ref(false)
 
 async function toggleShowInMenu(item) {
   if (!item?.id || togglingMenu.value.has(item.id)) return
-  const next = item.show_in_menu === false
+  const currentlyShown = item.show_in_menu !== false && item.show_in_menu !== 0
+  const next = !currentlyShown
 
-  // Bila menonaktifkan Sub-Kategori yang masih dipakai artikel, tampilkan konfirmasi Opsi 2 (Sembunyikan/Draf artikel terkait)
+  // Bila menonaktifkan Sub-Kategori yang masih dipakai artikel, tampilkan popup SweetAlert2 yang konsisten dengan edit & hapus
   if (!next && item.parent_id) {
     togglingMenu.value.add(item.id)
+    let hasConnectedArticles = false
     try {
       const usage = await cmsResources.kategori.usage(item.id)
-      if ((usage?.articles || 0) > 0) {
-        deactivateTarget.value = item
-        deactivateUsage.value = usage
-        deactivateModalOpen.value = true
+      if ((usage?.articles || 0) > 0 || (usage?.letters || 0) > 0 || (usage?.total || 0) > 0) {
+        hasConnectedArticles = true
+        const confirmed = await confirmTaxonomyToggleDeactivate({
+          entityLabel: 'Sub-Kategori',
+          name: item.name || 'Sub-Kategori',
+          usage,
+        })
+        if (!confirmed) return
+
+        const res = await cmsResources.kategori.deactivateMenu(item.id, {
+          action: 'hide',
+          target_subcategory_id: null,
+        })
+        const row = items.value.find(c => c.id === item.id)
+        if (row) row.show_in_menu = false
+        alertSuccess(res?.message || `Sub-kategori "${item.name}" dinonaktifkan dari menu.`)
         return
       }
-    } catch {
+    } catch (err) {
+      if (hasConnectedArticles) {
+        alertError(errorMessage(err, 'Gagal menonaktifkan sub-kategori.'))
+        return
+      }
       // Lanjut fallback toggle langsung jika pengecekan usage sementara gagal
     } finally {
       togglingMenu.value.delete(item.id)
@@ -248,26 +250,6 @@ async function toggleShowInMenu(item) {
     alertError(errorMessage(err, 'Gagal mengubah status menu.'))
   } finally {
     togglingMenu.value.delete(item.id)
-  }
-}
-
-async function confirmDeactivateSubcategory() {
-  if (!deactivateTarget.value || deactivating.value) return
-
-  deactivating.value = true
-  try {
-    const res = await cmsResources.kategori.deactivateMenu(deactivateTarget.value.id, {
-      action: 'hide',
-      target_subcategory_id: null,
-    })
-    const row = items.value.find(c => c.id === deactivateTarget.value.id)
-    if (row) row.show_in_menu = false
-    deactivateModalOpen.value = false
-    alertSuccess(res?.message || `Sub-kategori "${deactivateTarget.value.name}" dinonaktifkan dari menu.`)
-  } catch (err) {
-    alertError(errorMessage(err, 'Gagal menonaktifkan sub-kategori.'))
-  } finally {
-    deactivating.value = false
   }
 }
 onMounted(loadData)
@@ -618,47 +600,4 @@ onMounted(loadData)
       </Table>
     </div>
   </div>
-
-  <!-- Alert Modal saat Menonaktifkan Sub-Kategori yang Memiliki Artikel (Opsi 2: Sembunyikan/Draf) -->
-  <Dialog v-model:open="deactivateModalOpen">
-    <DialogContent class="max-w-lg">
-      <DialogHeader>
-        <DialogTitle class="flex items-center gap-2 text-red-600 dark:text-red-400">
-          <IconComponent name="AlertTriangle" :size="18" />
-          <span>Nonaktifkan Sub-Kategori dari Menu</span>
-        </DialogTitle>
-        <DialogDescription class="text-xs leading-relaxed">
-          Sub-kategori <strong>{{ deactivateTarget?.name }}</strong> saat ini masih digunakan oleh
-          <strong>{{ deactivateUsage?.articles || 0 }} artikel</strong>.
-        </DialogDescription>
-      </DialogHeader>
-
-      <div class="py-2">
-        <div class="flex items-start gap-3 rounded-lg border border-red-500 bg-red-500/5 p-3.5">
-          <IconComponent name="EyeOff" :size="16" class="text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
-          <div class="flex-1 min-w-0">
-            <p class="text-xs font-semibold text-foreground">Sembunyikan semua artikel terkait (Draf)</p>
-            <p class="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-              Jika Anda melanjutkan menonaktifkan sub-kategori ini dari menu, seluruh artikel terkait tidak akan dihapus permanen melainkan disembunyikan dari landing page (status diubah menjadi draf).
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <DialogFooter class="gap-2">
-        <Button type="button" variant="outline" size="sm" :disabled="deactivating" @click="deactivateModalOpen = false">
-          Batal
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          class="bg-red-600 hover:bg-red-700 text-white"
-          :disabled="deactivating"
-          @click="confirmDeactivateSubcategory"
-        >
-          {{ deactivating ? 'Memproses...' : 'Konfirmasi & Sembunyikan Artikel' }}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
 </template>

@@ -447,7 +447,7 @@ watch(
                 aspect-class="aspect-square w-24 h-24 max-h-24"
                 preview-label="Pratinjau Foto Penulis (1:1)"
                 placeholder="https://... (URL foto penulis 1:1)"
-                hint="Rekomendasi rasio 1:1 (contoh 400×400 px), format JPG, PNG, atau WebP."
+                hint="Rekomendasi rasio 1:1 (contoh 400×400 px), format JPG, PNG, atau WebP (maks. 3 MB)."
               />
               <p v-if="err('author_avatar')" class="text-xs text-red-500 font-medium">{{ err('author_avatar') }}</p>
             </div>
@@ -458,9 +458,9 @@ watch(
             <Label class="text-xs font-medium">URL Gambar Sampul <span class="text-red-500">*</span></Label>
             <ImageUploadTab
               v-model="form.image_url"
-              aspect-class="aspect-[16/9]"
+              aspect-class="aspect-[3/2]"
               placeholder="https://..."
-              hint="Rekomendasi ukuran rasio 16:9 (contoh 1280×720 px), format JPG, PNG, atau WebP (maks. 5 MB)."
+              hint="Rekomendasi rasio 3:2 (contoh 1200×800 px), format JPG, PNG, atau WebP (maks. 3 MB)."
             />
             <p v-if="err('image_url')" class="text-xs text-red-500 font-medium">{{ err('image_url') }}</p>
           </div>

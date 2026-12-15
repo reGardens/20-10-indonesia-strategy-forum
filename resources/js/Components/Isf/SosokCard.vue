@@ -22,21 +22,29 @@ const ratingDisplay = computed(() => {
   return avg > 0 ? avg.toFixed(1) : '0.0'
 })
 
-const BADGE_CLASS = 'bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700'
+const PRIMARY_BADGE_CLASS = 'bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white border-neutral-200 dark:border-neutral-700'
+const SECONDARY_BADGE_CLASS = 'bg-white/95 text-neutral-700 dark:bg-neutral-900/95 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700'
 
 const roleCategoryBadges = computed(() => {
   const rawSlugs = Array.isArray(props.tokoh.role_categories) && props.tokoh.role_categories.length > 0
-    ? props.tokoh.role_categories
-    : [props.tokoh.role_category || 'tokoh']
+    ? props.tokoh.role_categories.filter(Boolean)
+    : [props.tokoh.role_category || 'legislatif-politisi']
+  const primarySlug = props.tokoh.role_category || rawSlugs[0] || 'legislatif-politisi'
+  const orderedSlugs = [primarySlug, ...rawSlugs.filter((s) => s !== primarySlug)].slice(0, 2)
   const rawLabels = Array.isArray(props.tokoh.role_category_labels) ? props.tokoh.role_category_labels : []
 
-  return rawSlugs.map((slug, idx) => ({
-    slug,
-    label: rawLabels[idx]
+  return orderedSlugs.map((slug, idx) => {
+    const rawIdx = rawSlugs.indexOf(slug)
+    const resolvedLabel = (rawIdx >= 0 ? rawLabels[rawIdx] : null)
       || (idx === 0 && props.tokoh.role_category_label ? props.tokoh.role_category_label : null)
-      || String(slug).replace(/-/g, ' '),
-    colorClass: BADGE_CLASS,
-  }))
+      || String(slug).replace(/-/g, ' ')
+
+    return {
+      slug,
+      label: resolvedLabel,
+      colorClass: idx === 0 ? PRIMARY_BADGE_CLASS : SECONDARY_BADGE_CLASS,
+    }
+  })
 })
 </script>
 

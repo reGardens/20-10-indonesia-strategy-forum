@@ -117,16 +117,20 @@ class LocalMediaStorageService
                 $filename = $baseName . '.webp';
                 $path = $directory . '/' . $filename;
                 Storage::disk('public')->put($path, $optimized);
+                $sizeBytes = strlen($optimized);
 
                 return [
                     'url' => '/storage/' . $path,
                     'filename' => $filename,
                     'type' => 'image',
                     'path' => $path,
+                    'size' => self::formatHumanSize($sizeBytes),
+                    'size_bytes' => $sizeBytes,
                 ];
             }
         }
 
+        $sizeBytes = (int) ($file->getSize() ?: 0);
         $filename = $baseName . '.' . $originalExt;
         $path = $file->storeAs($directory, $filename, 'public');
 
@@ -135,6 +139,8 @@ class LocalMediaStorageService
             'filename' => $filename,
             'type' => 'image',
             'path' => $path,
+            'size' => self::formatHumanSize($sizeBytes),
+            'size_bytes' => $sizeBytes,
         ];
     }
 

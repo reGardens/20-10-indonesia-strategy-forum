@@ -92,7 +92,20 @@ Route::get('/kebijakan-publik/{subkategori}', fn (string $subkategori) => $isVal
     ->where('subkategori', '[a-z0-9-]+')
     ->name('isf.kebijakan-publik.subkategori');
 Route::get('/sosok', [SpaController::class, 'index'])->name('isf.sosok');
-Route::get('/sosok/{kategori}', [SpaController::class, 'index'])->whereIn('kategori', ['politisi', 'akademisi', 'pengamat', 'aktivis', 'tokoh-masyarakat'])->name('isf.sosok.kategori');
+Route::get('/sosok/{kategori}', [SpaController::class, 'index'])->whereIn('kategori', [
+    'eksekutif-birokrat',
+    'legislatif-politisi',
+    'hukum-yudikatif',
+    'akademisi-pakar',
+    'ekonom-pelaku-usaha',
+    'aktivis-masyarakat-sipil',
+    'tokoh-masyarakat-agama',
+    'politisi',
+    'akademisi',
+    'pengamat',
+    'aktivis',
+    'tokoh-masyarakat',
+])->name('isf.sosok.kategori');
 Route::get('/sosok/{slug}', [SpaController::class, 'index'])->name('isf.sosok.show');
 Route::get('/sosok/{slug}/{tab}', [SpaController::class, 'index'])->whereIn('tab', ['profil', 'analisis', 'jejaring', 'berita', 'kontroversi'])->name('isf.sosok.tab');
 Route::get('/opini', [SpaController::class, 'index'])->name('isf.opini');
@@ -189,7 +202,8 @@ Route::middleware('auth')->group(function () {
         'artikel' => 'artikel',
         'infografik' => 'infografik',
         'tokoh' => 'tokoh',
-        'kategori-lembaga' => 'tokoh',
+        'kategori-sosok' => 'kategori_sosok',
+        'kategori-lembaga' => 'kategori_sosok',
         'data-grafik' => 'data_grafik',
         'alert' => 'alert',
         'email-briefing' => 'email_briefing',

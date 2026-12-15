@@ -44,14 +44,25 @@ function onFileChange(e) {
   e.target.value = ''
 }
 
+function formatFileSize(bytes) {
+  const num = Number(bytes) || 0
+  if (num >= 1048576) {
+    return `${(num / 1048576).toFixed(2).replace(/\.?0+$/, '')} MB`
+  }
+  if (num >= 1024) {
+    return `${Math.max(1, Math.round(num / 1024))} KB`
+  }
+  return `${num} B`
+}
+
 async function processFile(file) {
   uploadError.value = ''
   if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
     uploadError.value = 'File harus berupa gambar (JPG, PNG, WebP, GIF).'
     return
   }
-  if (file.size > 5 * 1024 * 1024) {
-    uploadError.value = 'Ukuran file tidak boleh melebihi 5 MB.'
+  if (file.size > 3 * 1024 * 1024) {
+    uploadError.value = 'Ukuran file tidak boleh melebihi 3 MB.'
     return
   }
 
@@ -68,7 +79,11 @@ async function processFile(file) {
     })
 
     if (res.data?.url) {
-      emit('upload', res.data.url)
+      emit('upload', res.data.url, {
+        name: res.data.original_name || file.name || res.data.filename || '',
+        size: res.data.size || formatFileSize(file.size),
+        sizeBytes: res.data.size_bytes ?? file.size,
+      })
     } else {
       uploadError.value = 'Gagal mendapatkan tautan gambar dari server.'
     }
@@ -115,7 +130,7 @@ async function processFile(file) {
           Klik atau seret gambar ke sini
         </div>
         <p class="text-[11px] text-muted-foreground">
-          JPG, PNG, WebP, GIF, SVG — maks. 5 MB
+          JPG, PNG, WebP, GIF — maks. 3 MB
         </p>
       </div>
     </div>

@@ -95,6 +95,15 @@ export async function confirmDelete(itemName = 'item ini') {
     });
 }
 
+function escapeHtml(value = '') {
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function buildTaxonomyDetailParts(usage = {}) {
     const parts = [];
     if (Number(usage.articles) > 0) parts.push(`${usage.articles} Artikel`);
@@ -107,7 +116,7 @@ function buildTaxonomyDetailParts(usage = {}) {
 }
 
 /**
- * Show warning popup before editing a Kategori, Sub-Kategori, or Kategori Lembaga
+ * Show warning popup before editing a Kategori, Sub-Kategori, or Kategori Sosok
  * that has connected articles / content.
  * @returns {Promise<boolean>}
  */
@@ -117,10 +126,13 @@ export async function confirmTaxonomyEdit({ entityLabel = 'Kategori', name = '',
     if (total === 0 && subCount === 0) return true;
 
     const parts = buildTaxonomyDetailParts(usage);
-    const detailText = parts.length ? ` (${parts.join(', ')})` : '';
+    const detailHtml = parts.length ? ` <strong>(${escapeHtml(parts.join(', '))})</strong>` : '';
+    const safeLabel = escapeHtml(entityLabel.toLowerCase());
+    const safeName = escapeHtml(name);
+
     const result = await Swal.fire({
         title: `Perhatian Sebelum Mengubah ${entityLabel}`,
-        text: `Terdapat banyak artikel & konten lain yang terhubung dengan ${entityLabel.toLowerCase()} "${name}"${detailText}. Jika Anda melanjutkan edit dan mengubah nama/slug, seluruh artikel & konten yang terhubung tersebut juga akan otomatis ikut berubah mengikuti ${entityLabel.toLowerCase()} yang baru.`,
+        html: `Terdapat banyak artikel &amp; konten lain yang terhubung dengan ${safeLabel} &quot;${safeName}&quot;${detailHtml}. Jika Anda melanjutkan edit dan mengubah nama/slug, seluruh artikel &amp; konten yang terhubung tersebut juga akan otomatis ikut berubah mengikuti ${safeLabel} yang baru.`,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#E10600',
@@ -134,19 +146,49 @@ export async function confirmTaxonomyEdit({ entityLabel = 'Kategori', name = '',
 }
 
 /**
- * Show warning popup blocking deletion when a Kategori, Sub-Kategori, or Kategori Lembaga
+ * Show warning popup blocking deletion when a Kategori, Sub-Kategori, or Kategori Sosok
  * still has connected articles / content.
  */
 export async function alertTaxonomyDeleteBlocked({ entityLabel = 'Kategori', name = '', usage = {} } = {}) {
     const parts = buildTaxonomyDetailParts(usage);
-    const detailText = parts.length ? ` (${parts.join(', ')})` : '';
+    const detailHtml = parts.length ? ` <strong>(${escapeHtml(parts.join(', '))})</strong>` : '';
+    const safeEntity = escapeHtml(entityLabel);
+    const safeName = escapeHtml(name);
+
     await Swal.fire({
         title: `Tidak Dapat Menghapus ${entityLabel}`,
-        text: `${entityLabel} "${name}" masih terhubung dengan artikel & konten lainnya${detailText}. Harap pindahkan terlebih dahulu kategori & sub-kategori artikel atau konten terkait ke pilihan lain sebelum menghapus.`,
+        html: `${safeEntity} &quot;${safeName}&quot; masih terhubung dengan artikel &amp; konten lainnya${detailHtml}. Harap pindahkan terlebih dahulu kategori &amp; sub-kategori artikel atau konten terkait ke pilihan lain sebelum menghapus.`,
         icon: 'warning',
         confirmButtonColor: '#E10600',
         confirmButtonText: 'Mengerti',
     });
+}
+
+/**
+ * Show warning popup before deactivating a Kategori / Sub-Kategori menu toggle
+ * that still has connected articles (matching edit/delete SweetAlert2 style).
+ * @returns {Promise<boolean>}
+ */
+export async function confirmTaxonomyToggleDeactivate({ entityLabel = 'Sub-Kategori', name = '', usage = {} } = {}) {
+    const parts = buildTaxonomyDetailParts(usage);
+    const detailHtml = parts.length ? ` <strong>(${escapeHtml(parts.join(', '))})</strong>` : '';
+    const safeEntity = escapeHtml(entityLabel);
+    const safeLabel = escapeHtml(entityLabel.toLowerCase());
+    const safeName = escapeHtml(name);
+
+    const result = await Swal.fire({
+        title: `Nonaktifkan ${entityLabel} dari Menu`,
+        html: `${safeEntity} &quot;${safeName}&quot; saat ini masih terhubung dengan artikel &amp; konten lainnya${detailHtml}. Jika Anda melanjutkan menonaktifkan ${safeLabel} ini dari menu, seluruh artikel terkait akan disembunyikan dari landing page (status diubah menjadi draf).`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#E10600',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Ya, Nonaktifkan & Sembunyikan',
+        cancelButtonText: 'Batal',
+        reverseButtons: true,
+    });
+
+    return result.isConfirmed;
 }
 
 export function useAlert() {
@@ -159,5 +201,6 @@ export function useAlert() {
         confirmDelete,
         confirmTaxonomyEdit,
         alertTaxonomyDeleteBlocked,
+        confirmTaxonomyToggleDeactivate,
     };
 }

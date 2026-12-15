@@ -5,10 +5,11 @@
  * Digunakan di seluruh form CMS untuk input gambar:
  * - URL Gambar: input langsung link foto
  * - Pratinjau Tampilan:
- *   - Jika gambar sudah ada: tampil preview terukur (tidak kebesaran) dengan overlay hover (Ganti Gambar & Hapus).
+ *   - Jika gambar sudah ada: tampil preview utuh tanpa terpotong (object-contain),
+ *     informasi nama file & ukuran, serta overlay hover (Ganti Gambar & Hapus).
  *   - Jika gambar belum ada: tampil area drag-and-drop / upload file lokal.
  */
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Tabs, ImageUpload } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -26,19 +27,94 @@ const emit = defineEmits(['update:modelValue'])
 const activeTab = ref(props.modelValue ? 'preview' : 'url')
 const uploadComponentRef = ref(null)
 const imageLoadError = ref(false)
+const fileMeta = ref({ url: '', name: '', size: '' })
 
 const IMAGE_TABS = [
   { key: 'url', label: 'URL Gambar' },
   { key: 'preview', label: 'Pratinjau Tampilan' }
 ]
 
+function extractFileNameFromUrl(url) {
+  const raw = String(url || '').trim()
+  if (!raw) return ''
+  try {
+    const clean = raw.split('?')[0].split('#')[0]
+    const last = clean.split('/').filter(Boolean).pop() || ''
+    return decodeURIComponent(last)
+  } catch {
+    return raw.split('/').pop() || ''
+  }
+}
+
+function formatBytes(bytes) {
+  const num = Number(bytes) || 0
+  if (num <= 0) return ''
+  if (num >= 1048576) {
+    return `${(num / 1048576).toFixed(2).replace(/\.?0+$/, '')} MB`
+  }
+  if (num >= 1024) {
+    return `${Math.max(1, Math.round(num / 1024))} KB`
+  }
+  return `${num} B`
+}
+
+async function resolveExistingFileSize(url) {
+  const raw = String(url || '').trim()
+  if (!raw || typeof window === 'undefined' || typeof window.fetch !== 'function') return
+  // Hanya cek Content-Length untuk file lokal / same-origin agar tidak memicu CORS error eksternal
+  const isLocal = raw.startsWith('/') || raw.startsWith(window.location.origin)
+  if (!isLocal) return
+  try {
+    const res = await window.fetch(raw, { method: 'HEAD' })
+    if (!res.ok) return
+    const len = Number(res.headers.get('content-length') || 0)
+    if (len > 0 && fileMeta.value.url === raw) {
+      fileMeta.value = {
+        ...fileMeta.value,
+        size: formatBytes(len),
+      }
+    }
+  } catch {
+    // Abaikan jika browser/test tidak mendukung HEAD
+  }
+}
+
+watch(
+  () => props.modelValue,
+  (val) => {
+    const clean = String(val || '').trim()
+    if (!clean) {
+      fileMeta.value = { url: '', name: '', size: '' }
+      return
+    }
+    if (fileMeta.value.url === clean) {
+      return
+    }
+    fileMeta.value = {
+      url: clean,
+      name: extractFileNameFromUrl(clean),
+      size: '',
+    }
+    resolveExistingFileSize(clean)
+  },
+  { immediate: true }
+)
+
+const displayFileName = computed(() => fileMeta.value.name || extractFileNameFromUrl(props.modelValue))
+const displayFileSize = computed(() => fileMeta.value.size)
+
 function onUrlInput(e) {
   imageLoadError.value = false
   emit('update:modelValue', e.target.value)
 }
 
-function onUpload(url) {
+function onUpload(url, meta = null) {
   imageLoadError.value = false
+  fileMeta.value = {
+    url,
+    name: meta?.name || extractFileNameFromUrl(url),
+    size: meta?.size || '',
+  }
   emit('update:modelValue', url)
   activeTab.value = 'preview'
 }
@@ -49,6 +125,7 @@ function triggerReplace() {
 
 function removeImage() {
   imageLoadError.value = false
+  fileMeta.value = { url: '', name: '', size: '' }
   emit('update:modelValue', '')
 }
 </script>
@@ -74,48 +151,73 @@ function removeImage() {
 
     <!-- Tab 2: Pratinjau Tampilan & Upload -->
     <div v-else class="space-y-3">
-      <!-- 1. Kondisi gambar SUDAH ADA: tampil preview proporsional dengan hover edit/hapus -->
-      <div v-if="modelValue && !imageLoadError" class="space-y-1.5">
-        <div class="flex items-center justify-between">
+      <!-- 1. Kondisi gambar SUDAH ADA: tampil preview di tengah, utuh tanpa terpotong & tanpa background hitam samping -->
+      <div v-if="modelValue && !imageLoadError" class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
           <p class="text-[11px] text-muted-foreground font-medium">{{ previewLabel }}:</p>
           <span v-if="showHint" class="text-[10px] text-muted-foreground italic">Arahkan kursor ke gambar untuk mengganti atau menghapus</span>
         </div>
 
-        <div
-          :class="[
-            'relative w-full max-w-xl mx-auto max-h-60 rounded-lg overflow-hidden border border-border bg-neutral-950 flex items-center justify-center shadow-xs group cursor-pointer',
-            aspectClass
-          ]"
-        >
-          <img
-            :src="modelValue"
-            alt="Pratinjau Gambar"
-            class="w-full h-full max-h-60 object-cover transition duration-300 group-hover:scale-102"
-            @error="imageLoadError = true"
-          />
-
-          <!-- Overlay saat hover -->
+        <div class="w-full flex flex-col items-center justify-center gap-2 text-center">
           <div
-            class="absolute inset-0 bg-neutral-950/70 backdrop-blur-xs flex items-center justify-center gap-2.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+            :class="[
+              'relative inline-flex w-fit max-w-xl mx-auto rounded-lg overflow-hidden border border-border items-center justify-center shadow-xs group cursor-pointer',
+              aspectClass.includes('max-h-24') ? 'w-24 h-24 max-h-24' : ''
+            ]"
           >
-            <button
-              type="button"
-              @click.stop="triggerReplace"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white text-neutral-900 text-xs font-semibold shadow hover:bg-neutral-100 transition"
-              title="Ganti Gambar"
+            <img
+              :src="modelValue"
+              alt="Pratinjau Gambar"
+              :class="[
+                'block object-contain transition duration-300 group-hover:scale-102',
+                aspectClass.includes('max-h-24') ? 'w-full h-full' : 'max-w-full w-auto h-auto max-h-80'
+              ]"
+              @error="imageLoadError = true"
+            />
+
+            <!-- Overlay saat hover -->
+            <div
+              class="absolute inset-0 bg-neutral-950/70 backdrop-blur-xs flex flex-wrap items-center justify-center gap-2 p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
             >
-              <IconComponent name="Pencil" :size="13" />
-              <span>Ganti Gambar</span>
-            </button>
-            <button
-              type="button"
-              @click.stop="removeImage"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-red-600 text-white text-xs font-semibold shadow hover:bg-red-700 transition"
-              title="Hapus Gambar"
+              <button
+                type="button"
+                @click.stop="triggerReplace"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white text-neutral-900 text-xs font-semibold shadow hover:bg-neutral-100 transition"
+                title="Ganti Gambar"
+              >
+                <IconComponent name="Pencil" :size="13" />
+                <span>Ganti Gambar</span>
+              </button>
+              <button
+                type="button"
+                @click.stop="removeImage"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-red-600 text-white text-xs font-semibold shadow hover:bg-red-700 transition"
+                title="Hapus Gambar"
+              >
+                <IconComponent name="Trash" :size="13" />
+                <span>Hapus</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Informasi Nama File & Ukuran (rata tengah sejajar preview) -->
+          <div
+            v-if="displayFileName || displayFileSize"
+            data-testid="image-file-meta"
+            class="inline-flex max-w-xl mx-auto flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-md border border-border/80 bg-muted/40 px-3 py-1.5 text-[11px] text-muted-foreground"
+          >
+            <div class="flex items-center gap-1.5 min-w-0">
+              <IconComponent name="Image" :size="13" class="text-red-500 shrink-0" />
+              <span class="font-medium text-foreground truncate max-w-[260px] sm:max-w-md" :title="displayFileName">
+                {{ displayFileName || 'Gambar terpilih' }}
+              </span>
+            </div>
+            <span
+              v-if="displayFileSize"
+              class="font-mono text-[11px] font-semibold text-foreground shrink-0"
             >
-              <IconComponent name="Trash" :size="13" />
-              <span>Hapus</span>
-            </button>
+              {{ displayFileSize }}
+            </span>
           </div>
         </div>
       </div>

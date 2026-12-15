@@ -179,12 +179,18 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:tokoh')->name('tokoh.toggle-politik');
     Route::apiResource('tokoh', TokohController::class)
         ->parameters(['tokoh' => 'tokoh'])->middleware('feature:tokoh');
+    Route::post('kategori-sosok/reorder', [KategoriLembagaController::class, 'reorder'])
+        ->middleware('feature:kategori_sosok')->name('kategori-sosok.reorder');
+    Route::get('kategori-sosok/{kategoriLembaga}/usage', [KategoriLembagaController::class, 'usage'])
+        ->middleware('feature:kategori_sosok')->name('kategori-sosok.usage');
+    Route::apiResource('kategori-sosok', KategoriLembagaController::class)
+        ->parameters(['kategori-sosok' => 'kategoriLembaga'])->middleware('feature:kategori_sosok');
     Route::post('kategori-lembaga/reorder', [KategoriLembagaController::class, 'reorder'])
-        ->middleware('feature:tokoh')->name('kategori-lembaga.reorder');
+        ->middleware('feature:kategori_sosok')->name('kategori-lembaga.reorder');
     Route::get('kategori-lembaga/{kategoriLembaga}/usage', [KategoriLembagaController::class, 'usage'])
-        ->middleware('feature:tokoh')->name('kategori-lembaga.usage');
+        ->middleware('feature:kategori_sosok')->name('kategori-lembaga.usage');
     Route::apiResource('kategori-lembaga', KategoriLembagaController::class)
-        ->parameters(['kategori-lembaga' => 'kategoriLembaga'])->middleware('feature:tokoh');
+        ->parameters(['kategori-lembaga' => 'kategoriLembaga'])->middleware('feature:kategori_sosok');
     Route::post('data-grafik/reorder', [ChartController::class, 'reorder'])
         ->middleware('feature:data_grafik')->name('data-grafik.reorder');
     Route::apiResource('data-grafik', ChartController::class)

@@ -51,23 +51,38 @@ class TokohRequest extends FormRequest
             $merge['skor_explanation'] = '-';
         }
 
-        // Sinkronisasi multi-kategori lembaga (role_categories) dan kolom utama role_category
+        // Sinkronisasi Kategori Utama (wajib 1) + Kategori Tambahan (opsional, maks. 1 -> total maks. 2)
         $rawList = $this->input('role_categories');
-        $rawSingle = strtolower(trim((string) $this->input('role_category', '')));
+        $rawPrimary = strtolower(trim((string) $this->input('role_category', '')));
+        $rawSecondary = strtolower(trim((string) $this->input('secondary_role_category', '')));
 
-        if ($this->has('role_categories') && is_array($rawList)) {
+        if ($this->has('secondary_role_category') && $rawPrimary !== '') {
+            $cleaned = [$rawPrimary];
+            if ($rawSecondary !== '' && $rawSecondary !== $rawPrimary) {
+                $cleaned[] = $rawSecondary;
+            }
+            $merge['role_category'] = $rawPrimary;
+            $merge['role_categories'] = $cleaned;
+        } elseif ($this->has('role_categories') && is_array($rawList)) {
             $cleaned = array_values(array_unique(array_filter(array_map(
                 fn ($item) => strtolower(trim((string) $item)),
                 $rawList
             ), fn ($item) => $item !== '')));
+            if ($rawPrimary !== '' && in_array($rawPrimary, $cleaned, true)) {
+                $cleaned = array_values(array_unique(array_merge([$rawPrimary], $cleaned)));
+            }
             $merge['role_categories'] = $cleaned;
-            $merge['role_category'] = $cleaned[0] ?? ($rawSingle !== '' ? $rawSingle : null);
-        } elseif ($rawSingle !== '') {
-            $merge['role_category'] = $rawSingle;
-            $merge['role_categories'] = [$rawSingle];
+            $merge['role_category'] = $cleaned[0] ?? ($rawPrimary !== '' ? $rawPrimary : null);
+        } elseif ($rawPrimary !== '') {
+            $cleaned = [$rawPrimary];
+            if ($rawSecondary !== '' && $rawSecondary !== $rawPrimary) {
+                $cleaned[] = $rawSecondary;
+            }
+            $merge['role_category'] = $rawPrimary;
+            $merge['role_categories'] = $cleaned;
         } else {
-            $merge['role_category'] = 'politisi';
-            $merge['role_categories'] = ['politisi'];
+            $merge['role_category'] = 'legislatif-politisi';
+            $merge['role_categories'] = ['legislatif-politisi'];
         }
 
         if (!empty($merge)) {
@@ -76,7 +91,7 @@ class TokohRequest extends FormRequest
     }
 
     /**
-     * Daftar slug kategori lembaga yang sah (gabungan default + CMS Kategori Lembaga).
+     * Daftar slug kategori sosok yang sah (gabungan default taksonomi + CMS Kategori Sosok).
      *
      * @return string[]
      */
@@ -114,8 +129,9 @@ class TokohRequest extends FormRequest
             ],
             'name' => $this->textRules(),
             'position' => $this->textRules(),
-            'role_category' => ['nullable', 'string', Rule::in($allowedCategories)],
-            'role_categories' => ['required', 'array', 'min:1'],
+            'role_category' => ['required', 'string', Rule::in($allowedCategories)],
+            'secondary_role_category' => ['nullable', 'string', Rule::in($allowedCategories), 'different:role_category'],
+            'role_categories' => ['required', 'array', 'min:1', 'max:2'],
             'role_categories.*' => ['required', 'string', Rule::in($allowedCategories)],
             'issues' => ['nullable', 'array'],
             'summary_analysis' => ['nullable', 'string', 'max:500'],

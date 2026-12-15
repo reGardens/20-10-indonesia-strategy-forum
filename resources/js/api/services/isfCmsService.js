@@ -47,6 +47,13 @@ export const cmsResources = {
         togglePolitik: (id) =>
             http.post(`/cms/tokoh/${id}/toggle-politik`).then((r) => r.data),
     },
+    kategoriSosok: {
+        ...createCmsResource("kategori-sosok"),
+        usage: (id) =>
+            http.get(`/cms/kategori-sosok/${id}/usage`).then((r) => r.data.data),
+        reorder: (items) =>
+            http.post("/cms/kategori-sosok/reorder", { items }).then((r) => r.data),
+    },
     kategoriLembaga: {
         ...createCmsResource("kategori-lembaga"),
         usage: (id) =>

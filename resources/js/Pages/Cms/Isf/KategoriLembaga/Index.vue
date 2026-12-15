@@ -25,7 +25,7 @@ import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 defineOptions({ layout: CmsLayout })
 
-const { canCreate, canEdit, canDelete } = useFeaturePermission('tokoh')
+const { canCreate, canEdit, canDelete } = useFeaturePermission('kategori_sosok')
 
 const items = ref([])
 const loading = ref(true)
@@ -60,11 +60,11 @@ async function moveOrder(index, direction) {
     })
     items.value = updated
 
-    await cmsResources.kategoriLembaga.reorder(updated.map((it, i) => ({ id: it.id, urutan: i + 1 })))
-    alertSuccess('Urutan kategori lembaga berhasil diperbarui.')
+    await cmsResources.kategoriSosok.reorder(updated.map((it, i) => ({ id: it.id, urutan: i + 1 })))
+    alertSuccess('Urutan kategori sosok berhasil diperbarui.')
   } catch (err) {
     items.value = original
-    alertError(errorMessage(err, 'Gagal memperbarui urutan kategori lembaga.'))
+    alertError(errorMessage(err, 'Gagal memperbarui urutan kategori sosok.'))
   } finally {
     reordering.value = false
   }
@@ -79,14 +79,14 @@ async function loadData() {
   loading.value = true
   loadError.value = ''
   try {
-    const res = await cmsResources.kategoriLembaga.list({
+    const res = await cmsResources.kategoriSosok.list({
       q: search.value || undefined,
       status: statusFilter.value || undefined,
       per_page: 100,
     })
     items.value = Array.isArray(res) ? res : (res?.data || [])
   } catch (err) {
-    loadError.value = errorMessage(err, 'Gagal memuat kategori lembaga.')
+    loadError.value = errorMessage(err, 'Gagal memuat kategori sosok.')
   } finally {
     loading.value = false
   }
@@ -108,11 +108,11 @@ function onStatusChange(status) {
 
 async function handleEdit(item) {
   try {
-    const usage = await cmsResources.kategoriLembaga.usage(item.id)
+    const usage = await cmsResources.kategoriSosok.usage(item.id)
     if ((usage?.total || 0) > 0) {
       const ok = await confirmTaxonomyEdit({
-        entityLabel: 'Kategori Lembaga',
-        name: item.nama || 'Kategori Lembaga',
+        entityLabel: 'Kategori Sosok',
+        name: item.nama || 'Kategori Sosok',
         usage,
       })
       if (!ok) return
@@ -120,16 +120,16 @@ async function handleEdit(item) {
   } catch {
     // Tetap izinkan navigasi ke edit
   }
-  router.visit(`/cms/kategori-lembaga/${item.id}/edit`)
+  router.visit(`/cms/kategori-sosok/${item.id}/edit`)
 }
 
 async function handleDelete(item) {
   try {
-    const usage = await cmsResources.kategoriLembaga.usage(item.id)
+    const usage = await cmsResources.kategoriSosok.usage(item.id)
     if ((usage?.total || 0) > 0) {
       await alertTaxonomyDeleteBlocked({
-        entityLabel: 'Kategori Lembaga',
-        name: item.nama || 'Kategori Lembaga',
+        entityLabel: 'Kategori Sosok',
+        name: item.nama || 'Kategori Sosok',
         usage,
       })
       return
@@ -139,16 +139,16 @@ async function handleDelete(item) {
   }
 
   const confirmed = await confirmDelete(
-    `Hapus kategori lembaga "${item.nama}"? Kategori ini digunakan untuk filter dan klasifikasi sosok.`
+    `Hapus kategori sosok "${item.nama}"? Kategori ini digunakan untuk filter dan klasifikasi sosok.`
   )
   if (!confirmed) return
 
   try {
-    await cmsResources.kategoriLembaga.remove(item.id)
-    alertSuccess('Kategori lembaga berhasil dihapus.')
+    await cmsResources.kategoriSosok.remove(item.id)
+    alertSuccess('Kategori sosok berhasil dihapus.')
     items.value = items.value.filter((i) => i.id !== item.id)
   } catch (err) {
-    alertError(errorMessage(err, 'Gagal menghapus kategori lembaga.'))
+    alertError(errorMessage(err, 'Gagal menghapus kategori sosok.'))
   }
 }
 
@@ -158,26 +158,26 @@ onMounted(() => {
 </script>
 
 <template>
-  <Head title="Kategori Lembaga — Indonesia Strategy Forum" />
+  <Head title="Kategori Sosok — Indonesia Strategy Forum" />
 
   <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
-          <span>Kategori Lembaga</span>
+          <span>Kategori Sosok</span>
           <Badge class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs">
             {{ items.length }} Total
           </Badge>
         </h1>
         <p class="text-xs sm:text-sm text-muted-foreground mt-1">
-          Master data klasifikasi lembaga sosok (Legislatif, Eksekutif, Pakar & Akademisi) untuk filter dan form sosok.
+          Master data taksonomi kategori sosok (Eksekutif & Birokrat, Legislatif & Politisi, Hukum & Yudikatif, dll.) untuk filter dan form sosok.
         </p>
       </div>
-      <Link v-if="canCreate" href="/cms/kategori-lembaga/create" class="shrink-0">
+      <Link v-if="canCreate" href="/cms/kategori-sosok/create" class="shrink-0">
         <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
           <IconComponent name="Plus" :size="15" />
-          <span>Tambah Kategori Lembaga</span>
+          <span>Tambah Kategori Sosok</span>
         </Button>
       </Link>
     </div>
@@ -188,7 +188,7 @@ onMounted(() => {
         <Input
           v-model="search"
           @input="onSearchInput"
-          placeholder="Cari nama lembaga, slug..."
+          placeholder="Cari nama kategori sosok, slug..."
           class="pl-9 h-9 text-xs"
         />
         <IconComponent
@@ -213,7 +213,7 @@ onMounted(() => {
     </div>
 
     <!-- Table -->
-    <LoadingIndicator v-if="loading && items.length === 0" text="Memuat master kategori lembaga..." />
+    <LoadingIndicator v-if="loading && items.length === 0" text="Memuat master kategori sosok..." />
     <ErrorMessage v-else-if="loadError" :message="loadError" @retry="loadData" />
 
     <div v-else class="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
@@ -227,7 +227,7 @@ onMounted(() => {
         <TableHeader>
           <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
             <TableHead class="w-20 text-center text-xs">#</TableHead>
-            <TableHead class="min-w-[180px]">Nama Lembaga</TableHead>
+            <TableHead class="min-w-[180px]">Nama Kategori</TableHead>
             <TableHead class="min-w-[170px] w-48 whitespace-nowrap">Slug</TableHead>
             <TableHead class="min-w-[220px]">Deskripsi Cakupan</TableHead>
             <TableHead class="w-24 text-center">Status</TableHead>
@@ -237,7 +237,7 @@ onMounted(() => {
         <TableBody>
           <TableRow v-if="items.length === 0">
             <TableCell colspan="6" class="text-center py-10 text-muted-foreground text-sm">
-              Belum ada kategori lembaga. Klik tombol di atas untuk menambahkan.
+              Belum ada kategori sosok. Klik tombol di atas untuk menambahkan.
             </TableCell>
           </TableRow>
           <TableRow

@@ -87,17 +87,6 @@ onMounted(async () => {
       :subtitle="isEdit ? `Mengubah data media sorotan #${props.id}` : 'Tambahkan media video sorotan (YouTube / TikTok) dengan embed dan naskah ulasan pendamping.'"
     >
       <template #actions>
-        <a
-          v-if="isEdit && props.id"
-          :href="`/media/${props.id}`"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-1.5 px-2.5 h-8 sm:h-9 sm:px-3 text-xs font-semibold rounded-md border border-border bg-card hover:bg-muted text-foreground transition shadow-2xs"
-        >
-          <IconComponent name="Eye" :size="14" />
-          <span>Lihat Halaman Publik</span>
-        </a>
-
         <Link href="/cms/media-sorotan">
           <Button variant="outline" size="sm" class="h-8 px-2.5 text-xs sm:h-9 sm:px-3">
             Batal
@@ -301,7 +290,7 @@ onMounted(async () => {
               v-model="form.imageUrl"
               :aspect-class="isVertical ? 'aspect-[9/16] max-w-[240px]' : 'aspect-video'"
               placeholder="https://... atau /images/..."
-              :hint="isVertical ? 'Rekomendasi ukuran rasio 9:16 vertikal (contoh 720×1280 px), format JPG, PNG, atau WebP (maks. 5 MB).' : 'Rekomendasi ukuran rasio 16:9 horizontal (contoh 1280×720 px), format JPG, PNG, atau WebP (maks. 5 MB).'"
+              :hint="isVertical ? 'Rekomendasi ukuran rasio 9:16 vertikal (contoh 720×1280 px), format JPG, PNG, atau WebP (maks. 3 MB).' : 'Rekomendasi ukuran rasio 16:9 horizontal (contoh 1280×720 px), format JPG, PNG, atau WebP (maks. 3 MB).'"
             />
             <p v-if="err('imageUrl')" class="text-xs text-red-400 mt-1">{{ err('imageUrl') }}</p>
           </div>

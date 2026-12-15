@@ -66,14 +66,12 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
           <!-- 1. Image 1:1 -->
           <div class="space-y-1.5">
             <Label class="text-xs font-medium">Gambar QRIS (Rasio 1:1) <span class="text-red-500">*</span></Label>
-            <div class="max-w-sm">
-              <ImageUploadTab
-                v-model="form.image_url"
-                aspect-class="aspect-square max-w-[260px]"
-                preview-label="Pratinjau QRIS (1:1)"
-                hint="Gunakan gambar QRIS persegi dengan rasio 1:1 (mis. 800×800 px)."
-              />
-            </div>
+            <ImageUploadTab
+              v-model="form.image_url"
+              aspect-class="aspect-square max-w-[260px]"
+              preview-label="Pratinjau QRIS (1:1)"
+              hint="Gunakan gambar QRIS persegi dengan rasio 1:1 (mis. 800×800 px), format JPG, PNG, atau WebP (maks. 3 MB)."
+            />
             <p v-if="err('image_url')" class="text-xs text-red-500 font-medium">{{ err('image_url') }}</p>
           </div>
 

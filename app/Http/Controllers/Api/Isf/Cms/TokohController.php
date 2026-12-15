@@ -136,7 +136,7 @@ class TokohController extends CmsResourceController
             'action' => ['required', 'string', 'in:delete,move_category'],
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer', 'exists:isf_tokohs,id'],
-            'role_categories' => ['required_if:action,move_category', 'array', 'min:1'],
+            'role_categories' => ['required_if:action,move_category', 'array', 'min:1', 'max:2'],
             'role_categories.*' => ['string', 'max:100'],
         ]);
 
@@ -158,11 +158,11 @@ class TokohController extends CmsResourceController
             ]);
         }
 
-        $cats = array_values(array_unique(array_filter(array_map(
+        $cats = array_slice(array_values(array_unique(array_filter(array_map(
             fn ($s) => strtolower(trim((string) $s)),
             $validated['role_categories'] ?? []
-        ))));
-        $primary = $cats[0] ?? 'politisi';
+        )))), 0, 2);
+        $primary = $cats[0] ?? 'legislatif-politisi';
 
         foreach ($items as $tokoh) {
             $tokoh->update([
@@ -175,7 +175,7 @@ class TokohController extends CmsResourceController
         IsfCacheService::clearAll();
 
         return response()->json([
-            'message' => "Kategori lembaga untuk {$items->count()} sosok berhasil diperbarui.",
+            'message' => "Kategori sosok untuk {$items->count()} sosok berhasil diperbarui.",
             'affected' => $items->count(),
         ]);
     }

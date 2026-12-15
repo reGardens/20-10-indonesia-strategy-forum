@@ -144,12 +144,7 @@ onMounted(loadData)
     <div v-else-if="items.length === 0" class="rounded-xl border border-dashed border-border py-12 text-center bg-card/40">
       <IconComponent name="Image" :size="36" class="mx-auto text-muted-foreground/50 mb-2" />
       <p class="text-sm font-medium text-foreground">Belum ada data QRIS</p>
-      <p class="text-xs text-muted-foreground mt-0.5 mb-4">Unggah gambar QRIS 1:1 pertama melalui tombol di bawah.</p>
-      <Link v-if="canCreate" href="/cms/qris/create">
-        <Button type="button" size="sm" class="bg-red-600 hover:bg-red-700 text-white">
-          + Tambah QRIS
-        </Button>
-      </Link>
+      <p class="text-xs text-muted-foreground mt-0.5">Unggah gambar QRIS 1:1 pertama melalui tombol "Tambah QRIS" di kanan atas.</p>
     </div>
 
     <div v-else class="rounded-xl border border-border bg-card shadow-xs overflow-hidden">

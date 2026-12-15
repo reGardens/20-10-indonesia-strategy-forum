@@ -216,10 +216,10 @@ const menuGroups = computed(() => {
                 visible: hasFeature("tokoh"),
             },
             {
-                label: locale.value === "id" ? "Kategori Lembaga" : "Institution Categories",
-                href: "/cms/kategori-lembaga",
+                label: locale.value === "id" ? "Kategori Sosok" : "Figure Categories",
+                href: "/cms/kategori-sosok",
                 icon: "Category",
-                visible: hasFeature("tokoh"),
+                visible: hasFeature("kategori_sosok"),
             },
         ],
     },

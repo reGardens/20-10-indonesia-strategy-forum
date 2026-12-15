@@ -361,7 +361,7 @@ onMounted(async () => {
               v-model="form.desktop_image_url"
               aspect-class="aspect-[4/1]"
               placeholder="https://images.unsplash.com/... atau /images/..."
-              hint="Sesuaikan dengan tampilan desktop landing page (rasio lebar ~4:1, rekomendasi 1600×400 px atau 1920×430 px), format JPG, PNG, atau WebP (maks. 5 MB). Kosongkan untuk memakai gambar mobile sebagai cadangan."
+              hint="Sesuaikan dengan tampilan desktop landing page (rasio lebar ~4:1, rekomendasi 1600×400 px atau 1920×430 px), format JPG, PNG, atau WebP (maks. 3 MB). Kosongkan untuk memakai gambar mobile sebagai cadangan."
             />
             <p v-if="err('desktop_image_url')" class="text-xs text-red-400 mt-1">{{ err('desktop_image_url') }}</p>
           </div>
@@ -373,7 +373,7 @@ onMounted(async () => {
               v-model="form.image_url"
               aspect-class="aspect-[21/9]"
               placeholder="https://images.unsplash.com/... atau /images/..."
-              hint="Rekomendasi ukuran mobile rasio 21:9 / 16:9 (contoh 800×360 px atau 1200×520 px), format JPG, PNG, atau WebP (maks. 5 MB). Wajib diisi."
+              hint="Rekomendasi ukuran mobile rasio 21:9 / 16:9 (contoh 800×360 px atau 1200×520 px), format JPG, PNG, atau WebP (maks. 3 MB). Wajib diisi."
             />
             <p v-if="err('image_url')" class="text-xs text-red-400 mt-1">{{ err('image_url') }}</p>
           </div>

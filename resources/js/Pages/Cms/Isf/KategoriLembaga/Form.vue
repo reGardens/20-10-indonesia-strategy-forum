@@ -57,7 +57,7 @@ async function loadData() {
   loading.value = true
   loadError.value = ''
   try {
-    const data = await cmsResources.kategoriLembaga.get(props.id)
+    const data = await cmsResources.kategoriSosok.get(props.id)
     form.value = {
       nama: data.nama || '',
       slug: data.slug || '',
@@ -67,10 +67,10 @@ async function loadData() {
     }
     initialSlug.value = data.slug || ''
     try {
-      usageInfo.value = await cmsResources.kategoriLembaga.usage(props.id)
+      usageInfo.value = await cmsResources.kategoriSosok.usage(props.id)
     } catch {}
   } catch (err) {
-    loadError.value = errorMessage(err, 'Gagal memuat data kategori lembaga.')
+    loadError.value = errorMessage(err, 'Gagal memuat data kategori sosok.')
   } finally {
     loading.value = false
   }
@@ -89,7 +89,7 @@ async function handleSubmit() {
     form.value.slug !== initialSlug.value
   ) {
     const ok = await confirmTaxonomyEdit({
-      entityLabel: 'Kategori Lembaga',
+      entityLabel: 'Kategori Sosok',
       name: form.value.nama,
       usage: usageInfo.value,
     })
@@ -106,18 +106,18 @@ async function handleSubmit() {
 
   try {
     if (isEdit.value) {
-      await cmsResources.kategoriLembaga.update(props.id, payload)
-      alertSuccess('Kategori lembaga berhasil diperbarui.')
+      await cmsResources.kategoriSosok.update(props.id, payload)
+      alertSuccess('Kategori sosok berhasil diperbarui.')
     } else {
-      await cmsResources.kategoriLembaga.create(payload)
-      alertSuccess('Kategori lembaga baru berhasil ditambahkan.')
+      await cmsResources.kategoriSosok.create(payload)
+      alertSuccess('Kategori sosok baru berhasil ditambahkan.')
     }
-    router.visit('/cms/kategori-lembaga')
+    router.visit('/cms/kategori-sosok')
   } catch (err) {
     if (err?.response?.status === 422 && err.response.data?.errors) {
       errors.value = err.response.data.errors
     } else {
-      alertError(errorMessage(err, 'Gagal menyimpan kategori lembaga.'))
+      alertError(errorMessage(err, 'Gagal menyimpan kategori sosok.'))
     }
   } finally {
     saving.value = false
@@ -130,19 +130,19 @@ onMounted(() => {
 </script>
 
 <template>
-  <Head :title="(isEdit ? 'Edit Kategori Lembaga' : 'Tambah Kategori Lembaga') + ' — Indonesia Strategy Forum'" />
+  <Head :title="(isEdit ? 'Edit Kategori Sosok' : 'Tambah Kategori Sosok') + ' — Indonesia Strategy Forum'" />
 
   <div class="p-4 sm:p-6 space-y-6 w-full">
     <CmsFormHeader
-      back-href="/cms/kategori-lembaga"
-      :title="isEdit ? 'Edit Kategori Lembaga' : 'Tambah Kategori Lembaga'"
-      :subtitle="isEdit ? `Mengubah kategori lembaga #${props.id}` : 'Tambahkan kategori lembaga baru untuk klasifikasi figur sosok.'"
+      back-href="/cms/kategori-sosok"
+      :title="isEdit ? 'Edit Kategori Sosok' : 'Tambah Kategori Sosok'"
+      :subtitle="isEdit ? `Mengubah kategori sosok #${props.id}` : 'Tambahkan kategori sosok baru untuk klasifikasi dan filter figur sosok.'"
       :save-label="isEdit ? 'Simpan Perubahan' : 'Simpan Kategori'"
       :saving="saving"
       @save="handleSubmit"
     />
 
-    <LoadingIndicator v-if="loading" text="Memuat data kategori lembaga..." />
+    <LoadingIndicator v-if="loading" text="Memuat data kategori sosok..." />
     <ErrorMessage v-else-if="loadError" :message="loadError" @retry="loadData" />
 
     <form v-else class="space-y-6" @submit.prevent="handleSubmit">
@@ -151,28 +151,28 @@ onMounted(() => {
         class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-300"
       >
         <p class="font-semibold">
-          Peringatan Relasi Profil Sosok ({{ usageInfo.total }} profil terhubung)
+          Peringatan Relasi Profil Sosok <strong>({{ usageInfo.total }} profil terhubung)</strong>
         </p>
         <p class="mt-1 opacity-90">
-          Jika Anda mengubah nama/slug kategori lembaga ini, seluruh profil sosok yang terhubung akan otomatis diperbarui mengikuti kategori lembaga yang baru.
+          Jika Anda mengubah nama/slug kategori sosok ini, seluruh profil sosok yang terhubung akan otomatis diperbarui mengikuti kategori sosok yang baru.
         </p>
       </div>
       <Card class="border border-border shadow-xs">
         <CardHeader class="pb-3 border-b border-border/50">
-          <CardTitle class="text-base font-semibold">Informasi Kategori Lembaga</CardTitle>
+          <CardTitle class="text-base font-semibold">Informasi Kategori Sosok</CardTitle>
           <CardDescription class="text-xs">
-            Data klasifikasi lembaga yang akan digunakan sebagai pilihan pada formulir sosok dan dropdown filter.
+            Data klasifikasi kategori sosok yang digunakan sebagai pilihan pada formulir sosok dan filter publik.
           </CardDescription>
         </CardHeader>
         <CardContent class="pt-5 space-y-4">
-          <!-- Nama Lembaga -->
+          <!-- Nama Kategori -->
           <div class="space-y-1.5">
-            <Label for="nama" class="text-xs font-medium">Nama Lembaga <span class="text-red-500">*</span></Label>
+            <Label for="nama" class="text-xs font-medium">Nama Kategori Sosok <span class="text-red-500">*</span></Label>
             <Input
               id="nama"
               v-model="form.nama"
               type="text"
-              placeholder="e.g. Legislatif, Eksekutif, Pakar & Akademisi"
+              placeholder="e.g. Eksekutif & Birokrat, Legislatif & Politisi"
               class="h-9 text-xs"
               required
               @input="autoSlug"
@@ -188,18 +188,18 @@ onMounted(() => {
               v-model="form.slug"
               type="text"
               disabled
-              placeholder="Otomatis dibuat dari nama lembaga..."
+              placeholder="Otomatis dibuat dari nama kategori..."
               class="h-9 text-xs font-mono bg-muted/50 text-muted-foreground"
             />
             <p class="text-[11px] text-muted-foreground">
-              Slug unik otomatis dibuat dari nama lembaga (contoh: legislatif, eksekutif, pakar).
+              Slug unik otomatis dibuat dari nama kategori (contoh: eksekutif-birokrat, legislatif-politisi).
             </p>
             <p v-if="errors.slug" class="text-xs text-red-500 font-medium">{{ errors.slug[0] }}</p>
           </div>
 
           <!-- Deskripsi -->
           <div class="space-y-1.5">
-            <Label for="deskripsi" class="text-xs font-medium">Deskripsi Cakupan Lembaga</Label>
+            <Label for="deskripsi" class="text-xs font-medium">Deskripsi Cakupan Kategori</Label>
             <textarea
               id="deskripsi"
               v-model="form.deskripsi"

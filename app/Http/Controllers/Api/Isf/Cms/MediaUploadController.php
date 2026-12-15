@@ -11,7 +11,7 @@ class MediaUploadController extends Controller
 {
     /**
      * Upload an image or video file for CMS content and return its public URL.
-     * Max size: 5MB for images, 50MB for video. Allowed: jpeg, png, jpg, gif, webp, mp4, webm, ogg, mov (SVG blocked).
+     * Max size: 3MB for images, 50MB for video. Allowed: jpeg, png, jpg, gif, webp, mp4, webm, ogg, mov (SVG blocked).
      * Static raster images are stored under YYYY/MM, resized (max width 1600px), and optimized to WebP.
      */
     public function upload(Request $request): JsonResponse
@@ -66,16 +66,20 @@ class MediaUploadController extends Controller
                 'image',
                 'mimes:jpeg,png,jpg,gif,webp',
                 'mimetypes:image/jpeg,image/png,image/gif,image/webp',
-                'max:5120',
+                'max:3072',
             ],
         ]);
 
-        $stored = LocalMediaStorageService::storeOptimizedUpload($request->file('image'), 'image');
+        $uploadedFile = $request->file('image');
+        $stored = LocalMediaStorageService::storeOptimizedUpload($uploadedFile, 'image');
 
         return response()->json([
             'success' => true,
             'url' => $stored['url'],
             'filename' => $stored['filename'],
+            'original_name' => $uploadedFile->getClientOriginalName(),
+            'size' => $stored['size'] ?? null,
+            'size_bytes' => $stored['size_bytes'] ?? null,
             'type' => $stored['type'],
         ]);
     }

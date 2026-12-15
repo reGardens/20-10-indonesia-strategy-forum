@@ -73,7 +73,7 @@ const routes = [
         meta: { title: 'Sosok & Tokoh Strategis · Indonesia Strategy Forum' }
       },
       {
-        path: ':kategori(politisi|akademisi|pengamat|aktivis|tokoh-masyarakat)',
+        path: ':kategori(eksekutif-birokrat|legislatif-politisi|hukum-yudikatif|akademisi-pakar|ekonom-pelaku-usaha|aktivis-masyarakat-sipil|tokoh-masyarakat-agama|politisi|akademisi|pengamat|aktivis|tokoh-masyarakat)',
         name: 'isf-sosok-kategori',
         component: () => import('../Pages/Isf/views/SosokView.vue'),
         meta: { title: 'Sosok & Tokoh Strategis · Indonesia Strategy Forum' }
