@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Isf\Cms;
 
 use App\Http\Requests\Isf\TokohRequest;
 use App\Models\Isf\Tokoh;
+use App\Services\Isf\ArticleTokohSyncService;
 use App\Services\Isf\IsfCacheService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -64,7 +65,10 @@ class TokohController extends CmsResourceController
 
     public function show(Tokoh $tokoh): JsonResponse
     {
-        return $this->showModel($tokoh);
+        $payload = $tokoh->toArray();
+        $payload['related_articles'] = ArticleTokohSyncService::mergeLinkedArticlesForCmsShow($tokoh);
+
+        return response()->json(['data' => $payload]);
     }
 
     public function store(TokohRequest $request): JsonResponse
@@ -93,7 +97,14 @@ class TokohController extends CmsResourceController
             Cache::flush();
         }
 
-        return $this->storeModel($data);
+        $res = $this->storeModel($data);
+        $created = Tokoh::where('slug', $data['slug'])->first();
+        if ($created) {
+            ArticleTokohSyncService::syncFromTokoh($created);
+            IsfCacheService::clearAll();
+        }
+
+        return $res;
     }
 
     public function update(TokohRequest $request, Tokoh $tokoh): JsonResponse
@@ -122,7 +133,11 @@ class TokohController extends CmsResourceController
             Cache::flush();
         }
 
-        return $this->updateModel($tokoh, $data);
+        $res = $this->updateModel($tokoh, $data);
+        ArticleTokohSyncService::syncFromTokoh($tokoh->fresh());
+        IsfCacheService::clearAll();
+
+        return $res;
     }
 
     public function destroy(Tokoh $tokoh): Response

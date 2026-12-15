@@ -15,6 +15,7 @@ import {
     IsfFullLayerSections,
     SectionHeading,
     SimpleBarChart,
+    SosokTerkaitLinks,
 } from "@/Components/Isf";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { BERANDA_BANNER_DUMMY } from "@/Pages/Isf/data/berandaBannerDummy";
@@ -449,33 +450,52 @@ function showInfografikCategory(item) {
                                         >
                                             {{ hero.summary }}
                                         </p>
-                                        <p
+                                        <div
                                             v-if="
                                                 hero.author?.name ||
-                                                hero.readingMinutes
+                                                hero.readingMinutes ||
+                                                (hero.relatedTokoh && hero.relatedTokoh.length)
                                             "
-                                            class="isf-byline isf-byline--hero mt-1.5 text-left sm:mt-2 !text-[#525252] [&_strong]:!text-[#525252] lg:mt-2"
+                                            class="isf-byline isf-byline--hero mt-1.5 text-left sm:mt-2 !text-[#525252] [&_strong]:!text-[#525252] lg:mt-2 flex items-center justify-between gap-2"
                                         >
-                                            <template v-if="hero.author?.name"
-                                                >Oleh
-                                                <strong>{{
-                                                    hero.author.name
-                                                }}</strong
+                                            <span
+                                                v-if="
+                                                    hero.author?.name ||
+                                                    hero.readingMinutes
+                                                "
+                                            >
+                                                <template v-if="hero.author?.name"
+                                                    >Oleh
+                                                    <strong>{{
+                                                        hero.author.name
+                                                    }}</strong
+                                                    ><template
+                                                        v-if="hero.author?.role"
+                                                        >,
+                                                        {{
+                                                            hero.author.role
+                                                        }}</template
+                                                    ></template
                                                 ><template
-                                                    v-if="hero.author?.role"
-                                                    >,
-                                                    {{
-                                                        hero.author.role
-                                                    }}</template
-                                                ></template
-                                            ><template
-                                                v-if="hero.readingMinutes"
-                                            >
-                                                ·
-                                                {{ hero.readingMinutes }} menit
-                                                baca</template
-                                            >
-                                        </p>
+                                                    v-if="hero.readingMinutes"
+                                                >
+                                                    ·
+                                                    {{ hero.readingMinutes }} menit
+                                                    baca</template
+                                                >
+                                            </span>
+                                            <SosokTerkaitLinks
+                                                :items="hero.relatedTokoh"
+                                                mode="icon"
+                                                class="lg:hidden shrink-0 ml-auto"
+                                            />
+                                        </div>
+                                        <SosokTerkaitLinks
+                                            :items="hero.relatedTokoh"
+                                            variant="card"
+                                            :max-items="3"
+                                            class="hidden lg:flex mt-2.5"
+                                        />
                                     </div>
                                     <ImagePlaceholder
                                         :label="hero.infographicAlt"

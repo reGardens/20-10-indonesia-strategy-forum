@@ -38,6 +38,7 @@ import {
     PetaKursiParlemen,
     SectionHeading,
     SectionHeadingSkeleton,
+    SosokTerkaitLinks,
 } from "@/Components/Isf";
 import Pagination from "@/Components/UI/Pagination.vue";
 import DatePicker from "@/Components/UI/DatePicker.vue";
@@ -654,15 +655,13 @@ watch(
                         v-if="allListArticles.length > 0"
                         class="lg:col-span-7 xl:col-span-8 p-4 sm:p-6 lg:p-7"
                     >
-                        <IsfLink
-                            :to="
-                                allListArticles[0].to ||
-                                '/artikel/' + allListArticles[0].slug
-                            "
-                            :class="[linkClass, 'group block']"
-                        >
-                            <div
-                                class="relative overflow-hidden aspect-video bg-neutral-900 shadow-sm"
+                        <div class="group block">
+                            <IsfLink
+                                :to="
+                                    allListArticles[0].to ||
+                                    '/artikel/' + allListArticles[0].slug
+                                "
+                                :class="[linkClass, 'block relative overflow-hidden aspect-video bg-neutral-900 shadow-sm']"
                             >
                                 <img
                                     v-if="allListArticles[0].imageUrl"
@@ -693,7 +692,7 @@ watch(
                                 >
                                     SOROTAN UTAMA
                                 </div>
-                            </div>
+                            </IsfLink>
 
                             <span
                                 class="isf-kicker text-isf-red mt-3.5 block font-bold text-xs uppercase tracking-wider"
@@ -706,7 +705,15 @@ watch(
                             <h3
                                 class="font-headline mt-1.5 text-xl sm:text-2xl lg:text-3xl font-bold leading-tight text-white group-hover:text-red-400 transition-colors"
                             >
-                                {{ allListArticles[0].title }}
+                                <IsfLink
+                                    :to="
+                                        allListArticles[0].to ||
+                                        '/artikel/' + allListArticles[0].slug
+                                    "
+                                    :class="[linkClass, 'block']"
+                                >
+                                    {{ allListArticles[0].title }}
+                                </IsfLink>
                             </h3>
                             <p
                                 v-if="allListArticles[0].summary"
@@ -714,25 +721,39 @@ watch(
                             >
                                 {{ allListArticles[0].summary }}
                             </p>
+                            <SosokTerkaitLinks
+                                :items="allListArticles[0].relatedTokoh"
+                                variant="dark"
+                                :max-items="3"
+                                class="hidden lg:flex mt-2.5"
+                            />
                             <div
                                 class="mt-3.5 flex items-center justify-between text-xs text-neutral-400 font-ui tabular-nums"
                             >
                                 <span class="font-semibold text-neutral-300">{{
                                     allListArticles[0].author || "Tim Riset ISF"
                                 }}</span>
-                                <time
-                                    v-if="allListArticles[0].publishedAt"
-                                    :datetime="allListArticles[0].publishedAt"
-                                    class="font-semibold"
-                                >
-                                    {{
-                                        formatDate(
-                                            allListArticles[0].publishedAt,
-                                        )
-                                    }}
-                                </time>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <time
+                                        v-if="allListArticles[0].publishedAt"
+                                        :datetime="allListArticles[0].publishedAt"
+                                        class="font-semibold"
+                                    >
+                                        {{
+                                            formatDate(
+                                                allListArticles[0].publishedAt,
+                                            )
+                                        }}
+                                    </time>
+                                    <SosokTerkaitLinks
+                                        :items="allListArticles[0].relatedTokoh"
+                                        variant="dark"
+                                        mode="icon"
+                                        class="lg:hidden"
+                                    />
+                                </div>
                             </div>
-                        </IsfLink>
+                        </div>
                     </article>
 
                     <!-- Playlist Queue List (Kanan) -->

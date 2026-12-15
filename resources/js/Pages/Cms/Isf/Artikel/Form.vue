@@ -13,6 +13,7 @@ import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import ImageUploadTab from '@/Components/Cms/ImageUploadTab.vue'
 import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
+import TokohMultiSelect from '@/Components/Cms/TokohMultiSelect.vue'
 import {
   Button,
   Input,
@@ -96,7 +97,8 @@ const { form, errors, err, loading, loadError, saving, save, load } = useCmsForm
     is_popular: false,
     popular_rank: null,
     is_by_member: false,
-    status: 'draf'
+    status: 'draf',
+    related_tokoh_ids: []
   }
 })
 
@@ -499,6 +501,23 @@ watch(
               </div>
             </label>
           </div>
+        </CardContent>
+      </Card>
+
+      <!-- Sosok Terkait (Otomatisasi Dua Arah Artikel <-> Profil Sosok) -->
+      <Card class="border border-border/80 shadow-xs">
+        <CardHeader class="pb-3">
+          <CardTitle class="text-base font-semibold">Sosok Terkait</CardTitle>
+          <CardDescription class="text-xs">
+            Tautkan figur dari master Direktori Sosok yang dibahas pada artikel ini. Begitu artikel berstatus Terbit, artikel otomatis muncul di profil tokoh dan kartu artikel menampilkan tautan Sosok Terkait.
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="space-y-2">
+          <TokohMultiSelect
+            v-model="form.related_tokoh_ids"
+            placeholder="Cari nama atau jabatan tokoh dari master Sosok..."
+          />
+          <p v-if="err('related_tokoh_ids')" class="text-xs text-red-500 font-medium">{{ err('related_tokoh_ids') }}</p>
         </CardContent>
       </Card>
 

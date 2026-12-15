@@ -32,6 +32,8 @@ export const cmsResources = {
     },
     artikel: {
         ...createCmsResource("artikel"),
+        tokohOptions: (params = {}) =>
+            http.get("/cms/artikel/tokoh-options", { params }).then((r) => r.data),
         setHero: (id) =>
             http.post(`/cms/artikel/${id}/hero`).then((r) => r.data),
         toggleRunningText: (id, payload = {}) =>

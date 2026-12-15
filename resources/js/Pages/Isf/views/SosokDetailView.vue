@@ -637,6 +637,12 @@ watch(
           >
             <IconNews class="w-4 h-4" />
             <span>Berita & Aktivitas</span>
+            <span
+              v-if="tabsData.berita?.articles?.length"
+              class="px-1.5 py-0.2 rounded-full bg-isf-red text-[10px] text-white font-ui tabular-nums font-bold"
+            >
+              {{ tabsData.berita.articles.length }}
+            </span>
           </button>
         </nav>
       </div>
@@ -751,6 +757,63 @@ watch(
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- 1.3 Artikel Terkait (Auto-list artikel terbit yang menautkan tokoh ini) -->
+        <section
+          v-if="tabsData.berita?.articles?.length"
+          aria-labelledby="profil-artikel-terkait-title"
+          class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
+        >
+          <div class="border-b border-neutral-200">
+            <SectionHeading
+              id="profil-artikel-terkait-title"
+              title="Artikel Terkait"
+              size="lg"
+              :class="sectionPad"
+            >
+              <template #eyebrow>
+                <span class="sm:hidden">({{ tabsData.berita.articles.length }})</span>
+                <span class="hidden sm:inline">{{ tabsData.berita.articles.length }} Artikel Terhubung dengan {{ tokoh.name }}</span>
+              </template>
+            </SectionHeading>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2">
+            <IsfLink
+              v-for="item in tabsData.berita.articles"
+              :key="`profil-${item.slug}`"
+              :to="item.to || `/artikel/${item.slug}`"
+              :class="[
+                linkClass,
+                'group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-200 px-3 py-3 sm:px-4 sm:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0'
+              ]"
+            >
+              <ImagePlaceholder
+                :label="item.imageAlt || item.title"
+                :src="item.imageUrl || ''"
+                aspect="square"
+                bare
+              />
+              <div class="min-w-0 flex flex-col">
+                <span class="isf-kicker isf-kicker--compact text-isf-red">
+                  {{ item.category }}{{ item.subcategory ? ` · ${item.subcategory}` : '' }}
+                </span>
+                <span class="isf-headline isf-headline--bold mt-0.5 block text-[17px] sm:text-[19px] leading-[1.2] group-hover:text-isf-red xl:text-[22px] transition-colors line-clamp-3">
+                  {{ item.title }}
+                </span>
+                <p v-if="item.summary" class="mt-1 block font-serif text-[13px] sm:text-[14px] leading-[1.45] text-neutral-600 line-clamp-2">
+                  {{ item.summary }}
+                </p>
+                <div class="isf-byline mt-1.5 sm:mt-2.5 flex items-center gap-2">
+                  <time v-if="item.publishedAt" :datetime="item.publishedAt" class="isf-date">
+                    {{ formatDate(item.publishedAt) }}
+                  </time>
+                  <span v-if="item.readingMinutes" class="text-neutral-400">• {{ item.readingMinutes }} mnt</span>
+                </div>
+              </div>
+            </IsfLink>
           </div>
         </section>
       </div>

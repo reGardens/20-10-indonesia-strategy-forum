@@ -7,6 +7,7 @@
  */
 import ImagePlaceholder from "./ImagePlaceholder.vue";
 import IsfLink from "./IsfLink.vue";
+import SosokTerkaitLinks from "./SosokTerkaitLinks.vue";
 import { formatDate } from "@/Utils/formatters";
 
 defineProps({
@@ -67,13 +68,19 @@ defineProps({
                             <span class="min-w-0 truncate font-semibold text-neutral-700">
                                 {{ item.author || defaultAuthor }}
                             </span>
-                            <time
-                                v-if="item.publishedAt"
-                                :datetime="item.publishedAt"
-                                class="isf-date shrink-0 font-semibold text-neutral-600"
-                            >
-                                {{ formatDate(item.publishedAt) }}
-                            </time>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <time
+                                    v-if="item.publishedAt"
+                                    :datetime="item.publishedAt"
+                                    class="isf-date shrink-0 font-semibold text-neutral-600"
+                                >
+                                    {{ formatDate(item.publishedAt) }}
+                                </time>
+                                <SosokTerkaitLinks
+                                    :items="item.relatedTokoh"
+                                    mode="icon"
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -119,6 +126,12 @@ defineProps({
                                     {{ item.title }}
                                 </IsfLink>
                             </h3>
+                            <SosokTerkaitLinks
+                                :items="item.relatedTokoh"
+                                variant="card"
+                                :max-items="2"
+                                class="mt-2.5"
+                            />
                         </div>
                         <div class="isf-byline isf-byline--compact pt-3 border-t border-neutral-100 flex items-center justify-between gap-2 text-neutral-600 mt-auto">
                             <span class="min-w-0 truncate font-semibold text-neutral-700">

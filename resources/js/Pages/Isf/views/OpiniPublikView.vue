@@ -42,6 +42,7 @@ import {
     SectionHeadingSkeleton,
     ReaderPollCard,
     KutipanPublikCard,
+    SosokTerkaitLinks,
 } from "@/Components/Isf";
 import Pagination from "@/Components/UI/Pagination.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
@@ -914,13 +915,19 @@ watch(
                                             }}
                                         </span>
                                     </IsfLink>
-                                    <time
-                                        v-if="card.publishedAt"
-                                        :datetime="card.publishedAt"
-                                        class="isf-date shrink-0 font-semibold text-neutral-600"
-                                    >
-                                        {{ formatDate(card.publishedAt) }}
-                                    </time>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <time
+                                            v-if="card.publishedAt"
+                                            :datetime="card.publishedAt"
+                                            class="isf-date shrink-0 font-semibold text-neutral-600"
+                                        >
+                                            {{ formatDate(card.publishedAt) }}
+                                        </time>
+                                        <SosokTerkaitLinks
+                                            :items="card.relatedTokoh"
+                                            mode="icon"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1002,6 +1009,12 @@ watch(
                                             {{ card.title }}
                                         </IsfLink>
                                     </h3>
+                                    <SosokTerkaitLinks
+                                        :items="card.relatedTokoh"
+                                        variant="card"
+                                        :max-items="2"
+                                        class="pt-1"
+                                    />
                                 </div>
 
                                 <!-- Author Profile Footer -->

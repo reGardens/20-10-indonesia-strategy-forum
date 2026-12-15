@@ -159,6 +159,8 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:banner')->name('banner.reorder');
     Route::apiResource('banner', BannerController::class)
         ->parameters(['banner' => 'banner'])->middleware('feature:banner');
+    Route::get('artikel/tokoh-options', [ArticleController::class, 'tokohOptions'])
+        ->middleware('feature:artikel')->name('artikel.tokoh-options');
     Route::post('artikel/batch', [ArticleController::class, 'batch'])
         ->middleware('feature:artikel')->name('artikel.batch');
     Route::post('artikel/{article}/hero', [ArticleController::class, 'setHero'])

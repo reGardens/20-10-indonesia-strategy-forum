@@ -15,6 +15,7 @@ import {
     ImagePlaceholder,
     IsfLink,
     SectionHeading,
+    SosokTerkaitLinks,
 } from "@/Components/Isf";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
@@ -230,54 +231,73 @@ watch(
                         size="lg"
                         :class="sectionPad"
                     />
-                    <IsfLink
-                        :to="lead.to"
+                    <div
                         :class="[
-                            linkClass,
                             'group grid grid-cols-1 gap-5 py-5 lg:grid-cols-12 lg:gap-8 lg:py-6',
                             sectionPad,
                         ]"
                     >
-                        <ImagePlaceholder
-                            :label="lead.imageAlt"
-                            :src="lead.imageUrl || ''"
-                            aspect="news"
-                            priority
-                            class="lg:col-span-7"
-                        />
-                        <span class="min-w-0 lg:col-span-5">
+                        <IsfLink
+                            :to="lead.to"
+                            :class="[linkClass, 'block lg:col-span-7']"
+                        >
+                            <ImagePlaceholder
+                                :label="lead.imageAlt"
+                                :src="lead.imageUrl || ''"
+                                aspect="news"
+                                priority
+                            />
+                        </IsfLink>
+                        <div class="min-w-0 lg:col-span-5">
                             <span class="isf-kicker">{{ lead.category }}</span>
-                            <span
-                                class="isf-headline font-headline font-bold mt-1 block text-[28px] leading-[1.08] group-hover:text-isf-red sm:text-[34px]"
-                                >{{ lead.title }}</span
+                            <IsfLink
+                                :to="lead.to"
+                                :class="[
+                                    linkClass,
+                                    'isf-headline font-headline font-bold mt-1 block text-[28px] leading-[1.08] group-hover:text-isf-red sm:text-[34px]',
+                                ]"
+                                >{{ lead.title }}</IsfLink
                             >
                             <span
                                 v-if="lead.summary"
                                 class="mt-3 block font-serif text-[16px] leading-[1.55] text-neutral-600 line-clamp-2"
                                 >{{ lead.summary }}</span
                             >
-                            <span
-                                class="isf-byline mt-4 flex flex-wrap items-center gap-x-3 gap-y-1"
-                            >
-                                <strong>{{ lead.author }}</strong>
-                                <time
-                                    v-if="lead.publishedAt"
-                                    :datetime="lead.publishedAt"
-                                    >{{ formatDate(lead.publishedAt) }}</time
-                                >
+                            <SosokTerkaitLinks
+                                :items="lead.relatedTokoh"
+                                variant="card"
+                                :max-items="3"
+                                class="hidden lg:flex mt-3"
+                            />
+                            <div class="mt-4 flex items-center justify-between gap-2">
                                 <span
-                                    v-if="lead.readingMinutes"
-                                    class="inline-flex items-center gap-1"
+                                    class="isf-byline flex flex-wrap items-center gap-x-3 gap-y-1"
                                 >
-                                    <IconClock
-                                        class="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                    {{ lead.readingMinutes }} menit baca
+                                    <strong>{{ lead.author }}</strong>
+                                    <time
+                                        v-if="lead.publishedAt"
+                                        :datetime="lead.publishedAt"
+                                        >{{ formatDate(lead.publishedAt) }}</time
+                                    >
+                                    <span
+                                        v-if="lead.readingMinutes"
+                                        class="inline-flex items-center gap-1"
+                                    >
+                                        <IconClock
+                                            class="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                        {{ lead.readingMinutes }} menit baca
+                                    </span>
                                 </span>
-                            </span>
-                        </span>
-                    </IsfLink>
+                                <SosokTerkaitLinks
+                                    :items="lead.relatedTokoh"
+                                    mode="icon"
+                                    class="lg:hidden shrink-0 ml-auto"
+                                />
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- Artikel lainnya: krem, grid 4 kolom bergaris (= pilar Hukum di Beranda) -->
@@ -298,37 +318,52 @@ watch(
                     </SectionHeading>
                     <!-- 2 kolom: gambar persegi di kiri, judul + ringkasan + tanggal di kanan -->
                     <div class="grid grid-cols-1 lg:grid-cols-2">
-                        <IsfLink
+                        <article
                             v-for="item in rest"
                             :key="item.slug"
-                            :to="item.to"
-                            :class="[
-                                linkClass,
-                                'group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 border-b border-neutral-300 px-3 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-5 lg:px-4 lg:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r',
-                            ]"
+                            class="group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 border-b border-neutral-300 px-3 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-5 lg:px-4 lg:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r"
                         >
-                            <ImagePlaceholder
-                                :label="item.imageAlt"
-                                :src="item.imageUrl || ''"
-                                aspect="square"
-                                bare
-                            />
-                            <span class="min-w-0 flex flex-col">
-                            <span class="isf-kicker isf-kicker--compact">{{
-                                item.category
-                            }}</span>
-                            <span
-                                class="isf-headline isf-headline--bold mt-0.5 block text-[17px] leading-[1.2] group-hover:text-isf-red sm:mt-1 sm:text-[19px] xl:text-[22px] line-clamp-3"
-                                >{{ item.title }}</span
-                            >
-                            <time
-                                v-if="item.publishedAt"
-                                :datetime="item.publishedAt"
-                                class="isf-byline isf-date mt-1.5 block sm:mt-2"
-                                >{{ formatDate(item.publishedAt) }}</time
-                            >
-                            </span>
-                        </IsfLink>
+                            <IsfLink :to="item.to" :class="[linkClass, 'block']">
+                                <ImagePlaceholder
+                                    :label="item.imageAlt"
+                                    :src="item.imageUrl || ''"
+                                    aspect="square"
+                                    bare
+                                />
+                            </IsfLink>
+                            <div class="min-w-0 flex flex-col">
+                                <span class="isf-kicker isf-kicker--compact">{{
+                                    item.category
+                                }}</span>
+                                <IsfLink
+                                    :to="item.to"
+                                    :class="[
+                                        linkClass,
+                                        'isf-headline isf-headline--bold mt-0.5 block text-[17px] leading-[1.2] group-hover:text-isf-red sm:mt-1 sm:text-[19px] xl:text-[22px] line-clamp-3',
+                                    ]"
+                                    >{{ item.title }}</IsfLink
+                                >
+                                <SosokTerkaitLinks
+                                    :items="item.relatedTokoh"
+                                    variant="compact"
+                                    :max-items="2"
+                                    class="hidden lg:flex mt-1.5"
+                                />
+                                <div class="mt-1.5 sm:mt-2 flex items-center justify-between gap-2">
+                                    <time
+                                        v-if="item.publishedAt"
+                                        :datetime="item.publishedAt"
+                                        class="isf-byline isf-date block"
+                                        >{{ formatDate(item.publishedAt) }}</time
+                                    >
+                                    <SosokTerkaitLinks
+                                        :items="item.relatedTokoh"
+                                        mode="icon"
+                                        class="lg:hidden shrink-0 ml-auto"
+                                    />
+                                </div>
+                            </div>
+                        </article>
                     </div>
                     <div
                         v-if="hasMore || moreError"

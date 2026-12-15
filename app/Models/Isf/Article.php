@@ -84,6 +84,47 @@ class Article extends Model
     }
 
     /**
+     * Profil sosok terkait yang ditautkan pada artikel ini (relasi dua arah).
+     */
+    public function relatedTokohs(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Tokoh::class, 'isf_article_tokoh', 'article_id', 'tokoh_id')
+            ->withTimestamps()
+            ->orderBy('isf_article_tokoh.id');
+    }
+
+    /**
+     * Eager load relasi Sosok Terkait yang berstatus terbit secara ringkas.
+     */
+    public function scopeWithPublicRelatedTokohs($query)
+    {
+        return $query->with(['relatedTokohs' => function ($q) {
+            $q->terbit()->select('isf_tokohs.id', 'slug', 'name', 'position', 'photo_url', 'status');
+        }]);
+    }
+
+    /**
+     * Daftar ringkas Sosok Terkait yang sudah terbit untuk tampilan publik (kartu & detail artikel).
+     *
+     * @return array<int, array{id: int, name: string, slug: string, position: string, photoUrl: string|null, to: string}>
+     */
+    public function publicRelatedTokohsPayload(): array
+    {
+        $collection = $this->relationLoaded('relatedTokohs')
+            ? $this->relatedTokohs->filter(fn (Tokoh $t) => $t->status === 'terbit')
+            : $this->relatedTokohs()->terbit()->select('isf_tokohs.id', 'slug', 'name', 'position', 'photo_url', 'status')->get();
+
+        return $collection->map(fn (Tokoh $t) => [
+            'id' => (int) $t->id,
+            'name' => $t->name,
+            'slug' => $t->slug,
+            'position' => $t->position ?? '',
+            'photoUrl' => $t->photo_url ?: null,
+            'to' => '/sosok/' . $t->slug,
+        ])->values()->all();
+    }
+
+    /**
      * Kategori publik artikel (politik | hukum | kebijakan); nilai lama ruu/ekonomi ikut dipetakan.
      */
     public function categoryKey(): ?string
