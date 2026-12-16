@@ -44,6 +44,7 @@ class IsfPageController extends Controller
         'surat-pembaca' => 'Letter',
         'survei' => 'Survey',
         'qris' => 'Qris',
+        'simpan-suka' => 'SimpanSuka',
         'laporan-member' => 'MemberReport',
         'aktifitas' => 'Activity',
         'test-notifikasi' => 'TestNotifikasi',

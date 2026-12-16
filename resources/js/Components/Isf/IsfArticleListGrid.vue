@@ -8,6 +8,7 @@
 import ImagePlaceholder from "./ImagePlaceholder.vue";
 import IsfLink from "./IsfLink.vue";
 import SosokTerkaitLinks from "./SosokTerkaitLinks.vue";
+import CardSaveLikeActions from "./CardSaveLikeActions.vue";
 import { formatDate } from "@/Utils/formatters";
 
 defineProps({
@@ -80,6 +81,13 @@ defineProps({
                                     :items="item.relatedTokoh"
                                     mode="icon"
                                 />
+                                <CardSaveLikeActions
+                                    item-type="artikel"
+                                    :item-id="item.id"
+                                    :item-slug="item.slug"
+                                    :item-to="item.to"
+                                    size="xs"
+                                />
                             </div>
                         </div>
                     </div>
@@ -137,13 +145,22 @@ defineProps({
                             <span class="min-w-0 truncate font-semibold text-neutral-700">
                                 {{ item.author || defaultAuthor }}
                             </span>
-                            <time
-                                v-if="item.publishedAt"
-                                :datetime="item.publishedAt"
-                                class="isf-date shrink-0 font-semibold text-neutral-600"
-                            >
-                                {{ formatDate(item.publishedAt) }}
-                            </time>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <time
+                                    v-if="item.publishedAt"
+                                    :datetime="item.publishedAt"
+                                    class="isf-date shrink-0 font-semibold text-neutral-600"
+                                >
+                                    {{ formatDate(item.publishedAt) }}
+                                </time>
+                                <CardSaveLikeActions
+                                    item-type="artikel"
+                                    :item-id="item.id"
+                                    :item-slug="item.slug"
+                                    :item-to="item.to"
+                                    size="xs"
+                                />
+                            </div>
                         </div>
                     </div>
                 </article>

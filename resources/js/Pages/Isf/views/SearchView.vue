@@ -11,7 +11,7 @@ import { ref, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { searchContent } from "@/api/services/isfPublicService";
 import { formatDate } from "@/Utils/formatters";
-import { IsfLink, SosokTerkaitLinks } from "@/Components/Isf";
+import { IsfLink, SosokTerkaitLinks, CardSaveLikeActions } from "@/Components/Isf";
 
 const route = useRoute();
 const router = useRouter();
@@ -573,6 +573,13 @@ watch(
                                         :items="item.relatedTokoh"
                                         mode="icon"
                                         class="lg:hidden"
+                                    />
+                                    <CardSaveLikeActions
+                                        v-if="item.type === 'artikel' || item.type === 'tokoh' || item.type === 'survei'"
+                                        :item-type="item.type === 'tokoh' ? 'sosok' : item.type"
+                                        :item-id="item.id"
+                                        :item-to="item.to"
+                                        size="xs"
                                     />
                                     <IsfLink
                                         :to="item.to || '/beranda'"

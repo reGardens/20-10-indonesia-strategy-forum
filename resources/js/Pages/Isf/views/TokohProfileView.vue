@@ -10,7 +10,7 @@
  * Jejak Kebijakan; kirim ulasan wajib login (/login?redirect=...).
  */
 import { computed, nextTick, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import {
     IconCheck,
     IconFileText,
@@ -46,8 +46,10 @@ import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
 import { getTokoh } from "@/api/services/isfPublicService";
 import { useIsfContent } from "@/Composables/useIsfContent";
+import { useUrlTab } from "@/Composables/useUrlTab";
 
 const route = useRoute();
+const router = useRouter();
 
 // = sectionPad di BerandaView: section berbingkai perlu padding kecil di mobile, desktop = cellPad Beranda.
 const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
@@ -65,7 +67,10 @@ const skor = computed(() => data.value?.skorSorotan);
 /* ── Indeks Tokoh: Rating & Ulasan (GET/POST /api/isf/tokoh/{slug}/ulasan) ──────────────
  * Tab "Karya" = Jejak Kebijakan (dipindah dari bawah halaman). "Tingkat Kesukaan" = bintang 4–5,
  * "Tidak Suka" = bintang 1–2 (bintang 3 hanya masuk skor & sebaran). Ulasan wajib login. */
-const activeTab = ref("karya");
+const activeTab = useUrlTab("karya", ["karya", "suka", "tidak-suka"], {
+    route,
+    router,
+});
 const ulasan = ref(null);
 const ulasanStatus = ref("loading"); // loading | ready | error
 const reviews = ref([]);

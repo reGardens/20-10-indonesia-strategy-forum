@@ -29,4 +29,13 @@ return [
         'endpoint' => env('FONNTE_ENDPOINT', 'https://api.fonnte.com/send'),
     ],
 
+    // Twilio Native Email API (https://comms.twilio.com/v1/Emails)
+    'twilio_email' => [
+        'account_sid' => env('TWILIO_ACCOUNT_SID'),
+        'auth_token' => env('TWILIO_AUTH_TOKEN'),
+        'api_key' => env('TWILIO_API_KEY'),
+        'api_secret' => env('TWILIO_API_SECRET'),
+        'endpoint' => env('TWILIO_EMAIL_ENDPOINT', 'https://comms.twilio.com/v1/Emails'),
+    ],
+
 ];

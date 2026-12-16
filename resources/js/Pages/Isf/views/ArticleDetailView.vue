@@ -24,6 +24,7 @@ import {
     IsfShareBar,
     SectionHeading,
     SosokTerkaitLinks,
+    CardSaveLikeActions,
 } from "@/Components/Isf";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
@@ -71,6 +72,15 @@ const kategori = computed(() => {
         ...k,
         to: k.rubrikTo || rubrikPathMap[k.key] || k.to,
     };
+});
+
+const sectionLabel = computed(() =>
+    String(kategori.value?.title || article.value?.category || "").trim(),
+);
+const showCategoryKicker = computed(() => {
+    const cat = String(article.value?.category || "").trim().toLowerCase();
+    const sec = sectionLabel.value.toLowerCase();
+    return Boolean(cat && cat !== sec);
 });
 
 // Samakan URL dengan URL kanonis artikel (mis. /artikel/{slug} → /artikel/hukum/{slug}).
@@ -199,10 +209,13 @@ watch(
                         </SectionHeading>
 
                         <header :class="['py-4 lg:py-5', sectionPad]">
-                            <span class="isf-kicker">{{ article.category }}</span>
+                            <span v-if="showCategoryKicker" class="isf-kicker">{{ article.category }}</span>
                             <h1
                                 id="judul-artikel"
-                                class="isf-headline font-headline font-bold mt-1 text-[24px] !leading-none sm:text-[38px] xl:text-[44px]"
+                                :class="[
+                                    'isf-headline font-headline font-bold text-[24px] !leading-none sm:text-[38px] xl:text-[44px]',
+                                    showCategoryKicker ? 'mt-1' : 'mt-0',
+                                ]"
                             >
                                 {{ article.title }}
                             </h1>
@@ -246,10 +259,20 @@ watch(
                                     </time>
                                 </p>
 
-                                <IsfShareBar
-                                    :title="article.title"
-                                    label="Bagikan artikel"
-                                />
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <CardSaveLikeActions
+                                        item-type="artikel"
+                                        :item-id="article.id"
+                                        :item-slug="article.slug"
+                                        :item-to="article.path"
+                                        size="sm"
+                                        show-labels
+                                    />
+                                    <IsfShareBar
+                                        :title="article.title"
+                                        label="Bagikan artikel"
+                                    />
+                                </div>
                             </div>
                             <SosokTerkaitLinks
                                 :items="article.relatedTokoh"
@@ -362,10 +385,26 @@ watch(
                                         class="isf-byline block"
                                         >{{ formatDate(item.publishedAt) }}</time
                                     >
-                                    <SosokTerkaitLinks
-                                        :items="item.relatedTokoh"
-                                        mode="icon"
-                                        class="sm:hidden shrink-0 ml-auto"
+                                    <div class="flex items-center gap-1.5 sm:hidden shrink-0 ml-auto">
+                                        <SosokTerkaitLinks
+                                            :items="item.relatedTokoh"
+                                            mode="icon"
+                                        />
+                                        <CardSaveLikeActions
+                                            item-type="artikel"
+                                            :item-id="item.id"
+                                            :item-slug="item.slug"
+                                            :item-to="item.to"
+                                            size="xs"
+                                        />
+                                    </div>
+                                    <CardSaveLikeActions
+                                        item-type="artikel"
+                                        :item-id="item.id"
+                                        :item-slug="item.slug"
+                                        :item-to="item.to"
+                                        size="xs"
+                                        class="hidden sm:inline-flex shrink-0 ml-auto"
                                     />
                                 </div>
                             </article>

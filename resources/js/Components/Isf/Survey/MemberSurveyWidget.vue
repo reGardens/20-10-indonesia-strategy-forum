@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref, computed } from "vue";
-import { RouterLink } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import {
     IconChartBar,
     IconClock,
@@ -10,10 +10,17 @@ import {
 } from "@tabler/icons-vue";
 import { Tabs } from "@/Components/UI";
 import { getSurveiWidget } from "@/api/services/isfMemberSurveyService";
+import { useUrlTab } from "@/Composables/useUrlTab";
 
+const route = useRoute();
+const router = useRouter();
 const data = ref(null);
 const loading = ref(true);
-const activeTab = ref("belum_diisi");
+const activeTab = useUrlTab("belum_diisi", ["belum_diisi", "draft", "selesai"], {
+    param: "survei_tab",
+    route,
+    router,
+});
 
 async function load() {
     loading.value = true;

@@ -16,6 +16,7 @@ import {
     IsfLink,
     SectionHeading,
     SosokTerkaitLinks,
+    CardSaveLikeActions,
 } from "@/Components/Isf";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
@@ -290,11 +291,20 @@ watch(
                                         {{ lead.readingMinutes }} menit baca
                                     </span>
                                 </span>
-                                <SosokTerkaitLinks
-                                    :items="lead.relatedTokoh"
-                                    mode="icon"
-                                    class="lg:hidden shrink-0 ml-auto"
-                                />
+                                <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+                                    <SosokTerkaitLinks
+                                        :items="lead.relatedTokoh"
+                                        mode="icon"
+                                        class="lg:hidden"
+                                    />
+                                    <CardSaveLikeActions
+                                        item-type="artikel"
+                                        :item-id="lead.id"
+                                        :item-slug="lead.slug"
+                                        :item-to="lead.to"
+                                        size="xs"
+                                    />
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -356,11 +366,20 @@ watch(
                                         class="isf-byline isf-date block"
                                         >{{ formatDate(item.publishedAt) }}</time
                                     >
-                                    <SosokTerkaitLinks
-                                        :items="item.relatedTokoh"
-                                        mode="icon"
-                                        class="lg:hidden shrink-0 ml-auto"
-                                    />
+                                    <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+                                        <SosokTerkaitLinks
+                                            :items="item.relatedTokoh"
+                                            mode="icon"
+                                            class="lg:hidden"
+                                        />
+                                        <CardSaveLikeActions
+                                            item-type="artikel"
+                                            :item-id="item.id"
+                                            :item-slug="item.slug"
+                                            :item-to="item.to"
+                                            size="xs"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </article>

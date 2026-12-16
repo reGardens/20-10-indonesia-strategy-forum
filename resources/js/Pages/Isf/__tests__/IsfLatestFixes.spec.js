@@ -124,6 +124,11 @@ describe("ISF Latest Fixes", { timeout: 60000 }, () => {
         expect(politikLink).not.toBeNull();
         expect(politikLink.querySelector("svg")).toBeNull();
         expect(items[items.length - 1].getAttribute("aria-current")).toBe("page");
+
+        // Label kategori tidak dobel di header artikel jika SectionHeading sudah menampilkan kategori sama
+        const articleHeader = root.querySelector('article[aria-labelledby="judul-artikel"] > header');
+        expect(articleHeader).not.toBeNull();
+        expect(articleHeader.querySelector(".isf-kicker")).toBeNull();
     });
 
     it("IsfHeader menampilkan dropdown submenu, mengunci scroll body saat drawer terbuka, dan men-disable scroll-close", async () => {

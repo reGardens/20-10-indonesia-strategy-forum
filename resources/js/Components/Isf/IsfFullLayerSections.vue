@@ -14,6 +14,7 @@ import SectionHeading from "@/Components/Isf/SectionHeading.vue";
 import ImagePlaceholder from "@/Components/Isf/ImagePlaceholder.vue";
 import IsfLink from "@/Components/Isf/IsfLink.vue";
 import SosokTerkaitLinks from "@/Components/Isf/SosokTerkaitLinks.vue";
+import CardSaveLikeActions from "@/Components/Isf/CardSaveLikeActions.vue";
 
 const props = defineProps({
     sections: {
@@ -549,6 +550,13 @@ const videoData = computed(() => {
                                     mode="icon"
                                     class="lg:hidden"
                                 />
+                                <CardSaveLikeActions
+                                    item-type="artikel"
+                                    :item-id="item.id"
+                                    :item-slug="item.slug"
+                                    :item-to="item.to"
+                                    size="xs"
+                                />
                             </div>
                         </div>
                     </div>
@@ -596,13 +604,22 @@ const videoData = computed(() => {
                     ]"
                 >
                     <!-- Teks di dalam gambar (= kartu Infografik Terbaru) -->
-                    <IsfLink
-                        v-if="hukumLead.imageUrl"
-                        :to="hukumLead.to || '#'"
-                        :class="[
-                            linkClass,
-                            'group relative block min-w-0 overflow-hidden bg-isf-navy',
-                        ]"
+                    <div v-if="hukumLead.imageUrl" class="relative min-w-0">
+                        <CardSaveLikeActions
+                            item-type="artikel"
+                            :item-id="hukumLead.id"
+                            :item-slug="hukumLead.slug"
+                            :item-to="hukumLead.to"
+                            size="xs"
+                            variant="dark"
+                            class="absolute top-2.5 right-2.5 z-10"
+                        />
+                        <IsfLink
+                            :to="hukumLead.to || '#'"
+                            :class="[
+                                linkClass,
+                                'group relative block min-w-0 overflow-hidden bg-isf-navy',
+                            ]"
                         ><ImagePlaceholder
                             :label="hukumLead.title"
                             :src="hukumLead.imageUrl"
@@ -635,8 +652,8 @@ const videoData = computed(() => {
                             >
                                 {{ formatDate(hukumLead.publishedAt) }}
                             </time>
-                        </div></IsfLink
-                    >
+                        </div></IsfLink>
+                    </div>
                     <template v-else>
                         <span
                             v-if="hukumLead.displayKicker"
@@ -656,13 +673,22 @@ const videoData = computed(() => {
                                 {{ hukumLead.title }}
                             </IsfLink>
                         </h3>
-                        <time
-                            v-if="hukumLead.publishedAt"
-                            :datetime="hukumLead.publishedAt"
-                            class="isf-byline isf-date mt-2 block border-t border-neutral-200 pt-1.5"
-                        >
-                            {{ formatDate(hukumLead.publishedAt) }}
-                        </time>
+                        <div class="mt-2 flex items-center justify-between gap-2 border-t border-neutral-200 pt-1.5">
+                            <time
+                                v-if="hukumLead.publishedAt"
+                                :datetime="hukumLead.publishedAt"
+                                class="isf-byline isf-date block"
+                            >
+                                {{ formatDate(hukumLead.publishedAt) }}
+                            </time>
+                            <CardSaveLikeActions
+                                item-type="artikel"
+                                :item-id="hukumLead.id"
+                                :item-slug="hukumLead.slug"
+                                :item-to="hukumLead.to"
+                                size="xs"
+                            />
+                        </div>
                     </template>
                 </article>
 
@@ -734,11 +760,20 @@ const videoData = computed(() => {
                                     >
                                         {{ formatDate(item.publishedAt) }}
                                     </time>
-                                    <SosokTerkaitLinks
-                                        :items="item.relatedTokoh"
-                                        mode="icon"
-                                        class="lg:hidden shrink-0"
-                                    />
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <SosokTerkaitLinks
+                                            :items="item.relatedTokoh"
+                                            mode="icon"
+                                            class="lg:hidden"
+                                        />
+                                        <CardSaveLikeActions
+                                            item-type="artikel"
+                                            :item-id="item.id"
+                                            :item-slug="item.slug"
+                                            :item-to="item.to"
+                                            size="xs"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -803,57 +838,75 @@ const videoData = computed(() => {
                                     >
                                         {{ formatDate(item.publishedAt) }}
                                     </time>
-                                    <SosokTerkaitLinks
-                                        :items="item.relatedTokoh"
-                                        mode="icon"
-                                        class="shrink-0"
-                                    />
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <SosokTerkaitLinks
+                                            :items="item.relatedTokoh"
+                                            mode="icon"
+                                        />
+                                        <CardSaveLikeActions
+                                            item-type="artikel"
+                                            :item-id="item.id"
+                                            :item-slug="item.slug"
+                                            :item-to="item.to"
+                                            size="xs"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Desktop (lg+): Teks di dalam gambar tanpa description, tanggal di bawah judul -->
-                        <div class="hidden lg:block">
-                            <IsfLink
-                                v-if="item.imageUrl"
-                                :to="item.to || '#'"
-                                :class="[
-                                    linkClass,
-                                    'group relative block min-w-0 overflow-hidden bg-isf-navy',
-                                ]"
-                                ><ImagePlaceholder
-                                    :label="item.title"
-                                    :src="item.imageUrl"
-                                    aspect="card"
-                                    bare
-                                    class="transition-transform duration-500 group-hover:scale-[1.03]"
+                        <div class="hidden lg:block relative">
+                            <template v-if="item.imageUrl">
+                                <CardSaveLikeActions
+                                    item-type="artikel"
+                                    :item-id="item.id"
+                                    :item-slug="item.slug"
+                                    :item-to="item.to"
+                                    size="xs"
+                                    variant="dark"
+                                    class="absolute top-2 right-2 z-10"
                                 />
-                                <div
-                                    class="pointer-events-none absolute inset-0 flex flex-col justify-end overflow-hidden bg-gradient-to-t from-black/90 via-black/55 to-transparent p-3 xl:p-4"
+                                <IsfLink
+                                    :to="item.to || '#'"
+                                    :class="[
+                                        linkClass,
+                                        'group relative block min-w-0 overflow-hidden bg-isf-navy',
+                                    ]"
+                                    ><ImagePlaceholder
+                                        :label="item.title"
+                                        :src="item.imageUrl"
+                                        aspect="card"
+                                        bare
+                                        class="transition-transform duration-500 group-hover:scale-[1.03]"
+                                    />
+                                    <div
+                                        class="pointer-events-none absolute inset-0 flex flex-col justify-end overflow-hidden bg-gradient-to-t from-black/90 via-black/55 to-transparent p-3 xl:p-4"
+                                    >
+                                        <span
+                                            v-if="item.displayKicker"
+                                            class="isf-kicker block leading-none !text-[#f87171]"
+                                        >
+                                            {{ item.displayKicker }}
+                                        </span>
+                                        <h3
+                                            :class="[
+                                                'isf-headline text-[17px] leading-[1.15] !text-white line-clamp-3 xl:text-[19px]',
+                                                item.displayKicker ? 'mt-0.5' : '',
+                                            ]"
+                                        >
+                                            {{ item.title }}
+                                        </h3>
+                                        <time
+                                            v-if="item.publishedAt"
+                                            :datetime="item.publishedAt"
+                                            class="isf-byline isf-date mt-1 block !text-neutral-200"
+                                        >
+                                            {{ formatDate(item.publishedAt) }}
+                                        </time>
+                                    </div></IsfLink
                                 >
-                                    <span
-                                        v-if="item.displayKicker"
-                                        class="isf-kicker block leading-none !text-[#f87171]"
-                                    >
-                                        {{ item.displayKicker }}
-                                    </span>
-                                    <h3
-                                        :class="[
-                                            'isf-headline text-[17px] leading-[1.15] !text-white line-clamp-3 xl:text-[19px]',
-                                            item.displayKicker ? 'mt-0.5' : '',
-                                        ]"
-                                    >
-                                        {{ item.title }}
-                                    </h3>
-                                    <time
-                                        v-if="item.publishedAt"
-                                        :datetime="item.publishedAt"
-                                        class="isf-byline isf-date mt-1 block !text-neutral-200"
-                                    >
-                                        {{ formatDate(item.publishedAt) }}
-                                    </time>
-                                </div></IsfLink
-                            >
+                            </template>
                             <template v-else>
                                 <span
                                     v-if="item.displayKicker"
@@ -978,6 +1031,13 @@ const videoData = computed(() => {
                                     :items="item.relatedTokoh"
                                     mode="icon"
                                     class="lg:hidden"
+                                />
+                                <CardSaveLikeActions
+                                    item-type="artikel"
+                                    :item-id="item.id"
+                                    :item-slug="item.slug"
+                                    :item-to="item.to"
+                                    size="xs"
                                 />
                             </div>
                         </div>

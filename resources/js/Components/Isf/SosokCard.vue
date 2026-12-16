@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { IconUser } from '@tabler/icons-vue'
+import CardSaveLikeActions from '@/Components/Isf/CardSaveLikeActions.vue'
 
 const props = defineProps({
   tokoh: {
@@ -116,15 +117,25 @@ const roleCategoryBadges = computed(() => {
           <span v-if="tokoh.summary_analysis || tokoh.teaser" class="text-neutral-500">{{ tokoh.summary_analysis || tokoh.teaser }}</span>
         </p>
 
-        <!-- Issues Tags -->
-        <div v-if="tokoh.issues && tokoh.issues.length" class="flex flex-wrap gap-1 sm:gap-1.5 mt-2 sm:mt-3.5">
-          <span
-            v-for="isu in tokoh.issues.slice(0, 3)"
-            :key="isu"
-            class="px-1.5 sm:px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-[9px] sm:text-[10px] font-ui tabular-nums text-neutral-600 dark:text-neutral-400 capitalize"
-          >
-            #{{ isu }}
-          </span>
+        <!-- Issues Tags & Member Save/Like Actions -->
+        <div class="flex items-end justify-between gap-2 mt-2 sm:mt-3.5">
+          <div v-if="tokoh.issues && tokoh.issues.length" class="flex flex-wrap gap-1 sm:gap-1.5">
+            <span
+              v-for="isu in tokoh.issues.slice(0, 3)"
+              :key="isu"
+              class="px-1.5 sm:px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-[9px] sm:text-[10px] font-ui tabular-nums text-neutral-600 dark:text-neutral-400 capitalize"
+            >
+              #{{ isu }}
+            </span>
+          </div>
+          <CardSaveLikeActions
+            item-type="sosok"
+            :item-id="tokoh.id"
+            :item-slug="tokoh.slug"
+            :item-to="targetUrl"
+            size="xs"
+            class="ml-auto"
+          />
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { SURVEY_CHART_PALETTE } from '@/Utils/surveyChartOption'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
+import { useUrlTab } from '@/Composables/useUrlTab'
 import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -209,7 +210,7 @@ const CHART_TEMPLATE_TABS = [
   { key: 'overall', label: 'Template Keseluruhan' },
   { key: 'segments', label: 'Template Multi-Segmen' },
 ]
-const activeChartTemplateTab = ref('custom')
+const activeChartTemplateTab = useUrlTab('custom', ['custom', 'overall', 'segments'], { param: 'chart_tab' })
 const chartSegments = ref([])
 
 const loading = ref(false)

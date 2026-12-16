@@ -48,7 +48,8 @@ class HandleInertiaRequests extends Middleware
                     'feature_permissions' => $request->user()->featurePermissions(),
                     // Data profil penulis member jika tercantum di akun pengguna
                     'author_role' => $request->user()->author_role ?? ($request->user()->hasRole('member') ? 'Member ISF' : null),
-                    'author_avatar' => $request->user()->author_avatar ?? $request->user()->avatar ?? null,
+                    'author_avatar' => $request->user()->avatar_url ?? $request->user()->author_avatar ?? $request->user()->avatar ?? null,
+                    'avatar_url' => $request->user()->avatar_url ?? null,
                 ] : null,
             ],
             'flash' => [

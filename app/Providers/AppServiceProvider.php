@@ -58,5 +58,50 @@ class AppServiceProvider extends ServiceProvider
         if (str_contains(request()->url(), 'trycloudflare.com') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')) {
             \Illuminate\Support\Facades\URL::forceScheme('https');
         }
+
+        \Illuminate\Support\Facades\Mail::extend('twilio', function () {
+            $username = (string) (config('services.twilio_email.api_key') ?: config('services.twilio_email.account_sid') ?: '');
+            $secret = (string) (config('services.twilio_email.api_secret') ?: config('services.twilio_email.auth_token') ?: '');
+            $endpoint = (string) config('services.twilio_email.endpoint', 'https://comms.twilio.com/v1/Emails');
+
+            return new \App\Mail\Transports\TwilioEmailTransport($username, $secret, $endpoint);
+        });
+
+        $observedModels = [
+            \App\Models\User::class,
+            \App\Models\Isf\Article::class,
+            \App\Models\Isf\Letter::class,
+            \App\Models\Isf\TokohReview::class,
+            \App\Models\Isf\SurveyResponse::class,
+            \App\Models\Isf\MemberReport::class,
+            \App\Models\Isf\MemberInteraction::class,
+            \App\Models\Isf\Tokoh::class,
+            \App\Models\Isf\KategoriLembaga::class,
+            \App\Models\Isf\Survey::class,
+            \App\Models\Isf\Infographic::class,
+            \App\Models\Isf\Banner::class,
+            \App\Models\Isf\Category::class,
+            \App\Models\Isf\Alert::class,
+            \App\Models\Isf\Briefing::class,
+            \App\Models\Isf\PolicyBrief::class,
+            \App\Models\Isf\PolicySector::class,
+            \App\Models\Isf\PolicyTracker::class,
+            \App\Models\Isf\DatabasePeraturan::class,
+            \App\Models\Isf\LegalGlossary::class,
+            \App\Models\Isf\LegalTerm::class,
+            \App\Models\Isf\CaseTimeline::class,
+            \App\Models\Isf\CaseEvent::class,
+            \App\Models\Isf\ParliamentSeat::class,
+            \App\Models\Isf\Chart::class,
+            \App\Models\Isf\PublicQuote::class,
+            \App\Models\Isf\ReaderPoll::class,
+            \App\Models\Isf\Ad::class,
+            \App\Models\Isf\Qris::class,
+            \App\Models\Isf\Setting::class,
+        ];
+
+        foreach ($observedModels as $modelClass) {
+            $modelClass::observe(\App\Observers\IsfActivityObserver::class);
+        }
     }
 }

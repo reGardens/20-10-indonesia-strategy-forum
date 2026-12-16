@@ -30,6 +30,7 @@ import { logout } from "@/api/services/isfSessionService";
 import { searchContent, getNavigation } from "@/api/services/isfPublicService";
 import { syncDynamicRubrikRoutes } from "@/router/dynamicRubrikRoutes";
 import { useIsfSession } from "@/Composables/useIsfSession";
+import { useMemberInteractions } from "@/Composables/useMemberInteractions";
 import IsfProfileMenu from "@/Components/Isf/IsfProfileMenu.vue";
 import IsfNotificationMenu from "@/Components/Isf/IsfNotificationMenu.vue";
 import WhatsAppVerifyDialog from "@/Components/Isf/WhatsAppVerifyDialog.vue";
@@ -57,7 +58,8 @@ const isMemberRoute = computed(() => Boolean(route?.path?.startsWith("/anggota")
 /* Status login sebenarnya (sesi Laravel). Login → avatar + nama + Keluar di semua halaman publik. */
 // State bersama (useIsfSession): langsung benar dari data server (window.__ISF_SESSION__),
 // tidak di-reset saat header di-mount ulang ketika pindah halaman → tidak ada "Login" sekejap.
-const { session: sessionUser, isLoggedIn, ensureLoaded: loadSession, updateWhatsApp } = useIsfSession();
+const { session: sessionUser, isLoggedIn, ensureLoaded: loadSession, updateWhatsApp, clearSession } = useIsfSession();
+const { reset: resetMemberInteractions } = useMemberInteractions();
 
 // Issue #42: alert & dialog "perbarui Nomor WhatsApp" untuk user login yang nomornya kosong/belum terverifikasi.
 const whatsappStatus = computed(() => {
@@ -75,9 +77,33 @@ async function handleLogout() {
     try {
         await logout();
     } catch {
-        // tetap muat ulang: halaman akan menampilkan status sesi terbaru dari server
+        // tetap bersihkan status sesi agar halaman mengikuti status terbaru
+    } finally {
+        loggingOut.value = false;
     }
-    // Muat ulang penuh agar shell blade, header, dan data per-sesi (mis. form ulasan) ikut ter-reset.
+
+    if (typeof closeMenu === "function") {
+        closeMenu();
+    } else if (typeof menuOpen !== "undefined") {
+        menuOpen.value = false;
+    }
+
+    // Untuk rute ber-middleware auth di Laravel (/anggota, /member/dashboard),
+    // reload akan me-redirect ke /login; reset state secara in-place agar tetap di halaman ini.
+    const currentPath = route?.path || "";
+    if (
+        currentPath === "/anggota" ||
+        currentPath.startsWith("/anggota/") ||
+        currentPath === "/member" ||
+        currentPath === "/member/dashboard"
+    ) {
+        clearSession?.();
+        resetMemberInteractions?.();
+        return;
+    }
+
+    // Muat ulang penuh agar shell blade, header, dan data per-sesi (mis. form ulasan) ikut ter-reset
+    // sambil tetap berada di halaman saat ini tanpa redirect.
     window.location.reload();
 }
 
@@ -643,6 +669,7 @@ defineExpose({
                         <IsfProfileMenu
                             :name="sessionUser.name"
                             :initials="memberInitials"
+                            :avatar-url="sessionUser.avatar_url"
                             :logging-out="loggingOut"
                             :whatsapp-status="whatsappStatus"
                             @logout="handleLogout"
@@ -748,8 +775,11 @@ defineExpose({
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-800 pt-3">
                     <div class="flex items-center gap-4">
                         <template v-if="isLoggedIn">
-                            <router-link to="/anggota" :class="['flex items-center gap-2 font-ui text-[12px] font-bold text-white hover:text-isf-red transition-colors', focusRing]">
-                                <span class="inline-flex h-6 w-6 items-center justify-center rounded-xs bg-isf-red text-[10px] font-bold text-white">{{ memberInitials }}</span>
+                            <router-link :to="{ path: '/anggota', query: { tab: 'profil' } }" :class="['flex items-center gap-2 font-ui text-[12px] font-bold text-white hover:text-isf-red transition-colors', focusRing]">
+                                <span class="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-xs bg-isf-red text-[10px] font-bold text-white">
+                                    <img v-if="sessionUser.avatar_url" :src="sessionUser.avatar_url" :alt="sessionUser.name" class="h-full w-full object-cover" />
+                                    <span v-else>{{ memberInitials }}</span>
+                                </span>
                                 <span>{{ sessionUser.name || "Portal Anggota" }}</span>
                             </router-link>
                             <template v-if="isLoggedIn">

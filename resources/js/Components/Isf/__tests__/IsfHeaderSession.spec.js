@@ -138,4 +138,25 @@ describe("IsfHeader — status login", { timeout: 90000 }, () => {
         expect(root.querySelector('a[href^="/login"]')).not.toBeNull();
         expect(root.querySelector('[data-testid="profile-menu-trigger"]')).toBeNull();
     });
+
+    it("klik Keluar di menu saat di /anggota membersihkan sesi di tempat tanpa reload/redirect ke login", async () => {
+        window.__ISF_SESSION__ = { authenticated: true, name: "Rina Kartika" };
+        const reload = vi.fn();
+        const original = window.location;
+        Object.defineProperty(window, "location", { configurable: true, value: { ...original, reload } });
+        try {
+            const root = await renderAt("/anggota");
+            click(root.querySelector('[data-testid="profile-menu-trigger"]'));
+            await nextTick();
+            click(document.querySelector('[data-testid="header-logout"]'));
+            await new Promise((r) => setTimeout(r, 0));
+            await nextTick();
+            expect(logoutSpy).toHaveBeenCalledTimes(1);
+            expect(reload).not.toHaveBeenCalled();
+            expect(root.querySelector('[data-testid="profile-menu-trigger"]')).toBeNull();
+            expect(root.querySelector('a[href^="/login"]')).not.toBeNull();
+        } finally {
+            Object.defineProperty(window, "location", { configurable: true, value: original });
+        }
+    });
 });

@@ -124,6 +124,7 @@ export const cmsResources = {
     },
     survei: createCmsResource("survei"),
     qris: createCmsResource("qris"),
+    simpanSuka: createCmsResource("simpan-suka"),
     laporanMember: createCmsResource("laporan-member"),
     iklan: {
         ...createCmsResource("iklan"),

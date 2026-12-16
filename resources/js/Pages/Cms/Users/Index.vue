@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import axios from "axios";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
@@ -28,6 +28,17 @@ const props = defineProps({
 
 const inertiaPage = usePage();
 const authUserId = computed(() => inertiaPage.props.auth?.user?.id);
+const brokenAvatarIds = ref({});
+
+function userInitials(name) {
+    const clean = String(name || "").trim();
+    if (!clean) return "?";
+    const parts = clean.split(/\s+/);
+    if (parts.length >= 2) {
+        return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
+    }
+    return clean.slice(0, 2).toUpperCase();
+}
 
 const {
     selectionMode,
@@ -182,6 +193,7 @@ function formatDate(dateString) {
                                 <span>#</span>
                             </div>
                         </TableHead>
+                        <TableHead class="w-16 text-center text-xs">Foto</TableHead>
                         <TableHead class="text-xs min-w-[180px] sm:min-w-[200px]">{{ t("users.name") }}</TableHead>
                         <TableHead class="text-xs">{{ t("users.email") }}</TableHead>
                         <TableHead class="text-xs">{{ t("users.role") }}</TableHead>
@@ -192,7 +204,7 @@ function formatDate(dateString) {
                 </TableHeader>
                 <TableBody>
                     <TableRow v-if="users.data.length === 0">
-                        <TableCell colspan="7" class="h-32 text-center text-xs text-muted-foreground">
+                        <TableCell colspan="8" class="h-32 text-center text-xs text-muted-foreground">
                             <div class="flex flex-col items-center justify-center gap-1.5">
                                 <IconComponent name="Users" :size="24" class="text-muted-foreground/60" />
                                 <span>{{ t("common.no_data") }}</span>
@@ -215,6 +227,23 @@ function formatDate(dateString) {
                                     @change="toggleRow(user.id)"
                                 />
                                 <span>{{ ((users.current_page || 1) - 1) * (users.per_page || 10) + idx + 1 }}</span>
+                            </div>
+                        </TableCell>
+                        <TableCell class="py-2.5 px-2 text-center">
+                            <div class="w-10 h-10 rounded-md overflow-hidden border border-border bg-muted/60 mx-auto flex items-center justify-center shrink-0 shadow-2xs">
+                                <img
+                                    v-if="user.avatar_url && !brokenAvatarIds[user.id]"
+                                    :src="user.avatar_url"
+                                    :alt="user.name"
+                                    class="w-full h-full object-cover"
+                                    @error="brokenAvatarIds[user.id] = true"
+                                />
+                                <span
+                                    v-else
+                                    class="text-xs font-bold uppercase text-muted-foreground"
+                                >
+                                    {{ userInitials(user.name) }}
+                                </span>
                             </div>
                         </TableCell>
                         <TableCell class="font-medium text-xs">

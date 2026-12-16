@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Isf\Cms\InfographicController;
 use App\Http\Controllers\Api\Isf\Cms\LegalGlossaryController;
 use App\Http\Controllers\Api\Isf\Cms\LegalTermController;
 use App\Http\Controllers\Api\Isf\Cms\MediaUploadController;
+use App\Http\Controllers\Api\Isf\Cms\MemberInteractionController as CmsMemberInteractionController;
 use App\Http\Controllers\Api\Isf\Cms\MemberReportController;
 use App\Http\Controllers\Api\Isf\Cms\ParliamentSeatController;
 use App\Http\Controllers\Api\Isf\Cms\PolicyBriefController;
@@ -28,6 +29,7 @@ use App\Http\Controllers\Api\Isf\Cms\LetterController;
 use App\Http\Controllers\Api\Isf\Cms\SurveyController;
 use App\Http\Controllers\Api\Isf\Cms\SettingController;
 use App\Http\Controllers\Api\Isf\Cms\TokohController;
+use App\Http\Controllers\Api\Isf\MemberInteractionController;
 use App\Http\Controllers\Api\Isf\MemberSurveyController;
 use App\Http\Controllers\Api\Isf\PublicAdController;
 use App\Http\Controllers\Api\Isf\PublicContentController;
@@ -57,6 +59,12 @@ Route::middleware(['web'])->prefix('isf')->group(function () {
     });
     // Riwayat Kegiatan Member (Artikel/Naskah, Rating Tokoh, Survei, Laporan)
     Route::middleware(['auth'])->get('/member/activities', [SessionController::class, 'activities'])->name('api.isf.member.activities');
+    // Save & Like Member pada Artikel, Sosok, Survei
+    Route::middleware(['auth'])->prefix('/member/interactions')->group(function () {
+        Route::get('/summary', [MemberInteractionController::class, 'summary'])->name('api.isf.member.interactions.summary');
+        Route::get('/', [MemberInteractionController::class, 'index'])->name('api.isf.member.interactions.index');
+        Route::post('/toggle', [MemberInteractionController::class, 'toggle'])->middleware('throttle:60,1')->name('api.isf.member.interactions.toggle');
+    });
     // Nomor WhatsApp Aktif milik user login + verifikasi OTP (Issue #42).
     Route::middleware(['auth', 'throttle:10,1'])->prefix('/me/whatsapp')->group(function () {
         Route::put('/', [WhatsAppVerificationController::class, 'update'])->name('api.isf.me.whatsapp.update');
@@ -247,6 +255,10 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->parameters(['survei' => 'survei'])->middleware('feature:survei');
     Route::apiResource('qris', QrisController::class)
         ->parameters(['qris' => 'qris'])->middleware('feature:qris');
+    Route::get('simpan-suka', [CmsMemberInteractionController::class, 'index'])
+        ->middleware('feature:simpan_suka')->name('simpan-suka.index');
+    Route::delete('simpan-suka/{memberInteraction}', [CmsMemberInteractionController::class, 'destroy'])
+        ->whereNumber('memberInteraction')->middleware('feature:simpan_suka')->name('simpan-suka.destroy');
 
     Route::get('/pengaturan-halaman', [SettingController::class, 'show'])
         ->middleware('feature:pengaturan_halaman')->name('pengaturan-halaman.show');

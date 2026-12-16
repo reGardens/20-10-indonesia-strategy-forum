@@ -133,7 +133,8 @@
                     </svg>
                 </button>
                 {{-- = pemicu IsfProfileMenu (menu nama + Keluar dibuka oleh Vue) --}}
-                <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Menu akun {{ $isfMemberName }}" title="{{ $isfMemberName }}" class="inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xs bg-isf-red text-[10px] sm:text-xs font-bold text-white tracking-wider shadow-xs">{{ $isfMemberInitials }}</button>
+                @php $isfAvatarUrl = $isfAuthUser?->avatar_url ? (string) $isfAuthUser->avatar_url : ''; @endphp
+                <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Menu akun {{ $isfMemberName }}" title="{{ $isfMemberName }}" class="inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center overflow-hidden rounded-xs bg-isf-red text-[10px] sm:text-xs font-bold text-white tracking-wider shadow-xs">@if($isfAvatarUrl)<img src="{{ $isfAvatarUrl }}" alt="{{ $isfMemberName }}" class="h-full w-full object-cover" />@else{{ $isfMemberInitials }}@endif</button>
                 @else
                 <a href="/login" class="isf-ssr-login whitespace-nowrap font-ui text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] rounded-md border border-white/30 px-2.5 py-1 text-white sm:inline shadow-2xs" style="font-family: 'DINish', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.3); padding: 4px 10px; color: #ffffff; text-decoration: none;">Masuk</a>
                 @endif

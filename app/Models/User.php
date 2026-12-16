@@ -39,6 +39,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'surat_pembaca',
         'survei',
         'qris',
+        'simpan_suka',
     ];
 
     public const CRUD_ACTIONS = ['create', 'edit', 'delete'];
@@ -59,6 +60,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'first_name',
         'last_name',
         'whatsapp',
+        'avatar_url',
         'age_verified',
         'email',
         'email_verified_at',
@@ -405,5 +407,13 @@ class User extends Authenticatable implements MustVerifyEmail
     public function articles(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(\App\Models\Isf\Article::class, 'user_id');
+    }
+
+    /**
+     * Kirim notifikasi email reset kata sandi dengan template bermerek ISF.
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new \App\Notifications\IsfResetPasswordNotification($token));
     }
 }

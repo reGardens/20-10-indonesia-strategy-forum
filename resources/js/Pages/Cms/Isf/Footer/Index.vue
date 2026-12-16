@@ -5,6 +5,7 @@ import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { footerService, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError, confirmAction } from '@/Composables/useAlert'
 import { useFeaturePermission } from '@/Composables/useFeaturePermission'
+import { useUrlTab } from '@/Composables/useUrlTab'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import {
@@ -29,7 +30,11 @@ const { canEdit } = useFeaturePermission('pengaturan_halaman')
 const loading = ref(true)
 const loadError = ref('')
 const saving = ref(false)
-const activeTab = ref('syarat-ketentuan') // 'syarat-ketentuan' | 'privacy-policy' | 'contact-us'
+const activeTab = useUrlTab('syarat-ketentuan', [
+  'syarat-ketentuan',
+  'privacy-policy',
+  'contact-us',
+]) // 'syarat-ketentuan' | 'privacy-policy' | 'contact-us'
 const FOOTER_TABS = [
   { key: 'syarat-ketentuan', label: 'Syarat & Ketentuan' },
   { key: 'privacy-policy', label: 'Kebijakan Privasi' },

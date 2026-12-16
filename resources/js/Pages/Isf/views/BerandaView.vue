@@ -1,6 +1,7 @@
 <script setup>
 /** Public front page driven by GET /api/isf/beranda (Politico-style 3-column module). */
 import { computed, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import {
     BerandaSkeleton,
     CategoryLabel,
@@ -16,6 +17,7 @@ import {
     SectionHeading,
     SimpleBarChart,
     SosokTerkaitLinks,
+    CardSaveLikeActions,
 } from "@/Components/Isf";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { BERANDA_BANNER_DUMMY } from "@/Pages/Isf/data/berandaBannerDummy";
@@ -29,7 +31,10 @@ import {
 } from "@/api/services/isfPublicService";
 import { useIsfContent } from "@/Composables/useIsfContent";
 import { useIsfPopupQueue } from "@/Composables/useIsfPopupQueue";
+import { useUrlTab } from "@/Composables/useUrlTab";
 
+const route = useRoute();
+const router = useRouter();
 const { data, status, load } = useIsfContent(getBeranda);
 onMounted(load);
 const topBar = computed(() => data.value?.topBar);
@@ -73,7 +78,11 @@ const terkini = computed(() => data.value?.terkini || []);
 const sections = computed(() => data.value?.sections || {});
 const latestNews = computed(() => terkini.value.slice(0, 3));
 const topRankList = computed(() => data.value?.topRank || []);
-const activeMediaTab = ref("popular");
+const activeMediaTab = useUrlTab("popular", ["popular", "latest"], {
+    param: "media_tab",
+    route,
+    router,
+});
 
 // Iklan dari tabel isf_ads (GET /api/isf/ads): spanduk dipilih acak tiap halaman dibuka,
 // popup = antrean urut CMS dengan frequency capping (useIsfPopupQueue). Tidak ada iklan → slot "ADS".
@@ -484,11 +493,20 @@ function showInfografikCategory(item) {
                                                     baca</template
                                                 >
                                             </span>
-                                            <SosokTerkaitLinks
-                                                :items="hero.relatedTokoh"
-                                                mode="icon"
-                                                class="lg:hidden shrink-0 ml-auto"
-                                            />
+                                            <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+                                                <SosokTerkaitLinks
+                                                    :items="hero.relatedTokoh"
+                                                    mode="icon"
+                                                    class="lg:hidden"
+                                                />
+                                                <CardSaveLikeActions
+                                                    item-type="artikel"
+                                                    :item-id="hero.id"
+                                                    :item-slug="hero.slug"
+                                                    :item-to="hero.to"
+                                                    size="xs"
+                                                />
+                                            </div>
                                         </div>
                                         <SosokTerkaitLinks
                                             :items="hero.relatedTokoh"
@@ -538,7 +556,7 @@ function showInfografikCategory(item) {
                                     :class="[
                                         'cursor-pointer py-2 lg:py-2.5 text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px]',
                                         activeMediaTab === 'popular'
-                                            ? 'border-isf-red text-neutral-900 font-extrabold'
+                                            ? 'border-isf-red text-neutral-900'
                                             : 'border-transparent text-neutral-500 hover:text-neutral-800',
                                     ]"
                                 >
@@ -550,7 +568,7 @@ function showInfografikCategory(item) {
                                     :class="[
                                         'cursor-pointer py-2 lg:py-2.5 text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px]',
                                         activeMediaTab === 'latest'
-                                            ? 'border-isf-red text-neutral-900 font-extrabold'
+                                            ? 'border-isf-red text-neutral-900'
                                             : 'border-transparent text-neutral-500 hover:text-neutral-800',
                                     ]"
                                 >

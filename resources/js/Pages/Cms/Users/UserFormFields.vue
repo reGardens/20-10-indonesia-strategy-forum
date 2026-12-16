@@ -17,6 +17,7 @@ import {
     CardContent,
 } from "@/Components/UI";
 import IconComponent from "@/Components/IconComponent/IconComponent.vue";
+import ImageUploadTab from "@/Components/Cms/ImageUploadTab.vue";
 
 const props = defineProps({
     form: { type: Object, required: true },
@@ -166,6 +167,25 @@ function validateEmailOnBlur() {
                             {{ form.errors.role }}
                         </p>
                     </div>
+                </div>
+            </fieldset>
+
+            <!-- Foto Profil Pengguna -->
+            <fieldset class="space-y-4">
+                <legend class="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground pb-2 border-b border-border w-full">
+                    Foto Profil (Opsional)
+                </legend>
+
+                <div class="space-y-1.5">
+                    <ImageUploadTab
+                        v-model="form.avatar_url"
+                        aspect-class="aspect-square"
+                        placeholder="https://example.com/foto-profil.jpg"
+                        preview-label="Pratinjau Foto Profil"
+                    />
+                    <p v-if="form.errors.avatar_url" class="text-xs text-destructive mt-1">
+                        {{ form.errors.avatar_url }}
+                    </p>
                 </div>
             </fieldset>
 

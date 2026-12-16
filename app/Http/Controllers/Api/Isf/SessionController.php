@@ -20,9 +20,14 @@ class SessionController extends Controller
     {
         $user = $request->user();
 
-        $payload = $user
-            ? ['authenticated' => true, 'name' => (string) $user->name, 'initials' => self::initials((string) $user->name)] + self::whatsapp($user)
-            : ['authenticated' => false, 'name' => null, 'initials' => null];
+        if ($user) {
+            $payload = ['authenticated' => true, 'name' => (string) $user->name, 'initials' => self::initials((string) $user->name)] + self::whatsapp($user);
+            if (! empty($user->avatar_url)) {
+                $payload['avatar_url'] = (string) $user->avatar_url;
+            }
+        } else {
+            $payload = ['authenticated' => false, 'name' => null, 'initials' => null];
+        }
 
         return response()->json($payload)->header('Cache-Control', 'no-store, private');
     }
@@ -70,16 +75,19 @@ class SessionController extends Controller
                 'whatsapp' => (string) ($user->whatsapp ?? ''),
                 'whatsappDisplay' => WhatsAppNumber::display($user->whatsapp),
                 'whatsappVerified' => (bool) $user->whatsapp_verified_at,
+                'avatar_url' => $user->avatar_url ? (string) $user->avatar_url : null,
                 'initials' => self::initials((string) $user->name),
                 'roles' => $roles,
                 'role_label' => $roleLabel,
+                'features' => method_exists($user, 'features') ? $user->features() : [],
+                'crud_permissions' => method_exists($user, 'featurePermissions') ? $user->featurePermissions() : [],
                 'created_at' => $user->created_at ? $user->created_at->format('d M Y') : date('d M Y'),
             ],
         ])->header('Cache-Control', 'no-store, private');
     }
 
     /**
-     * GET /api/isf/member/activities — Riwayat kegiatan komprehensif member (artikel/naskah, rating tokoh, survei, dan laporan).
+     * GET /api/isf/member/activities — Activity log komprehensif (semua create, edit berulang, dan delete terekam).
      */
     public function activities(Request $request): JsonResponse
     {
@@ -88,111 +96,141 @@ class SessionController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        // 1. Artikel / Naskah yang ditulis pengguna (gabungkan isf_letters & isf_articles agar admin/super-admin maupun member selalu update)
-        $seenSlugs = [];
-        $letters = \App\Models\Isf\Letter::where('user_id', $user->id)
-            ->orderByDesc('created_at')
-            ->take(100)
-            ->get()
-            ->map(function ($l) use (&$seenSlugs) {
-                if ($l->slug) {
-                    $seenSlugs[$l->slug] = true;
-                }
-                return [
-                    'id' => $l->id,
-                    'title' => $l->title,
-                    'category' => $l->category ?: 'Opini',
-                    'moderation_status' => $l->moderation_status ?: 'pending',
-                    'moderation_notes' => $l->moderation_notes,
-                    'created_at' => $l->created_at ? $l->created_at->format('d M Y, H:i') : null,
-                    'timestamp' => $l->created_at ? $l->created_at->timestamp : 0,
-                    'url' => $l->link_url ?: ($l->moderation_status === 'disetujui' ? '/artikel/' . ($l->category ?: 'opini') . '/' . $l->slug : '/cms/artikel'),
-                ];
-            });
+        $isSuperAdmin = $user->hasRole('super-admin');
+        $isAdmin = ! $isSuperAdmin && $user->hasRole('admin');
+        $allowedUserIds = null;
+        if ($isAdmin) {
+            $memberIds = \App\Models\User::role('member')->pluck('id')->all();
+            $allowedUserIds = array_values(array_unique(array_merge([$user->id], $memberIds)));
+        } elseif (! $isSuperAdmin) {
+            $allowedUserIds = [$user->id];
+        }
 
-        $cmsArticles = \App\Models\Isf\Article::where('user_id', $user->id)
+        $query = \App\Models\Isf\ActivityLog::query()
+            ->with('user:id,name')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->take(100)
-            ->get()
-            ->filter(fn ($a) => ! $a->slug || ! isset($seenSlugs[$a->slug]))
-            ->map(function ($a) {
-                $statusLabel = $a->status === 'terbit'
-                    ? 'disetujui'
-                    : ($a->status === 'ditolak' ? 'ditolak' : 'draf');
-                return [
-                    'id' => 'art-' . $a->id,
-                    'title' => $a->title,
-                    'category' => $a->category ?: 'Kebijakan',
-                    'moderation_status' => $statusLabel,
-                    'moderation_notes' => null,
-                    'created_at' => $a->created_at ? $a->created_at->format('d M Y, H:i') : null,
-                    'timestamp' => $a->created_at ? $a->created_at->timestamp : 0,
-                    'url' => $a->status === 'terbit' ? $a->publicUrl() : '/cms/artikel/' . $a->id . '/edit',
-                ];
-            });
+            ->take(200);
 
-        $allArticleActivities = $letters->concat($cmsArticles)
-            ->sortByDesc('timestamp')
-            ->values();
-
-        // 2. Rating & Ulasan Tokoh oleh member
-        $reviews = \App\Models\Isf\TokohReview::where('user_id', $user->id)
-            ->with('tokoh:id,name,slug,title,photo')
-            ->orderByDesc('created_at')
-            ->take(100)
-            ->get()
-            ->map(function ($r) {
-                return [
-                    'id' => $r->id,
-                    'tokoh_name' => $r->tokoh?->name ?: 'Tokoh ISF',
-                    'tokoh_slug' => $r->tokoh?->slug,
-                    'tokoh_title' => $r->tokoh?->title,
-                    'rating' => $r->rating,
-                    'body' => $r->body,
-                    'created_at' => $r->created_at ? $r->created_at->format('d M Y') : null,
-                    'timestamp' => $r->created_at ? $r->created_at->timestamp : 0,
-                ];
+        if ($allowedUserIds !== null) {
+            $query->where(function ($q) use ($allowedUserIds, $isAdmin) {
+                $q->whereIn('user_id', $allowedUserIds);
+                if ($isAdmin) {
+                    $q->orWhere('user_role', 'member')->orWhereNull('user_id');
+                }
             });
+        }
 
-        // 3. Partisipasi dan draf survei member
-        $surveys = \App\Models\Isf\SurveyResponse::where('user_id', $user->id)
-            ->with('survey:id,title,slug,topic,estimated_minutes')
-            ->orderByDesc('updated_at')
-            ->take(100)
-            ->get()
-            ->map(function ($s) {
-                return [
-                    'id' => $s->id,
-                    'survey_id' => $s->survey_id,
-                    'survey_title' => $s->survey?->title ?: 'Survei Opini Publik',
-                    'survey_slug' => $s->survey?->slug,
-                    'topic' => $s->survey?->topic,
-                    'status' => $s->status,
-                    'updated_at' => $s->updated_at ? $s->updated_at->format('d M Y, H:i') : null,
-                    'timestamp' => $s->updated_at ? $s->updated_at->timestamp : 0,
-                ];
-            });
+        $rows = $query->get();
 
-        // 4. Laporan / Pengaduan yang dikirim member
-        $reports = \App\Models\Isf\MemberReport::where('user_id', $user->id)
-            ->orderByDesc('created_at')
-            ->take(100)
-            ->get()
-            ->map(function ($rep) {
-                return [
-                    'id' => $rep->id,
-                    'category' => $rep->category,
-                    'category_label' => $rep->category_label,
-                    'subject' => $rep->subject,
-                    'status' => $rep->status,
-                    'created_at' => $rep->created_at ? $rep->created_at->format('d M Y, H:i') : null,
-                    'timestamp' => $rep->created_at ? $rep->created_at->timestamp : 0,
-                ];
-            });
+        $logs = $rows->map(function (\App\Models\Isf\ActivityLog $log) use ($user) {
+            $actorLabel = ($log->user_id && $log->user_id === $user->id)
+                ? 'Anda'
+                : ($log->user?->name ?: ($log->user_name ?: 'Pengguna'));
+
+            return [
+                'id' => $log->id,
+                'type' => $log->type,
+                'type_label' => $log->type_label,
+                'action' => $log->action,
+                'action_label' => $log->action_label,
+                'actor_label' => $actorLabel,
+                'user_role' => $log->user_role ?: 'member',
+                'title' => $log->target_label ?: '-',
+                'category' => $log->category ?: 'umum',
+                'detail' => $log->detail ?: '',
+                'status' => $log->status ?: 'tercatat',
+                'created_at' => $log->created_at ? $log->created_at->format('d M Y, H:i') : null,
+                'timestamp' => $log->created_at ? $log->created_at->timestamp : 0,
+                'url' => $log->url,
+            ];
+        })->values();
+
+        // Sub-buckets untuk kompatibilitas filter kategori dan test
+        $letters = $rows->where('type', 'artikel')->map(function (\App\Models\Isf\ActivityLog $log) use ($user) {
+            $actorLabel = ($log->user_id && $log->user_id === $user->id)
+                ? 'Anda'
+                : ($log->user?->name ?: ($log->user_name ?: 'Redaksi ISF'));
+
+            return [
+                'id' => 'log-'.$log->id,
+                'title' => $log->target_label ?: '-',
+                'category' => $log->category ?: 'Kebijakan',
+                'actor_label' => $actorLabel,
+                'action' => $log->action,
+                'action_label' => $log->action_label,
+                'moderation_status' => $log->status === 'terbit' ? 'disetujui' : ($log->status ?: 'draf'),
+                'moderation_notes' => null,
+                'created_at' => $log->created_at ? $log->created_at->format('d M Y, H:i') : null,
+                'timestamp' => $log->created_at ? $log->created_at->timestamp : 0,
+                'url' => $log->url,
+            ];
+        })->values();
+
+        $reviews = $rows->where('type', 'rating')->map(function (\App\Models\Isf\ActivityLog $log) use ($user) {
+            $actorLabel = ($log->user_id && $log->user_id === $user->id)
+                ? 'Anda'
+                : ($log->user?->name ?: ($log->user_name ?: 'Pengguna'));
+            $meta = is_array($log->meta) ? $log->meta : [];
+
+            return [
+                'id' => 'log-'.$log->id,
+                'actor_label' => $actorLabel,
+                'action' => $log->action,
+                'action_label' => $log->action_label,
+                'tokoh_name' => $log->target_label ?: 'Tokoh ISF',
+                'tokoh_slug' => $meta['tokoh_slug'] ?? null,
+                'tokoh_title' => $meta['tokoh_title'] ?? null,
+                'rating' => $meta['rating'] ?? 5,
+                'body' => $log->detail,
+                'created_at' => $log->created_at ? $log->created_at->format('d M Y, H:i') : null,
+                'timestamp' => $log->created_at ? $log->created_at->timestamp : 0,
+            ];
+        })->values();
+
+        $surveys = $rows->where('type', 'survei')->map(function (\App\Models\Isf\ActivityLog $log) use ($user) {
+            $actorLabel = ($log->user_id && $log->user_id === $user->id)
+                ? 'Anda'
+                : ($log->user?->name ?: ($log->user_name ?: 'Pengguna'));
+            $meta = is_array($log->meta) ? $log->meta : [];
+
+            return [
+                'id' => 'log-'.$log->id,
+                'actor_label' => $actorLabel,
+                'action' => $log->action,
+                'action_label' => $log->action_label,
+                'survey_id' => $meta['survey_id'] ?? $log->subject_id,
+                'survey_title' => $log->target_label ?: 'Survei Opini Publik',
+                'survey_slug' => $meta['survey_slug'] ?? null,
+                'topic' => $meta['topic'] ?? $log->category,
+                'status' => $meta['raw_status'] ?? ($log->status === 'selesai' ? 'completed' : 'draft'),
+                'updated_at' => $log->created_at ? $log->created_at->format('d M Y, H:i') : null,
+                'timestamp' => $log->created_at ? $log->created_at->timestamp : 0,
+            ];
+        })->values();
+
+        $reports = $rows->where('type', 'report')->map(function (\App\Models\Isf\ActivityLog $log) use ($user) {
+            $actorLabel = ($log->user_id && $log->user_id === $user->id)
+                ? 'Anda'
+                : ($log->user?->name ?: ($log->user_name ?: 'Pengguna'));
+
+            return [
+                'id' => 'log-'.$log->id,
+                'actor_label' => $actorLabel,
+                'action' => $log->action,
+                'action_label' => $log->action_label,
+                'category' => $log->category ?: 'lainnya',
+                'category_label' => $log->detail ?: $log->category,
+                'subject' => $log->target_label ?: '-',
+                'status' => $log->status ?: 'pending',
+                'created_at' => $log->created_at ? $log->created_at->format('d M Y, H:i') : null,
+                'timestamp' => $log->created_at ? $log->created_at->timestamp : 0,
+            ];
+        })->values();
 
         return response()->json([
-            'letters' => $allArticleActivities,
+            'logs' => $logs,
+            'letters' => $letters,
             'reviews' => $reviews,
             'surveys' => $surveys,
             'reports' => $reports,
@@ -214,7 +252,22 @@ class SessionController extends Controller
             'first_name' => 'nullable|string|max:100',
             'last_name' => 'nullable|string|max:100',
             'whatsapp' => 'nullable|string|max:25',
+            'avatar_url' => 'nullable|string|max:1000',
         ]);
+
+        if (array_key_exists('avatar_url', $validated)) {
+            $rawAvatar = trim((string) ($validated['avatar_url'] ?? ''));
+            if ($rawAvatar === '') {
+                $user->avatar_url = null;
+            } elseif (preg_match('#^(https?://|/storage/|/images/)#i', $rawAvatar)) {
+                $user->avatar_url = $rawAvatar;
+            } else {
+                return response()->json([
+                    'message' => 'URL foto profil tidak valid.',
+                    'errors' => ['avatar_url' => ['URL foto profil harus berupa path unggahan lokal atau URL http(s) yang valid.']],
+                ], 422);
+            }
+        }
 
         $firstName = trim((string) ($validated['first_name'] ?? ''));
         $lastName = trim((string) ($validated['last_name'] ?? ''));
@@ -253,6 +306,7 @@ class SessionController extends Controller
                 'whatsapp' => (string) ($user->whatsapp ?? ''),
                 'whatsappDisplay' => WhatsAppNumber::display($user->whatsapp),
                 'whatsappVerified' => (bool) $user->whatsapp_verified_at,
+                'avatar_url' => $user->avatar_url ? (string) $user->avatar_url : null,
                 'initials' => self::initials((string) $user->name),
                 'roles' => $roles,
                 'role_label' => $roleLabel,

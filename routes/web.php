@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Cms\IsfPageController;
 use App\Http\Controllers\Isf\ArticlePageController;
 use App\Http\Controllers\Isf\BriefingPreviewController;
@@ -145,6 +146,15 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store']);
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'create'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])
+        ->middleware('throttle:6,1')
+        ->name('password.store');
 });
 
 // Authenticated Admin Routes (super-admin only)
@@ -250,6 +260,12 @@ Route::middleware('auth')->group(function () {
     Route::get('cms/aktifitas', [IsfPageController::class, 'index'])
         ->defaults('module', 'aktifitas')
         ->name('cms.isf.aktifitas.index');
+
+    // Modul CMS Simpan & Suka Member (feature: simpan_suka)
+    Route::get('cms/simpan-suka', [IsfPageController::class, 'index'])
+        ->middleware('feature:simpan_suka')
+        ->defaults('module', 'simpan-suka')
+        ->name('cms.isf.simpan-suka.index');
 
     // Menu Report / Laporan Member (Bisa diisi oleh member, dikelola oleh admin/editor/super-admin)
     Route::prefix('cms/laporan-member')->group(function () {

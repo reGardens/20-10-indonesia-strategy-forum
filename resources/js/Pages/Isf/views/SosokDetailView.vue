@@ -74,6 +74,7 @@ import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import { getSosok, getSosokDetail } from '@/api/services/isfPublicService'
 import { getTokohUlasan, submitTokohUlasan } from '@/api/services/isfTokohReviewService'
 import { useIsfContent } from '@/Composables/useIsfContent'
+import { useUrlTab } from '@/Composables/useUrlTab'
 import { formatDate } from '@/Utils/formatters'
 
 const route = useRoute()
@@ -134,7 +135,11 @@ function shareUrl() {
 /* ══════════════════════════════════════════════════════════════════════════
  * INDEKS TOKOH: RATING & ULASAN (#41) LOGIC LENGKAP & TERUJI
  * ══════════════════════════════════════════════════════════════════════════ */
-const reviewFilterTab = ref('karya') // 'karya' | 'suka' | 'tidak-suka'
+const reviewFilterTab = useUrlTab('karya', ['karya', 'suka', 'tidak-suka'], {
+  param: 'subtab',
+  route,
+  router,
+}) // 'karya' | 'suka' | 'tidak-suka'
 const ulasan = ref(null)
 const ulasanStatus = ref('loading') // loading | ready | error
 const reviews = ref([])
