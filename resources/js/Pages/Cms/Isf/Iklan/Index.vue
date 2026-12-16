@@ -24,6 +24,7 @@ import {
     TableHead,
     TableCell,
     FilterSelect,
+    Tabs,
 } from "@/Components/UI";
 import IconComponent from "@/Components/IconComponent/IconComponent.vue";
 
@@ -41,6 +42,10 @@ const search = ref("");
 const statusFilter = ref(""); // '' | 'active' | 'paused' | 'expired'
 // Tab aktif disimpan di URL (?tab=popup): tetap saat refresh, kembali ke "body" saat dibuka dari menu lain.
 const TABS = ["body", "popup"];
+const IKLAN_TABS = computed(() => [
+    { key: "body", label: "Iklan Body (Spanduk Beranda)", badge: allBodyItems.value.length },
+    { key: "popup", label: "Iklan Popup (Modal Popup)", badge: allPopupItems.value.length },
+]);
 function initialTab() {
     if (typeof window === "undefined") return "body";
     const tab = new URLSearchParams(window.location.search).get("tab");
@@ -328,56 +333,15 @@ onMounted(loadData);
             </div>
         </div>
 
-        <!-- 2 Tab Pemisah Tabel Iklan -->
-        <div class="flex items-center gap-2 border-b border-border pb-3 overflow-x-auto">
-            <button
-                type="button"
-                @click="activeTab = 'body'"
-                :class="[
-                    'px-3 py-1.5 sm:px-4 sm:py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0',
-                    activeTab === 'body'
-                        ? 'bg-red-600 text-white shadow-sm'
-                        : 'bg-card text-muted-foreground hover:bg-muted/40 hover:text-foreground border border-border',
-                ]"
-            >
-                <IconComponent name="Layout" :size="14" />
-                <span>Iklan Body<span class="hidden sm:inline"> (Spanduk Beranda)</span></span>
-                <span
-                    :class="[
-                        'px-1.5 py-0.5 text-[10px] rounded-full font-mono font-bold',
-                        activeTab === 'body'
-                            ? 'bg-white/20 text-white'
-                            : 'bg-neutral-800 text-muted-foreground',
-                    ]"
-                >
-                    {{ allBodyItems.length }}
-                </span>
-            </button>
-
-            <button
-                type="button"
-                @click="activeTab = 'popup'"
-                :class="[
-                    'px-3 py-1.5 sm:px-4 sm:py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0',
-                    activeTab === 'popup'
-                        ? 'bg-red-600 text-white shadow-sm'
-                        : 'bg-card text-muted-foreground hover:bg-muted/40 hover:text-foreground border border-border',
-                ]"
-            >
-                <IconComponent name="ExternalLink" :size="14" />
-                <span>Iklan Popup<span class="hidden sm:inline"> (Modal Popup)</span></span>
-                <span
-                    :class="[
-                        'px-1.5 py-0.5 text-[10px] rounded-full font-mono font-bold',
-                        activeTab === 'popup'
-                            ? 'bg-white/20 text-white'
-                            : 'bg-neutral-800 text-muted-foreground',
-                    ]"
-                >
-                    {{ allPopupItems.length }}
-                </span>
-            </button>
-        </div>
+        <!-- 2 Tab Pemisah Tabel Iklan (varian underline standar CMS) -->
+        <Tabs v-model="activeTab" :tabs="IKLAN_TABS">
+            <template #icon-body>
+                <IconComponent name="Layout" :size="15" />
+            </template>
+            <template #icon-popup>
+                <IconComponent name="ExternalLink" :size="15" />
+            </template>
+        </Tabs>
 
         <!-- Filters & Search -->
         <div

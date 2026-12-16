@@ -54,6 +54,7 @@ const features = [
     { key: "kutipan_publik", label: "Kutipan Publik", desc: "Kumpulan kutipan tokoh dan warga netizen terkait isu strategis nasional, sumber, dan tautan profil" },
     { key: "surat_pembaca", label: "Moderasi Surat Pembaca", desc: "Kelola dan moderasi antrean surat pembaca publik (setujui, tolak, penyuntingan editorial)" },
     { key: "qris", label: "Upload Image QRIS", desc: "Kelola gambar QRIS rasio 1:1, judul, deskripsi, dan status di CMS" },
+    { key: "simpan_suka", label: "Save & Like Member", desc: "Pantau dan kelola daftar konten Sosok, Artikel, dan Survei yang disimpan atau disukai oleh member" },
 ];
 
 const selectedRole = ref(props.roles[0] || null);

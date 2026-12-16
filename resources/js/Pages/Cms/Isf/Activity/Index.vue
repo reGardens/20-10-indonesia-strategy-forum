@@ -40,6 +40,10 @@ const typeOptions = [
     { value: "rating", label: "Rating" },
     { value: "survei", label: "Survei" },
     { value: "report", label: "Report" },
+    { value: "sosok", label: "Sosok" },
+    { value: "interaksi", label: "Save & Like" },
+    { value: "profil", label: "Profil & Akun" },
+    { value: "lainnya", label: "Lainnya (CMS)" },
 ];
 
 const categoryOptions = [
@@ -287,6 +291,8 @@ function onPerPageChange(newPerPage) {
                                             item.type === 'survei',
                                         'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20':
                                             item.type === 'report',
+                                        'bg-muted text-muted-foreground border-border':
+                                            !['artikel', 'rating', 'survei', 'report'].includes(item.type),
                                     }"
                                 >
                                     {{ item.type_label }}

@@ -16,6 +16,7 @@ function toSession(s) {
   return {
     authenticated: Boolean(s?.authenticated),
     name: s?.name || '',
+    avatar_url: s?.avatar_url || '',
     whatsapp: s?.whatsapp || '',
     whatsappDisplay: s?.whatsappDisplay || '',
     whatsappVerified: Boolean(s?.whatsappVerified),
@@ -50,12 +51,46 @@ export function useIsfSession() {
 
   /** Perbarui status WhatsApp setelah disimpan/diverifikasi (tanpa memuat ulang halaman). */
   function updateWhatsApp(status) {
-    session.value = { ...session.value, ...toSession({ ...session.value, ...status }), authenticated: session.value.authenticated, name: session.value.name }
+    session.value = { ...session.value, ...toSession({ ...session.value, ...status }), authenticated: session.value.authenticated, name: session.value.name, avatar_url: session.value.avatar_url }
+  }
+
+  /** Perbarui data profil (nama, avatar, whatsapp) secara langsung di sesi klien. */
+  function updateProfileSession(profileData) {
+    session.value = {
+      ...session.value,
+      ...toSession({
+        ...session.value,
+        name: profileData?.name ?? session.value.name,
+        avatar_url: profileData?.avatar_url !== undefined ? (profileData.avatar_url || '') : session.value.avatar_url,
+        whatsapp: profileData?.whatsapp ?? session.value.whatsapp,
+        whatsappDisplay: profileData?.whatsappDisplay ?? session.value.whatsappDisplay,
+        whatsappVerified: profileData?.whatsappVerified ?? session.value.whatsappVerified,
+      }),
+      authenticated: session.value.authenticated,
+    }
+    if (typeof window !== 'undefined' && window.__ISF_SESSION__) {
+      window.__ISF_SESSION__ = {
+        ...window.__ISF_SESSION__,
+        name: session.value.name,
+        avatar_url: session.value.avatar_url || undefined,
+      }
+    }
+  }
+
+  /** Reset status login ke tamu secara lokal tanpa memuat ulang halaman. */
+  function clearSession() {
+    session.value = toSession(null)
+    pending = Promise.resolve()
+    if (typeof window !== 'undefined') {
+      window.__ISF_SESSION__ = { authenticated: false, name: null }
+    }
   }
 
   return {
     session,
     updateWhatsApp,
+    updateProfileSession,
+    clearSession,
     isLoggedIn: computed(() => session.value.authenticated),
     ensureLoaded,
   }

@@ -39,6 +39,7 @@ import {
     SectionHeading,
     SectionHeadingSkeleton,
     SosokTerkaitLinks,
+    CardSaveLikeActions,
 } from "@/Components/Isf";
 import Pagination from "@/Components/UI/Pagination.vue";
 import DatePicker from "@/Components/UI/DatePicker.vue";
@@ -750,6 +751,14 @@ watch(
                                         variant="dark"
                                         mode="icon"
                                         class="lg:hidden"
+                                    />
+                                    <CardSaveLikeActions
+                                        item-type="artikel"
+                                        :item-id="allListArticles[0].id"
+                                        :item-slug="allListArticles[0].slug"
+                                        :item-to="allListArticles[0].to"
+                                        variant="dark"
+                                        size="xs"
                                     />
                                 </div>
                             </div>

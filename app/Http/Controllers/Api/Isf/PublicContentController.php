@@ -683,6 +683,7 @@ class PublicContentController extends Controller
 
         return response()->json([
             'data' => [
+                'id' => $article->id,
                 'slug' => $article->slug,
                 'title' => $article->title,
                 'category' => $categoryKey ? IsfRubrik::label($categoryKey) : ($customParentCat?->name ?? $categoryLabel($article->category)),
@@ -840,6 +841,7 @@ class PublicContentController extends Controller
     private function articleCardMapper(\Closure $categoryLabel): \Closure
     {
         return fn(Article $a) => [
+            'id' => $a->id,
             'slug' => $a->slug,
             'title' => $a->title,
             'category' => $a->categoryKey() ? IsfRubrik::label($a->categoryKey()) : $categoryLabel($a->category),
@@ -3587,6 +3589,7 @@ HTML;
             }
 
             $kebijakanImpact = [
+                'id' => (string) $impact->id,
                 'title' => $impact->title,
                 'kicker' => $impact->categoryLabel(),
                 'publishedAt' => $impact->published_at ? $impact->published_at->format('Y-m-d') : date('Y-m-d'),
@@ -3598,6 +3601,7 @@ HTML;
 
         if ($brief = $kebijakanArticles->get(2)) {
             $kebijakanBrief = [
+                'id' => (string) $brief->id,
                 'title' => $brief->title,
                 'kicker' => $brief->categoryLabel(),
                 'publishedAt' => $brief->published_at ? $brief->published_at->format('Y-m-d') : date('Y-m-d'),

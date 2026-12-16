@@ -290,6 +290,12 @@ const menuGroups = computed(() => {
                 visible: true,
             },
             {
+                label: locale.value === "id" ? "Save & Like Member" : "Member Saves & Likes",
+                href: "/cms/simpan-suka",
+                icon: "Bookmark",
+                visible: hasFeature("simpan_suka"),
+            },
+            {
                 label: locale.value === "id" ? "Report" : "Report",
                 href: "/cms/laporan-member",
                 icon: "AlertTriangle",

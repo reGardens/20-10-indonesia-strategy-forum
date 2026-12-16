@@ -6,6 +6,7 @@ use App\Http\Requests\Isf\ArticleRequest;
 use App\Models\Isf\Article;
 use App\Models\Isf\Letter;
 use App\Models\Isf\Tokoh;
+use App\Services\Isf\ActivityLogService;
 use App\Services\Isf\ArticleTokohSyncService;
 use App\Services\Isf\IsfCacheService;
 use App\Support\IsfOptions;
@@ -37,43 +38,45 @@ class ArticleController extends CmsResourceController
 
     private function syncRejectedLetters(): void
     {
-        $rejectedLetters = Letter::where('moderation_status', 'ditolak')->get();
-        foreach ($rejectedLetters as $letter) {
-            $slug = $letter->slug ?: \Illuminate\Support\Str::slug($letter->title);
-            if (! $slug) {
-                $slug = 'artikel-member-'.$letter->id;
-            }
-            $exists = Article::where('slug', $slug)->orWhere('title', $letter->title)->first();
-            if ($exists) {
-                if ($exists->status !== 'ditolak') {
-                    $exists->update([
+        ActivityLogService::withoutLogging(function () {
+            $rejectedLetters = Letter::where('moderation_status', 'ditolak')->get();
+            foreach ($rejectedLetters as $letter) {
+                $slug = $letter->slug ?: \Illuminate\Support\Str::slug($letter->title);
+                if (! $slug) {
+                    $slug = 'artikel-member-'.$letter->id;
+                }
+                $exists = Article::where('slug', $slug)->orWhere('title', $letter->title)->first();
+                if ($exists) {
+                    if ($exists->status !== 'ditolak') {
+                        $exists->update([
+                            'status' => 'ditolak',
+                            'is_by_member' => true,
+                        ]);
+                    }
+                } else {
+                    Article::create([
+                        'user_id' => $letter->user_id,
+                        'slug' => $slug,
+                        'title' => $letter->title,
+                        'category' => $letter->category ?: 'opini',
+                        'subcategory' => $letter->subcategory ?: 'surat-pembaca',
+                        'published_at' => $letter->published_at ?? now(),
+                        'summary' => $letter->summary ?: \Illuminate\Support\Str::limit(strip_tags($letter->body), 200),
+                        'body' => $letter->body,
+                        'author_name' => $letter->author_name ?: $letter->sender_name,
+                        'author_role' => $letter->author_role,
+                        'author_avatar' => $letter->author_avatar,
+                        'reading_minutes' => $letter->reading_minutes ?: 5,
+                        'image_url' => $letter->image_url,
+                        'image_alt' => $letter->image_alt,
+                        'link_url' => $letter->link_url ?: ('/artikel/' . ($letter->category ?: 'opini') . '/' . $slug),
+                        'fact_blocks' => $letter->fact_blocks,
                         'status' => 'ditolak',
                         'is_by_member' => true,
                     ]);
                 }
-            } else {
-                Article::create([
-                    'user_id' => $letter->user_id,
-                    'slug' => $slug,
-                    'title' => $letter->title,
-                    'category' => $letter->category ?: 'opini',
-                    'subcategory' => $letter->subcategory ?: 'surat-pembaca',
-                    'published_at' => $letter->published_at ?? now(),
-                    'summary' => $letter->summary ?: \Illuminate\Support\Str::limit(strip_tags($letter->body), 200),
-                    'body' => $letter->body,
-                    'author_name' => $letter->author_name ?: $letter->sender_name,
-                    'author_role' => $letter->author_role,
-                    'author_avatar' => $letter->author_avatar,
-                    'reading_minutes' => $letter->reading_minutes ?: 5,
-                    'image_url' => $letter->image_url,
-                    'image_alt' => $letter->image_alt,
-                    'link_url' => $letter->link_url ?: ('/artikel/' . ($letter->category ?: 'opini') . '/' . $slug),
-                    'fact_blocks' => $letter->fact_blocks,
-                    'status' => 'ditolak',
-                    'is_by_member' => true,
-                ]);
             }
-        }
+        });
     }
 
     public function index(\Illuminate\Http\Request $request): JsonResponse
@@ -336,7 +339,7 @@ class ArticleController extends CmsResourceController
         // Jika dibuat oleh member, sinkronkan ke antrean moderasi Artikel by Member (isf_letters) dan kirim notifikasi ke tim redaksi
         if ($isOnlyMember) {
             try {
-                $letter = Letter::updateOrCreate(
+                $letter = ActivityLogService::withoutLogging(fn () => Letter::updateOrCreate(
                     ['slug' => $data['slug']],
                     [
                         'user_id' => $user?->id ?? $data['user_id'] ?? null,
@@ -357,7 +360,7 @@ class ArticleController extends CmsResourceController
                         'moderation_status' => 'pending',
                         'status' => 'draft',
                     ]
-                );
+                ));
 
                 $pushService = app(\App\Services\IsfPushNotificationService::class);
                 $pushService->sendToRoles(
@@ -412,6 +415,7 @@ class ArticleController extends CmsResourceController
         unset($data['send_push_notification'], $data['related_tokoh_ids']);
 
         $res = $this->updateModel($article, $data);
+        $articleWasChanged = $article->wasChanged();
         $this->resequenceRunningTexts();
         $this->resequenceTopRanks();
 
@@ -421,6 +425,21 @@ class ArticleController extends CmsResourceController
         ArticleTokohSyncService::syncFromArticle($article, $tokohIds);
         IsfCacheService::clearAll();
 
+        if (! $articleWasChanged && $hasRelatedTokohs) {
+            ActivityLogService::recordCustom(
+                'artikel',
+                'Artikel',
+                'updated',
+                'memperbarui artikel',
+                $article,
+                $article->title,
+                $article->category,
+                'Kategori: '.($article->category ?: 'Kebijakan').' · Diubah: sosok terkait',
+                $article->status,
+                $article->status === 'terbit' ? $article->publicUrl() : '/cms/artikel/'.$article->id.'/edit',
+            );
+        }
+
         // Sinkronkan perubahan status/konten artikel member ke tabel isf_letters jika ada
         if ($article->is_by_member || ! empty($oldSlug)) {
             $matchingLetter = Letter::where('slug', $oldSlug ?: $article->slug)->first();
@@ -428,7 +447,7 @@ class ArticleController extends CmsResourceController
                 $modStatus = $article->status === 'terbit'
                     ? 'disetujui'
                     : ($article->status === 'ditolak' ? 'ditolak' : 'pending');
-                $matchingLetter->update([
+                ActivityLogService::withoutLogging(fn () => $matchingLetter->update([
                     'slug' => $article->slug,
                     'title' => \Illuminate\Support\Str::limit((string) $article->title, 300, ''),
                     'category' => $article->category ?? $matchingLetter->category,
@@ -440,7 +459,7 @@ class ArticleController extends CmsResourceController
                     'published_at' => $article->status === 'terbit' ? ($article->published_at ?? now()) : $matchingLetter->published_at,
                     'moderated_at' => in_array($modStatus, ['disetujui', 'ditolak'], true) ? ($matchingLetter->moderated_at ?? now()) : $matchingLetter->moderated_at,
                     'moderated_by' => in_array($modStatus, ['disetujui', 'ditolak'], true) ? ($matchingLetter->moderated_by ?? $request->user()?->id) : $matchingLetter->moderated_by,
-                ]);
+                ]));
             }
         }
 
@@ -497,25 +516,27 @@ class ArticleController extends CmsResourceController
      */
     protected function resequenceRunningTexts(): void
     {
-        $articles = Article::where('show_in_running_text', true)
-            ->orderByRaw('CASE WHEN running_text_order IS NULL THEN 999 ELSE running_text_order END ASC')
-            ->orderBy('id', 'asc')
-            ->get();
+        ActivityLogService::withoutLogging(function () {
+            $articles = Article::where('show_in_running_text', true)
+                ->orderByRaw('CASE WHEN running_text_order IS NULL THEN 999 ELSE running_text_order END ASC')
+                ->orderBy('id', 'asc')
+                ->get();
 
-        $index = 1;
-        foreach ($articles as $art) {
-            if ($index > 5) {
-                $art->update([
-                    'show_in_running_text' => false,
-                    'running_text_order' => null,
-                ]);
-            } else {
-                if ($art->running_text_order !== $index) {
-                    $art->update(['running_text_order' => $index]);
+            $index = 1;
+            foreach ($articles as $art) {
+                if ($index > 5) {
+                    $art->update([
+                        'show_in_running_text' => false,
+                        'running_text_order' => null,
+                    ]);
+                } else {
+                    if ($art->running_text_order !== $index) {
+                        $art->update(['running_text_order' => $index]);
+                    }
+                    $index++;
                 }
-                $index++;
             }
-        }
+        });
     }
 
     /**
@@ -523,25 +544,27 @@ class ArticleController extends CmsResourceController
      */
     protected function resequenceTopRanks(): void
     {
-        $articles = Article::where('show_in_top_rank', true)
-            ->orderByRaw('CASE WHEN top_rank_order IS NULL THEN 999 ELSE top_rank_order END ASC')
-            ->orderBy('id', 'asc')
-            ->get();
+        ActivityLogService::withoutLogging(function () {
+            $articles = Article::where('show_in_top_rank', true)
+                ->orderByRaw('CASE WHEN top_rank_order IS NULL THEN 999 ELSE top_rank_order END ASC')
+                ->orderBy('id', 'asc')
+                ->get();
 
-        $index = 1;
-        foreach ($articles as $art) {
-            if ($index > 3) {
-                $art->update([
-                    'show_in_top_rank' => false,
-                    'top_rank_order' => null,
-                ]);
-            } else {
-                if ($art->top_rank_order !== $index) {
-                    $art->update(['top_rank_order' => $index]);
+            $index = 1;
+            foreach ($articles as $art) {
+                if ($index > 3) {
+                    $art->update([
+                        'show_in_top_rank' => false,
+                        'top_rank_order' => null,
+                    ]);
+                } else {
+                    if ($art->top_rank_order !== $index) {
+                        $art->update(['top_rank_order' => $index]);
+                    }
+                    $index++;
                 }
-                $index++;
             }
-        }
+        });
     }
 
     /**
@@ -780,7 +803,7 @@ class ArticleController extends CmsResourceController
         $res = $this->destroyModel($article);
 
         if ($isByMember && $slug) {
-            Letter::where('slug', $slug)->delete();
+            ActivityLogService::withoutLogging(fn () => Letter::where('slug', $slug)->delete());
         }
 
         if ($wasRunningText) {

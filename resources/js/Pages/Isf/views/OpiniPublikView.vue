@@ -43,6 +43,7 @@ import {
     ReaderPollCard,
     KutipanPublikCard,
     SosokTerkaitLinks,
+    CardSaveLikeActions,
 } from "@/Components/Isf";
 import Pagination from "@/Components/UI/Pagination.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
@@ -50,10 +51,12 @@ import { formatDate } from "@/Utils/formatters";
 import { getOpiniPublik } from "@/api/services/isfPublicService";
 import { useIsfContent } from "@/Composables/useIsfContent";
 import { useIsfSession } from "@/Composables/useIsfSession";
+import { useMemberInteractions } from "@/Composables/useMemberInteractions";
 
 const route = useRoute();
 const router = useRouter();
 const { isLoggedIn, ensureLoaded } = useIsfSession();
+const { isAdminOrSuperAdmin, ensureLoaded: ensureInteractionsLoaded } = useMemberInteractions();
 
 const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
 const linkClass =
@@ -327,7 +330,7 @@ function handleDaftarBuatArtikel() {
 }
 
 onMounted(async () => {
-    await ensureLoaded();
+    await Promise.all([ensureLoaded(), ensureInteractionsLoaded()]);
     if (typeof localStorage !== "undefined") {
         localStorage.removeItem("isf_popup_buat_artikel_open");
     }
@@ -520,8 +523,9 @@ watch(
                             </button>
                         </div>
 
-                        <!-- CTA Buat Artikel -->
+                        <!-- CTA Buat Artikel (hidden only untuk admin & super-admin) -->
                         <button
+                            v-if="!isAdminOrSuperAdmin"
                             type="button"
                             @click="handleBuatArtikelClick"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold bg-isf-red hover:bg-red-700 text-white transition-all shrink-0 shadow-xs cursor-pointer"
@@ -927,6 +931,13 @@ watch(
                                             :items="card.relatedTokoh"
                                             mode="icon"
                                         />
+                                        <CardSaveLikeActions
+                                            item-type="artikel"
+                                            :item-id="card.id"
+                                            :item-slug="card.slug"
+                                            :item-to="card.to"
+                                            size="xs"
+                                        />
                                     </div>
                                 </div>
                             </div>
@@ -1070,14 +1081,23 @@ watch(
                                         </div>
                                     </IsfLink>
 
-                                    <IsfLink
-                                        :to="`/penulis/${card.author_slug || generateAuthorSlug(card.author || card.author_name)}`"
-                                        class="w-7 h-7 isf-dot-round flex items-center justify-center text-isf-red hover:bg-isf-red/10 transition-colors shrink-0"
-                                        :title="`Kunjungi profil ${card.author || card.author_name || 'penulis'}`"
-                                        :aria-label="`Kunjungi profil ${card.author || card.author_name || 'penulis'}`"
-                                    >
-                                        <IconArrowRight class="w-4 h-4" />
-                                    </IsfLink>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <CardSaveLikeActions
+                                            item-type="artikel"
+                                            :item-id="card.id"
+                                            :item-slug="card.slug"
+                                            :item-to="card.to"
+                                            size="xs"
+                                        />
+                                        <IsfLink
+                                            :to="`/penulis/${card.author_slug || generateAuthorSlug(card.author || card.author_name)}`"
+                                            class="w-7 h-7 isf-dot-round flex items-center justify-center text-isf-red hover:bg-isf-red/10 transition-colors shrink-0"
+                                            :title="`Kunjungi profil ${card.author || card.author_name || 'penulis'}`"
+                                            :aria-label="`Kunjungi profil ${card.author || card.author_name || 'penulis'}`"
+                                        >
+                                            <IconArrowRight class="w-4 h-4" />
+                                        </IsfLink>
+                                    </div>
                                 </div>
                             </div>
                         </article>
@@ -1274,6 +1294,7 @@ watch(
                         </template>
                         <template #action>
                             <button
+                                v-if="!isAdminOrSuperAdmin"
                                 type="button"
                                 @click="handleBuatArtikelClick"
                                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-neutral-900 hover:bg-neutral-800 text-white text-[10px] sm:text-xs font-bold font-ui transition-colors shrink-0 cursor-pointer"
@@ -1418,6 +1439,7 @@ watch(
                             gagasan Anda untuk dipublikasikan di ISF.
                         </p>
                         <button
+                            v-if="!isAdminOrSuperAdmin"
                             type="button"
                             @click="handleBuatArtikelClick"
                             class="mt-3 px-3.5 py-1.5 rounded bg-isf-red text-white text-xs font-bold font-ui hover:bg-red-700 transition-colors cursor-pointer"

@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { useCmsForm } from '@/Composables/useCmsForm'
+import { useUrlTab } from '@/Composables/useUrlTab'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
@@ -61,7 +62,7 @@ const LINK_TABS = [
   { key: 'url', label: 'URL' }
 ]
 
-const linkTab = ref('article')
+const linkTab = useUrlTab('article', ['article', 'url'])
 const articleOptions = ref([])
 const articleSearch = ref('')
 const articlePage = ref(1)

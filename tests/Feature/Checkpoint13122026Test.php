@@ -156,10 +156,12 @@ class Checkpoint13122026Test extends TestCase
         $blockedRes->assertSessionHasErrors('role');
 
         $email = 'cms-register-' . uniqid() . '@example.test';
+        $avatar = '/storage/uploads/2026/12/sinta-avatar.webp';
         $this->actingAs($superAdmin)->post('/cms/users', [
             'first_name' => 'Sinta',
             'last_name' => 'Dewi',
             'whatsapp' => '081234567890',
+            'avatar_url' => $avatar,
             'email' => $email,
             'password' => 'Password123',
             'password_confirmation' => 'Password123',
@@ -168,7 +170,37 @@ class Checkpoint13122026Test extends TestCase
 
         $created = User::where('email', $email)->firstOrFail();
         $this->assertSame('Sinta Dewi', $created->name);
+        $this->assertSame($avatar, $created->avatar_url);
         $this->assertTrue($created->hasRole('admin'));
+
+        // Pastikan halaman edit & index menyertakan avatar_url dan update berhasil
+        $editPage = $this->actingAs($superAdmin)->get("/cms/users/{$created->id}/edit")->assertOk();
+        $this->assertSame($avatar, $editPage->original->getData()['page']['props']['user']['avatar_url'] ?? null);
+
+        $updatedAvatar = 'https://cdn.example.test/avatar-sinta-v2.png';
+        $this->actingAs($superAdmin)->put("/cms/users/{$created->id}", [
+            'first_name' => 'Sinta',
+            'last_name' => 'Dewi',
+            'whatsapp' => '081234567890',
+            'avatar_url' => $updatedAvatar,
+            'email' => $email,
+            'role' => 'admin',
+        ])->assertRedirect(route('cms.users.index'));
+
+        $this->assertSame($updatedAvatar, $created->fresh()->avatar_url);
+
+        // Tolak scheme tidak aman pada avatar_url
+        $this->actingAs($superAdmin)->put("/cms/users/{$created->id}", [
+            'first_name' => 'Sinta',
+            'last_name' => 'Dewi',
+            'avatar_url' => 'javascript:alert(1)',
+            'email' => $email,
+            'role' => 'admin',
+        ])->assertSessionHasErrors('avatar_url');
+
+        $indexPage = $this->actingAs($superAdmin)->get('/cms/users')->assertOk();
+        $listed = collect($indexPage->original->getData()['page']['props']['users']['data'] ?? [])->firstWhere('id', $created->id);
+        $this->assertSame($updatedAvatar, $listed['avatar_url'] ?? null);
     }
 
     public function test_acl_role_hierarchy_and_granular_crud_enforcement(): void

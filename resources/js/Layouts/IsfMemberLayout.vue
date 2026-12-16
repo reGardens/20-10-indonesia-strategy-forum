@@ -4,40 +4,81 @@ import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { useRoute } from "vue-router";
 import IsfHeader from "@/Components/Isf/IsfHeader.vue";
 import { IsfFooter } from "@/Components/Isf";
+import { useMemberInteractions } from "@/Composables/useMemberInteractions";
+import { useIsfSession } from "@/Composables/useIsfSession";
 
 const route = useRoute();
+const { isMember, isAdminOrSuperAdmin, ensureLoaded } = useMemberInteractions();
+const { isLoggedIn } = useIsfSession();
 const prioritasQuery = computed(() => route.query.prioritas);
-const MENU = [
-    {
-        key: "aktifitas",
-        label: "Aktifitas",
-        to: { path: "/anggota" },
-        isActive: () => prioritasQuery.value !== "semua" && prioritasQuery.value !== "merah",
-    },
-    {
-        key: "prioritas-tinggi",
-        label: "Prioritas Tinggi",
-        to: { path: "/anggota", query: { prioritas: "merah" } },
-        isActive: () => prioritasQuery.value === "merah",
-        highlight: true,
-    },
-    {
-        key: "alerts",
-        label: "Alerts",
-        to: { path: "/anggota", query: { prioritas: "semua" } },
-        isActive: () => prioritasQuery.value === "semua",
-    },
-];
+const tabQuery = computed(() => String(route.query.tab || "").trim());
+
+const MENU = computed(() => {
+    const items = [
+        {
+            key: "aktifitas",
+            label: "Aktifitas",
+            to: { path: "/anggota" },
+            isActive: () =>
+                !tabQuery.value &&
+                prioritasQuery.value !== "semua" &&
+                prioritasQuery.value !== "merah",
+        },
+        {
+            key: "prioritas-tinggi",
+            label: "Prioritas Tinggi",
+            to: { path: "/anggota", query: { prioritas: "merah" } },
+            isActive: () => !tabQuery.value && prioritasQuery.value === "merah",
+            highlight: true,
+        },
+        {
+            key: "alerts",
+            label: "Alerts",
+            to: { path: "/anggota", query: { prioritas: "semua" } },
+            isActive: () => !tabQuery.value && prioritasQuery.value === "semua",
+        },
+    ];
+
+    if (isAdminOrSuperAdmin.value) {
+        items.push({
+            key: "artikel",
+            label: "Buat Artikel",
+            to: { path: "/anggota", query: { tab: "artikel" } },
+            isActive: () => tabQuery.value === "artikel",
+        });
+    }
+
+    if (isLoggedIn.value) {
+        items.push({
+            key: "profil",
+            label: "Profile",
+            to: { path: "/anggota", query: { tab: "profil" } },
+            isActive: () => tabQuery.value === "profil",
+        });
+    }
+
+    if (isMember.value) {
+        items.push({
+            key: "simpan-suka",
+            label: "Daftar Save & Like",
+            to: { path: "/anggota", query: { tab: "simpan-suka" } },
+            isActive: () => tabQuery.value === "simpan-suka",
+        });
+    }
+
+    return items;
+});
 function itemClasses(item) {
     const active = item.isActive && item.isActive();
     return active
-        ? "border-b-2 border-isf-red bg-white text-isf-red lg:border-b-0 lg:border-l-2 font-bold"
-        : "border-b-2 border-transparent bg-white text-neutral-800 hover:border-isf-red hover:text-isf-red lg:border-b-0 lg:border-l-2";
+        ? "border-b-2 border-isf-red bg-white text-isf-red lg:border-b-0 lg:border-l-2 font-semibold"
+        : "border-b-2 border-transparent bg-white text-neutral-800 hover:border-isf-red hover:text-isf-red lg:border-b-0 lg:border-l-2 font-semibold";
 }
 let previousTitle = "";
 onMounted(() => {
     previousTitle = document.title;
     if (route.meta.title) document.title = route.meta.title;
+    ensureLoaded();
 });
 watch(
     () => route.meta.title,

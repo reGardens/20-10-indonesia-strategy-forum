@@ -19,6 +19,7 @@ const form = useForm({
     first_name: "",
     last_name: "",
     whatsapp: "",
+    avatar_url: "",
     email: "",
     password: "",
     password_confirmation: "",

@@ -4,6 +4,7 @@
  */
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import CardSaveLikeActions from './CardSaveLikeActions.vue'
 import {
   IconClock,
   IconArrowRight,
@@ -140,8 +141,16 @@ const targetRoute = computed(() => {
         {{ survey.estimated_minutes || 5 }} Menit
       </span>
 
-      <RouterLink
-        :to="targetRoute"
+      <div class="flex items-center gap-2 shrink-0">
+        <CardSaveLikeActions
+          item-type="survei"
+          :item-id="survey.id"
+          :item-slug="survey.slug"
+          :item-to="targetRoute"
+          size="sm"
+        />
+        <RouterLink
+          :to="targetRoute"
         class="inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 sm:px-4 text-xs sm:text-sm font-bold transition-colors"
         :class="[
           survey.member_status === 'selesai'
@@ -156,7 +165,8 @@ const targetRoute = computed(() => {
         <span v-else-if="survey.member_status === 'draft'">Lanjutkan</span>
         <span v-else>Isi Survei</span>
         <IconArrowRight class="w-3.5 h-3.5" />
-      </RouterLink>
+        </RouterLink>
+      </div>
     </div>
   </div>
 </template>

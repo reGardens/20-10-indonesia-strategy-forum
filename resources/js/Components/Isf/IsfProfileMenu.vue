@@ -12,11 +12,12 @@
  * Aksesibilitas: aria-haspopup/aria-expanded, Esc & klik di luar menutup menu,
  * fokus pindah ke item pertama saat dibuka (tanpa scroll) dan kembali ke tombol saat ditutup.
  */
-import { nextTick, onBeforeUnmount, onMounted, ref, useId } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
 
-defineProps({
+const props = defineProps({
     name: { type: String, default: "" },
     initials: { type: String, default: "" },
+    avatarUrl: { type: String, default: "" },
     loggingOut: { type: Boolean, default: false },
     /** Issue #42: tampilkan alert "perbarui Nomor WhatsApp" bila nomor kosong / belum terverifikasi. */
     whatsappStatus: {
@@ -25,7 +26,19 @@ defineProps({
         validator: (v) => ["verified", "unverified", "missing"].includes(v),
     },
 });
+const avatarLoadError = ref(false);
+watch(
+    () => props.avatarUrl,
+    () => {
+        avatarLoadError.value = false;
+    },
+);
 const emit = defineEmits(["logout", "verify-whatsapp"]);
+
+function onLogoutClick() {
+    setOpen(false);
+    emit("logout");
+}
 
 function onVerifyWhatsApp() {
     setOpen(false);
@@ -106,7 +119,7 @@ const focusRing =
         :title="name || 'Akun'"
         data-testid="profile-menu-trigger"
         :class="[
-            'inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xs bg-isf-red text-[10px] sm:text-xs font-bold text-white tracking-wider shadow-xs transition-colors hover:bg-isf-red-dark cursor-pointer',
+            'inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center overflow-hidden rounded-xs bg-isf-red text-[10px] sm:text-xs font-bold text-white tracking-wider shadow-xs transition-colors hover:bg-isf-red-dark cursor-pointer',
             open
                 ? 'ring-2 ring-white/40 ring-offset-2 ring-offset-isf-navy'
                 : '',
@@ -115,7 +128,14 @@ const focusRing =
         @click="setOpen(!open)"
         @keydown="onKeydown"
     >
-        {{ initials }}
+        <img
+            v-if="avatarUrl && !avatarLoadError"
+            :src="avatarUrl"
+            :alt="name || 'Profil'"
+            class="h-full w-full object-cover"
+            @error="avatarLoadError = true"
+        />
+        <span v-else>{{ initials }}</span>
     </button>
 
     <Teleport to="body">
@@ -130,20 +150,33 @@ const focusRing =
             :style="{ top: `${position.top}px`, right: `${position.right}px` }"
             @keydown="onKeydown"
         >
-            <!-- Header Profil: Icon Avatar + Masuk Sebagai + Nama User disatukan menjadi button link ke /profil -->
+            <!-- Header Profil: Icon Avatar + Masuk Sebagai + Nama User disatukan menjadi button link ke Portal Anggota tab Profile -->
             <router-link
-                to="/profil"
+                :to="{ path: '/anggota', query: { tab: 'profil' } }"
                 role="menuitem"
                 data-testid="profile-menu-header-link"
-                :ref="(el) => { if (whatsappStatus === 'verified') firstItemEl = el?.$el || el; }"
+                :ref="
+                    (el) => {
+                        if (whatsappStatus === 'verified')
+                            firstItemEl = el?.$el || el;
+                    }
+                "
                 class="group flex w-full items-center gap-3 border-b border-white/10 px-4 py-3.5 transition-colors hover:bg-white/5 focus-visible:bg-white/10 focus-visible:outline-none cursor-pointer text-left"
                 @click="setOpen(false)"
             >
                 <span
-                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xs bg-isf-red font-ui text-xs font-bold tracking-wider text-white group-hover:bg-isf-red-dark transition-colors"
+                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xs bg-isf-red font-ui text-xs font-bold tracking-wider text-white group-hover:bg-isf-red-dark transition-colors"
                     aria-hidden="true"
-                    >{{ initials }}</span
                 >
+                    <img
+                        v-if="avatarUrl && !avatarLoadError"
+                        :src="avatarUrl"
+                        :alt="name || 'Profil'"
+                        class="h-full w-full object-cover"
+                        @error="avatarLoadError = true"
+                    />
+                    <span v-else>{{ initials }}</span>
+                </span>
                 <div class="min-w-0 flex-1">
                     <p
                         class="font-ui text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400 group-hover:text-neutral-300 transition-colors"
@@ -178,11 +211,29 @@ const focusRing =
                 role="none"
                 data-testid="profile-menu-wa-alert"
             >
-                <p class="flex items-start gap-2 text-[12px] leading-snug text-amber-300">
-                    <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
-                        <path d="M12 9v4" /><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z" /><path d="M12 16h.01" />
+                <p
+                    class="flex items-start gap-2 text-[12px] leading-snug text-amber-300"
+                >
+                    <svg
+                        class="mt-0.5 h-4 w-4 shrink-0"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        aria-hidden="true"
+                        focusable="false"
+                    >
+                        <path d="M12 9v4" />
+                        <path
+                            d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"
+                        />
+                        <path d="M12 16h.01" />
                     </svg>
-                    <span>{{ whatsappStatus === "missing" ? "Nomor WhatsApp belum diisi." : "Nomor WhatsApp belum diverifikasi." }}</span>
+                    <span>{{
+                        whatsappStatus === "missing"
+                            ? "Nomor WhatsApp belum diisi."
+                            : "Nomor WhatsApp belum diverifikasi."
+                    }}</span>
                 </p>
                 <button
                     ref="firstItemEl"
@@ -192,7 +243,11 @@ const focusRing =
                     class="mt-2 w-full cursor-pointer bg-isf-red px-2.5 py-1.5 font-ui text-[10px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-isf-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                     @click="onVerifyWhatsApp"
                 >
-                    {{ whatsappStatus === "missing" ? "Tambahkan nomor" : "Verifikasi sekarang" }}
+                    {{
+                        whatsappStatus === "missing"
+                            ? "Tambahkan nomor"
+                            : "Verifikasi sekarang"
+                    }}
                 </button>
             </div>
             <div class="p-1.5" role="none">
@@ -202,7 +257,7 @@ const focusRing =
                     :disabled="loggingOut"
                     data-testid="header-logout"
                     class="flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-neutral-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:text-white focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                    @click="emit('logout')"
+                    @click="onLogoutClick"
                 >
                     <svg
                         class="h-4 w-4 shrink-0 text-isf-red"

@@ -15,6 +15,27 @@ class UserController extends Controller
 {
     /** Role yang boleh dipilih melalui form Tambah/Edit Pengguna (super-admin dikecualikan). */
     private const FORM_ROLES = ['admin', 'member'];
+
+    /**
+     * Aturan validasi bersama untuk atribut avatar_url pengguna (CMS Tambah/Edit).
+     */
+    private function avatarUrlRules(): array
+    {
+        return [
+            'nullable',
+            'string',
+            'max:1000',
+            fn (string $attr, mixed $value, \Closure $fail) => ($value === null || trim((string) $value) === '' || preg_match('#^(https?://|/storage/|/images/)#i', trim((string) $value)))
+                || $fail('URL foto profil harus berupa path unggahan lokal atau URL http(s) yang valid.'),
+        ];
+    }
+
+    private function normalizeAvatarUrl(?string $value): ?string
+    {
+        $trimmed = trim((string) ($value ?? ''));
+
+        return $trimmed !== '' ? $trimmed : null;
+    }
     /**
      * Display a paginated list of users.
      */
@@ -69,6 +90,7 @@ class UserController extends Controller
             'first_name' => ['required_without:name', 'nullable', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
             'whatsapp' => ['nullable', 'string', 'max:25', fn (string $attr, mixed $value, \Closure $fail) => ($value === null || $value === '' || WhatsAppNumber::isValid($value)) || $fail('Gunakan nomor seluler Indonesia aktif, contoh 0812xxxxxxxx.')],
+            'avatar_url' => $this->avatarUrlRules(),
             'email' => ['required', 'email', 'unique:users,email'],
             'password' => $passwordRules,
             'role' => ['required', 'string', Rule::in(self::FORM_ROLES)],
@@ -95,6 +117,7 @@ class UserController extends Controller
             'first_name' => $validated['first_name'] ?? null,
             'last_name' => $validated['last_name'] ?? null,
             'whatsapp' => WhatsAppNumber::normalize($validated['whatsapp'] ?? null),
+            'avatar_url' => $this->normalizeAvatarUrl($validated['avatar_url'] ?? null),
             'email' => strtolower(trim($validated['email'])),
             'password' => Hash::make($validated['password']),
             'allowed_features' => $defaultRoleFeatures,
@@ -153,6 +176,7 @@ class UserController extends Controller
             'first_name' => ['required_without:name', 'nullable', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
             'whatsapp' => ['nullable', 'string', 'max:25', fn (string $attr, mixed $value, \Closure $fail) => ($value === null || $value === '' || WhatsAppNumber::isValid($value)) || $fail('Gunakan nomor seluler Indonesia aktif, contoh 0812xxxxxxxx.')],
+            'avatar_url' => $this->avatarUrlRules(),
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => $passwordRules,
             'role' => ['required', 'string', Rule::in(self::FORM_ROLES)],
@@ -174,12 +198,16 @@ class UserController extends Controller
             $name = $user->name ?: $validated['email'];
         }
 
-        $user->update([
+        $updateData = [
             'name' => $name,
             'first_name' => $validated['first_name'] ?? $user->first_name,
             'last_name' => $validated['last_name'] ?? $user->last_name,
             'email' => strtolower(trim($validated['email'])),
-        ]);
+        ];
+        if (array_key_exists('avatar_url', $validated)) {
+            $updateData['avatar_url'] = $this->normalizeAvatarUrl($validated['avatar_url']);
+        }
+        $user->update($updateData);
 
         // Nomor diubah admin → status verifikasi direset (member memverifikasi ulang via OTP).
         $newWhatsapp = WhatsAppNumber::normalize($validated['whatsapp'] ?? null);

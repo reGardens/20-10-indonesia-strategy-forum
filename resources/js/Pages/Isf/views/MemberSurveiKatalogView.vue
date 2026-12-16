@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref, computed } from "vue";
-import { RouterLink } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import {
     IconChartBar,
     IconClock,
@@ -13,10 +13,17 @@ import {
 } from "@tabler/icons-vue";
 import { getSurveiKatalog } from "@/api/services/isfMemberSurveyService";
 import { Tabs } from "@/Components/UI";
+import { useUrlTab } from "@/Composables/useUrlTab";
 
+const route = useRoute();
+const router = useRouter();
 const surveys = ref([]);
 const loading = ref(true);
-const activeFilter = ref("semua"); // semua | belum_diisi | draft | selesai
+const activeFilter = useUrlTab(
+    "semua",
+    ["semua", "belum_diisi", "draft", "selesai"],
+    { route, router },
+); // semua | belum_diisi | draft | selesai
 
 async function load() {
     loading.value = true;

@@ -56,8 +56,12 @@
         }
         $isfNavigation = is_array($isfNavigation) && count($isfNavigation) > 0 ? array_values($isfNavigation) : null;
         $isfSessionPayload = $isfSessionUser
-            ? ['authenticated' => true, 'name' => (string) $isfSessionUser->name]
-                + \App\Http\Controllers\Api\Isf\SessionController::whatsapp($isfSessionUser)
+            ? array_filter([
+                'authenticated' => true,
+                'name' => (string) $isfSessionUser->name,
+            ] + \App\Http\Controllers\Api\Isf\SessionController::whatsapp($isfSessionUser) + [
+                'avatar_url' => $isfSessionUser->avatar_url ? (string) $isfSessionUser->avatar_url : null,
+            ], fn ($v, $k) => $k !== 'avatar_url' || $v !== null, ARRAY_FILTER_USE_BOTH)
             : ['authenticated' => false, 'name' => null];
     @endphp
     <script>

@@ -26,6 +26,7 @@ const form = useForm({
     first_name: initialFirstName,
     last_name: initialLastName,
     whatsapp: props.user.whatsapp || "",
+    avatar_url: props.user.avatar_url || "",
     email: props.user.email || "",
     password: "",
     password_confirmation: "",
