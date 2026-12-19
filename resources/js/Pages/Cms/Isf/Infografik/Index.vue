@@ -9,6 +9,7 @@ import { confirmDelete, alertSuccess, alertError } from '@/Composables/useAlert'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
 import {
   Button,
   Input,
@@ -139,7 +140,7 @@ onMounted(() => {
     </div>
 
     <!-- Filter and Search -->
-    <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+    <div class="cms-sticky-filter flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
       <div class="relative w-full sm:w-80">
         <Input
           v-model="search"
@@ -244,21 +245,15 @@ onMounted(() => {
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">
                 <Link v-if="canEdit" :href="`/cms/infografik/${item.id}/edit`">
-                  <Button variant="outline" size="sm" class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center">
-                    <IconComponent name="Edit" :size="14" class="mr-1" />
-                    Edit
-                  </Button>
+                  <CmsActionButton icon="Edit" label="Edit Infografik" />
                 </Link>
-                <Button
+                <CmsActionButton
                   v-if="canDelete"
-                  variant="outline"
-                  size="sm"
-                  class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
+                  icon="Trash"
+                  label="Hapus Infografik"
+                  tone="danger"
                   @click="handleDelete(item)"
-                >
-                  <IconComponent name="Trash" :size="14" class="mr-1" />
-                  Hapus
-                </Button>
+                />
               </div>
             </TableCell>
           </TableRow>

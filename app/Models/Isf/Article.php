@@ -30,6 +30,9 @@ class Article extends Model
         'subcategory',
         'published_at',
         'summary',
+        'meta_title',
+        'meta_description',
+        'meta_keywords',
         'body',
         'author_name',
         'author_role',
@@ -91,6 +94,40 @@ class Article extends Model
         return $this->belongsToMany(Tokoh::class, 'isf_article_tokoh', 'article_id', 'tokoh_id')
             ->withTimestamps()
             ->orderBy('isf_article_tokoh.id');
+    }
+
+    /**
+     * Tags topik artikel (relasi many-to-many isf_article_tag).
+     */
+    public function tags(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'isf_article_tag', 'article_id', 'tag_id')
+            ->withTimestamps()
+            ->orderBy('isf_tags.order')
+            ->orderBy('isf_tags.name');
+    }
+
+    public function scopeWithPublicTags($query)
+    {
+        return $query->with(['tags' => function ($q) {
+            $q->terbit()->select('isf_tags.id', 'name', 'slug', 'status');
+        }]);
+    }
+
+    /**
+     * @return array<int, array{id: int, name: string, slug: string}>
+     */
+    public function publicTagsPayload(): array
+    {
+        $collection = $this->relationLoaded('tags')
+            ? $this->tags->filter(fn (Tag $tag) => $tag->status === 'terbit')
+            : $this->tags()->terbit()->select('isf_tags.id', 'name', 'slug', 'status')->get();
+
+        return $collection->map(fn (Tag $tag) => [
+            'id' => (int) $tag->id,
+            'name' => $tag->name,
+            'slug' => $tag->slug,
+        ])->values()->all();
     }
 
     /**

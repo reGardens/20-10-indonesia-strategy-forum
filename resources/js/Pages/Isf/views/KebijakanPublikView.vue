@@ -34,6 +34,7 @@ import {
 import Pagination from "@/Components/UI/Pagination.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
+import { getSyncedRubrikTitle, getSyncedRubrikDescription, getSyncedSubkategoriName } from "@/Utils/isfNavigationTitle";
 import { getKebijakanPublik } from "@/api/services/isfPublicService";
 import { useIsfContent } from "@/Composables/useIsfContent";
 
@@ -65,13 +66,20 @@ const { data, status, load } = useIsfContent(() => {
     return getKebijakanPublik(param, currentPage.value, 12);
 });
 
+// NOTE PENTING (ANTI-BUG REGRESI HEADER KATEGORI): JANGAN PERNAH HARDCODE FALLBACK JUDUL/BREADCRUMB KATEGORI SAAT LOADING.
+// Gunakan getSyncedRubrikTitle([basePath, '/kebijakan', '/kebijakan-publik'], 'kebijakan') dari window.__ISF_NAVIGATION__ agar nama & deskripsi hasil edit CMS langsung sinkron.
+const syncedTitle = computed(() => getSyncedRubrikTitle([basePath.value, "/kebijakan", "/kebijakan-publik"], "kebijakan"));
+const syncedDesc = computed(() => getSyncedRubrikDescription([basePath.value, "/kebijakan", "/kebijakan-publik"], "kebijakan"));
 const rubrik = computed(
     () =>
         data.value?.rubrik || {
-            title: "Kebijakan Publik",
-            label: "Kebijakan Publik",
+            title: syncedTitle.value || (status.value === "loading" ? "" : "Kebijakan Publik"),
+            label: syncedTitle.value || (status.value === "loading" ? "" : "Kebijakan Publik"),
             description:
-                "Kebijakan publik, ekonomi, fiskal, moneter, dan regulasi sektoral.",
+                syncedDesc.value ||
+                (status.value === "loading"
+                    ? ""
+                    : "Kebijakan publik, ekonomi, fiskal, moneter, dan regulasi sektoral."),
             subkategori: [
                 {
                     slug: "politik",
@@ -127,6 +135,11 @@ const activeSubkategoriName = computed(() => {
         return "ISF Insight (Grafik)";
     if (currentSubkategori.value === "database-peraturan")
         return "Database Peraturan";
+    if (!data.value?.rubrik) {
+        const navSub = getSyncedSubkategoriName([basePath.value, "/kebijakan", "/kebijakan-publik"], currentSubkategori.value, "kebijakan");
+        if (navSub) return navSub;
+        if (status.value === "loading") return null;
+    }
     const found = subkategoriList.value.find(
         (s) => s.slug === currentSubkategori.value,
     );
@@ -241,7 +254,8 @@ watch(
                                 : 'hover:text-white',
                         ]"
                     >
-                        {{ rubrik.title || 'Kebijakan Publik' }}
+                        <template v-if="rubrik.title">{{ rubrik.title }}</template>
+                        <span v-else class="inline-block h-3 w-24 bg-neutral-700/70 rounded animate-pulse align-middle"></span>
                     </RouterLink>
                     <template v-if="activeSubkategoriName">
                         <IconChevronRight
@@ -265,13 +279,23 @@ watch(
                     <h1
                         class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white uppercase"
                     >
-                        {{ (rubrik.title || 'Kebijakan Publik').toUpperCase() }}
+                        <template v-if="rubrik.title">{{ rubrik.title.toUpperCase() }}</template>
+                        <span v-else class="inline-block h-8 sm:h-10 w-52 bg-neutral-700/70 rounded animate-pulse"></span>
                     </h1>
                     <p
+                        v-if="rubrik.description"
                         class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3"
                     >
                         {{ rubrik.description }}
                     </p>
+                    <div
+                        v-else-if="status === 'loading'"
+                        class="mt-1.5 sm:mt-2 space-y-1.5 max-w-xl"
+                        aria-hidden="true"
+                    >
+                        <div class="h-3.5 w-full bg-neutral-700/70 rounded animate-pulse"></div>
+                        <div class="h-3.5 w-2/3 bg-neutral-700/70 rounded animate-pulse"></div>
+                    </div>
 
                     <!-- Filter Pills Kategori Kebijakan Publik (Di dalam hero header navy di bawah deskripsi) -->
                     <div

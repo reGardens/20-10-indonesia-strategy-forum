@@ -3,6 +3,7 @@ import { computed, ref, onMounted, watch } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { useCmsForm } from '@/Composables/useCmsForm'
+import { useSlugCheck } from '@/Composables/useSlugCheck'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
@@ -117,6 +118,12 @@ const { form, loading, saving, loadError, err, load, save } = useCmsForm({
     show_in_politik: false,
     status: 'draf'
   }
+})
+
+const { slugWarning } = useSlugCheck({
+  module: 'tokoh',
+  slugGetter: () => form.slug,
+  excludeIdGetter: () => props.id
 })
 
 onMounted(() => {
@@ -262,6 +269,9 @@ function onMatrixColumnsChange(newColumns) {
                 class="h-9 font-mono text-xs bg-muted/50 text-muted-foreground"
               />
               <p class="text-[11px] text-muted-foreground">URL profil publik (otomatis dari nama): <code>/sosok/{{ form.slug || 'nama-tokoh' }}</code></p>
+              <p v-if="slugWarning" class="text-xs text-amber-600 dark:text-amber-400 font-medium mt-1">
+                ⚠ {{ slugWarning }}
+              </p>
               <p v-if="err('slug')" class="text-xs text-red-500 font-medium">{{ err('slug') }}</p>
             </div>
           </div>
@@ -531,7 +541,7 @@ function onMatrixColumnsChange(newColumns) {
             <Label class="text-xs font-medium">Pilih Artikel Terkait (Berita & Aktivitas)</Label>
             <ArticleMultiSelect
               v-model="form.related_articles"
-              placeholder="Cari judul artikel terbit untuk ditautkan ke sosok ini..."
+              placeholder="Cari judul artikel atau tag terbit untuk ditautkan ke sosok ini..."
             />
             <p class="text-[11px] text-muted-foreground">
               Centang artikel yang relevan (default memuat 10 artikel per halaman, gulir ke bawah untuk memuat artikel lainnya).

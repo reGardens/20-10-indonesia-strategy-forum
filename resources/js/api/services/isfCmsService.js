@@ -34,6 +34,14 @@ export const cmsResources = {
         ...createCmsResource("artikel"),
         tokohOptions: (params = {}) =>
             http.get("/cms/artikel/tokoh-options", { params }).then((r) => r.data),
+        quickTokohStore: (payload) =>
+            http.post("/cms/artikel/quick-tokoh", payload).then((r) => r.data?.data ?? r.data),
+        quickTokohUpdate: (id, payload) =>
+            http.put(`/cms/artikel/quick-tokoh/${id}`, payload).then((r) => r.data?.data ?? r.data),
+        quickTokohRemove: (id) =>
+            http.delete(`/cms/artikel/quick-tokoh/${id}`).then((r) => r.data),
+        tagOptions: (params = {}) =>
+            http.get("/cms/artikel/tag-options", { params }).then((r) => r.data),
         setHero: (id) =>
             http.post(`/cms/artikel/${id}/hero`).then((r) => r.data),
         toggleRunningText: (id, payload = {}) =>
@@ -78,8 +86,8 @@ export const cmsResources = {
         ...createCmsResource("hot-news"),
         saveAll: (items) =>
             http.put("/cms/hot-news", { items }).then((r) => r.data.data),
-        getArticleOptions: () =>
-            http.get("/cms/hot-news/article-options").then((r) => r.data.data),
+        getArticleOptions: (params = {}) =>
+            http.get("/cms/hot-news/article-options", { params }).then((r) => r.data.data),
         syncArticles: () =>
             http.post("/cms/hot-news/sync-articles").then((r) => r.data.data),
     },
@@ -123,6 +131,11 @@ export const cmsResources = {
             http.post(`/cms/surat-pembaca/${id}/reject`, { notes }).then((r) => r.data),
     },
     survei: createCmsResource("survei"),
+    tags: {
+        ...createCmsResource("tags"),
+        options: (params = {}) =>
+            http.get("/cms/options/tags", { params }).then((r) => r.data),
+    },
     qris: createCmsResource("qris"),
     simpanSuka: createCmsResource("simpan-suka"),
     laporanMember: createCmsResource("laporan-member"),

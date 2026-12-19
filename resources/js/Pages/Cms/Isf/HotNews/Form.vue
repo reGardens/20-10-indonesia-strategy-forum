@@ -1,28 +1,20 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { Head, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
-import { cmsResources, hotNewsService } from '@/api/services/isfCmsService'
-import { useCmsForm } from '@/Composables/useCmsForm'
-import { activeCategories as CATEGORIES, loadCategories, categoryLabel } from '@/Pages/Cms/Isf/options'
+import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
+import { alertSuccess, alertError } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
-import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import {
-  Button,
   Input,
-  Label,
+  Badge,
   Card,
   CardHeader,
   CardTitle,
   CardDescription,
   CardContent,
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -34,53 +26,223 @@ const props = defineProps({
 
 const isEdit = computed(() => Boolean(props.id))
 
-const { form, err, loading, loadError, saving, save } = useCmsForm({
-  resource: cmsResources.hotNews,
-  id: props.id,
-  indexHref: '/cms/hot-news',
-  defaults: {
-    title: '',
-    to: '/beranda',
-    category: 'Kebijakan',
-    published_at: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
-    status: 'terbit'
-  }
-})
+const loading = ref(Boolean(props.id))
+const loadError = ref('')
+const saving = ref(false)
 
 const articleOptions = ref([])
-const loadingArticles = ref(false)
-const selectedArticleId = ref('')
+const articleSearch = ref('')
+const articlePage = ref(1)
+const articleLastPage = ref(1)
+const articleTotal = ref(0)
+const articleLoading = ref(false)
+const articleLoadingMore = ref(false)
+const existingHotNewsIds = ref(new Set())
+const existingHotNewsUrls = ref(new Set())
+let articleSearchTimer = null
 
-async function fetchArticleOptions() {
-  loadingArticles.value = true
+// Multiple selected articles for create; single replacement for edit
+const selectedArticles = ref([])
+
+function normalizePath(val) {
+  return String(val || '').trim().toLowerCase().replace(/\/+$/, '')
+}
+
+function formatCategoryLabel(cat) {
+  const key = String(cat || '').trim().toLowerCase()
+  if (key === 'politik') return 'Politik'
+  if (key === 'hukum' || key === 'ruu') return 'Hukum'
+  if (key === 'kebijakan' || key === 'ekonomi') return 'Kebijakan Publik'
+  if (key === 'opini' || key === 'opini-publik') return 'Opini Publik'
+  return cat ? String(cat) : 'Berita Utama'
+}
+
+function buildArticleUrl(article) {
+  if (article?.link_url) return article.link_url
+  const rawCat = String(article?.category || 'kebijakan').trim().toLowerCase()
+  const cat = rawCat === 'ekonomi' ? 'kebijakan' : (rawCat === 'ruu' ? 'hukum' : rawCat)
+  return `/artikel/${cat}/${article?.slug || article?.id}`
+}
+
+function formatPublishedDate(val) {
+  if (!val) return new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
   try {
-    const list = await hotNewsService.getArticleOptions()
-    articleOptions.value = Array.isArray(list) ? list : []
-  } catch (e) {
-    console.error('Gagal mengambil daftar artikel:', e)
-  } finally {
-    loadingArticles.value = false
+    return new Date(val).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+  } catch {
+    return String(val)
   }
 }
 
-function onArticleChange(val) {
-  selectedArticleId.value = val === '__NONE__' ? '' : val
-  if (!selectedArticleId.value) return
+async function fetchArticles({ reset = false } = {}) {
+  if (reset) {
+    articlePage.value = 1
+    articleLoading.value = true
+  } else {
+    articleLoadingMore.value = true
+  }
+  try {
+    const res = await cmsResources.artikel.list({
+      page: articlePage.value,
+      per_page: 10,
+      status: 'terbit',
+      q: articleSearch.value.trim() || undefined,
+    })
+    const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+    const meta = res?.meta || {}
+    articleLastPage.value = Number(meta.last_page ?? res?.last_page) || 1
+    articleTotal.value = Number(meta.total ?? res?.total) || rows.length
 
-  const selected = articleOptions.value.find((a) => String(a.id) === String(selectedArticleId.value))
-  if (selected) {
-    form.title = selected.title
-    form.to = selected.url || `/isu/${selected.slug || ''}`
-    form.category = categoryLabel(selected.category) || selected.category || 'Berita Utama'
-    if (selected.published_at) {
-      form.published_at = selected.published_at
+    if (reset) {
+      articleOptions.value = rows
+    } else {
+      const existingIds = new Set(articleOptions.value.map((a) => a.id))
+      articleOptions.value = [...articleOptions.value, ...rows.filter((r) => !existingIds.has(r.id))]
     }
+  } catch {
+    if (reset) articleOptions.value = []
+  } finally {
+    articleLoading.value = false
+    articleLoadingMore.value = false
   }
 }
 
-onMounted(() => {
-  loadCategories()
-  fetchArticleOptions()
+function loadMoreArticles() {
+  if (articleLoadingMore.value || articlePage.value >= articleLastPage.value) return
+  articlePage.value += 1
+  fetchArticles({ reset: false })
+}
+
+function onArticleSearchInput() {
+  clearTimeout(articleSearchTimer)
+  articleSearchTimer = setTimeout(() => {
+    fetchArticles({ reset: true })
+  }, 300)
+}
+
+function isAlreadyInHotNews(art) {
+  if (isEdit.value) return false
+  if (art?.id != null && existingHotNewsIds.value.has(Number(art.id))) return true
+  const url = normalizePath(buildArticleUrl(art))
+  return url ? existingHotNewsUrls.value.has(url) : false
+}
+
+function isArticleSelected(art) {
+  return selectedArticles.value.some((s) => Number(s.id) === Number(art.id) || (art.to && s.to === buildArticleUrl(art)))
+}
+
+function toggleArticle(art) {
+  if (isAlreadyInHotNews(art)) return
+  const mapped = {
+    id: art.id,
+    title: art.title,
+    category: formatCategoryLabel(art.category),
+    tags: Array.isArray(art.tags) ? art.tags : [],
+    to: buildArticleUrl(art),
+    published_at: formatPublishedDate(art.published_at),
+  }
+
+  if (isEdit.value) {
+    selectedArticles.value = [mapped]
+    return
+  }
+
+  if (isArticleSelected(art)) {
+    selectedArticles.value = selectedArticles.value.filter((s) => Number(s.id) !== Number(art.id))
+  } else {
+    selectedArticles.value = [...selectedArticles.value, mapped]
+  }
+}
+
+function onArticleListScroll(e) {
+  const el = e?.target
+  if (!el || articleLoading.value || articleLoadingMore.value || articlePage.value >= articleLastPage.value) return
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) {
+    loadMoreArticles()
+  }
+}
+
+async function fetchExistingHotNews() {
+  if (isEdit.value) return
+  try {
+    const res = await cmsResources.hotNews.list({ page: 1, per_page: 200 })
+    const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+    const ids = new Set()
+    const urls = new Set()
+    for (const row of rows) {
+      if (row?.article_id != null) ids.add(Number(row.article_id))
+      const u1 = normalizePath(row?.to)
+      const u2 = normalizePath(row?.url)
+      if (u1) urls.add(u1)
+      if (u2) urls.add(u2)
+    }
+    existingHotNewsIds.value = ids
+    existingHotNewsUrls.value = urls
+  } catch {
+    // Abaikan jika gagal memuat daftar existing
+  }
+}
+
+async function loadExisting() {
+  if (!props.id) return
+  loading.value = true
+  loadError.value = ''
+  try {
+    const data = await cmsResources.hotNews.get(props.id)
+    if (data) {
+      selectedArticles.value = [{
+        id: data.article_id || data.id,
+        title: data.title || '',
+        category: data.category || 'Berita Utama',
+        tags: Array.isArray(data.tags) ? data.tags : [],
+        to: data.to || data.url || '/beranda',
+        published_at: data.published_at || formatPublishedDate(null),
+      }]
+    }
+  } catch (err) {
+    loadError.value = errorMessage(err, 'Gagal memuat data Hot News.')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleSave() {
+  if (selectedArticles.value.length === 0) {
+    alertError('Pilih minimal 1 artikel terlebih dahulu.')
+    return
+  }
+
+  saving.value = true
+  try {
+    if (isEdit.value) {
+      const picked = selectedArticles.value[0]
+      await cmsResources.hotNews.update(props.id, {
+        article_id: picked.id || null,
+        title: picked.title,
+        to: picked.to,
+        url: picked.to,
+        category: picked.category,
+        tags: picked.tags,
+        published_at: picked.published_at,
+        status: 'terbit',
+      })
+      alertSuccess('Hot News berhasil diperbarui.')
+    } else {
+      await cmsResources.hotNews.create({
+        article_ids: selectedArticles.value.map((s) => Number(s.id)).filter(Boolean),
+        status: 'terbit',
+      })
+      alertSuccess(`${selectedArticles.value.length} Hot News berhasil ditambahkan.`)
+    }
+    router.visit('/cms/hot-news')
+  } catch (err) {
+    alertError(errorMessage(err, 'Gagal menyimpan Hot News.'))
+  } finally {
+    saving.value = false
+  }
+}
+
+onMounted(async () => {
+  await Promise.all([fetchArticles({ reset: true }), fetchExistingHotNews(), loadExisting()])
 })
 </script>
 
@@ -91,162 +253,132 @@ onMounted(() => {
     <CmsFormHeader
       back-href="/cms/hot-news"
       :title="isEdit ? 'Edit Hot News' : 'Tambah Hot News Baru'"
-      :subtitle="isEdit ? `Mengubah data berita kilat #${props.id}` : 'Tambahkan berita kilat yang akan berputar di ticker bawah banner sorotan.'"
+      :subtitle="isEdit ? `Pilih artikel pengganti untuk Hot News #${props.id}` : 'Pilih satu atau beberapa artikel terbit untuk ditampilkan di ticker Hot News Beranda.'"
       save-label="Simpan Hot News"
       :saving="saving"
-      @save="save"
+      @save="handleSave"
     />
 
     <LoadingIndicator v-if="loading" class="py-12" />
-    <ErrorMessage v-else-if="loadError" :message="loadError" />
+    <ErrorMessage v-else-if="loadError" :message="loadError" @retry="loadExisting" />
 
-    <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Main Form -->
-      <div class="lg:col-span-2 space-y-6">
-        <!-- Quick autofill from published article -->
-        <Card v-if="!isEdit" class="border-red-200 bg-red-50/40 dark:border-red-950/60 dark:bg-red-950/20">
-          <CardHeader class="pb-3">
-            <CardTitle class="text-sm font-semibold flex items-center gap-2 text-red-700 dark:text-red-400">
-              <IconComponent name="Sparkles" :size="16" />
-              <span>Opsi Cepat: Pilih dari Artikel Terbit</span>
+    <div v-else class="space-y-4">
+      <!-- Opsi Pilih Artikel (Multiple Checkbox + Search Judul & Tags + Auto Load More Scroll) -->
+      <Card class="border-border shadow-sm">
+        <CardHeader class="pb-3 flex flex-row items-center justify-between gap-2">
+          <div>
+            <CardTitle class="text-sm sm:text-base font-semibold flex items-center gap-2 text-foreground">
+              <IconComponent name="Sparkles" :size="16" class="text-red-500" />
+              <span>Pilih dari Artikel Terbit</span>
+              <Badge v-if="selectedArticles.length > 0" class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-[11px] font-medium">
+                {{ selectedArticles.length }} Dipilih
+              </Badge>
             </CardTitle>
-            <CardDescription class="text-xs">
-              Pilih artikel yang sudah terbit untuk mengisi judul, kategori, dan tautan secara otomatis.
+            <CardDescription class="text-xs mt-0.5">
+              {{ isEdit
+                ? 'Pilih artikel pengganti untuk item Hot News ini. Anda dapat mencari berdasarkan judul maupun tags.'
+                : 'Centang satu atau beberapa artikel (multiple select). Artikel yang sudah ada di Hot News otomatis tercentang dan terkunci.' }}
             </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div class="space-y-1.5">
-              <Select
-                :model-value="selectedArticleId || '__NONE__'"
-                :disabled="loadingArticles"
-                @update:model-value="onArticleChange"
-              >
-                <SelectTrigger class="h-9 text-xs font-medium bg-background border-input">
-                  <SelectValue placeholder="-- Pilih Artikel untuk Mengisi Otomatis --" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__NONE__" class="text-xs font-medium cursor-pointer">
-                    -- Pilih Artikel untuk Mengisi Otomatis --
-                  </SelectItem>
-                  <SelectItem
-                    v-for="art in articleOptions"
-                    :key="art.id"
-                    :value="String(art.id)"
-                    class="text-xs font-medium cursor-pointer"
-                  >
-                    [{{ art.category }}] {{ art.title }} ({{ art.published_at }})
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+        </CardHeader>
 
-        <Card>
-          <CardHeader class="pb-3">
-            <CardTitle class="text-base font-semibold">Konten Hot News</CardTitle>
-            <CardDescription class="text-xs">
-              Teks headline dan tujuan tautan berita kilat.
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="space-y-4">
-            <!-- Judul -->
-            <div class="space-y-1.5">
-              <Label class="text-xs font-semibold">
-                Judul Headline Berita <span class="text-red-600">*</span>
-              </Label>
-              <textarea
-                v-model="form.title"
-                rows="3"
-                placeholder="Contoh: Pemerintah Matangkan Kebijakan Hilirisasi Energi Hijau dan Insentif Fiskal 2026"
-                class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              ></textarea>
-              <p v-if="err('title')" class="text-xs text-red-600">{{ err('title') }}</p>
-            </div>
+        <CardContent class="space-y-3">
+          <!-- Search Input -->
+          <div class="relative">
+            <IconComponent
+              name="Search"
+              :size="14"
+              class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+            />
+            <Input
+              v-model="articleSearch"
+              @input="onArticleSearchInput"
+              placeholder="Cari judul atau tag artikel..."
+              class="h-9 pl-8 pr-8 text-xs bg-background"
+            />
+            <button
+              v-if="articleSearch"
+              type="button"
+              @click="articleSearch = ''; fetchArticles({ reset: true })"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+              aria-label="Hapus pencarian"
+            >
+              <IconComponent name="X" :size="13" />
+            </button>
+          </div>
 
-            <!-- Tautan Target -->
-            <div class="space-y-1.5">
-              <Label class="text-xs font-semibold">
-                Target Tautan (URL / Route)
-              </Label>
-              <Input
-                v-model="form.to"
-                placeholder="/isu/kuhp-baru-pelaku-usaha atau https://..."
-                class="h-9 text-xs font-mono"
+          <!-- List of Articles (Scroll-triggered Auto Load More, 10 per load) -->
+          <div
+            @scroll="onArticleListScroll"
+            class="max-h-96 overflow-y-auto rounded-lg border border-border bg-background divide-y divide-border/60"
+          >
+            <div v-if="articleLoading && articleOptions.length === 0" class="px-4 py-8 text-center text-xs text-muted-foreground">
+              Memuat artikel terbit...
+            </div>
+            <div v-else-if="articleOptions.length === 0" class="px-4 py-8 text-center text-xs text-muted-foreground">
+              Tidak ada artikel terbit yang cocok.
+            </div>
+            <label
+              v-for="art in articleOptions"
+              :key="art.id"
+              :class="[
+                'flex items-center gap-3 px-3.5 py-3 transition-colors select-none',
+                isAlreadyInHotNews(art)
+                  ? 'bg-muted/30 opacity-70 cursor-not-allowed'
+                  : 'hover:bg-muted/40 cursor-pointer',
+              ]"
+            >
+              <input
+                type="checkbox"
+                :checked="isArticleSelected(art) || isAlreadyInHotNews(art)"
+                :disabled="isAlreadyInHotNews(art)"
+                @change="toggleArticle(art)"
+                class="h-4 w-4 shrink-0 rounded border-input text-red-600 focus:ring-red-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
               />
-              <p class="text-[11px] text-muted-foreground">
-                Dapat berupa rute internal (contoh: <code>/isu/slug</code>, <code>/beranda</code>) atau URL eksternal lengkap.
-              </p>
-              <p v-if="err('to')" class="text-xs text-red-600">{{ err('to') }}</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <!-- Sidebar Form -->
-      <div class="space-y-6">
-        <Card>
-          <CardHeader class="pb-3">
-            <CardTitle class="text-base font-semibold">Metadata & Publikasi</CardTitle>
-          </CardHeader>
-          <CardContent class="space-y-4">
-            <!-- Kategori -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <Label for="category" class="text-xs font-semibold">Kategori <span class="text-red-600">*</span></Label>
-                <Link href="/cms/kategori" class="text-[11px] text-blue-500 hover:underline inline-flex items-center gap-0.5">
-                  Kelola Kategori &rarr;
-                </Link>
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs sm:text-sm font-medium text-foreground leading-snug">
+                    {{ art.title }}
+                  </span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span
+                      v-if="art.category"
+                      class="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground border border-border"
+                    >
+                      {{ formatCategoryLabel(art.category) }}
+                    </span>
+                  </div>
+                </div>
+                <div class="text-[11px] text-muted-foreground">
+                  Tanggal Publish: {{ formatPublishedDate(art.published_at) }}
+                </div>
+                <div v-if="art.tags && art.tags.length > 0" class="flex flex-wrap items-center gap-1">
+                  <span
+                    v-for="tag in art.tags.slice(0, 10)"
+                    :key="tag.id || tag.slug"
+                    class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/20"
+                  >
+                    #{{ tag.name }}
+                  </span>
+                  <span
+                    v-if="art.tags.length > 10"
+                    class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-muted text-muted-foreground border border-border"
+                  >
+                    +{{ art.tags.length - 10 }} more
+                  </span>
+                </div>
               </div>
-              <Select v-model="form.category">
-                <SelectTrigger id="category" class="h-9 text-xs font-medium bg-background border-input">
-                  <SelectValue placeholder="-- Pilih Kategori Konten --" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem
-                    v-for="cat in CATEGORIES"
-                    :key="cat.value || cat.id"
-                    :value="cat.label || cat.name || cat.value"
-                    class="text-xs font-medium cursor-pointer"
-                  >
-                    {{ cat.label || cat.name }}
-                  </SelectItem>
-                  <SelectItem
-                    v-if="form.category && !CATEGORIES.some((c) => (c.label || c.name || c.value) === form.category)"
-                    :value="form.category"
-                    class="text-xs font-medium cursor-pointer"
-                  >
-                    {{ form.category }} (Kategori Kustom)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <p class="text-[11px] text-muted-foreground">
-                Kategori terhubung langsung dengan menu master <strong>Kategori</strong>.
-              </p>
-              <p v-if="err('category')" class="text-xs text-red-600">{{ err('category') }}</p>
-            </div>
+            </label>
 
-            <!-- Tanggal Tayang -->
-            <div class="space-y-1.5">
-              <Label class="text-xs font-semibold">Label Tanggal</Label>
-              <Input
-                v-model="form.published_at"
-                placeholder="Contoh: 10 Nov 2026"
-                class="h-9 text-xs"
-              />
-              <p v-if="err('published_at')" class="text-xs text-red-600">{{ err('published_at') }}</p>
+            <div
+              v-if="articleLoadingMore"
+              class="px-3.5 py-2.5 bg-muted/20 text-center text-xs text-muted-foreground"
+            >
+              Memuat artikel lainnya...
             </div>
-
-            <!-- Status -->
-            <div class="space-y-1.5">
-              <Label class="text-xs font-semibold">Status Publikasi</Label>
-              <StatusSelectWithBadge v-model="form.status" />
-              <p v-if="err('status')" class="text-xs text-red-600">{{ err('status') }}</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   </div>
 </template>
-

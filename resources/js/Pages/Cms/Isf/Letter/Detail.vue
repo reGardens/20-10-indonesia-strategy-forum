@@ -13,6 +13,7 @@ import {
   Badge,
   Card,
   CardContent,
+  Modal,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -45,7 +46,7 @@ const isPending = computed(() => {
 })
 
 const renderedBody = computed(() => {
-  const content = item.value?.body || ''
+  const content = item.value?.body || item.value?.isi_surat || item.value?.summary || ''
   if (!content) return ''
   const normalized = /<[a-z][\s\S]*>/i.test(content)
     ? content
@@ -325,7 +326,7 @@ onMounted(fetchLetter)
                 <span class="text-[10px] px-1.5 py-0.2 rounded bg-red-500/10 text-red-600 font-semibold border border-red-500/20">Member</span>
               </div>
               <div class="text-xs text-muted-foreground truncate">
-                {{ item.author_role || 'Penulis' }} <span v-if="item.sender_email">• {{ item.sender_email }}</span> • Estimasi Baca: {{ item.reading_minutes || 5 }} Menit
+                {{ item.author_role || 'Penulis' }} <span v-if="item.sender_email">• {{ item.sender_email }}</span>
               </div>
             </div>
           </div>
@@ -382,24 +383,27 @@ onMounted(fetchLetter)
               Naskah Lengkap Artikel
             </h3>
             <div
-              class="prose prose-sm dark:prose-invert max-w-none text-foreground leading-relaxed bg-card/60 p-5 rounded-xl border border-border/60"
+              v-if="renderedBody"
+              class="cms-content cms-content-body text-xs sm:text-sm max-w-none text-foreground leading-relaxed bg-card/60 p-5 rounded-xl border border-border/60 break-words"
               v-html="renderedBody"
             ></div>
+            <p v-else class="text-xs text-muted-foreground italic">
+              Naskah lengkap artikel belum tersedia.
+            </p>
           </div>
         </CardContent>
       </Card>
     </div>
 
     <!-- Modal Penolakan Artikel -->
-    <div
-      v-if="showRejectModal"
-      class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+    <Modal
+      :open="showRejectModal"
+      @update:open="showRejectModal = $event"
+      title="Tolak Naskah Artikel by Member"
+      description="Berikan catatan atau alasan penolakan naskah (alasan akan dikirimkan ke email penulis dan dicatat di sistem)."
+      content-class="sm:max-w-md"
     >
-      <div class="bg-card border border-border rounded-xl p-5 max-w-md w-full space-y-4 shadow-xl">
-        <h3 class="text-base font-bold text-foreground">Tolak Naskah Artikel by Member</h3>
-        <p class="text-xs text-muted-foreground">
-          Berikan catatan atau alasan penolakan naskah (alasan akan dikirimkan ke email penulis dan dicatat di sistem).
-        </p>
+      <div class="space-y-3">
         <textarea
           v-model="rejectNotes"
           rows="3"
@@ -409,33 +413,33 @@ onMounted(fetchLetter)
         <p v-if="rejectError" class="text-xs text-red-500 font-medium">
           {{ rejectError }}
         </p>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            :disabled="actionLoading"
-            @click="showRejectModal = false"
-            class="h-8 text-xs"
-          >
-            Batal
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            :disabled="actionLoading"
-            @click="submitReject"
-            class="h-8 text-xs font-semibold inline-flex items-center gap-1.5"
-          >
-            <svg v-if="actionLoading" class="animate-spin h-3.5 w-3.5 text-white shrink-0" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-            </svg>
-            <span>{{ actionLoading ? 'Mengirim Catatan...' : 'Konfirmasi Tolak' }}</span>
-          </Button>
-        </div>
       </div>
-    </div>
+      <template #footer>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="actionLoading"
+          @click="showRejectModal = false"
+          class="h-8 text-xs"
+        >
+          Batal
+        </Button>
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          :disabled="actionLoading"
+          @click="submitReject"
+          class="h-8 text-xs font-semibold inline-flex items-center gap-1.5"
+        >
+          <svg v-if="actionLoading" class="animate-spin h-3.5 w-3.5 text-white shrink-0" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+          <span>{{ actionLoading ? 'Mengirim Catatan...' : 'Konfirmasi Tolak' }}</span>
+        </Button>
+      </template>
+    </Modal>
   </div>
 </template>

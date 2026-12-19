@@ -26,6 +26,7 @@ import {
     FilterSelect,
 } from "@/Components/UI";
 import IconComponent from "@/Components/IconComponent/IconComponent.vue";
+import CmsActionButton from "@/Components/Cms/CmsActionButton.vue";
 
 defineOptions({ layout: CmsLayout });
 
@@ -230,7 +231,7 @@ onMounted(() => {
 
         <!-- Filters Toolbar -->
         <div
-            class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between"
+            class="cms-sticky-filter flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between"
         >
             <div class="relative w-full sm:w-80">
                 <Input
@@ -422,33 +423,18 @@ onMounted(() => {
                                     v-if="canEdit"
                                     :href="`/cms/monitoring-kebijakan/${item.id}/edit`"
                                 >
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
-                                    >
-                                        <IconComponent
-                                            name="Edit"
-                                            :size="14"
-                                            class="mr-1"
-                                        />
-                                        Edit
-                                    </Button>
-                                </Link>
-                                <Button
-                                    v-if="canDelete"
-                                    variant="outline"
-                                    size="sm"
-                                    class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
-                                    @click="handleDelete(item)"
-                                >
-                                    <IconComponent
-                                        name="Trash"
-                                        :size="14"
-                                        class="mr-1"
+                                    <CmsActionButton
+                                        icon="Edit"
+                                        label="Edit"
                                     />
-                                    Hapus
-                                </Button>
+                                </Link>
+                                <CmsActionButton
+                                    v-if="canDelete"
+                                    icon="Trash"
+                                    label="Hapus"
+                                    tone="danger"
+                                    @click="handleDelete(item)"
+                                />
                             </div>
                         </TableCell>
                     </TableRow>

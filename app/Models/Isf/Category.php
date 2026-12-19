@@ -21,6 +21,7 @@ class Category extends Model
         'parent_id',
         'name',
         'slug',
+        'rubrik_key',
         'description',
         'color',
         'order',

@@ -360,8 +360,7 @@ onMounted(fetchArticle);
                                 >
                             </div>
                             <div class="text-xs text-muted-foreground truncate">
-                                {{ item.author_role || "Penulis" }} • Estimasi
-                                Baca: {{ item.reading_minutes || 5 }} Menit
+                                {{ item.author_role || "Penulis" }}
                             </div>
                         </div>
                     </div>
@@ -447,9 +446,13 @@ onMounted(fetchArticle);
                             Naskah Lengkap Artikel
                         </h3>
                         <div
-                            class="prose prose-sm dark:prose-invert max-w-none text-foreground leading-relaxed bg-card/60 p-5 rounded-xl border border-border/60"
+                            v-if="renderedBody"
+                            class="cms-content cms-content-body text-xs sm:text-sm max-w-none text-foreground leading-relaxed bg-card/60 p-5 rounded-xl border border-border/60 break-words"
                             v-html="renderedBody"
                         ></div>
+                        <p v-else class="text-xs text-muted-foreground italic">
+                            Naskah lengkap artikel belum tersedia.
+                        </p>
                     </div>
                 </CardContent>
             </Card>

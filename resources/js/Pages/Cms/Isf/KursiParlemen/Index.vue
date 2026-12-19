@@ -9,6 +9,7 @@ import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
 import {
   Button,
   Input,
@@ -144,7 +145,7 @@ onMounted(loadData)
     </div>
 
     <!-- Filters & Search -->
-    <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+    <div class="cms-sticky-filter flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
       <div class="relative w-full md:w-80">
         <IconComponent name="Search" :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -265,27 +266,15 @@ onMounted(loadData)
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">
                 <Link v-if="canEdit" :href="`/cms/kursi-parlemen/${item.id}/edit`">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    class="h-8 px-2.5 text-xs inline-flex items-center gap-1 border-border hover:bg-muted"
-                  >
-                    <IconComponent name="Edit" :size="13" />
-                    <span>Edit</span>
-                  </Button>
+                  <CmsActionButton icon="Edit" label="Edit Kursi Parlemen" />
                 </Link>
-                <Button
+                <CmsActionButton
                   v-if="canDelete"
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  class="h-8 px-2.5 text-xs inline-flex items-center gap-1 text-red-400 hover:text-red-300 hover:bg-red-500/10 border-red-500/20"
+                  icon="Trash"
+                  label="Hapus Kursi Parlemen"
+                  tone="danger"
                   @click="handleDelete(item)"
-                >
-                  <IconComponent name="Trash" :size="13" />
-                  <span>Hapus</span>
-                </Button>
+                />
               </div>
             </TableCell>
           </TableRow>

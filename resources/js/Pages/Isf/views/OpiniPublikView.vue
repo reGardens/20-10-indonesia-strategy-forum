@@ -48,6 +48,7 @@ import {
 import Pagination from "@/Components/UI/Pagination.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
+import { getSyncedRubrikTitle, getSyncedRubrikDescription, getSyncedSubkategoriName } from "@/Utils/isfNavigationTitle";
 import { getOpiniPublik } from "@/api/services/isfPublicService";
 import { useIsfContent } from "@/Composables/useIsfContent";
 import { useIsfSession } from "@/Composables/useIsfSession";
@@ -81,13 +82,20 @@ const { data, status, load } = useIsfContent(() => {
     return getOpiniPublik(param, 1, 12);
 });
 
+// NOTE PENTING (ANTI-BUG REGRESI HEADER KATEGORI): JANGAN PERNAH HARDCODE FALLBACK JUDUL/BREADCRUMB KATEGORI SAAT LOADING.
+// Gunakan getSyncedRubrikTitle([basePath, '/opini', '/opini-publik'], 'opini') dari window.__ISF_NAVIGATION__ agar nama & deskripsi hasil edit CMS langsung sinkron.
+const syncedTitle = computed(() => getSyncedRubrikTitle([basePath.value, "/opini", "/opini-publik"], "opini"));
+const syncedDesc = computed(() => getSyncedRubrikDescription([basePath.value, "/opini", "/opini-publik"], "opini"));
 const rubrik = computed(
     () =>
         data.value?.rubrik || {
-            title: "Opini Publik",
-            label: "Opini Publik",
+            title: syncedTitle.value || (status.value === "loading" ? "" : "Opini Publik"),
+            label: syncedTitle.value || (status.value === "loading" ? "" : "Opini Publik"),
             description:
-                "Wadah pemikiran kritis, pandangan resmi redaksi, dan suara kontribusi publik.",
+                syncedDesc.value ||
+                (status.value === "loading"
+                    ? ""
+                    : "Wadah pemikiran kritis, pandangan resmi redaksi, dan suara kontribusi publik."),
             subkategori: [
                 {
                     slug: "politik",
@@ -143,12 +151,18 @@ const activeSubkategoriName = computed(() => {
     if (!currentSubkategori.value) return null;
     if (currentSubkategori.value === "polling") return "Jajak Pendapat Pembaca";
     if (currentSubkategori.value === "kutipan") return "Kutipan Publik";
-    const ctaMatch = ctaList.find((c) => c.slug === currentSubkategori.value);
-    if (ctaMatch) return ctaMatch.name;
+    if (!data.value?.rubrik) {
+        const navSub = getSyncedSubkategoriName([basePath.value, "/opini", "/opini-publik"], currentSubkategori.value, "opini");
+        if (navSub) return navSub;
+        if (status.value === "loading") return null;
+    }
     const found = subkategoriList.value.find(
         (s) => s.slug === currentSubkategori.value,
     );
-    return found?.name || currentSubkategori.value;
+    if (found?.name) return found.name;
+    const ctaMatch = ctaList.value.find((c) => c.slug === currentSubkategori.value);
+    if (ctaMatch) return ctaMatch.name;
+    return currentSubkategori.value;
 });
 
 const headline = computed(() => data.value?.headline || null);
@@ -307,15 +321,21 @@ const filteredQuotes = computed(() => {
     return list;
 });
 
-// Daftar CTA filter kategori Opini Publik diselaraskan dengan Kebijakan Publik
-const ctaList = [
-    { slug: "politik", name: "Politik" },
-    { slug: "hukum", name: "Hukum" },
-    { slug: "korupsi", name: "Korupsi" },
-    { slug: "ekonomi", name: "Ekonomi" },
-    { slug: "pemilu", name: "Pemilu" },
-    { slug: "pendidikan", name: "Pendidikan" },
-];
+// Daftar CTA filter kategori Opini Publik sinkron dengan sub-kategori CMS (fallback bila belum ada topik CMS)
+const ctaList = computed(() => {
+    const subs = (subkategoriList.value || []).filter(
+        (s) => !["op-ed", "editorial", "surat-pembaca"].includes(s.slug),
+    );
+    if (subs.length > 0) return subs;
+    return [
+        { slug: "politik", name: "Politik" },
+        { slug: "hukum", name: "Hukum" },
+        { slug: "korupsi", name: "Korupsi" },
+        { slug: "ekonomi", name: "Ekonomi" },
+        { slug: "pemilu", name: "Pemilu" },
+        { slug: "pendidikan", name: "Pendidikan" },
+    ];
+});
 
 function handleBuatArtikelClick() {
     if (isLoggedIn.value) {
@@ -414,10 +434,10 @@ watch(
 watch(
     [() => rubrik.value?.title, activeSubkategoriName],
     ([title, subName]) => {
-        if (typeof document !== "undefined") {
+        if (typeof document !== "undefined" && title) {
             const pageTitle = subName
-                ? `${subName} · Opini Publik · Indonesia Strategy Forum`
-                : `${title || "Opini Publik"} · Indonesia Strategy Forum`;
+                ? `${subName} · ${title} · Indonesia Strategy Forum`
+                : `${title} · Indonesia Strategy Forum`;
             document.title = pageTitle;
         }
     },
@@ -454,7 +474,8 @@ watch(
                                 : 'hover:text-white',
                         ]"
                     >
-                        {{ rubrik.title || 'Opini Publik' }}
+                        <template v-if="rubrik.title">{{ rubrik.title }}</template>
+                        <span v-else class="inline-block h-3 w-20 bg-neutral-700/70 rounded animate-pulse align-middle"></span>
                     </RouterLink>
                     <template v-if="activeSubkategoriName">
                         <IconChevronRight
@@ -478,13 +499,23 @@ watch(
                     <h1
                         class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white uppercase"
                     >
-                        {{ (rubrik.title || 'Opini Publik').toUpperCase() }}
+                        <template v-if="rubrik.title">{{ rubrik.title.toUpperCase() }}</template>
+                        <span v-else class="inline-block h-8 sm:h-10 w-44 bg-neutral-700/70 rounded animate-pulse"></span>
                     </h1>
                     <p
+                        v-if="rubrik.description"
                         class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3"
                     >
                         {{ rubrik.description }}
                     </p>
+                    <div
+                        v-else-if="status === 'loading'"
+                        class="mt-1.5 sm:mt-2 space-y-1.5 max-w-xl"
+                        aria-hidden="true"
+                    >
+                        <div class="h-3.5 w-full bg-neutral-700/70 rounded animate-pulse"></div>
+                        <div class="h-3.5 w-2/3 bg-neutral-700/70 rounded animate-pulse"></div>
+                    </div>
 
                     <!-- Filter Pills Kategori Opini Publik & CTA Buat Artikel -->
                     <div
@@ -788,16 +819,9 @@ watch(
                 v-if="
                     (!currentSubkategori && sorotanMemberCards.length > 0) ||
                     (currentSubkategori &&
-                        [
-                            'op-ed',
-                            'editorial',
-                            'politik',
-                            'hukum',
-                            'korupsi',
-                            'ekonomi',
-                            'pemilu',
-                            'pendidikan',
-                        ].includes(currentSubkategori))
+                        !['polling', 'kutipan', 'surat-pembaca'].includes(
+                            currentSubkategori,
+                        ))
                 "
                 aria-labelledby="headline-opini"
                 class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
@@ -885,12 +909,6 @@ watch(
                                                 card.subcategory,
                                             )
                                         }}
-                                    </span>
-                                    <span
-                                        class="flex items-center gap-0.5 shrink-0"
-                                    >
-                                        <IconClock class="w-3 h-3" />
-                                        {{ card.readingMinutes || 5 }} mnt
                                     </span>
                                 </div>
                                 <h3
@@ -999,12 +1017,6 @@ watch(
                                                     card.subcategory,
                                                 )
                                             }}
-                                        </span>
-                                        <span
-                                            class="flex items-center gap-1 shrink-0"
-                                        >
-                                            <IconClock class="w-3 h-3" />
-                                            {{ card.readingMinutes || 5 }} mnt
                                         </span>
                                     </div>
 

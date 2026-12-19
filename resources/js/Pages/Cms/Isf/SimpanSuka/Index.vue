@@ -161,7 +161,7 @@ onMounted(loadData);
         />
 
         <!-- Search & Filter Bar -->
-        <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+        <div class="cms-sticky-filter flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
             <div class="relative w-full lg:w-72">
                 <IconComponent
                     name="Search"
@@ -212,6 +212,7 @@ onMounted(loadData);
                 :per-page="meta.per_page"
                 :total="meta.total"
                 :total-pages="meta.last_page"
+                :sticky-actions="false"
                 @update:current-page="onPageChange"
                 @update:per-page="onPerPageChange"
             >
@@ -290,6 +291,7 @@ onMounted(loadData);
                 :per-page="meta.per_page"
                 :total="meta.total"
                 :total-pages="meta.last_page"
+                :sticky-actions="false"
                 @update:current-page="onPageChange"
                 @update:per-page="onPerPageChange"
             >

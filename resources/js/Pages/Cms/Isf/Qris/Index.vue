@@ -23,6 +23,7 @@ import {
   FilterSelect,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
+import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
 
 defineOptions({ layout: CmsLayout })
 
@@ -114,7 +115,7 @@ onMounted(loadData)
       </Link>
     </div>
 
-    <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+    <div class="cms-sticky-filter flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
       <div class="relative w-full sm:w-80">
         <IconComponent name="Search" :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -187,22 +188,15 @@ onMounted(loadData)
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">
                 <Link v-if="canEdit" :href="`/cms/qris/${item.id}/edit`">
-                  <Button type="button" variant="outline" size="sm" class="h-7 px-2 text-[11px] inline-flex items-center gap-1">
-                    <IconComponent name="Edit" :size="12" />
-                    Edit
-                  </Button>
+                  <CmsActionButton icon="Edit" label="Edit" />
                 </Link>
-                <Button
+                <CmsActionButton
                   v-if="canDelete"
-                  type="button"
-                  variant="outline"
-                  size="sm"
+                  icon="Trash"
+                  label="Hapus"
+                  tone="danger"
                   @click="handleDelete(item)"
-                  class="h-7 px-2 text-[11px] text-red-500 border-red-500/30 hover:bg-red-500/10 inline-flex items-center gap-1"
-                >
-                  <IconComponent name="Trash" :size="12" />
-                  Hapus
-                </Button>
+                />
               </div>
             </TableCell>
           </TableRow>

@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError, confirmTaxonomyEdit } from '@/Composables/useAlert'
+import { useSlugCheck } from '@/Composables/useSlugCheck'
 import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -46,6 +47,12 @@ const loadError = ref('')
 const errors = ref({})
 const usageInfo = ref(null)
 const initialSlug = ref('')
+
+const { slugWarning } = useSlugCheck({
+  module: 'kategori-sosok',
+  slugGetter: () => form.value.slug,
+  excludeIdGetter: () => props.id
+})
 
 function autoSlug(e) {
   const source = e?.target?.value ?? form.value.nama
@@ -193,6 +200,9 @@ onMounted(() => {
             />
             <p class="text-[11px] text-muted-foreground">
               Slug unik otomatis dibuat dari nama kategori (contoh: eksekutif-birokrat, legislatif-politisi).
+            </p>
+            <p v-if="slugWarning" class="text-xs text-amber-600 dark:text-amber-400 font-medium mt-1">
+              ⚠ {{ slugWarning }}
             </p>
             <p v-if="errors.slug" class="text-xs text-red-500 font-medium">{{ errors.slug[0] }}</p>
           </div>

@@ -100,6 +100,20 @@ const menuGroups = computed(() => {
         ],
     },
     {
+        key: "menu-tags",
+        label: "Tags",
+        hideLabel: true,
+        collapsible: false,
+        items: [
+            {
+                label: "Tags",
+                href: "/cms/tags",
+                icon: "Tag",
+                visible: hasFeature("tags"),
+            },
+        ],
+    },
+    {
         key: "beranda-editorial",
         label: locale.value === "id" ? "Beranda & Konten Umum" : "Home & General Content",
         icon: "Article",
@@ -427,9 +441,9 @@ watch(
 <template>
     <nav class="flex flex-col gap-1 p-3 overflow-y-auto">
         <template v-for="group in visibleGroups" :key="group.key || group.label">
-            <!-- Non-collapsible Group (e.g. Navigasi Utama, Situs Publik) -->
+            <!-- Non-collapsible Group (e.g. Navigasi Utama, Situs Publik, atau Menu Tunggal Mandiri) -->
             <template v-if="!group.collapsible">
-                <div class="flex items-center justify-between px-3 pt-3 pb-1">
+                <div v-if="!group.hideLabel" class="flex items-center justify-between px-3 pt-3 pb-1">
                     <p
                         class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70"
                     >

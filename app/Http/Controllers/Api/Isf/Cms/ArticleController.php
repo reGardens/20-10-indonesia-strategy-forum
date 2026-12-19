@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\Isf\Cms;
 use App\Http\Requests\Isf\ArticleRequest;
 use App\Models\Isf\Article;
 use App\Models\Isf\Letter;
+use App\Models\Isf\Tag;
 use App\Models\Isf\Tokoh;
+use Illuminate\Support\Str;
 use App\Services\Isf\ActivityLogService;
 use App\Services\Isf\ArticleTokohSyncService;
 use App\Services\Isf\IsfCacheService;
@@ -91,12 +93,17 @@ class ArticleController extends CmsResourceController
             'per_page' => ['nullable', 'integer', 'min:1', 'max:500'],
             'category' => ['nullable', 'string', 'max:100'],
             'subcategory' => ['nullable', 'string', 'max:100'],
+            'tag' => ['nullable', 'string', 'max:100'],
             'date' => ['nullable', 'date_format:Y-m-d'],
             'is_by_member' => ['nullable'],
         ]);
 
         /** @var \Illuminate\Database\Eloquent\Builder $query */
-        $query = $this->model::query()->select($this->listColumns);
+        $query = $this->model::query()
+            ->select($this->listColumns)
+            ->with(['tags' => function ($q) {
+                $q->select('isf_tags.id', 'name', 'slug');
+            }]);
 
         // RBAC: Member hanya melihat artikel miliknya sendiri
         if ($this->isOnlyMember($request->user())) {
@@ -120,6 +127,17 @@ class ArticleController extends CmsResourceController
                 foreach ($this->searchColumns as $column) {
                     $q->orWhere($column, 'like', $like);
                 }
+                $q->orWhereHas('tags', function ($tq) use ($like) {
+                    $tq->where('name', 'like', $like)->orWhere('slug', 'like', $like);
+                });
+            });
+        }
+
+        if ($tagFilter = trim((string) $request->query('tag', ''))) {
+            $tagLike = '%'.addcslashes($tagFilter, '\\%_').'%';
+            $query->whereHas('tags', function ($tq) use ($tagFilter, $tagLike) {
+                $tq->where('slug', strtolower($tagFilter))
+                    ->orWhere('name', 'like', $tagLike);
             });
         }
 
@@ -200,12 +218,24 @@ class ArticleController extends CmsResourceController
             abort(403, 'Anda tidak memiliki hak untuk melihat artikel ini.');
         }
 
-        $article->load(['relatedTokohs' => function ($q) {
-            $q->select('isf_tokohs.id', 'slug', 'name', 'position', 'role_category', 'photo_url', 'status');
-        }]);
+        $article->load([
+            'relatedTokohs' => function ($q) {
+                $q->select('isf_tokohs.id', 'slug', 'name', 'position', 'role_category', 'photo_url', 'status', 'is_quick_created');
+            },
+            'tags' => function ($q) {
+                $q->select('isf_tags.id', 'name', 'slug', 'status');
+            },
+        ]);
 
         $payload = $article->toArray();
         $payload['related_tokoh_ids'] = $article->relatedTokohs->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $payload['tag_ids'] = $article->tags->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $payload['tags'] = $article->tags->map(fn ($tag) => [
+            'id' => (int) $tag->id,
+            'name' => $tag->name,
+            'slug' => $tag->slug,
+            'status' => $tag->status,
+        ])->values()->all();
         $payload['related_tokohs'] = $article->relatedTokohs->map(fn (Tokoh $t) => [
             'id' => (int) $t->id,
             'slug' => $t->slug,
@@ -214,6 +244,7 @@ class ArticleController extends CmsResourceController
             'role_category' => $t->role_category,
             'photo_url' => $t->photo_url,
             'status' => $t->status,
+            'is_quick_created' => (bool) $t->is_quick_created,
         ])->values()->all();
 
         return response()->json(['data' => $payload]);
@@ -231,7 +262,7 @@ class ArticleController extends CmsResourceController
         ]);
 
         $query = Tokoh::query()
-            ->select(['id', 'slug', 'name', 'position', 'role_category', 'photo_url', 'status']);
+            ->select(['id', 'slug', 'name', 'position', 'role_category', 'photo_url', 'status', 'is_quick_created']);
 
         if ($idsParam = trim((string) $request->query('ids', ''))) {
             $ids = array_values(array_filter(array_map('intval', explode(',', $idsParam)), fn ($v) => $v > 0));
@@ -268,6 +299,167 @@ class ArticleController extends CmsResourceController
         return response()->json($query->paginate($perPage)->withQueryString());
     }
 
+    /**
+     * Buat sosok cepat dari form artikel (hanya nama & kategori sosok).
+     */
+    public function quickTokohStore(\Illuminate\Http\Request $request): JsonResponse
+    {
+        if ($this->isOnlyMember($request->user())) {
+            abort(403, 'Hanya admin atau super-admin yang dapat menambahkan sosok baru dari form artikel.');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'role_category' => ['required', 'string', 'max:100'],
+        ]);
+
+        $cat = strtolower(trim((string) $validated['role_category']));
+        $baseSlug = \Illuminate\Support\Str::slug((string) $validated['name']) ?: 'sosok';
+        if (in_array($baseSlug, Tokoh::RESERVED_CATEGORIES, true)) {
+            $baseSlug .= '-tokoh';
+        }
+        $candidate = $baseSlug;
+        $suffix = 2;
+        while (Tokoh::query()->where('slug', $candidate)->exists()) {
+            $candidate = "{$baseSlug}-{$suffix}";
+            $suffix++;
+        }
+
+        $tokoh = Tokoh::create([
+            'slug' => $candidate,
+            'name' => trim((string) $validated['name']),
+            'position' => '-',
+            'role_category' => $cat,
+            'role_categories' => [$cat],
+            'status' => 'terbit',
+            'is_quick_created' => true,
+            'matrix_columns' => ['Inisiasi', 'Pembahasan', 'Implementasi'],
+            'matrix_rows' => [],
+            'related_articles' => [],
+            'stats' => [],
+            'calendar_year' => (int) date('Y'),
+            'calendar_month' => (int) date('n'),
+            'calendar_events' => [],
+            'skor_value' => 75,
+            'skor_period' => 'Pekan Ini',
+            'skor_explanation' => '-',
+        ]);
+
+        IsfCacheService::clearAll();
+
+        return response()->json(['data' => $tokoh], 201);
+    }
+
+    /**
+     * Ubah sosok cepat yang dibuat dari form artikel (ditolak bila sosok bukan hasil quick-create).
+     */
+    public function quickTokohUpdate(\Illuminate\Http\Request $request, Tokoh $tokoh): JsonResponse
+    {
+        if ($this->isOnlyMember($request->user())) {
+            abort(403, 'Hanya admin atau super-admin yang dapat mengubah sosok ini.');
+        }
+
+        if (! $tokoh->is_quick_created) {
+            abort(403, 'Hanya sosok yang dibuat dari form artikel yang dapat diubah langsung di sini.');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'role_category' => ['required', 'string', 'max:100'],
+        ]);
+
+        $cat = strtolower(trim((string) $validated['role_category']));
+        $existingCats = is_array($tokoh->role_categories) ? $tokoh->role_categories : [];
+        $secondary = collect($existingCats)
+            ->map(fn ($v) => strtolower(trim((string) $v)))
+            ->first(fn ($v) => $v !== '' && $v !== $cat);
+        $nextCats = $secondary ? [$cat, $secondary] : [$cat];
+
+        $tokoh->update([
+            'name' => trim((string) $validated['name']),
+            'role_category' => $cat,
+            'role_categories' => $nextCats,
+        ]);
+
+        IsfCacheService::clearAll();
+
+        return response()->json(['data' => $tokoh->fresh()]);
+    }
+
+    /**
+     * Hapus sosok cepat yang dibuat dari form artikel (ditolak bila sosok berasal dari modul Sosok).
+     */
+    public function quickTokohDestroy(\Illuminate\Http\Request $request, Tokoh $tokoh): Response
+    {
+        if ($this->isOnlyMember($request->user())) {
+            abort(403, 'Hanya admin atau super-admin yang dapat menghapus sosok ini.');
+        }
+
+        if (! $tokoh->is_quick_created) {
+            abort(403, 'Hanya sosok yang dibuat dari form artikel yang dapat dihapus langsung di sini.');
+        }
+
+        $tokoh->linkedArticles()->detach();
+        $tokoh->delete();
+        IsfCacheService::clearAll();
+
+        return response()->noContent();
+    }
+
+    /**
+     * Gabungkan ID tag yang sudah ada dan buat tag baru secara otomatis di isf_tags bila belum tersedia.
+     *
+     * @param  array<int, int>  $tagIds
+     * @param  array<int, string>  $newTags
+     * @return array<int, int>
+     */
+    private function resolveTagIdsWithNew(array $tagIds, array $newTags): array
+    {
+        $resolved = array_values(array_unique(array_filter(array_map('intval', $tagIds), fn ($id) => $id > 0)));
+
+        foreach ($newTags as $rawName) {
+            $name = trim((string) $rawName);
+            if ($name === '') {
+                continue;
+            }
+
+            $baseSlug = Str::slug($name);
+            if ($baseSlug === '') {
+                continue;
+            }
+
+            $existing = Tag::query()
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+                ->orWhere('slug', $baseSlug)
+                ->first();
+
+            if ($existing) {
+                if ($existing->status !== 'terbit') {
+                    $existing->update(['status' => 'terbit']);
+                }
+                $resolved[] = (int) $existing->id;
+                continue;
+            }
+
+            $candidateSlug = $baseSlug;
+            $suffix = 2;
+            while (Tag::query()->where('slug', $candidateSlug)->exists()) {
+                $candidateSlug = "{$baseSlug}-{$suffix}";
+                $suffix++;
+            }
+
+            $created = Tag::create([
+                'name' => Str::limit($name, 500, ''),
+                'slug' => Str::limit($candidateSlug, 500, ''),
+                'order' => 0,
+                'status' => 'terbit',
+            ]);
+            $resolved[] = (int) $created->id;
+        }
+
+        return array_values(array_unique($resolved));
+    }
+
     public function store(ArticleRequest $request): JsonResponse
     {
         $data = $request->validated();
@@ -295,7 +487,7 @@ class ArticleController extends CmsResourceController
             $data['is_expert_opinion'] = false;
             $data['author_name'] = $user->name;
             $data['author_role'] = $user->author_role ?? $data['author_role'] ?? 'Member ISF';
-            $data['author_avatar'] = $user->author_avatar ?? $user->avatar ?? null;
+            $data['author_avatar'] = $user->avatar_url ?? $user->author_avatar ?? $user->avatar ?? null;
         } else {
             // Admin, editor, dan super-admin diperlakukan sama: artikel reguler (bukan by member).
             $data['user_id'] = $data['user_id'] ?? $user?->id;
@@ -309,13 +501,20 @@ class ArticleController extends CmsResourceController
             : ($isPublished && $isStaff);
         $hasRelatedTokohs = array_key_exists('related_tokoh_ids', $data);
         $tokohIds = $hasRelatedTokohs ? (array) ($data['related_tokoh_ids'] ?? []) : [];
-        unset($data['send_push_notification'], $data['related_tokoh_ids']);
+        $hasTags = array_key_exists('tag_ids', $data) || array_key_exists('new_tags', $data);
+        $tagIds = $hasTags
+            ? $this->resolveTagIdsWithNew((array) ($data['tag_ids'] ?? []), (array) ($data['new_tags'] ?? []))
+            : [];
+        unset($data['send_push_notification'], $data['related_tokoh_ids'], $data['tag_ids'], $data['new_tags']);
 
         $res = $this->storeModel($data);
         $createdArticle = Article::where('slug', $data['slug'])->first();
 
         if ($createdArticle) {
             ArticleTokohSyncService::syncFromArticle($createdArticle, $tokohIds);
+            if ($hasTags) {
+                $createdArticle->tags()->sync($tagIds);
+            }
             IsfCacheService::clearAll();
         }
 
@@ -378,6 +577,12 @@ class ArticleController extends CmsResourceController
         $this->resequenceRunningTexts();
         $this->resequenceTopRanks();
 
+        if ($createdArticle) {
+            return response()->json([
+                'data' => $createdArticle->fresh(['tags' => fn ($q) => $q->select('isf_tags.id', 'name', 'slug')]),
+            ], 201);
+        }
+
         return $res;
     }
 
@@ -412,7 +617,11 @@ class ArticleController extends CmsResourceController
             : $isPublishing;
         $hasRelatedTokohs = array_key_exists('related_tokoh_ids', $data);
         $tokohIds = $hasRelatedTokohs ? (array) ($data['related_tokoh_ids'] ?? []) : null;
-        unset($data['send_push_notification'], $data['related_tokoh_ids']);
+        $hasTags = array_key_exists('tag_ids', $data) || array_key_exists('new_tags', $data);
+        $tagIds = $hasTags
+            ? $this->resolveTagIdsWithNew((array) ($data['tag_ids'] ?? []), (array) ($data['new_tags'] ?? []))
+            : null;
+        unset($data['send_push_notification'], $data['related_tokoh_ids'], $data['tag_ids'], $data['new_tags']);
 
         $res = $this->updateModel($article, $data);
         $articleWasChanged = $article->wasChanged();
@@ -423,6 +632,9 @@ class ArticleController extends CmsResourceController
         $article->refresh();
 
         ArticleTokohSyncService::syncFromArticle($article, $tokohIds);
+        if ($hasTags && $tagIds !== null) {
+            $article->tags()->sync($tagIds);
+        }
         IsfCacheService::clearAll();
 
         if (! $articleWasChanged && $hasRelatedTokohs) {
@@ -480,7 +692,9 @@ class ArticleController extends CmsResourceController
             }
         }
 
-        return $res;
+        return response()->json([
+            'data' => $article->fresh(['tags' => fn ($q) => $q->select('isf_tags.id', 'name', 'slug')]),
+        ]);
     }
 
     public function setHero(\Illuminate\Http\Request $request, Article $article): JsonResponse

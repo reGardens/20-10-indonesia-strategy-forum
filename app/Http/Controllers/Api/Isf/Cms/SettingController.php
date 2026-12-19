@@ -468,11 +468,74 @@ class SettingController extends Controller
 
     public function createHotNews(\Illuminate\Http\Request $request): JsonResponse
     {
+        // Multi-select dari artikel terbit (Form Hot News baru)
+        if ($request->has('article_ids')) {
+            $validated = $request->validate([
+                'article_ids' => 'required|array|min:1|max:50',
+                'article_ids.*' => 'integer|exists:isf_articles,id',
+                'status' => 'nullable|string|in:terbit,draf',
+            ]);
+
+            $categoriesBySlug = Category::query()->terbit()->pluck('name', 'slug')->all();
+            $articles = Article::query()
+                ->terbit()
+                ->withPublicTags()
+                ->whereIn('id', $validated['article_ids'])
+                ->get()
+                ->keyBy('id');
+
+            $beranda = Setting::get('beranda', []);
+            $hotNews = $beranda['hotNews'] ?? ($this->current()['beranda']['hotNews'] ?? []);
+            $nextId = (int) (collect($hotNews)->max('id') ?? 0) + 1;
+            $existingUrls = collect($hotNews)->pluck('to')->filter()->all();
+
+            $created = [];
+            foreach ($validated['article_ids'] as $artId) {
+                $a = $articles->get((int) $artId);
+                if (! $a) {
+                    continue;
+                }
+                $targetUrl = $a->publicUrl();
+                if (in_array($targetUrl, $existingUrls, true)) {
+                    continue;
+                }
+                $catSlug = strtolower(trim((string) $a->category));
+                $catLabel = $a->categoryKey()
+                    ? \App\Support\IsfRubrik::label($a->categoryKey())
+                    : ($categoriesBySlug[$catSlug] ?? ($a->category ? ucfirst($a->category) : 'Berita Utama'));
+                $item = [
+                    'id' => $nextId++,
+                    'article_id' => $a->id,
+                    'title' => $a->title,
+                    'to' => $targetUrl,
+                    'url' => $targetUrl,
+                    'category' => $catLabel,
+                    'tags' => $a->publicTagsPayload(),
+                    'published_at' => $a->published_at ? $a->published_at->format('d M Y') : date('d M Y'),
+                    'status' => $validated['status'] ?? 'terbit',
+                ];
+                $hotNews[] = $item;
+                $existingUrls[] = $targetUrl;
+                $created[] = $item;
+            }
+
+            $beranda['hotNews'] = array_values($hotNews);
+            Setting::put('beranda', $beranda);
+            IsfCacheService::clearBeranda();
+
+            return response()->json([
+                'message' => count($created) . ' Hot News berhasil ditambahkan.',
+                'data' => $created,
+            ], 201);
+        }
+
         $validated = $request->validate([
+            'article_id' => 'nullable|integer|exists:isf_articles,id',
             'title' => 'required|string|max:500',
             'to' => 'nullable|string|max:500',
             'url' => 'nullable|string|max:500',
             'category' => 'nullable|string|max:100',
+            'tags' => 'nullable|array',
             'published_at' => 'nullable|string|max:100',
             'status' => 'nullable|string|in:terbit,draf',
             'summary' => 'nullable|string',
@@ -489,10 +552,12 @@ class SettingController extends Controller
 
         $newItem = [
             'id' => $nextId,
+            'article_id' => $validated['article_id'] ?? null,
             'title' => $validated['title'],
             'to' => $target,
             'url' => $target,
             'category' => $validated['category'] ?: 'Berita Utama',
+            'tags' => $validated['tags'] ?? [],
             'published_at' => $validated['published_at'] ?: date('d M Y'),
             'status' => $validated['status'] ?: 'terbit',
         ];
@@ -508,10 +573,12 @@ class SettingController extends Controller
     public function updateHotNewsItem(\Illuminate\Http\Request $request, int $id): JsonResponse
     {
         $validated = $request->validate([
+            'article_id' => 'nullable|integer|exists:isf_articles,id',
             'title' => 'required|string|max:500',
             'to' => 'nullable|string|max:500',
             'url' => 'nullable|string|max:500',
             'category' => 'nullable|string|max:100',
+            'tags' => 'nullable|array',
             'published_at' => 'nullable|string|max:100',
             'status' => 'nullable|string|in:terbit,draf',
             'summary' => 'nullable|string',
@@ -531,10 +598,12 @@ class SettingController extends Controller
         $target = $validated['to'] ?? ($validated['url'] ?? ($hotNews[$index]['to'] ?? '/beranda'));
 
         $hotNews[$index] = array_merge($hotNews[$index], [
+            'article_id' => array_key_exists('article_id', $validated) ? $validated['article_id'] : ($hotNews[$index]['article_id'] ?? null),
             'title' => $validated['title'],
             'to' => $target,
             'url' => $target,
             'category' => $validated['category'] ?: ($hotNews[$index]['category'] ?? 'Berita Utama'),
+            'tags' => array_key_exists('tags', $validated) ? ($validated['tags'] ?? []) : ($hotNews[$index]['tags'] ?? []),
             'published_at' => $validated['published_at'] ?: ($hotNews[$index]['published_at'] ?? date('d M Y')),
             'status' => $validated['status'] ?: 'terbit',
         ]);
@@ -570,14 +639,37 @@ class SettingController extends Controller
         return response()->json(['data' => $beranda['hotNews']]);
     }
 
-    public function getHotNewsArticleOptions(): JsonResponse
+    public function getHotNewsArticleOptions(\Illuminate\Http\Request $request): JsonResponse
     {
         $categoriesBySlug = Category::query()->terbit()->pluck('name', 'slug')->all();
 
-        $articles = Article::query()->terbit()
+        $query = Article::query()
+            ->terbit()
+            ->withPublicTags()
             ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(200)
+            ->orderByDesc('id');
+
+        if ($keyword = trim((string) $request->query('q', ''))) {
+            $like = '%'.addcslashes($keyword, '\\%_').'%';
+            $query->where(function ($q) use ($like) {
+                $q->where('title', 'like', $like)
+                    ->orWhere('slug', 'like', $like)
+                    ->orWhere('category', 'like', $like)
+                    ->orWhereHas('tags', function ($tq) use ($like) {
+                        $tq->where('name', 'like', $like)->orWhere('slug', 'like', $like);
+                    });
+            });
+        }
+
+        if ($tag = trim((string) $request->query('tag', ''))) {
+            $tagLike = '%'.addcslashes($tag, '\\%_').'%';
+            $query->whereHas('tags', function ($tq) use ($tag, $tagLike) {
+                $tq->where('slug', strtolower($tag))->orWhere('name', 'like', $tagLike);
+            });
+        }
+
+        $limit = min(200, max(1, (int) $request->query('per_page', 100)));
+        $articles = $query->limit($limit)
             ->get(['id', 'slug', 'title', 'category', 'link_url', 'published_at'])
             ->map(function ($a) use ($categoriesBySlug) {
                 $catSlug = strtolower(trim((string) $a->category));
@@ -585,8 +677,10 @@ class SettingController extends Controller
                 $catLabel = $a->categoryKey() ? \App\Support\IsfRubrik::label($a->categoryKey()) : ($categoriesBySlug[$catSlug] ?? ($a->category ? ucfirst($a->category) : 'Berita Utama'));
                 return [
                     'id' => $a->id,
+                    'slug' => $a->slug,
                     'title' => $a->title,
                     'category' => $catLabel,
+                    'tags' => $a->publicTagsPayload(),
                     'to' => $a->publicUrl(),
                     'url' => $a->publicUrl(),
                     'published_at' => $a->published_at ? $a->published_at->format('d M Y') : date('d M Y'),
@@ -783,6 +877,7 @@ class SettingController extends Controller
     public function getTopRankArticleOptions(): JsonResponse
     {
         $articles = Article::query()->terbit()
+            ->withPublicTags()
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(200)
@@ -792,6 +887,8 @@ class SettingController extends Controller
                     'id' => (string) $a->id,
                     'title' => $a->title,
                     'slug' => $a->slug,
+                    'category' => $a->category,
+                    'tags' => $a->publicTagsPayload(),
                     'summary' => $a->summary ?: Str::limit(strip_tags((string) $a->body), 120),
                     'author' => $a->author_name ?: 'Redaksi ISF',
                     'image_url' => $a->image_url,

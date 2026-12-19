@@ -1,7 +1,9 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from "vue";
 import { cmsResources, errorMessage } from "@/api/services/isfCmsService";
-import { confirmAction, alertSuccess, alertError } from "@/Composables/useAlert";
+import { confirmAction, confirmDelete, alertSuccess, alertError } from "@/Composables/useAlert";
+import { useCmsForm } from "@/Composables/useCmsForm";
+import { useSlugCheck } from "@/Composables/useSlugCheck";
 import { generateSlug } from "@/Utils/slugify";
 import {
     activeCategories as CATEGORIES,
@@ -15,7 +17,10 @@ import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import ImageUploadTab from "@/Components/Cms/ImageUploadTab.vue";
 import StatusSelectWithBadge from "@/Components/Cms/StatusSelectWithBadge.vue";
 import TokohMultiSelect from "@/Components/Cms/TokohMultiSelect.vue";
+import TagMultiSelect from "@/Components/Cms/TagMultiSelect.vue";
+import QuickAddSosokModal from "@/Components/Cms/QuickAddSosokModal.vue";
 import {
+    Button,
     Input,
     Label,
     Card,
@@ -83,11 +88,12 @@ const DEFAULTS = {
     subcategory: "",
     published_at: new Date().toISOString().slice(0, 10),
     summary: "",
+    meta_title: "",
+    meta_description: "",
     body: "",
     author_name: "",
     author_role: "",
     author_avatar: "",
-    reading_minutes: 5,
     image_alt: "",
     image_url: "",
     link_url: "",
@@ -107,6 +113,9 @@ const DEFAULTS = {
     is_by_member: false,
     status: "draf",
     related_tokoh_ids: [],
+    tag_ids: [],
+    new_tags: [],
+    tags_preview: [],
 };
 
 const clone = (val) => JSON.parse(JSON.stringify(val));
@@ -116,9 +125,64 @@ const errors = ref({});
 const loading = ref(Boolean(props.id));
 const loadError = ref("");
 const saving = ref(false);
+const slugManuallyEdited = ref(false);
+const tokohSelectRef = ref(null);
+const quickSosokOpen = ref(false);
+const editingQuickSosok = ref(null);
+
+const { slugWarning } = useSlugCheck({
+    module: "artikel",
+    slugGetter: () => form.slug,
+    excludeIdGetter: () => props.id,
+});
+
+function openCreateQuickSosok() {
+    editingQuickSosok.value = null;
+    quickSosokOpen.value = true;
+}
+
+function onEditQuickSosok(tokoh) {
+    if (!tokoh?.is_quick_created) return;
+    editingQuickSosok.value = { ...tokoh };
+    quickSosokOpen.value = true;
+}
+
+async function onDeleteQuickSosok(tokoh) {
+    if (!tokoh?.id || !tokoh?.is_quick_created) return;
+    const confirmed = await confirmDelete(tokoh.name || "Sosok");
+    if (!confirmed) return;
+    try {
+        await cmsResources.artikel.quickTokohRemove(tokoh.id);
+        tokohSelectRef.value?.removeDeletedTokoh(tokoh.id);
+        alertSuccess(`Sosok "${tokoh.name}" berhasil dihapus.`);
+    } catch (err) {
+        alertError(errorMessage(err, "Gagal menghapus sosok."));
+    }
+}
+
+function onQuickSosokCreated(createdTokoh) {
+    if (createdTokoh) {
+        tokohSelectRef.value?.addCreatedTokoh(createdTokoh);
+    }
+}
+
+function onQuickSosokUpdated(updatedTokoh) {
+    if (updatedTokoh) {
+        tokohSelectRef.value?.updateTokohItem(updatedTokoh);
+    }
+    editingQuickSosok.value = null;
+}
 
 function fillForm(record) {
     for (const key of Object.keys(DEFAULTS)) {
+        if (key === "tags_preview") {
+            form.tags_preview = Array.isArray(record?.tags) ? clone(record.tags) : [];
+            continue;
+        }
+        if (key === "new_tags") {
+            form.new_tags = [];
+            continue;
+        }
         const value = record?.[key];
         form[key] =
             value === null || value === undefined
@@ -130,6 +194,7 @@ function fillForm(record) {
 function buildPayload() {
     const data = {};
     for (const key of Object.keys(DEFAULTS)) {
+        if (key === "tags_preview") continue;
         data[key] = clone(form[key]);
     }
     return data;
@@ -146,6 +211,7 @@ function err(key) {
 async function load() {
     if (!props.id) {
         Object.assign(form, clone(DEFAULTS));
+        slugManuallyEdited.value = false;
         loading.value = false;
         loadError.value = "";
         return;
@@ -155,6 +221,8 @@ async function load() {
     try {
         const record = await cmsResources.artikel.get(props.id);
         fillForm(record);
+        // Biarkan slug kembali mengikuti judul bila judul diedit, hingga user mengubah kolom slug secara manual
+        slugManuallyEdited.value = false;
         if (form.is_by_member && form.status === "ditolak") {
             wasRejectedByMember.value = true;
         }
@@ -179,12 +247,28 @@ function getCanonicalDetailUrl(cat, slug) {
 
 function onTitleInput(e) {
     const val = e?.target?.value ?? form.title;
+    if (!props.isMember && slugManuallyEdited.value) {
+        return;
+    }
     if (!val || !String(val).trim()) {
         form.slug = "";
         form.link_url = "";
         return;
     }
     form.slug = generateSlug(val);
+    form.link_url = getCanonicalDetailUrl(form.category, form.slug);
+}
+
+function onSlugInput(e) {
+    if (props.isMember) return;
+    const raw = String(e?.target?.value ?? form.slug ?? "");
+    const sanitized = raw
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9-]/g, "")
+        .replace(/-+/g, "-");
+    form.slug = sanitized;
+    slugManuallyEdited.value = sanitized.trim() !== "";
     form.link_url = getCanonicalDetailUrl(form.category, form.slug);
 }
 
@@ -209,12 +293,14 @@ async function handleSave() {
     }
     if (!form.slug && form.title) {
         form.slug = generateSlug(form.title);
+    } else if (form.slug) {
+        form.slug = generateSlug(form.slug);
     }
     if (props.isMember) {
         if (!form.author_name) form.author_name = props.authUser?.name || "";
         if (!form.author_role)
             form.author_role = props.authUser?.author_role || "Member ISF";
-        form.author_avatar = props.authUser?.author_avatar || "";
+        form.author_avatar = props.authUser?.avatar_url || props.authUser?.author_avatar || "";
     }
     form.link_url = getCanonicalDetailUrl(form.category, form.slug);
 
@@ -264,7 +350,7 @@ onMounted(async () => {
         if (!form.author_name) form.author_name = props.authUser?.name || "";
         if (!form.author_role)
             form.author_role = props.authUser?.author_role || "Member ISF";
-        form.author_avatar = props.authUser?.author_avatar || "";
+        form.author_avatar = props.authUser?.avatar_url || props.authUser?.author_avatar || "";
     }
     if (!isEdit.value && !form.link_url && form.slug) {
         form.link_url = getCanonicalDetailUrl(form.category, form.slug);
@@ -287,13 +373,51 @@ watch(
             if (!form.author_name) form.author_name = user.name || "";
             if (!form.author_role)
                 form.author_role = user.author_role || "Member ISF";
-            form.author_avatar = user.author_avatar || "";
+            form.author_avatar = user.avatar_url || user.author_avatar || "";
         }
     },
     { immediate: true },
 );
 
 const availableSubcategories = computed(() => getSubcategoriesFor(form.category));
+const catVisibleCount = ref(10);
+const subVisibleCount = ref(10);
+
+const displayedFormCategories = computed(() => {
+    const all = CATEGORIES.value || [];
+    const slice = all.slice(0, catVisibleCount.value);
+    if (form.category && !slice.some((c) => c.value === form.category)) {
+        const current = all.find((c) => c.value === form.category);
+        if (current) return [...slice, current];
+    }
+    return slice;
+});
+
+const displayedFormSubcategories = computed(() => {
+    const all = availableSubcategories.value || [];
+    const slice = all.slice(0, subVisibleCount.value);
+    if (form.subcategory && !slice.some((s) => s.value === form.subcategory)) {
+        const current = all.find((s) => s.value === form.subcategory);
+        if (current) return [...slice, current];
+    }
+    return slice;
+});
+
+function onCategoryScroll(e) {
+    const el = e?.target;
+    if (!el) return;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24 && catVisibleCount.value < CATEGORIES.value.length) {
+        catVisibleCount.value += 10;
+    }
+}
+
+function onSubcategoryScroll(e) {
+    const el = e?.target;
+    if (!el) return;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24 && subVisibleCount.value < availableSubcategories.value.length) {
+        subVisibleCount.value += 10;
+    }
+}
 
 const subcategoryValue = computed({
     get: () => form.subcategory || "__NONE__",
@@ -331,6 +455,20 @@ defineExpose({ submitForm: handleSave, saving, loading });
         <ErrorMessage v-else-if="loadError" :message="loadError" @retry="load" />
 
         <form v-else @submit.prevent="handleSave" class="space-y-6">
+            <div
+                v-if="isMember"
+                class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5"
+            >
+                <IconComponent
+                    name="AlertTriangle"
+                    :size="16"
+                    class="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"
+                />
+                <span>
+                    Artikel akan ditinjau terlebih dahulu oleh tim redaksi/admin sebelum diterbitkan ke halaman publik. Notifikasi status artikel akan muncul otomatis atau silakan cek statusnya secara berkala.
+                </span>
+            </div>
+
             <div
                 v-if="isEdit && isAdminOrSuperAdmin && wasRejectedByMember"
                 class="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2.5"
@@ -383,12 +521,23 @@ defineExpose({ submitForm: handleSave, saving, loading });
                             <Input
                                 id="slug"
                                 v-model="form.slug"
-                                disabled
-                                placeholder="Dibuat otomatis dari judul..."
-                                class="h-9 font-mono text-xs bg-muted/50 text-muted-foreground"
+                                :disabled="isMember"
+                                @input="onSlugInput"
+                                placeholder="Dibuat otomatis dari judul atau ketik slug..."
+                                :class="[
+                                    'h-9 font-mono text-xs',
+                                    isMember ? 'bg-muted/50 text-muted-foreground' : 'bg-background text-foreground',
+                                ]"
                             />
                             <p class="text-[11px] text-muted-foreground">
-                                Otomatis dibuat dari judul artikel.
+                                {{
+                                    isMember
+                                        ? "Dibuat otomatis dari judul artikel."
+                                        : "Otomatis terisi dari judul, dapat diedit sesuai kebutuhan URL."
+                                }}
+                            </p>
+                            <p v-if="slugWarning" class="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                                ⚠ {{ slugWarning }}
                             </p>
                             <p v-if="err('slug')" class="text-xs text-red-500 font-medium">
                                 {{ err("slug") }}
@@ -399,22 +548,28 @@ defineExpose({ submitForm: handleSave, saving, loading });
                             <Label for="category" class="text-xs font-medium">
                                 Kategori <span class="text-red-500">*</span>
                             </Label>
-                            <Select v-model="form.category">
+                            <Select v-model="form.category" @update:open="(o) => { if (o) catVisibleCount = 10 }">
                                 <SelectTrigger
                                     id="category"
                                     class="h-9 text-xs font-medium bg-background border-input"
                                 >
                                     <SelectValue placeholder="Select Kategori" />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent @viewport-scroll="onCategoryScroll">
                                     <SelectItem
-                                        v-for="cat in CATEGORIES"
+                                        v-for="cat in displayedFormCategories"
                                         :key="cat.value"
                                         :value="cat.value"
                                         class="text-xs font-medium cursor-pointer"
                                     >
                                         {{ cat.label }}
                                     </SelectItem>
+                                    <div
+                                        v-if="catVisibleCount < CATEGORIES.length"
+                                        class="px-2 py-1.5 text-center text-[10.5px] text-muted-foreground border-t border-border/50"
+                                    >
+                                        Gulir ke bawah untuk muat lagi...
+                                    </div>
                                 </SelectContent>
                             </Select>
                             <p v-if="err('category')" class="text-xs text-red-500 font-medium">
@@ -430,14 +585,14 @@ defineExpose({ submitForm: handleSave, saving, loading });
                             <Label for="subcategory" class="text-xs font-medium">
                                 Sub-Kategori
                             </Label>
-                            <Select v-model="subcategoryValue">
+                            <Select v-model="subcategoryValue" @update:open="(o) => { if (o) subVisibleCount = 10 }">
                                 <SelectTrigger
                                     id="subcategory"
                                     class="h-9 text-xs font-medium bg-background border-input"
                                 >
                                     <SelectValue placeholder="Select Sub-Kategori" />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent @viewport-scroll="onSubcategoryScroll">
                                     <SelectItem
                                         value="__NONE__"
                                         class="text-xs font-medium cursor-pointer"
@@ -445,13 +600,19 @@ defineExpose({ submitForm: handleSave, saving, loading });
                                         -- Tanpa Sub-Kategori (Utama) --
                                     </SelectItem>
                                     <SelectItem
-                                        v-for="sub in availableSubcategories"
+                                        v-for="sub in displayedFormSubcategories"
                                         :key="sub.value"
                                         :value="sub.value"
                                         class="text-xs font-medium cursor-pointer"
                                     >
                                         {{ sub.label }}
                                     </SelectItem>
+                                    <div
+                                        v-if="subVisibleCount < availableSubcategories.length"
+                                        class="px-2 py-1.5 text-center text-[10.5px] text-muted-foreground border-t border-border/50"
+                                    >
+                                        Gulir ke bawah untuk muat lagi...
+                                    </div>
                                 </SelectContent>
                             </Select>
                             <p class="text-[11px] text-muted-foreground">
@@ -463,8 +624,8 @@ defineExpose({ submitForm: handleSave, saving, loading });
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="space-y-1.5" :class="{ 'sm:col-span-2': isMember }">
+                    <div v-if="!isMember" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1.5">
                             <Label for="published_at" class="text-xs font-medium">
                                 Tanggal Publikasi <span class="text-red-500">*</span>
                             </Label>
@@ -475,7 +636,6 @@ defineExpose({ submitForm: handleSave, saving, loading });
                         </div>
 
                         <StatusSelectWithBadge
-                            v-if="!isMember"
                             id="status-artikel"
                             v-model="form.status"
                             label="Status"
@@ -512,24 +672,8 @@ defineExpose({ submitForm: handleSave, saving, loading });
                     </CardDescription>
                 </CardHeader>
                 <CardContent class="space-y-4">
-                    <div v-if="isMember" class="w-full sm:w-64 space-y-1.5">
-                        <Label for="reading_minutes_member" class="text-xs font-medium">
-                            Estimasi Waktu Baca (Menit)
-                        </Label>
-                        <Input
-                            id="reading_minutes_member"
-                            type="number"
-                            v-model.number="form.reading_minutes"
-                            min="1"
-                            class="h-9 text-xs"
-                        />
-                        <p v-if="err('reading_minutes')" class="text-xs text-red-500 font-medium">
-                            {{ err("reading_minutes") }}
-                        </p>
-                    </div>
-
-                    <template v-else>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <template v-if="!isMember">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div class="space-y-1.5">
                                 <Label for="author_name" class="text-xs font-medium">
                                     Nama Penulis / Tim Riset
@@ -559,25 +703,12 @@ defineExpose({ submitForm: handleSave, saving, loading });
                                     {{ err("author_role") }}
                                 </p>
                             </div>
-
-                            <div class="space-y-1.5">
-                                <Label for="reading_minutes" class="text-xs font-medium">
-                                    Estimasi Waktu Baca (Menit)
-                                </Label>
-                                <Input
-                                    id="reading_minutes"
-                                    type="number"
-                                    v-model.number="form.reading_minutes"
-                                    min="1"
-                                    class="h-9 text-xs"
-                                />
-                                <p v-if="err('reading_minutes')" class="text-xs text-red-500 font-medium">
-                                    {{ err("reading_minutes") }}
-                                </p>
-                            </div>
                         </div>
 
-                        <div class="space-y-1.5 p-3.5 rounded-lg border border-border bg-muted/20">
+                        <div
+                            v-if="isAdminOrSuperAdmin"
+                            class="space-y-1.5 p-3.5 rounded-lg border border-border bg-muted/20"
+                        >
                             <Label class="text-xs font-semibold flex items-center gap-1.5">
                                 <IconComponent name="User" :size="14" class="text-isf-red" />
                                 <span>Foto Penulis (Ukuran 1:1 Kecil)</span>
@@ -661,16 +792,32 @@ defineExpose({ submitForm: handleSave, saving, loading });
 
             <!-- Sosok Terkait -->
             <Card class="border border-border/80 shadow-xs">
-                <CardHeader class="pb-3">
-                    <CardTitle class="text-base font-semibold">Sosok Terkait</CardTitle>
-                    <CardDescription class="text-xs">
-                        Tautkan figur dari master Direktori Sosok yang dibahas pada artikel ini. Begitu artikel berstatus Terbit, artikel otomatis muncul di profil tokoh dan kartu artikel menampilkan tautan Sosok Terkait.
-                    </CardDescription>
+                <CardHeader class="pb-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                    <div>
+                        <CardTitle class="text-base font-semibold">Sosok Terkait</CardTitle>
+                        <CardDescription class="text-xs mt-1">
+                            Tautkan figur dari master Direktori Sosok yang dibahas pada artikel ini. Begitu artikel berstatus Terbit, artikel otomatis muncul di profil tokoh dan kartu artikel menampilkan tautan Sosok Terkait.
+                        </CardDescription>
+                    </div>
+                    <Button
+                        v-if="!isMember"
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        @click="openCreateQuickSosok"
+                        class="h-8 px-2.5 text-xs font-semibold shrink-0 inline-flex items-center gap-1 border-red-500/40 text-red-600 hover:bg-red-500/10"
+                    >
+                        <IconComponent name="Plus" :size="13" />
+                        <span>Tambah Sosok Baru</span>
+                    </Button>
                 </CardHeader>
                 <CardContent class="space-y-2">
                     <TokohMultiSelect
+                        ref="tokohSelectRef"
                         v-model="form.related_tokoh_ids"
                         placeholder="Cari nama atau jabatan tokoh dari master Sosok..."
+                        @edit-tokoh="onEditQuickSosok"
+                        @delete-tokoh="onDeleteQuickSosok"
                     />
                     <p v-if="err('related_tokoh_ids')" class="text-xs text-red-500 font-medium">
                         {{ err("related_tokoh_ids") }}
@@ -708,6 +855,77 @@ defineExpose({ submitForm: handleSave, saving, loading });
                     </p>
                 </CardContent>
             </Card>
+
+            <!-- Tags Artikel -->
+            <Card class="border border-border/80 shadow-xs">
+                <CardHeader class="pb-3">
+                    <CardTitle class="text-base font-semibold">Tags Artikel</CardTitle>
+                    <CardDescription class="text-xs">
+                        Ketik tag lalu tekan Tab, Enter, atau klik salah satu saran (seperti YouTube). Tag baru yang belum ada akan otomatis tersimpan di modul Tags setelah artikel disimpan.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent class="space-y-2">
+                    <TagMultiSelect
+                        v-model="form.tag_ids"
+                        v-model:new-tags="form.new_tags"
+                        :initial-tags="form.tags_preview"
+                    />
+                    <p v-if="err('tag_ids')" class="text-xs text-red-500 font-medium">
+                        {{ err("tag_ids") }}
+                    </p>
+                </CardContent>
+            </Card>
+
+            <!-- Metadata SEO Artikel -->
+            <Card class="border border-border/80 shadow-xs">
+                <CardHeader class="pb-3">
+                    <CardTitle class="text-base font-semibold">Metadata SEO Artikel (Opsional)</CardTitle>
+                    <CardDescription class="text-xs">
+                        Sesuaikan judul dan deskripsi untuk hasil pencarian Google serta pratinjau media sosial (kata kunci SEO otomatis diambil dari Tags artikel). Kosongkan untuk memakai judul &amp; ringkasan default.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent class="space-y-4">
+                    <div class="space-y-1.5">
+                        <Label for="meta_title" class="text-xs font-medium">Meta Title</Label>
+                        <Input
+                            id="meta_title"
+                            v-model="form.meta_title"
+                            placeholder="Contoh: Arah Kebijakan Energi Baru Terbarukan 2026 | Indonesia Strategy Forum"
+                            class="h-9 text-xs"
+                        />
+                        <p class="text-[11px] text-muted-foreground">
+                            Judul yang tampil di tab browser &amp; hasil pencarian Google (disarankan 50–60 karakter).
+                        </p>
+                        <p v-if="err('meta_title')" class="text-xs text-red-500 font-medium">
+                            {{ err("meta_title") }}
+                        </p>
+                    </div>
+                    <div class="space-y-1.5">
+                        <Label for="meta_description" class="text-xs font-medium">Meta Description</Label>
+                        <textarea
+                            id="meta_description"
+                            v-model="form.meta_description"
+                            rows="2"
+                            placeholder="Contoh: Analisis regulasi transisi energi nasional 2026, skema insentif fiskal, dan dampaknya terhadap industri serta investasi hijau."
+                            class="w-full rounded-md border border-input bg-background p-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                        />
+                        <p class="text-[11px] text-muted-foreground">
+                            Ringkasan singkat di bawah judul pada hasil Google (disarankan 120–160 karakter).
+                        </p>
+                        <p v-if="err('meta_description')" class="text-xs text-red-500 font-medium">
+                            {{ err("meta_description") }}
+                        </p>
+                    </div>
+                </CardContent>
+            </Card>
         </form>
+
+        <QuickAddSosokModal
+            v-if="!isMember"
+            v-model:open="quickSosokOpen"
+            :tokoh="editingQuickSosok"
+            @created="onQuickSosokCreated"
+            @updated="onQuickSosokUpdated"
+        />
     </div>
 </template>

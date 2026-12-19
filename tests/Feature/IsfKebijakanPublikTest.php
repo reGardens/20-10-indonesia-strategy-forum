@@ -62,7 +62,14 @@ class IsfKebijakanPublikTest extends TestCase
 
         $this->assertEquals('kebijakan', $res->json('rubrik.key'));
         $subSlugs = array_column($res->json('rubrik.subkategori'), 'slug');
-        $this->assertEquals(['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'], $subSlugs);
+        $this->assertEquals([
+            'kebijakan-politik',
+            'kebijakan-hukum',
+            'kebijakan-korupsi',
+            'kebijakan-ekonomi',
+            'kebijakan-pemilu',
+            'kebijakan-pendidikan',
+        ], $subSlugs);
     }
 
     public function test_kebijakan_publik_filter_by_subkategori(): void
@@ -267,8 +274,15 @@ class IsfKebijakanPublikTest extends TestCase
         $namesBySlug = array_column($subs, 'name', 'slug');
 
         $this->assertNotContains('kesehatan', $slugs);
-        $this->assertEquals(['politik', 'hukum', 'korupsi', 'ekonomi', 'pemilu', 'pendidikan'], $slugs);
-        $this->assertEquals('Ekonomi', $namesBySlug['ekonomi']);
+        $this->assertEquals([
+            'kebijakan-politik',
+            'kebijakan-hukum',
+            'kebijakan-korupsi',
+            'kebijakan-ekonomi',
+            'kebijakan-pemilu',
+            'kebijakan-pendidikan',
+        ], $slugs);
+        $this->assertEquals('Ekonomi', $namesBySlug['kebijakan-ekonomi']);
     }
 }
 

@@ -34,6 +34,16 @@ class ArticlePageController extends Controller
             return redirect()->to(IsfRubrik::path($alias), 301);
         }
 
+        // Bila {slug} merupakan slug kategori CMS hasil edit atau kategori kustom, arahkan ke halaman rubriknya.
+        $cmsRoot = \App\Models\Isf\Category::query()
+            ->terbit()
+            ->whereNull('parent_id')
+            ->where('slug', strtolower(trim($slug)))
+            ->first();
+        if ($cmsRoot && ! Article::query()->terbit()->where('slug', $slug)->exists()) {
+            return redirect()->to('/' . ltrim((string) $cmsRoot->slug, '/'), 301);
+        }
+
         return $this->canonical($request, $slug) ?? app(SpaController::class)->index();
     }
 

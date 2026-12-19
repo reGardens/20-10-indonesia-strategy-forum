@@ -6,6 +6,7 @@ import { SURVEY_CHART_PALETTE } from '@/Utils/surveyChartOption'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
 import { useUrlTab } from '@/Composables/useUrlTab'
+import { useSlugCheck } from '@/Composables/useSlugCheck'
 import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -217,6 +218,12 @@ const loading = ref(false)
 const saving = ref(false)
 const loadError = ref('')
 const errors = ref({})
+
+const { slugWarning } = useSlugCheck({
+  module: 'survei',
+  slugGetter: () => form.value.slug,
+  excludeIdGetter: () => props.id,
+})
 
 function autoSlug(e) {
   const source = e?.target?.value ?? form.value.title
@@ -591,6 +598,9 @@ onMounted(() => {
                 class="mt-1 font-mono text-xs bg-muted/50 text-muted-foreground"
                 :class="{ 'border-red-500': errors.slug }"
               />
+              <p v-if="slugWarning" class="text-xs text-amber-600 dark:text-amber-400 font-medium mt-1">
+                ⚠ {{ slugWarning }}
+              </p>
               <p v-if="errors.slug" class="text-xs text-red-500 mt-1">{{ errors.slug[0] }}</p>
             </div>
 

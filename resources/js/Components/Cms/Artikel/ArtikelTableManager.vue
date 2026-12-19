@@ -21,6 +21,7 @@ import StatusBadge from "@/Pages/Cms/components/shared/StatusBadge.vue";
 import LiveBadge from "@/Pages/Cms/components/shared/LiveBadge.vue";
 import LoadingIndicator from "@/Pages/Cms/components/shared/LoadingIndicator.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
+import CmsActionButton from "@/Components/Cms/CmsActionButton.vue";
 import {
     Button,
     Input,
@@ -535,8 +536,8 @@ onMounted(() => {
             </Button>
         </div>
 
-        <!-- Filter and Search -->
-        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <!-- Filter and Search (Sticky Panel) -->
+        <div :class="[!compactContainer ? 'cms-sticky-filter' : '', 'flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between']">
             <div class="relative w-full sm:w-80">
                 <Input
                     v-model="search"
@@ -664,7 +665,7 @@ onMounted(() => {
                             </div>
                         </TableHead>
                         <TableHead class="w-20 text-center text-xs">Gambar</TableHead>
-                        <TableHead class="min-w-[280px]">Judul &amp; Slug</TableHead>
+                        <TableHead class="w-40 max-w-[160px] min-w-[140px]">Judul &amp; Slug</TableHead>
                         <TableHead class="w-28">Kategori</TableHead>
                         <TableHead class="w-32">Sub Kategori</TableHead>
                         <TableHead class="w-24">Status</TableHead>
@@ -691,7 +692,7 @@ onMounted(() => {
                         <TableHead v-if="!isMember" class="text-center w-40 whitespace-nowrap">
                             Top Artikel ({{ topRankCount }}/3)
                         </TableHead>
-                        <TableHead class="text-right min-w-[200px]">Aksi</TableHead>
+                        <TableHead class="w-[1%] whitespace-nowrap text-center">Aksi</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -739,18 +740,23 @@ onMounted(() => {
                                 </div>
                             </div>
                         </TableCell>
-                        <TableCell class="py-3">
-                            <div class="font-semibold text-foreground text-sm leading-snug line-clamp-2 flex flex-wrap items-center gap-1.5">
-                                <span>{{ item.title }}</span>
+                        <TableCell class="py-3.5 px-3 w-64 max-w-[260px] min-w-[220px] align-top">
+                            <div class="space-y-1.5">
+                                <div
+                                    class="font-semibold text-foreground text-xs sm:text-sm leading-snug line-clamp-2 whitespace-normal break-words"
+                                    :title="item.title"
+                                >
+                                    {{ item.title }}
+                                </div>
                                 <span
                                     v-if="item.is_by_member && !isMember"
                                     class="inline-flex items-center px-1.5 py-0.2 rounded text-[9.5px] font-semibold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 whitespace-nowrap"
                                 >
                                     by member
                                 </span>
-                            </div>
-                            <div class="text-xs text-muted-foreground font-mono mt-0.5 truncate">
-                                /{{ item.slug }}
+                                <div class="text-[11px] text-muted-foreground font-mono truncate">
+                                    /{{ item.slug }}
+                                </div>
                             </div>
                         </TableCell>
                         <TableCell class="whitespace-nowrap">
@@ -951,41 +957,27 @@ onMounted(() => {
                         </TableCell>
                         <TableCell class="text-right">
                             <div class="flex items-center justify-end gap-1.5">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    class="h-8 px-2.5 text-xs font-medium text-foreground hover:bg-muted inline-flex items-center cursor-pointer"
-                                    title="Lihat Detail Artikel"
+                                <CmsActionButton
+                                    icon="Eye"
+                                    label="Lihat Detail Artikel"
+                                    :icon-size="14"
                                     @click="emit('detail', item)"
-                                >
-                                    <IconComponent name="Eye" :size="13" class="mr-1" />
-                                    Detail
-                                </Button>
+                                />
 
-                                <Button
+                                <CmsActionButton
                                     v-if="!isMember && canEdit"
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center cursor-pointer"
+                                    icon="Edit"
+                                    label="Edit Artikel"
                                     @click="handleEditArticle(item)"
-                                >
-                                    <IconComponent name="Edit" :size="14" class="mr-1" />
-                                    Edit
-                                </Button>
+                                />
 
-                                <Button
+                                <CmsActionButton
                                     v-if="!isMember && canDelete"
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center cursor-pointer"
+                                    icon="Trash"
+                                    label="Hapus Artikel"
+                                    tone="danger"
                                     @click="handleDelete(item)"
-                                >
-                                    <IconComponent name="Trash" :size="14" class="mr-1" />
-                                    Hapus
-                                </Button>
+                                />
                             </div>
                         </TableCell>
                     </TableRow>

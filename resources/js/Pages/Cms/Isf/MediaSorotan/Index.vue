@@ -9,6 +9,7 @@ import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
 import {
   Button,
   Input,
@@ -157,7 +158,7 @@ onMounted(loadData)
     </div>
 
     <!-- Filters & Search -->
-    <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+    <div class="cms-sticky-filter flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
       <div class="relative w-full sm:w-80">
         <IconComponent name="Search" :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -318,40 +319,24 @@ onMounted(loadData)
                 <a
                   :href="`/media/${item.id}`"
                   target="_blank"
-                  title="Lihat Halaman Publik Embed & Ulasan"
+                  class="inline-flex"
                 >
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    class="h-8 px-2.5 text-xs font-medium hover:bg-muted inline-flex items-center"
-                  >
-                    <IconComponent name="Eye" :size="14" class="mr-1" />
-                    Detail
-                  </Button>
+                  <CmsActionButton
+                    icon="Eye"
+                    label="Lihat Halaman Publik Embed & Ulasan"
+                    tone="info"
+                  />
                 </a>
                 <Link v-if="canEdit" :href="`/cms/media-sorotan/${item.id}/edit`">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
-                  >
-                    <IconComponent name="Edit" :size="14" class="mr-1" />
-                    Edit
-                  </Button>
+                  <CmsActionButton icon="Edit" label="Edit Media Sorotan" />
                 </Link>
-                <Button
+                <CmsActionButton
                   v-if="canDelete"
-                  type="button"
-                  variant="outline"
-                  size="sm"
+                  icon="Trash"
+                  label="Hapus Media Sorotan"
+                  tone="danger"
                   @click="handleDelete(item)"
-                  class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
-                >
-                  <IconComponent name="Trash" :size="14" class="mr-1" />
-                  Hapus
-                </Button>
+                />
               </div>
             </TableCell>
           </TableRow>

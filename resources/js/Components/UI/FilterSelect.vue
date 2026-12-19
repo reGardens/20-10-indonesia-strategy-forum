@@ -3,7 +3,7 @@
  * FilterSelect.vue — Komponen Select Dropdown Standar Tunggal untuk Filter Kategori & Status
  * Berbasis Radix Vue / Shadcn UI modern.
  */
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Select from './Select.vue'
 import SelectTrigger from './SelectTrigger.vue'
 import SelectValue from './SelectValue.vue'
@@ -51,9 +51,23 @@ const props = defineProps({
     type: String,
     default: 'Filter pilihan',
   },
+  pageSize: {
+    type: Number,
+    default: 10,
+  },
+  hasMore: {
+    type: Boolean,
+    default: false,
+  },
+  loadingMore: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['update:modelValue', 'change'])
+const emit = defineEmits(['update:modelValue', 'change', 'load-more'])
+
+const visibleCount = ref(props.pageSize)
 
 const EMPTY_VALUE = '__ALL__'
 
@@ -87,11 +101,57 @@ const emptyLabel = computed(() => {
   return emptyOpt ? getOptionLabel(emptyOpt) : 'Select Kategori'
 })
 
-// Filter out any option that evaluates to EMPTY_VALUE so it is never duplicated
+// Filter out EMPTY_VALUE or any option duplicating emptyLabel so it is never doubled
 const sanitizedOptions = computed(() => {
   if (!Array.isArray(props.options)) return []
-  return props.options.filter((opt) => getOptionValue(opt) !== EMPTY_VALUE)
+  const emptyNorm = String(emptyLabel.value || '').trim().toLowerCase()
+  return props.options.filter((opt) => {
+    if (getOptionValue(opt) === EMPTY_VALUE) return false
+    const lblNorm = String(getOptionLabel(opt) || '').trim().toLowerCase()
+    return !emptyNorm || lblNorm !== emptyNorm
+  })
 })
+
+const displayedOptions = computed(() => {
+  const all = sanitizedOptions.value
+  const slice = all.slice(0, visibleCount.value)
+  if (internalValue.value !== EMPTY_VALUE && !slice.some((opt) => getOptionValue(opt) === internalValue.value)) {
+    const selectedOpt = all.find((opt) => getOptionValue(opt) === internalValue.value)
+    if (selectedOpt) {
+      return [...slice, selectedOpt]
+    }
+  }
+  return slice
+})
+
+const hasMoreToShow = computed(() => visibleCount.value < sanitizedOptions.value.length || props.hasMore)
+
+watch(
+  () => props.options?.length,
+  (len) => {
+    if (!len || len <= props.pageSize) {
+      visibleCount.value = props.pageSize
+    }
+  }
+)
+
+function onDropdownOpenChange(open) {
+  if (open) {
+    visibleCount.value = props.pageSize
+  }
+}
+
+function onViewportScroll(e) {
+  const el = e?.target
+  if (!el) return
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24) {
+    if (visibleCount.value < sanitizedOptions.value.length) {
+      visibleCount.value += props.pageSize
+    } else if (props.hasMore && !props.loadingMore) {
+      emit('load-more')
+    }
+  }
+}
 
 const triggerClass = computed(() => [
   'w-full font-medium transition-colors cursor-pointer',
@@ -114,11 +174,15 @@ function handleSelect(val) {
       :model-value="internalValue"
       :disabled="disabled"
       @update:model-value="handleSelect"
+      @update:open="onDropdownOpenChange"
     >
       <SelectTrigger :id="id" :class="triggerClass" :aria-label="ariaLabel">
         <SelectValue :placeholder="emptyLabel" />
       </SelectTrigger>
-      <SelectContent :class="isDark ? 'bg-neutral-900 border-neutral-700 text-neutral-100' : ''">
+      <SelectContent
+        :class="isDark ? 'bg-neutral-900 border-neutral-700 text-neutral-100' : ''"
+        @viewport-scroll="onViewportScroll"
+      >
         <SelectItem
           :value="EMPTY_VALUE"
           class="text-xs font-medium cursor-pointer"
@@ -126,13 +190,19 @@ function handleSelect(val) {
           {{ emptyLabel }}
         </SelectItem>
         <SelectItem
-          v-for="(opt, idx) in sanitizedOptions"
-          :key="idx"
+          v-for="opt in displayedOptions"
+          :key="getOptionValue(opt)"
           :value="getOptionValue(opt)"
           class="text-xs font-medium cursor-pointer"
         >
           {{ getOptionLabel(opt) }}
         </SelectItem>
+        <div
+          v-if="hasMoreToShow"
+          class="px-2 py-1.5 text-center text-[10.5px] text-muted-foreground border-t border-border/50"
+        >
+          {{ loadingMore ? 'Memuat lainnya...' : 'Gulir ke bawah untuk muat lagi...' }}
+        </div>
       </SelectContent>
     </Select>
   </div>

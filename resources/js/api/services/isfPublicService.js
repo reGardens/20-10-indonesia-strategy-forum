@@ -76,6 +76,7 @@ export function getKategori(kategori, offset = 0, limit = 7, subkategori = null)
 
 export function getPolitik(subkategori = null, page = 1, limit = 12, params = {}) {
   const qs = new URLSearchParams()
+  if (params.kategori) qs.set('kategori', params.kategori)
   if (subkategori) qs.set('subkategori', subkategori)
   if (page) qs.set('page', String(page))
   if (limit) qs.set('limit', String(limit))
@@ -220,6 +221,7 @@ export function searchContent(params = {}) {
   const qs = new URLSearchParams()
   if (query.q) qs.set('q', query.q)
   if (query.type && query.type !== 'semua') qs.set('type', query.type)
+  if (query.tag) qs.set('tag', query.tag)
   const queryString = qs.toString()
   return get('/isf/search' + (queryString ? `?${queryString}` : ''))
 }

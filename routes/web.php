@@ -230,6 +230,7 @@ Route::middleware('auth')->group(function () {
         'kutipan-publik' => 'kutipan_publik',
         'surat-pembaca' => 'surat_pembaca',
         'survei' => 'survei',
+        'tags' => 'tags',
         'qris' => 'qris',
     ];
     foreach ($isfModules as $segment => $feature) {

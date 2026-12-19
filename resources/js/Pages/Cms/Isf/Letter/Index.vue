@@ -11,6 +11,7 @@ import CmsBatchToolbar from '@/Pages/Cms/components/shared/CmsBatchToolbar.vue'
 import Swal from 'sweetalert2'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
 import {
   Button,
   Input,
@@ -328,7 +329,7 @@ onMounted(async () => {
     </div>
 
     <!-- Filters: Search + Kategori + Status Dropdown -->
-    <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+    <div class="cms-sticky-filter flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
       <div class="relative w-full md:w-72">
         <Input
           v-model="search"
@@ -453,7 +454,7 @@ onMounted(async () => {
             <TableHead class="min-w-[340px]">Artikel & Kategori</TableHead>
             <TableHead class="w-36">Waktu Masuk</TableHead>
             <TableHead class="w-28 text-center">Status</TableHead>
-            <TableHead class="text-right min-w-[220px]">Aksi</TableHead>
+            <TableHead class="w-[1%] whitespace-nowrap text-center">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -607,33 +608,20 @@ onMounted(async () => {
             <!-- Aksi: CTA Detail, Setujui (Hanya jika pending), Tolak (Hanya jika pending) -->
             <TableCell class="text-right whitespace-nowrap">
               <div class="flex items-center justify-end gap-1.5">
-                <!-- CTA Detail mengarah ke page detail artikel by member -->
-                <Link :href="`/cms/surat-pembaca/${item.id}`" class="inline-flex">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    class="h-8 px-2.5 text-xs font-semibold text-foreground hover:bg-muted inline-flex items-center cursor-pointer"
-                    title="Lihat Detail Artikel"
-                    @click="router.visit(`/cms/surat-pembaca/${item.id}`)"
-                  >
-                    <IconComponent name="Eye" :size="13" class="mr-1" />
-                    Detail
-                  </Button>
-                </Link>
+                <CmsActionButton
+                  icon="Eye"
+                  label="Lihat Detail Naskah"
+                  @click="router.visit(`/cms/surat-pembaca/${item.id}`)"
+                />
 
                 <!-- Quick Approve Button (Hanya jika pending & belum pernah ditolak/disetujui) -->
-                <Button
+                <CmsActionButton
                   v-if="canApprove && canEdit && isPending(item)"
-                  variant="outline"
-                  size="sm"
-                  class="h-8 px-2.5 text-xs font-medium text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-700 hover:border-emerald-500 inline-flex items-center"
-                  title="Setujui Artikel"
+                  icon="Check"
+                  label="Setujui & Terbitkan Artikel"
+                  tone="success"
                   @click="handleApprove(item)"
-                >
-                  <IconComponent name="Check" :size="13" class="mr-1" />
-                  Setujui
-                </Button>
+                />
 
                 <!-- Status note if not admin/super-admin -->
                 <span
@@ -645,17 +633,13 @@ onMounted(async () => {
                 </span>
 
                 <!-- Quick Reject Button (Hanya jika pending & belum pernah disetujui/ditolak) -->
-                <Button
+                <CmsActionButton
                   v-if="canEdit && isPending(item)"
-                  variant="outline"
-                  size="sm"
-                  class="h-8 px-2.5 text-xs font-medium text-amber-600 border-amber-500/30 hover:bg-amber-500/10 hover:text-amber-700 hover:border-amber-500 inline-flex items-center"
-                  title="Tolak Artikel"
+                  icon="X"
+                  label="Tolak Naskah"
+                  tone="warning"
                   @click="handleReject(item)"
-                >
-                  <IconComponent name="X" :size="13" class="mr-1" />
-                  Tolak
-                </Button>
+                />
               </div>
             </TableCell>
           </TableRow>

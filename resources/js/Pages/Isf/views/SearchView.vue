@@ -55,6 +55,7 @@ async function fetchResults(q, type) {
         const res = await searchContent({
             q: q || "",
             type: type && type !== "semua" ? type : undefined,
+            tag: (route.query.tag || "").toString().trim() || undefined,
         });
         if (requestId !== latestRequest) return;
 
@@ -141,9 +142,9 @@ function getTypeBadgeClass(type) {
 }
 
 watch(
-    () => [route.query.q, route.query.type],
-    ([newQ, newType]) => {
-        const qStr = (newQ || "").toString();
+    () => [route.query.q, route.query.type, route.query.tag],
+    ([newQ, newType, newTag]) => {
+        const qStr = (newQ || newTag || "").toString();
         const typeStr = (newType || "semua").toString().toLowerCase();
         inputQuery.value = qStr;
         activeType.value = typeStr;
@@ -524,6 +525,21 @@ watch(
                                     :max-items="3"
                                     class="hidden lg:flex mt-2"
                                 />
+                                <div
+                                    v-if="item.type === 'artikel' && item.tags && item.tags.length > 0"
+                                    class="mt-2 flex flex-wrap items-center gap-1.5"
+                                    data-testid="search-item-tags"
+                                >
+                                    <button
+                                        v-for="tag in item.tags"
+                                        :key="tag.id || tag.slug"
+                                        type="button"
+                                        @click="applyKeyword(tag.name)"
+                                        class="inline-flex items-center px-2 py-0.5 text-[10px] font-ui font-semibold border border-neutral-200 bg-neutral-100 text-neutral-700 hover:bg-isf-red hover:text-white hover:border-isf-red transition-colors cursor-pointer"
+                                    >
+                                        #{{ tag.name }}
+                                    </button>
+                                </div>
                             </div>
 
                             <!-- Byline, Date (di bawah deskripsi) & Action Footer -->
@@ -545,12 +561,6 @@ watch(
                                         >
                                             {{ formatDate(item.publishedAt) }}
                                         </time>
-                                        <span
-                                            v-if="item.readingMinutes"
-                                            class="text-neutral-400"
-                                        >
-                                            • {{ item.readingMinutes }} mnt
-                                        </span>
                                         <span
                                             v-if="item.duration"
                                             class="inline-flex items-center gap-1 text-neutral-700 font-medium"

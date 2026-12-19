@@ -25,6 +25,12 @@ class Checkpoint13122026Test extends TestCase
         IsfCacheService::clearAll();
     }
 
+    protected function tearDown(): void
+    {
+        IsfCacheService::clearAll();
+        parent::tearDown();
+    }
+
     private function makeUser(string $roleName): User
     {
         $user = User::create([
