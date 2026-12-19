@@ -13,6 +13,7 @@ import {
 } from "@/Composables/useAlert";
 import LoadingIndicator from "@/Pages/Cms/components/shared/LoadingIndicator.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
+import CmsActionButton from "@/Components/Cms/CmsActionButton.vue";
 import {
     Button,
     Input,
@@ -345,7 +346,7 @@ onMounted(loadData);
 
         <!-- Filters & Search -->
         <div
-            class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between"
+            class="cms-sticky-filter flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between"
         >
             <div class="relative w-full lg:w-80">
                 <IconComponent
@@ -776,35 +777,15 @@ onMounted(loadData);
                         <TableCell class="text-right">
                             <div class="flex items-center justify-end gap-1.5">
                                 <Link v-if="canEdit" :href="`/cms/iklan/${item.id}/edit`">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center cursor-pointer"
-                                    >
-                                        <IconComponent
-                                            name="Edit"
-                                            :size="14"
-                                            class="mr-1"
-                                        />
-                                        Edit
-                                    </Button>
+                                    <CmsActionButton icon="Edit" label="Edit Iklan" />
                                 </Link>
-                                <Button
+                                <CmsActionButton
                                     v-if="canDelete"
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center cursor-pointer"
+                                    icon="Trash"
+                                    label="Hapus Iklan"
+                                    tone="danger"
                                     @click="handleDelete(item)"
-                                >
-                                    <IconComponent
-                                        name="Trash"
-                                        :size="14"
-                                        class="mr-1"
-                                    />
-                                    Hapus
-                                </Button>
+                                />
                             </div>
                         </TableCell>
                     </TableRow>

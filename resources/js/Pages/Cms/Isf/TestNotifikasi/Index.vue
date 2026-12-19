@@ -299,7 +299,7 @@ async function handleLocalBrowserTest() {
             <CardTitle class="text-sm">Perangkat Terdaftar Terbaru ({{ statusData.total_subscriptions }})</CardTitle>
           </CardHeader>
           <CardContent class="p-0">
-            <Table>
+            <Table :sticky-actions="false">
               <TableHeader class="bg-muted/40">
                 <TableRow>
                   <TableHead class="text-xs w-14 text-center">ID</TableHead>

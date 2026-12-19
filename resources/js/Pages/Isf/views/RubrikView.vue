@@ -9,7 +9,7 @@
  */
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { IconArrowLeft, IconClock, IconChevronDown } from "@tabler/icons-vue";
+import { IconArrowLeft, IconChevronDown } from "@tabler/icons-vue";
 import {
     ArtikelSkeleton,
     ImagePlaceholder,
@@ -280,16 +280,6 @@ watch(
                                         :datetime="lead.publishedAt"
                                         >{{ formatDate(lead.publishedAt) }}</time
                                     >
-                                    <span
-                                        v-if="lead.readingMinutes"
-                                        class="inline-flex items-center gap-1"
-                                    >
-                                        <IconClock
-                                            class="h-4 w-4"
-                                            aria-hidden="true"
-                                        />
-                                        {{ lead.readingMinutes }} menit baca
-                                    </span>
                                 </span>
                                 <div class="flex items-center gap-1.5 shrink-0 ml-auto">
                                     <SosokTerkaitLinks

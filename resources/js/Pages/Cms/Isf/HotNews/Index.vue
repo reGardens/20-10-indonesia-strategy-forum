@@ -6,9 +6,9 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
-import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
 import {
   Button,
   Input,
@@ -19,7 +19,6 @@ import {
   TableRow,
   TableHead,
   TableCell,
-  FilterSelect
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -31,7 +30,6 @@ const items = ref([])
 const loading = ref(true)
 const loadError = ref('')
 const search = ref('')
-const statusFilter = ref('')
 const currentPage = useCmsPagination()
 const perPage = ref(10)
 let searchTimeout = null
@@ -48,7 +46,6 @@ async function loadData() {
     const res = await cmsResources.hotNews.list({
       per_page: 500,
       q: search.value || undefined,
-      status: statusFilter.value || undefined
     })
     items.value = Array.isArray(res) ? res : (res?.data || [])
   } catch (err) {
@@ -64,12 +61,6 @@ function onSearchInput() {
     currentPage.value = 1
     loadData()
   }, 350)
-}
-
-function onStatusChange(status) {
-  statusFilter.value = status
-  currentPage.value = 1
-  loadData()
 }
 
 async function handleDelete(item) {
@@ -116,8 +107,8 @@ onMounted(loadData)
       </div>
     </div>
 
-    <!-- Filters -->
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+    <!-- Sticky Filters -->
+    <div class="cms-sticky-filter flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
       <div class="relative w-full lg:w-80">
         <IconComponent
           name="Search"
@@ -129,19 +120,6 @@ onMounted(loadData)
           placeholder="Cari berdasarkan judul atau kategori..."
           class="pl-9 h-9 text-xs"
           @input="onSearchInput"
-        />
-      </div>
-
-      <div class="flex items-center gap-2 w-full sm:w-auto justify-start py-0.5">
-        <FilterSelect
-          id="filter-status-hotnews"
-          v-model="statusFilter"
-          placeholder="Semua Status"
-          :options="[
-            { value: 'terbit', label: 'Terbit' },
-            { value: 'draf', label: 'Draf' }
-          ]"
-          @change="onStatusChange"
         />
       </div>
     </div>
@@ -165,17 +143,17 @@ onMounted(loadData)
             <TableHead class="w-12 text-center text-xs font-semibold">#</TableHead>
             <TableHead class="text-xs font-semibold">Judul Headline</TableHead>
             <TableHead class="w-40 text-xs font-semibold">Kategori</TableHead>
+            <TableHead class="w-72 min-w-[260px] text-xs font-semibold">Tags</TableHead>
             <TableHead class="w-48 text-xs font-semibold">Target Tautan</TableHead>
-            <TableHead class="w-32 text-xs font-semibold">Tanggal</TableHead>
-            <TableHead class="w-24 text-center text-xs font-semibold">Status</TableHead>
-            <TableHead class="w-36 text-right text-xs font-semibold">Aksi</TableHead>
+            <TableHead class="w-36 text-xs font-semibold">Tanggal Publish</TableHead>
+            <TableHead class="w-[1%] whitespace-nowrap text-center text-xs font-semibold">Aksi</TableHead>
           </TableRow>
         </TableHeader>
 
         <TableBody>
           <TableRow v-if="paginatedItems.length === 0">
             <TableCell colspan="7" class="text-center py-10 text-muted-foreground text-xs">
-              Belum ada data hot news. Klik <strong>"Tambah Hot News"</strong> atau <strong>"Sinkronkan Artikel Terbit"</strong> untuk mengisi secara otomatis.
+              Belum ada data hot news. Klik <strong>"Tambah Hot News"</strong> untuk memilih artikel terbit.
             </TableCell>
           </TableRow>
 
@@ -201,6 +179,25 @@ onMounted(loadData)
               </Badge>
             </TableCell>
 
+            <TableCell>
+              <div v-if="item.tags && item.tags.length > 0" class="flex flex-wrap gap-1">
+                <span
+                  v-for="tag in item.tags.slice(0, 10)"
+                  :key="tag.id || tag.slug"
+                  class="px-1.5 py-0.2 rounded text-[9.5px] font-medium bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/20 whitespace-nowrap"
+                >
+                  #{{ tag.name }}
+                </span>
+                <span
+                  v-if="item.tags.length > 10"
+                  class="px-1.5 py-0.2 rounded text-[9.5px] font-semibold bg-muted text-muted-foreground border border-border whitespace-nowrap"
+                >
+                  +{{ item.tags.length - 10 }} more
+                </span>
+              </div>
+              <span v-else class="text-xs text-muted-foreground">-</span>
+            </TableCell>
+
             <TableCell class="text-xs text-muted-foreground font-mono truncate max-w-[180px]" :title="item.to || item.url">
               {{ item.to || item.url || '-' }}
             </TableCell>
@@ -210,27 +207,17 @@ onMounted(loadData)
             </TableCell>
 
             <TableCell class="text-center">
-              <StatusBadge :status="item.status || 'terbit'" />
-            </TableCell>
-
-            <TableCell class="text-right">
-              <div class="flex items-center justify-end gap-1.5">
+              <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <Link v-if="canEdit" :href="`/cms/hot-news/${item.id}/edit`">
-                  <Button variant="outline" size="sm" class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center">
-                    <IconComponent name="Edit" :size="14" class="mr-1" />
-                    Edit
-                  </Button>
+                  <CmsActionButton icon="Edit" label="Edit Hot News" />
                 </Link>
-                <Button
+                <CmsActionButton
                   v-if="canDelete"
-                  variant="outline"
-                  size="sm"
-                  class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
+                  icon="Trash"
+                  label="Hapus Hot News"
+                  tone="danger"
                   @click="handleDelete(item)"
-                >
-                  <IconComponent name="Trash" :size="14" class="mr-1" />
-                  Hapus
-                </Button>
+                />
               </div>
             </TableCell>
           </TableRow>

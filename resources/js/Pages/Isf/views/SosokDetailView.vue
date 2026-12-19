@@ -815,7 +815,6 @@ watch(
                   <time v-if="item.publishedAt" :datetime="item.publishedAt" class="isf-date">
                     {{ formatDate(item.publishedAt) }}
                   </time>
-                  <span v-if="item.readingMinutes" class="text-neutral-400">• {{ item.readingMinutes }} mnt</span>
                 </div>
               </div>
             </IsfLink>
@@ -1228,7 +1227,6 @@ watch(
                   <time v-if="item.publishedAt" :datetime="item.publishedAt" class="isf-date">
                     {{ formatDate(item.publishedAt) }}
                   </time>
-                  <span v-if="item.readingMinutes" class="text-neutral-400">• {{ item.readingMinutes }} mnt</span>
                 </div>
               </div>
             </IsfLink>

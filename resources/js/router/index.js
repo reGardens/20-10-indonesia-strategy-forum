@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { getBeranda, getAnggota, getInfografik, getTokoh, getMediaDetail, getArtikel, getInfografikDetail, getKategori, getPolitik, getSosok, getSosokDetail, getPenulisDetail } from '@/api/services/isfPublicService'
 import { useIsfSession } from '@/Composables/useIsfSession'
-import { extractDynamicRubrikSlugs, buildDynamicRubrikRoutes } from './dynamicRubrikRoutes'
+import { extractDynamicRubrikEntries, buildDynamicRubrikRoutes } from './dynamicRubrikRoutes'
 
 const IsfPublicLayout = () => import('../Layouts/IsfPublicLayout.vue')
 const IsfMemberLayout = () => import('../Layouts/IsfMemberLayout.vue')
@@ -291,8 +291,8 @@ const routes = [
     ]
   },
   {
-    // Artikel per kategori: /artikel/{kategori} = daftar, /artikel/{kategori}/{slug} = detail.
-    // Detail = child route, jadi menu navbar kategori tetap aktif (router-link-active).
+    // Artikel per kategori: /artikel/{kategori} -> alihkan ke halaman rubrik modern /{kategori};
+    // /artikel/{kategori}/{slug} = detail artikel.
     path: '/artikel/:kategori(politik|hukum|kebijakan|opini|opini-publik)',
 
     component: IsfPublicLayout,
@@ -300,8 +300,7 @@ const routes = [
       {
         path: '',
         name: 'isf-kategori',
-        component: RubrikView,
-        meta: { title: 'Artikel · Indonesia Strategy Forum' }
+        redirect: (to) => `/${to.params.kategori}`,
       },
       {
         path: ':slug',
@@ -475,8 +474,8 @@ const routes = [
 ]
 
 if (typeof window !== 'undefined' && Array.isArray(window.__ISF_NAVIGATION__)) {
-  for (const slug of extractDynamicRubrikSlugs(window.__ISF_NAVIGATION__)) {
-    routes.push(...buildDynamicRubrikRoutes(slug))
+  for (const entry of extractDynamicRubrikEntries(window.__ISF_NAVIGATION__)) {
+    routes.push(...buildDynamicRubrikRoutes(entry.slug, entry.rubrikKey))
   }
 }
 

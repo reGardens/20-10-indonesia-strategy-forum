@@ -3,8 +3,10 @@
 namespace App\Http\Requests\Isf;
 
 use App\Http\Requests\Isf\Concerns\IsfRules;
+use App\Models\Isf\Article;
 use App\Support\HtmlSanitizer;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 class ArticleRequest extends FormRequest
 {
@@ -29,7 +31,7 @@ class ArticleRequest extends FormRequest
         $user = $this->user();
         $isOnlyMember = $user && $user->hasRole('member') && ! $user->hasAnyRole(['admin', 'editor', 'super-admin']);
         if ($isOnlyMember) {
-            $this->merge([
+            $mergeData = [
                 'is_hero' => false,
                 'show_in_terkini' => false,
                 'is_popular' => false,
@@ -37,8 +39,22 @@ class ArticleRequest extends FormRequest
                 'published_at' => $this->input('published_at') ?: now()->format('Y-m-d'),
                 'author_name' => $user->name,
                 'author_role' => $user->author_role ?? $this->input('author_role') ?? 'Member ISF',
-                'author_avatar' => $user->author_avatar ?? $user->avatar ?? null,
-            ]);
+                'author_avatar' => $user->avatar_url ?? $user->author_avatar ?? $user->avatar ?? null,
+            ];
+
+            if (trim((string) $this->input('slug')) === '' && trim((string) $this->input('title')) !== '') {
+                $baseSlug = Str::slug((string) $this->input('title')) ?: 'artikel-member';
+                $candidate = $baseSlug;
+                $suffix = 2;
+                $ignoreId = $this->route('article')?->id;
+                while (Article::query()->where('slug', $candidate)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+                    $candidate = "{$baseSlug}-{$suffix}";
+                    $suffix++;
+                }
+                $mergeData['slug'] = $candidate;
+            }
+
+            $this->merge($mergeData);
         }
     }
 
@@ -51,6 +67,9 @@ class ArticleRequest extends FormRequest
             'subcategory' => ['nullable', 'string', 'max:50'],
             'published_at' => $this->dateRules(),
             'summary' => $this->textRules(false, 2000),
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
+            'meta_keywords' => ['nullable', 'string', 'max:500'],
             'body' => ['nullable', 'string', 'max:100000'],
             'author_name' => $this->textRules(false),
             'author_role' => $this->textRules(false),
@@ -77,6 +96,10 @@ class ArticleRequest extends FormRequest
             'send_push_notification' => ['nullable', 'boolean'],
             'related_tokoh_ids' => ['nullable', 'array', 'max:50'],
             'related_tokoh_ids.*' => ['integer', 'exists:isf_tokohs,id'],
+            'tag_ids' => ['nullable', 'array', 'max:50'],
+            'tag_ids.*' => ['integer', 'exists:isf_tags,id'],
+            'new_tags' => ['nullable', 'array', 'max:50'],
+            'new_tags.*' => ['string', 'max:500'],
         ];
     }
 

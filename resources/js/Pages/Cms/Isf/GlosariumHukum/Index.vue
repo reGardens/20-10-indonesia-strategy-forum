@@ -9,6 +9,7 @@ import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
 import {
   Button,
   Input,
@@ -130,7 +131,7 @@ onMounted(() => {
     </div>
 
     <!-- Filters & Search Toolbar -->
-    <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+    <div class="cms-sticky-filter flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
       <div class="relative w-full sm:w-80">
         <Input
           v-model="search"
@@ -245,27 +246,15 @@ onMounted(() => {
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">
                 <Link v-if="canEdit" :href="`/cms/glosarium-hukum/${item.id}/edit`">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    class="h-8 px-2.5 text-xs inline-flex items-center gap-1 border-border hover:bg-muted"
-                  >
-                    <IconComponent name="Edit" :size="13" />
-                    <span>Edit</span>
-                  </Button>
+                  <CmsActionButton icon="Edit" label="Edit Istilah" />
                 </Link>
-                <Button
+                <CmsActionButton
                   v-if="canDelete"
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  class="h-8 px-2.5 text-xs inline-flex items-center gap-1 text-red-400 hover:text-red-300 hover:bg-red-500/10 border-red-500/20"
+                  icon="Trash"
+                  label="Hapus Istilah"
+                  tone="danger"
                   @click="handleDelete(item)"
-                >
-                  <IconComponent name="Trash" :size="13" />
-                  <span>Hapus</span>
-                </Button>
+                />
               </div>
             </TableCell>
           </TableRow>

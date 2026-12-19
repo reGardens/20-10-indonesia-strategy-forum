@@ -5,6 +5,7 @@ import { Head, Link, router } from "@inertiajs/vue3";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import { useI18n } from "@/Composables/useI18n";
 import IconComponent from "@/Components/IconComponent/IconComponent.vue";
+import CmsActionButton from "@/Components/Cms/CmsActionButton.vue";
 import {
     Button,
     Badge,
@@ -95,7 +96,7 @@ function deleteRole() {
                         <TableHead class="text-xs">{{ t("role.name") }}</TableHead>
                         <TableHead class="w-32 text-xs">{{ t("role.guard") }}</TableHead>
                         <TableHead class="w-28 text-center text-xs">Users</TableHead>
-                        <TableHead class="w-44 text-right text-xs">Aksi</TableHead>
+                        <TableHead class="w-[1%] whitespace-nowrap text-center text-xs">Aksi</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -135,25 +136,15 @@ function deleteRole() {
                         <TableCell class="text-right">
                             <div class="flex items-center justify-end gap-1.5">
                                 <Link :href="`/cms/roles/${role.id}/edit`">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
-                                    >
-                                        <IconComponent name="Edit" :size="14" class="mr-1" />
-                                        Edit
-                                    </Button>
+                                    <CmsActionButton icon="Edit" label="Edit" />
                                 </Link>
-                                <Button
+                                <CmsActionButton
                                     v-if="role.name !== 'super-admin'"
-                                    variant="outline"
-                                    size="sm"
-                                    class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
+                                    icon="Trash"
+                                    label="Hapus"
+                                    tone="danger"
                                     @click="confirmDelete(role)"
-                                >
-                                    <IconComponent name="Trash" :size="14" class="mr-1" />
-                                    Hapus
-                                </Button>
+                                />
                             </div>
                         </TableCell>
                     </TableRow>

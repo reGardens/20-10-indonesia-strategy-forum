@@ -99,6 +99,7 @@ class Tokoh extends Model
         'is_influential_weekly',
         'show_in_politik',
         'status',
+        'is_quick_created',
     ];
 
     protected function casts(): array
@@ -127,6 +128,7 @@ class Tokoh extends Model
             'is_featured' => 'boolean',
             'is_influential_weekly' => 'boolean',
             'show_in_politik' => 'boolean',
+            'is_quick_created' => 'boolean',
         ];
     }
 

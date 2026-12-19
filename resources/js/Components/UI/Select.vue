@@ -17,7 +17,7 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(["update:modelValue", "change"]);
+const emit = defineEmits(["update:modelValue", "change", "update:open"]);
 
 const internalValue = computed(() => {
     if (props.modelValue === undefined || props.modelValue === null) return undefined;
@@ -41,6 +41,7 @@ function handleUpdate(val) {
         :default-value="internalDefault"
         :disabled="disabled"
         @update:model-value="handleUpdate"
+        @update:open="emit('update:open', $event)"
     >
         <slot />
     </SelectRoot>

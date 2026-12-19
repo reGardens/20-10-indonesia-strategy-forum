@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { useCmsForm } from '@/Composables/useCmsForm'
+import { useSlugCheck } from '@/Composables/useSlugCheck'
 import { generateSlug } from '@/Utils/slugify'
 import { activeCategories as CATEGORIES, STATUSES, loadCategories } from '@/Pages/Cms/Isf/options'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
@@ -50,6 +51,12 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
     image_url: '',
     status: 'draf'
   }
+})
+
+const { slugWarning } = useSlugCheck({
+  module: 'infografik',
+  slugGetter: () => form.slug,
+  excludeIdGetter: () => props.id,
 })
 
 function onTitleInput(e) {
@@ -114,6 +121,9 @@ onMounted(loadCategories)
                 class="h-9 font-mono text-xs bg-muted/50 text-muted-foreground"
               />
               <p class="text-[11px] text-muted-foreground">Otomatis dibuat dari judul infografik.</p>
+              <p v-if="slugWarning" class="text-xs text-amber-600 dark:text-amber-400 font-medium mt-1">
+                ⚠ {{ slugWarning }}
+              </p>
               <p v-if="err('slug')" class="text-xs text-red-500 font-medium">{{ err('slug') }}</p>
             </div>
 

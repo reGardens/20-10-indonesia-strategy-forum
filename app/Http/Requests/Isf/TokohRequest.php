@@ -7,6 +7,7 @@ use App\Models\Isf\Tokoh;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class TokohRequest extends FormRequest
@@ -26,6 +27,40 @@ class TokohRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $merge = [];
+        $isQuickCreate = $this->boolean('quick_create');
+
+        if ($isQuickCreate) {
+            $merge['is_quick_created'] = true;
+            if (trim((string) $this->input('slug')) === '' && trim((string) $this->input('name')) !== '') {
+                $baseSlug = Str::slug((string) $this->input('name')) ?: 'sosok';
+                if (in_array($baseSlug, Tokoh::RESERVED_CATEGORIES, true)) {
+                    $baseSlug .= '-tokoh';
+                }
+                $candidate = $baseSlug;
+                $suffix = 2;
+                while (Tokoh::query()->where('slug', $candidate)->exists()) {
+                    $candidate = "{$baseSlug}-{$suffix}";
+                    $suffix++;
+                }
+                $merge['slug'] = $candidate;
+            }
+            if (trim((string) $this->input('position')) === '') {
+                $merge['position'] = '-';
+            }
+            if (! $this->has('matrix_columns') || ! is_array($this->input('matrix_columns')) || empty($this->input('matrix_columns'))) {
+                $merge['matrix_columns'] = ['Inisiasi', 'Pembahasan', 'Implementasi'];
+            }
+            if (! $this->has('matrix_rows') || ! is_array($this->input('matrix_rows'))) {
+                $merge['matrix_rows'] = [];
+            }
+            if (! $this->has('related_articles') || ! is_array($this->input('related_articles'))) {
+                $merge['related_articles'] = [];
+            }
+            if (! $this->has('status') || trim((string) $this->input('status')) === '') {
+                $merge['status'] = 'terbit';
+            }
+        }
+
         if (trim((string) $this->input('photo_url')) !== '' && trim((string) $this->input('photo_alt')) === '') {
             $merge['photo_alt'] = mb_substr((string) $this->input('name'), 0, 255);
         }

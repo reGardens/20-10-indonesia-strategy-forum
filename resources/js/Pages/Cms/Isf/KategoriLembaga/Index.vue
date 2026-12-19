@@ -9,6 +9,7 @@ import { alertSuccess, alertError, confirmDelete, confirmTaxonomyEdit, alertTaxo
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
+import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
 import {
   Button,
   Input,
@@ -183,7 +184,7 @@ onMounted(() => {
     </div>
 
     <!-- Filters -->
-    <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+    <div class="cms-sticky-filter flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
       <div class="relative w-full sm:w-80">
         <Input
           v-model="search"
@@ -286,26 +287,19 @@ onMounted(() => {
             </TableCell>
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">
-                <Button
+                <CmsActionButton
                   v-if="canEdit"
-                  variant="outline"
-                  size="sm"
-                  class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center cursor-pointer"
+                  icon="Edit"
+                  label="Edit Kategori Sosok"
                   @click="handleEdit(item)"
-                >
-                  <IconComponent name="Edit" :size="14" class="mr-1" />
-                  Edit
-                </Button>
-                <Button
+                />
+                <CmsActionButton
                   v-if="canDelete"
-                  variant="outline"
-                  size="sm"
-                  class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center cursor-pointer"
+                  icon="Trash"
+                  label="Hapus Kategori Sosok"
+                  tone="danger"
                   @click="handleDelete(item)"
-                >
-                  <IconComponent name="Trash" :size="14" class="mr-1" />
-                  Hapus
-                </Button>
+                />
               </div>
             </TableCell>
           </TableRow>

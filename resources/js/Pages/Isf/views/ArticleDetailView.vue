@@ -13,7 +13,6 @@ import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
     IconCalendarEvent,
-    IconClock,
     IconUser,
 } from "@tabler/icons-vue";
 import {
@@ -194,19 +193,7 @@ watch(
                             :title="kategori?.title || article.category"
                             size="lg"
                             :class="sectionPad"
-                        >
-                            <template v-if="article.readingMinutes" #action>
-                                <span
-                                    class="isf-byline inline-flex items-center gap-1"
-                                >
-                                    <IconClock
-                                        class="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                    {{ article.readingMinutes }} menit baca
-                                </span>
-                            </template>
-                        </SectionHeading>
+                        />
 
                         <header :class="['py-4 lg:py-5', sectionPad]">
                             <span v-if="showCategoryKicker" class="isf-kicker">{{ article.category }}</span>
@@ -303,6 +290,25 @@ watch(
                             >
                                 Naskah lengkap artikel ini belum tersedia.
                             </p>
+
+                            <!-- Tags Artikel -->
+                            <div
+                                v-if="article.tags && article.tags.length > 0"
+                                class="mt-6 pt-5 border-t border-neutral-200 flex flex-wrap items-center gap-2"
+                                data-testid="artikel-tags"
+                            >
+                                <span class="font-ui text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-500 mr-1">
+                                    Tags:
+                                </span>
+                                <IsfLink
+                                    v-for="tag in article.tags"
+                                    :key="tag.id || tag.slug"
+                                    :to="`/pencarian?q=${encodeURIComponent(tag.name)}`"
+                                    class="inline-flex items-center px-2.5 py-1 text-xs font-ui font-semibold border border-neutral-300 bg-neutral-50 text-neutral-800 hover:bg-isf-red hover:text-white hover:border-isf-red transition-colors"
+                                >
+                                    #{{ tag.name }}
+                                </IsfLink>
+                            </div>
                         </div>
                     </article>
 
@@ -436,7 +442,7 @@ watch(
                                     :to="item.to"
                                     :class="[
                                         linkClass,
-                                        'group grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 py-3',
+                                        'group grid grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[6.75rem_minmax(0,1fr)] items-start gap-3.5 py-3',
                                     ]"
                                 >
                                     <ImagePlaceholder
@@ -445,12 +451,12 @@ watch(
                                         aspect="square"
                                         bare
                                     />
-                                    <span class="min-w-0">
-                                        <span class="isf-kicker">{{
+                                    <span class="min-w-0 flex flex-col justify-start self-start -mt-0.5">
+                                        <span class="isf-kicker block leading-none">{{
                                             item.category
                                         }}</span>
                                         <span
-                                            class="isf-headline isf-headline--bold mt-1 block text-[17px] leading-snug group-hover:text-isf-red"
+                                            class="isf-headline isf-headline--bold mt-1.5 block text-[17px] leading-snug group-hover:text-isf-red"
                                             >{{ item.title }}</span
                                         >
                                         <time

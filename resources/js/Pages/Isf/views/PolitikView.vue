@@ -45,6 +45,7 @@ import Pagination from "@/Components/UI/Pagination.vue";
 import DatePicker from "@/Components/UI/DatePicker.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
+import { getSyncedRubrikTitle, getSyncedRubrikDescription, getSyncedSubkategoriName } from "@/Utils/isfNavigationTitle";
 import { getPolitik } from "@/api/services/isfPublicService";
 
 const route = useRoute();
@@ -65,7 +66,17 @@ const filterTabs = [
     { slug: "kegiatan-istana", name: "Kegiatan Istana" },
 ];
 
-// Subkategori dari URL parameter (jika ada)
+// Filter tabs: gunakan daftar tab Politik standar untuk rubrik Politik; gunakan subkategori API untuk kategori kustom
+const displayFilterTabs = computed(() => {
+    if (!isCustomKategori.value) {
+        return filterTabs;
+    }
+    const subs = data.value?.rubrik?.subkategori;
+    if (Array.isArray(subs) && subs.length > 0) {
+        return [{ slug: null, name: "Semua Artikel" }, ...subs];
+    }
+    return [{ slug: null, name: "Semua Artikel" }];
+});
 const currentSubkategori = computed(() => {
     return route.params.subkategori || null;
 });
@@ -82,13 +93,34 @@ const error = ref(null);
 const data = ref(null);
 const accumulatedArticles = ref([]);
 
+// NOTE PENTING (ANTI-BUG REGRESI HEADER KATEGORI): JANGAN PERNAH HARDCODE FALLBACK JUDUL/BREADCRUMB KATEGORI SAAT LOADING.
+// Gunakan getSyncedRubrikTitle([basePath, '/politik'], 'politik') dari window.__ISF_NAVIGATION__ agar nama & deskripsi hasil edit CMS langsung sinkron.
+const isCustomKategori = computed(() => {
+    const key = String(route.meta?.rubrikKey || "politik").toLowerCase();
+    return Boolean(route.meta?.dynamicKategori) && key !== "politik";
+});
+const syncedTitle = computed(() =>
+    getSyncedRubrikTitle(
+        isCustomKategori.value ? [basePath.value] : [basePath.value, "/politik"],
+        isCustomKategori.value ? route.meta?.dynamicKategori : "politik",
+    ),
+);
+const syncedDesc = computed(() =>
+    getSyncedRubrikDescription(
+        isCustomKategori.value ? [basePath.value] : [basePath.value, "/politik"],
+        isCustomKategori.value ? route.meta?.dynamicKategori : "politik",
+    ),
+);
 const rubrik = computed(
     () =>
         data.value?.rubrik || {
-            title: "Politik",
-            label: "Politik",
+            title: syncedTitle.value || (loading.value ? "" : (isCustomKategori.value ? "" : "Politik")),
+            label: syncedTitle.value || (loading.value ? "" : (isCustomKategori.value ? "" : "Politik")),
             description:
-                "Dinamika politik nasional, parlemen, partai, pemilu, dan lembaga negara.",
+                syncedDesc.value ||
+                (loading.value || isCustomKategori.value
+                    ? ""
+                    : "Dinamika politik nasional, parlemen, partai, pemilu, dan lembaga negara."),
             subkategori: [
                 {
                     slug: "sorotan",
@@ -150,6 +182,13 @@ function isTabActive(tabSlug) {
 const activeSubkategoriName = computed(() => {
     if (!currentSubkategori.value) return null;
     const cur = currentSubkategori.value;
+    if (!data.value?.rubrik) {
+        const navSub = getSyncedSubkategoriName([basePath.value, "/politik"], cur, "politik");
+        if (navSub) return navSub;
+        if (loading.value) return null;
+    }
+    const foundFromApi = (data.value?.rubrik?.subkategori || []).find((s) => s.slug === cur);
+    if (foundFromApi?.name) return foundFromApi.name;
     const found = filterTabs.find(
         (s) =>
             s.slug === cur ||
@@ -204,6 +243,7 @@ async function fetchData(page = 1) {
         const res = await getPolitik(currentSubkategori.value, page, 12, {
             q: searchQuery.value || null,
             date: selectedDate.value || null,
+            kategori: isCustomKategori.value ? route.meta?.dynamicKategori : null,
         });
         data.value = res;
         accumulatedArticles.value = res.articles || [];
@@ -296,6 +336,7 @@ function onPageChange(page) {
 // Reset dan reload saat subkategori atau route query berubah
 watch(
     () => [
+        basePath.value,
         route.params.subkategori,
         route.query.q,
         route.query.date,
@@ -315,10 +356,10 @@ watch(
 watch(
     [() => rubrik.value?.title, activeSubkategoriName],
     ([title, subName]) => {
-        if (typeof document !== "undefined") {
+        if (typeof document !== "undefined" && title) {
             const pageTitle = subName
-                ? `${subName} · Politik · Indonesia Strategy Forum`
-                : `${title || "Politik"} · Indonesia Strategy Forum`;
+                ? `${subName} · ${title} · Indonesia Strategy Forum`
+                : `${title} · Indonesia Strategy Forum`;
             document.title = pageTitle;
         }
     },
@@ -355,7 +396,8 @@ watch(
                                 : 'hover:text-white',
                         ]"
                     >
-                        {{ rubrik.title || 'Politik' }}
+                        <template v-if="rubrik.title">{{ rubrik.title }}</template>
+                        <span v-else class="inline-block h-3 w-16 bg-neutral-700/70 rounded animate-pulse align-middle"></span>
                     </router-link>
                     <template v-if="activeSubkategoriName">
                         <IconChevronRight
@@ -379,13 +421,23 @@ watch(
                     <h1
                         class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white uppercase"
                     >
-                        {{ (rubrik.title || 'Politik').toUpperCase() }}
+                        <template v-if="rubrik.title">{{ rubrik.title.toUpperCase() }}</template>
+                        <span v-else class="inline-block h-8 sm:h-10 w-40 bg-neutral-700/70 rounded animate-pulse"></span>
                     </h1>
                     <p
+                        v-if="rubrik.description"
                         class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3"
                     >
                         {{ rubrik.description }}
                     </p>
+                    <div
+                        v-else-if="loading"
+                        class="mt-1.5 sm:mt-2 space-y-1.5 max-w-xl"
+                        aria-hidden="true"
+                    >
+                        <div class="h-3.5 w-full bg-neutral-700/70 rounded animate-pulse"></div>
+                        <div class="h-3.5 w-2/3 bg-neutral-700/70 rounded animate-pulse"></div>
+                    </div>
 
                     <!-- Filter Pills Kategori Politik (Di dalam hero header navy di bawah deskripsi) -->
                     <div
@@ -394,7 +446,7 @@ watch(
                         aria-label="Filter Subkategori Politik"
                     >
                         <button
-                            v-for="tab in filterTabs"
+                            v-for="tab in displayFilterTabs"
                             :key="tab.name"
                             type="button"
                             @click="navigateSubkategori(tab.slug)"

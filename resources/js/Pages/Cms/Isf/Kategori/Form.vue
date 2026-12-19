@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { useCmsForm } from '@/Composables/useCmsForm'
+import { useSlugCheck } from '@/Composables/useSlugCheck'
 import { confirmTaxonomyEdit } from '@/Composables/useAlert'
 import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
@@ -42,6 +43,12 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
     order: 0,
     status: 'terbit'
   }
+})
+
+const { slugWarning } = useSlugCheck({
+  module: 'kategori',
+  slugGetter: () => form.slug,
+  excludeIdGetter: () => props.id
 })
 
 if (!props.id && typeof window !== 'undefined') {
@@ -179,6 +186,9 @@ function onNameInput(e) {
               />
               <p class="text-[11px] text-muted-foreground">
                 Pengenal unik {{ isSubcategoryMode ? 'sub-kategori' : 'kategori' }} dalam sistem (otomatis dibuat dari nama).
+              </p>
+              <p v-if="slugWarning" class="text-xs text-amber-600 dark:text-amber-400 font-medium mt-1">
+                ⚠ {{ slugWarning }}
               </p>
               <p v-if="err('slug')" class="text-xs text-red-400 mt-1">{{ err('slug') }}</p>
             </div>

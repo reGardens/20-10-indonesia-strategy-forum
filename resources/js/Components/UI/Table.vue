@@ -36,6 +36,10 @@ const props = defineProps({
         type: Array,
         default: null,
     },
+    stickyActions: {
+        type: Boolean,
+        default: true,
+    },
 });
 
 const emit = defineEmits([
@@ -118,7 +122,7 @@ const classes = computed(() =>
 <template>
     <div class="relative w-full">
         <div class="overflow-x-auto w-full">
-            <table :class="classes">
+            <table :class="[classes, stickyActions ? 'cms-table-sticky-actions' : '']">
                 <slot
                     :paginated-items="paginatedItems"
                     :current-page="activePage"

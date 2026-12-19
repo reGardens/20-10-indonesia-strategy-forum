@@ -265,6 +265,15 @@ onMounted(() => {
               <span v-if="art.subcategory">• {{ art.subcategory }}</span>
               <span v-if="art.published_at">• {{ formatDateDisplay(art.published_at) }}</span>
             </div>
+            <div v-if="Array.isArray(art.tags) && art.tags.length > 0" class="flex flex-wrap gap-1 mt-1">
+              <span
+                v-for="tag in art.tags"
+                :key="tag.id"
+                class="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground/80 border border-border/60"
+              >
+                #{{ tag.name }}
+              </span>
+            </div>
           </div>
         </label>
 

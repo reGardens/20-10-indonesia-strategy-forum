@@ -4,6 +4,7 @@ import { Head, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
+import { useSlugCheck } from '@/Composables/useSlugCheck'
 import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -53,6 +54,12 @@ const form = ref({
 
 const existingPoll = ref(null)
 const loading = ref(false)
+
+const { slugWarning } = useSlugCheck({
+  module: 'reader-poll',
+  slugGetter: () => form.value.slug,
+  excludeIdGetter: () => props.id,
+})
 const saving = ref(false)
 const loadError = ref('')
 const errors = ref({})
@@ -263,6 +270,9 @@ onMounted(() => {
             placeholder="Otomatis dibuat dari pertanyaan..."
             :class="'font-mono text-xs bg-muted/50 text-muted-foreground ' + (errors.slug ? 'border-destructive' : '')"
           />
+          <p v-if="slugWarning" class="text-xs text-amber-600 dark:text-amber-400 font-medium mt-1">
+            ⚠ {{ slugWarning }}
+          </p>
           <p v-if="errors.slug" class="text-xs text-destructive mt-1">
             {{ errors.slug[0] }}
           </p>

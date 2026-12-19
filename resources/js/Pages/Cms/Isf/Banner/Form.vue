@@ -266,7 +266,7 @@ onMounted(async () => {
                         v-model="articleSearch"
                         @input="onArticleSearchInput"
                         @keydown.stop
-                        placeholder="Cari judul artikel..."
+                        placeholder="Cari judul atau tag artikel..."
                         class="h-8 pl-7 text-xs bg-background"
                       />
                     </div>
@@ -293,14 +293,25 @@ onMounted(async () => {
                         :value="buildArticleUrl(art)"
                         class="text-xs cursor-pointer"
                       >
-                        <div class="flex items-center justify-between gap-2 w-full min-w-0">
-                          <span class="truncate font-medium">{{ art.title }}</span>
-                          <span
-                            v-if="art.category"
-                            class="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground border border-border"
-                          >
-                            {{ formatCategoryLabel(art.category) }}
-                          </span>
+                        <div class="flex flex-col gap-1 w-full min-w-0 py-0.5">
+                          <div class="flex items-center justify-between gap-2 w-full min-w-0">
+                            <span class="truncate font-medium">{{ art.title }}</span>
+                            <span
+                              v-if="art.category"
+                              class="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground border border-border"
+                            >
+                              {{ formatCategoryLabel(art.category) }}
+                            </span>
+                          </div>
+                          <div v-if="art.tags && art.tags.length > 0" class="flex flex-wrap items-center gap-1">
+                            <span
+                              v-for="tag in art.tags"
+                              :key="tag.id || tag.slug"
+                              class="inline-flex items-center px-1.5 py-0.2 rounded text-[9.5px] font-medium bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/20"
+                            >
+                              #{{ tag.name }}
+                            </span>
+                          </div>
                         </div>
                       </SelectItem>
                     </template>

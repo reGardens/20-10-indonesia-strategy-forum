@@ -10,7 +10,6 @@ import {
   IconAward,
   IconBook,
   IconCalendarEvent,
-  IconClock,
   IconMapPin,
   IconShare,
   IconUserCheck,
@@ -305,10 +304,6 @@ function formatDate(val) {
                 <div class="flex items-center justify-between text-[10px] text-neutral-500 font-ui tabular-nums">
                   <span class="text-isf-red font-bold uppercase tracking-wide">
                     {{ card.subcategory ? card.subcategory.toUpperCase() : 'OPINI' }}
-                  </span>
-                  <span class="flex items-center gap-1">
-                    <IconClock class="w-3 h-3" />
-                    {{ card.readingMinutes || 5 }} mnt
                   </span>
                 </div>
 

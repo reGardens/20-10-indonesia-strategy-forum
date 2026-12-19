@@ -5,7 +5,6 @@ import { useRoute, useRouter } from "vue-router";
 import {
     BerandaSkeleton,
     CategoryLabel,
-    FactBlock,
     ImagePlaceholder,
     IsfBannerCarousel,
     IsfInsightSlider,
@@ -72,7 +71,6 @@ const marqueeDuration = computed(() => {
     return `${Math.max(10, Math.round(totalChars * 0.1))}s`;
 });
 const hero = computed(() => data.value?.hero);
-const factBlocks = computed(() => data.value?.factBlocks || []);
 const chart = computed(() => data.value?.chart);
 const terkini = computed(() => data.value?.terkini || []);
 const sections = computed(() => data.value?.sections || {});
@@ -462,35 +460,23 @@ function showInfografikCategory(item) {
                                         <div
                                             v-if="
                                                 hero.author?.name ||
-                                                hero.readingMinutes ||
                                                 (hero.relatedTokoh && hero.relatedTokoh.length)
                                             "
                                             class="isf-byline isf-byline--hero mt-1.5 text-left sm:mt-2 !text-[#525252] [&_strong]:!text-[#525252] lg:mt-2 flex items-center justify-between gap-2"
                                         >
                                             <span
-                                                v-if="
-                                                    hero.author?.name ||
-                                                    hero.readingMinutes
-                                                "
+                                                v-if="hero.author?.name"
                                             >
-                                                <template v-if="hero.author?.name"
-                                                    >Oleh
-                                                    <strong>{{
-                                                        hero.author.name
-                                                    }}</strong
-                                                    ><template
-                                                        v-if="hero.author?.role"
-                                                        >,
-                                                        {{
-                                                            hero.author.role
-                                                        }}</template
-                                                    ></template
+                                                Oleh
+                                                <strong>{{
+                                                    hero.author.name
+                                                }}</strong
                                                 ><template
-                                                    v-if="hero.readingMinutes"
-                                                >
-                                                    ·
-                                                    {{ hero.readingMinutes }} menit
-                                                    baca</template
+                                                    v-if="hero.author?.role"
+                                                    >,
+                                                    {{
+                                                        hero.author.role
+                                                    }}</template
                                                 >
                                             </span>
                                             <div class="flex items-center gap-1.5 shrink-0 ml-auto">
@@ -520,20 +506,6 @@ function showInfografikCategory(item) {
                                         :src="hero.imageUrl || ''"
                                         aspect="photo"
                                         class="mt-3 lg:mt-4"
-                                    />
-                                </div>
-                                <div
-                                    v-if="factBlocks.length"
-                                    class="mt-6 grid grid-cols-1 border-t border-neutral-300 sm:grid-cols-2"
-                                >
-                                    <FactBlock
-                                        v-for="fact in factBlocks"
-                                        :key="fact.claim"
-                                        :claim="fact.claim"
-                                        :source-url="fact.sourceUrl"
-                                        :source-title="fact.sourceTitle"
-                                        :source-date="fact.sourceDate"
-                                        class="border-b border-neutral-300 py-4 last:border-b-0 sm:border-b-0 sm:[&:nth-child(even)]:pl-4 sm:[&:nth-child(odd)]:border-r sm:[&:nth-child(odd)]:pr-4"
                                     />
                                 </div>
                             </div>

@@ -28,7 +28,9 @@ use App\Http\Controllers\Api\Isf\Cms\PublicQuoteController;
 use App\Http\Controllers\Api\Isf\Cms\LetterController;
 use App\Http\Controllers\Api\Isf\Cms\SurveyController;
 use App\Http\Controllers\Api\Isf\Cms\SettingController;
+use App\Http\Controllers\Api\Isf\Cms\SlugCheckController;
 use App\Http\Controllers\Api\Isf\Cms\TokohController;
+use App\Http\Controllers\Api\Isf\Cms\TagController;
 use App\Http\Controllers\Api\Isf\MemberInteractionController;
 use App\Http\Controllers\Api\Isf\MemberSurveyController;
 use App\Http\Controllers\Api\Isf\PublicAdController;
@@ -169,6 +171,14 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->parameters(['banner' => 'banner'])->middleware('feature:banner');
     Route::get('artikel/tokoh-options', [ArticleController::class, 'tokohOptions'])
         ->middleware('feature:artikel')->name('artikel.tokoh-options');
+    Route::post('artikel/quick-tokoh', [ArticleController::class, 'quickTokohStore'])
+        ->middleware('feature:artikel')->name('artikel.quick-tokoh.store');
+    Route::put('artikel/quick-tokoh/{tokoh}', [ArticleController::class, 'quickTokohUpdate'])
+        ->middleware('feature:artikel')->name('artikel.quick-tokoh.update');
+    Route::delete('artikel/quick-tokoh/{tokoh}', [ArticleController::class, 'quickTokohDestroy'])
+        ->middleware('feature:artikel')->name('artikel.quick-tokoh.destroy');
+    Route::get('artikel/tag-options', [TagController::class, 'options'])
+        ->middleware('feature:artikel')->name('artikel.tag-options');
     Route::post('artikel/batch', [ArticleController::class, 'batch'])
         ->middleware('feature:artikel')->name('artikel.batch');
     Route::post('artikel/{article}/hero', [ArticleController::class, 'setHero'])
@@ -253,6 +263,8 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:survei')->name('survei.batch');
     Route::apiResource('survei', SurveyController::class)
         ->parameters(['survei' => 'survei'])->middleware('feature:survei');
+    Route::apiResource('tags', TagController::class)
+        ->parameters(['tags' => 'tag'])->middleware('feature:tags');
     Route::apiResource('qris', QrisController::class)
         ->parameters(['qris' => 'qris'])->middleware('feature:qris');
     Route::get('simpan-suka', [CmsMemberInteractionController::class, 'index'])
@@ -316,6 +328,7 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
 
     // Aktifitas Pengguna (Role-scoped: member=own, admin=own+members, super-admin=all)
     Route::get('/aktifitas', [ActivityController::class, 'index'])->name('cms.aktifitas.index');
+    Route::get('/aktifitas/users', [ActivityController::class, 'users'])->name('cms.aktifitas.users');
 
     // Laporan / Pengaduan Member ISF
     Route::prefix('laporan-member')->group(function () {
@@ -325,8 +338,10 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         Route::put('/{id}', [MemberReportController::class, 'update'])->whereNumber('id')->name('cms.laporan-member.update');
     });
 
-    // Category options for dropdown pickers across CMS modules
+    // Category & Tag options for dropdown pickers across CMS modules
     Route::get('/options/categories', [CategoryController::class, 'options'])->name('options.categories');
+    Route::get('/options/tags', [TagController::class, 'options'])->name('options.tags');
+    Route::get('/slug-check', SlugCheckController::class)->name('slug-check');
 
     // Diagnostic cache heal restricted to authenticated super-admin
     Route::post('/cache-heal', [PublicContentController::class, 'cacheHeal'])

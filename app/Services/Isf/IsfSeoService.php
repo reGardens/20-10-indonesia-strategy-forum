@@ -313,12 +313,21 @@ class IsfSeoService
             return $meta;
         }
 
-        $meta['title'] = "{$article->title} | Indonesia Strategy Forum";
-        $meta['description'] = $this->cleanDescription($article->summary ?: $article->body) ?: $meta['description'];
+        $article->loadMissing('tags:id,name');
+        $tagNames = $article->tags->pluck('name')->map(fn ($n) => trim((string) $n))->filter()->implode(', ');
+
+        $meta['title'] = trim((string) ($article->meta_title ?? '')) !== ''
+            ? trim((string) $article->meta_title)
+            : "{$article->title} | Indonesia Strategy Forum";
+        $meta['description'] = trim((string) ($article->meta_description ?? '')) !== ''
+            ? $this->cleanDescription((string) $article->meta_description)
+            : ($this->cleanDescription($article->summary ?: $article->body) ?: $meta['description']);
         $meta['image'] = $this->absoluteImageUrl($article->image_url);
         $meta['canonical'] = $this->canonicalUrl($article->detailPath());
         $meta['ogType'] = 'article';
-        $meta['keywords'] = trim("{$article->title}, {$article->categoryLabel()}, " . self::DEFAULT_KEYWORDS, ', ');
+        $meta['keywords'] = $tagNames !== ''
+            ? $tagNames
+            : trim("{$article->title}, {$article->categoryLabel()}, " . self::DEFAULT_KEYWORDS, ', ');
         $meta['article'] = [
             'headline' => $article->title,
             'author' => $article->author_name ?: 'Redaksi Indonesia Strategy Forum',

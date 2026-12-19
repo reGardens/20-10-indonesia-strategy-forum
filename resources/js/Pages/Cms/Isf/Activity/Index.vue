@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, onMounted, watch } from "vue";
 import { Head } from "@inertiajs/vue3";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import http from "@/api/http";
@@ -8,7 +8,6 @@ import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import {
     Input,
     Badge,
-    Button,
     DatePicker,
     FilterSelect,
     Table,
@@ -26,39 +25,78 @@ const items = ref([]);
 const loading = ref(true);
 const errorMsg = ref("");
 const scope = ref("self");
-const typeFilter = ref("semua");
-const categoryFilter = ref("");
 const dateFilter = ref("");
+const userFilter = ref("");
+const actionFilter = ref("");
+const contentFilter = ref("");
 const search = ref("");
 const page = ref(1);
 const perPage = ref(10);
 const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 10 });
+const userList = ref([]);
+const usersPage = ref(1);
+const usersLastPage = ref(1);
+const usersLoadingMore = ref(false);
 
-const typeOptions = [
-    { value: "semua", label: "Semua Jenis" },
+const userOptions = [
+    { value: "", label: "Semua User" },
+];
+
+const actionOptions = [
+    { value: "", label: "Semua Aksi" },
+    { value: "tambah", label: "Tambah" },
+    { value: "edit", label: "Edit" },
+    { value: "hapus", label: "Hapus" },
+    { value: "suka", label: "Suka" },
+    { value: "simpan", label: "Simpan" },
+    { value: "setujui", label: "Setujui" },
+    { value: "tolak", label: "Tolak" },
+];
+
+const contentOptions = [
+    { value: "", label: "Semua Konten" },
     { value: "artikel", label: "Artikel" },
-    { value: "rating", label: "Rating" },
+    { value: "kategori", label: "Kategori" },
+    { value: "banner", label: "Hero Banner" },
+    { value: "infografik", label: "Infografik" },
+    { value: "sosok", label: "Direktori Sosok" },
+    { value: "politik", label: "Politik / Kursi Parlemen" },
+    { value: "hukum", label: "Hukum (Glosarium & Timeline)" },
+    { value: "kebijakan", label: "Kebijakan Publik" },
+    { value: "opini", label: "Opini Publik" },
     { value: "survei", label: "Survei" },
+    { value: "alert", label: "Alert Peringatan Dini" },
+    { value: "briefing", label: "Email Briefing" },
+    { value: "iklan", label: "Iklan" },
+    { value: "qris", label: "QRIS" },
     { value: "report", label: "Report" },
-    { value: "sosok", label: "Sosok" },
-    { value: "interaksi", label: "Save & Like" },
     { value: "profil", label: "Profil & Akun" },
-    { value: "lainnya", label: "Lainnya (CMS)" },
+    { value: "pengaturan", label: "Pengaturan Halaman" },
 ];
 
-const categoryOptions = [
-    { value: "", label: "Semua Kategori" },
-    { value: "politik", label: "Politik" },
-    { value: "ekonomi", label: "Ekonomi" },
-    { value: "sosial", label: "Sosial" },
-    { value: "hukum", label: "Hukum" },
-    { value: "kebijakan", label: "Kebijakan" },
-    { value: "opini", label: "Opini" },
-    { value: "sosok", label: "Sosok" },
-    { value: "survei", label: "Survei" },
-    { value: "kendala_teknis", label: "Kendala Teknis" },
-    { value: "lainnya", label: "Lainnya" },
-];
+function getActionBadgeClass(item) {
+    const label = String(item?.action_label || "").toLowerCase();
+    const act = String(item?.action || "").toLowerCase();
+    if (label.includes("batal")) {
+        return "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30";
+    }
+    if (label.includes("suka")) {
+        return "bg-pink-500/15 text-pink-700 dark:text-pink-300 border-pink-500/30";
+    }
+    if (label.includes("simpan")) {
+        return "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30";
+    }
+    if (act === "deleted" || label.includes("hapus") || act === "rejected" || label.includes("tolak")) {
+        return "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30";
+    }
+    if (act === "updated" || label.includes("perbarui") || label.includes("ubah")) {
+        return "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
+    }
+    if (act === "created" || act === "approved" || label.includes("buat") || label.includes("tambah") || label.includes("setujui") || label.includes("daftar")) {
+        return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30";
+    }
+    return "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30";
+}
 
 async function loadData() {
     loading.value = true;
@@ -66,8 +104,9 @@ async function loadData() {
     try {
         const res = await http.get("/cms/aktifitas", {
             params: {
-                type: typeFilter.value,
-                category: categoryFilter.value || undefined,
+                content: contentFilter.value || undefined,
+                user_id: userFilter.value || undefined,
+                action: actionFilter.value || undefined,
                 date: dateFilter.value || undefined,
                 search: search.value || undefined,
                 page: page.value,
@@ -75,6 +114,12 @@ async function loadData() {
             },
         });
         items.value = res.data?.data || [];
+        if (Array.isArray(res.data?.users) && usersPage.value === 1) {
+            userList.value = [{ value: "", label: "Semua User" }, ...res.data.users];
+            usersLastPage.value = Number(res.data?.users_meta?.last_page) || 1;
+        } else if (userList.value.length === 0) {
+            userList.value = userOptions;
+        }
         meta.value = res.data?.meta || {
             current_page: 1,
             last_page: 1,
@@ -90,6 +135,29 @@ async function loadData() {
     }
 }
 
+async function loadMoreUsers() {
+    if (usersLoadingMore.value || usersPage.value >= usersLastPage.value) return;
+    usersLoadingMore.value = true;
+    try {
+        const nextPage = usersPage.value + 1;
+        const res = await http.get("/cms/aktifitas/users", {
+            params: { page: nextPage, per_page: 10 },
+        });
+        const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+        const existing = new Set(userList.value.map((u) => String(u.value)));
+        userList.value = [
+            ...userList.value,
+            ...rows.filter((u) => !existing.has(String(u.value))),
+        ];
+        usersPage.value = Number(res.data?.current_page) || nextPage;
+        usersLastPage.value = Number(res.data?.last_page) || usersLastPage.value;
+    } catch {
+        // abaikan gagal muat halaman user berikutnya
+    } finally {
+        usersLoadingMore.value = false;
+    }
+}
+
 onMounted(loadData);
 
 let debounceTimer = null;
@@ -101,31 +169,7 @@ watch(search, () => {
     }, 350);
 });
 
-function onTypeChange(val) {
-    typeFilter.value = val;
-    page.value = 1;
-    loadData();
-}
-
 function onFilterChange() {
-    page.value = 1;
-    loadData();
-}
-
-const hasActiveFilters = computed(() => {
-    return (
-        typeFilter.value !== "semua" ||
-        Boolean(categoryFilter.value) ||
-        Boolean(dateFilter.value) ||
-        Boolean(search.value)
-    );
-});
-
-function resetFilters() {
-    typeFilter.value = "semua";
-    categoryFilter.value = "";
-    dateFilter.value = "";
-    search.value = "";
     page.value = 1;
     loadData();
 }
@@ -163,7 +207,7 @@ function onPerPageChange(newPerPage) {
 
         <!-- Filter and Search -->
         <div
-            class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between"
+            class="cms-sticky-filter flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between"
         >
             <div class="relative w-full lg:w-72">
                 <Input
@@ -190,31 +234,31 @@ function onPerPageChange(newPerPage) {
                 </div>
 
                 <FilterSelect
-                    id="filter-kat-aktifitas"
-                    v-model="categoryFilter"
-                    placeholder="Semua Kategori"
-                    :options="categoryOptions"
+                    id="filter-user-aktifitas"
+                    v-model="userFilter"
+                    placeholder="Semua User"
+                    :options="userList.length ? userList : userOptions"
+                    :has-more="usersPage < usersLastPage"
+                    :loading-more="usersLoadingMore"
+                    @load-more="loadMoreUsers"
                     @change="onFilterChange"
                 />
 
                 <FilterSelect
-                    id="filter-jenis-aktifitas"
-                    v-model="typeFilter"
-                    placeholder="Semua Jenis"
-                    :options="typeOptions"
+                    id="filter-aksi-aktifitas"
+                    v-model="actionFilter"
+                    placeholder="Semua Aksi"
+                    :options="actionOptions"
                     @change="onFilterChange"
                 />
 
-                <Button
-                    v-if="hasActiveFilters"
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    class="h-8 px-2.5 text-xs sm:h-9 sm:px-3"
-                    @click="resetFilters"
-                >
-                    Reset
-                </Button>
+                <FilterSelect
+                    id="filter-konten-aktifitas"
+                    v-model="contentFilter"
+                    placeholder="Semua Konten"
+                    :options="contentOptions"
+                    @change="onFilterChange"
+                />
             </div>
         </div>
 
@@ -239,6 +283,7 @@ function onPerPageChange(newPerPage) {
                 :per-page="meta.per_page"
                 :total="meta.total"
                 :total-pages="meta.last_page"
+                :sticky-actions="false"
                 @update:current-page="onPageChange"
                 @update:per-page="onPerPageChange"
             >
@@ -309,27 +354,21 @@ function onPerPageChange(newPerPage) {
                                 >
                                     {{ item.user_role }}
                                 </span>
-                                <span class="text-muted-foreground/85">{{
-                                    item.action_label
-                                }}</span>
+                                <Badge
+                                    variant="outline"
+                                    :class="[
+                                        'text-[11px] font-bold px-2 py-0.5 border pointer-events-none select-none',
+                                        getActionBadgeClass(item),
+                                    ]"
+                                >
+                                    {{ item.action_label }}
+                                </Badge>
                                 <span
                                     class="font-semibold text-red-600 dark:text-red-400"
                                     >"{{
                                         item.target_label || item.title
                                     }}"</span
                                 >
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2 mt-1">
-                                <span
-                                    class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
-                                >
-                                    {{ item.status }}
-                                </span>
-                                <p
-                                    class="text-xs text-muted-foreground/75 line-clamp-1"
-                                >
-                                    {{ item.detail }}
-                                </p>
                             </div>
                         </TableCell>
                         <TableCell

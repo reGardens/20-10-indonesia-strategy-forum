@@ -10,6 +10,7 @@ import {
   Button,
   Input,
   Label,
+  Modal,
   Badge,
   Card,
   CardHeader,
@@ -30,6 +31,7 @@ import {
   SelectItem,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
+import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
 
 defineOptions({ layout: CmsLayout })
 
@@ -312,7 +314,7 @@ function getStatusBadge(status) {
     </Card>
 
     <!-- Toolbar Filters (Untuk Admin / Super Admin) -->
-    <div v-if="!isOnlyMember" class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+    <div v-if="!isOnlyMember" class="cms-sticky-filter flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
       <div class="relative w-full sm:w-80">
         <Input
           v-model="search"
@@ -424,14 +426,14 @@ function getStatusBadge(status) {
             </TableCell>
 
             <TableCell class="text-right">
-              <Button
-                variant="outline"
-                size="sm"
-                class="h-7 text-xs px-2.5"
-                @click="openDetailModal(rep)"
-              >
-                Detail
-              </Button>
+              <div class="flex items-center justify-end gap-1.5">
+                <CmsActionButton
+                  icon="Eye"
+                  label="Detail"
+                  tone="info"
+                  @click="openDetailModal(rep)"
+                />
+              </div>
             </TableCell>
           </TableRow>
         </TableBody>
@@ -439,110 +441,92 @@ function getStatusBadge(status) {
     </div>
 
     <!-- Review / Update Modal Dialog -->
-    <div
-      v-if="selectedReport"
-      class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
-      @click.self="closeDetailModal"
+    <Modal
+      :open="Boolean(selectedReport)"
+      @update:open="(val) => { if (!val) closeDetailModal() }"
+      :title="selectedReport ? `Tindak Lanjut Laporan #${selectedReport.id}` : ''"
+      :description="selectedReport ? `Dari: ${selectedReport.user?.name} (${selectedReport.user?.email})` : ''"
+      content-class="sm:max-w-lg"
     >
-      <div class="bg-card border border-border rounded-xl shadow-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-        <div class="flex items-start justify-between gap-3 border-b border-border pb-3">
-          <div>
-            <h3 class="text-base font-bold text-foreground">
-              Tindak Lanjut Laporan #{{ selectedReport.id }}
-            </h3>
-            <p class="text-xs text-muted-foreground mt-0.5">
-              Dari: {{ selectedReport.user?.name }} ({{ selectedReport.user?.email }})
-            </p>
-          </div>
-          <button
-            type="button"
-            class="text-muted-foreground hover:text-foreground p-1 rounded-md"
-            @click="closeDetailModal"
-          >
-            <IconComponent name="X" :size="18" />
-          </button>
+      <div v-if="selectedReport" class="space-y-3 text-xs">
+        <div>
+          <span class="font-bold text-muted-foreground uppercase text-[10px] tracking-wider">Subjek</span>
+          <p class="text-sm font-semibold text-foreground mt-0.5">{{ selectedReport.subject }}</p>
         </div>
 
-        <div class="space-y-3 text-xs">
-          <div>
-            <span class="font-bold text-muted-foreground uppercase text-[10px] tracking-wider">Subjek</span>
-            <p class="text-sm font-semibold text-foreground mt-0.5">{{ selectedReport.subject }}</p>
-          </div>
+        <div>
+          <span class="font-bold text-muted-foreground uppercase text-[10px] tracking-wider">Pesan Pelapor</span>
+          <p class="text-xs text-foreground bg-muted/40 p-3 rounded-md mt-0.5 whitespace-pre-wrap leading-relaxed">
+            {{ selectedReport.message }}
+          </p>
+        </div>
 
-          <div>
-            <span class="font-bold text-muted-foreground uppercase text-[10px] tracking-wider">Pesan Pelapor</span>
-            <p class="text-xs text-foreground bg-muted/40 p-3 rounded-md mt-0.5 whitespace-pre-wrap leading-relaxed">
-              {{ selectedReport.message }}
-            </p>
-          </div>
-
-          <div v-if="selectedReport.attachment_path">
-            <span class="font-bold text-muted-foreground uppercase text-[10px] tracking-wider">Berkas Bukti</span>
-            <div class="mt-1">
-              <a
-                :href="selectedReport.attachment_path"
-                target="_blank"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-muted hover:bg-muted/80 text-xs font-semibold text-red-700"
-              >
-                <IconComponent name="Download" :size="14" />
-                Buka / Unduh Lampiran
-              </a>
-            </div>
-          </div>
-
-          <hr class="border-border my-2" />
-
-          <!-- Form Tindak Lanjut -->
-          <div class="space-y-3">
-            <div>
-              <Label class="text-xs font-bold">Pembaruan Status</Label>
-              <Select v-model="updateStatus">
-                <SelectTrigger class="mt-1 h-9 text-xs font-medium bg-background border-input">
-                  <SelectValue placeholder="Pilih Status..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="pending" class="text-xs cursor-pointer">
-                    Menunggu Tindak Lanjut (Pending)
-                  </SelectItem>
-                  <SelectItem value="in_progress" class="text-xs cursor-pointer">
-                    Sedang Ditangani (In Progress)
-                  </SelectItem>
-                  <SelectItem value="resolved" class="text-xs cursor-pointer">
-                    Selesai Ditangani (Resolved)
-                  </SelectItem>
-                  <SelectItem value="closed" class="text-xs cursor-pointer">
-                    Ditutup (Closed)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label class="text-xs font-bold">Catatan Tindak Lanjut Tim ISF</Label>
-              <textarea
-                v-model="adminNotes"
-                rows="3"
-                class="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-                placeholder="Tuliskan tindakan yang telah diambil atau penjelasan untuk pelapor..."
-              ></textarea>
-            </div>
+        <div v-if="selectedReport.attachment_path">
+          <span class="font-bold text-muted-foreground uppercase text-[10px] tracking-wider">Berkas Bukti</span>
+          <div class="mt-1">
+            <a
+              :href="selectedReport.attachment_path"
+              target="_blank"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-muted hover:bg-muted/80 text-xs font-semibold text-red-700"
+            >
+              <IconComponent name="Download" :size="14" />
+              Buka / Unduh Lampiran
+            </a>
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-border">
-          <Button variant="outline" size="sm" @click="closeDetailModal">
-            Tutup
-          </Button>
-          <Button
-            size="sm"
-            class="bg-red-700 hover:bg-red-800 text-white text-xs"
-            :disabled="updating"
-            @click="handleUpdateStatus"
-          >
-            {{ updating ? 'Menyimpan...' : 'Simpan Tindak Lanjut' }}
-          </Button>
+        <hr class="border-border my-2" />
+
+        <!-- Form Tindak Lanjut -->
+        <div class="space-y-3">
+          <div>
+            <Label class="text-xs font-bold">Pembaruan Status</Label>
+            <Select v-model="updateStatus">
+              <SelectTrigger class="mt-1 h-9 text-xs font-medium bg-background border-input">
+                <SelectValue placeholder="Pilih Status..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pending" class="text-xs cursor-pointer">
+                  Menunggu Tindak Lanjut (Pending)
+                </SelectItem>
+                <SelectItem value="in_progress" class="text-xs cursor-pointer">
+                  Sedang Ditangani (In Progress)
+                </SelectItem>
+                <SelectItem value="resolved" class="text-xs cursor-pointer">
+                  Selesai Ditangani (Resolved)
+                </SelectItem>
+                <SelectItem value="closed" class="text-xs cursor-pointer">
+                  Ditutup (Closed)
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label class="text-xs font-bold">Catatan Tindak Lanjut Tim ISF</Label>
+            <textarea
+              v-model="adminNotes"
+              rows="3"
+              class="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+              placeholder="Tuliskan tindakan yang telah diambil atau penjelasan untuk pelapor..."
+            ></textarea>
+          </div>
         </div>
       </div>
-    </div>
+
+      <template #footer>
+        <Button variant="outline" size="sm" @click="closeDetailModal">
+          Tutup
+        </Button>
+        <Button
+          size="sm"
+          class="bg-red-700 hover:bg-red-800 text-white text-xs"
+          :disabled="updating"
+          @click="handleUpdateStatus"
+        >
+          {{ updating ? 'Menyimpan...' : 'Simpan Tindak Lanjut' }}
+        </Button>
+      </template>
+    </Modal>
   </div>
 </template>

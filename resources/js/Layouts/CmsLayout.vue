@@ -731,7 +731,7 @@ async function logout() {
                 </div>
             </header>
 
-            <main class="flex-1 pt-16 min-w-0 overflow-x-hidden">
+            <main class="flex-1 pt-16 min-w-0 overflow-x-clip">
                 <slot />
             </main>
 

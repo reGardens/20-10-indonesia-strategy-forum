@@ -8,6 +8,7 @@ import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { alertSuccess, alertError, confirmDelete, confirmTaxonomyEdit, alertTaxonomyDeleteBlocked, confirmTaxonomyToggleDeactivate } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
 import {
   Button,
   Input,
@@ -287,7 +288,7 @@ onMounted(loadData)
     </div>
 
     <!-- Filters, Search & Bulk Toggle -->
-    <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+    <div class="cms-sticky-filter flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
       <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center flex-1 max-w-xl">
         <div class="relative w-full sm:w-80">
           <IconComponent name="Search" :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -347,7 +348,7 @@ onMounted(loadData)
             <TableHead class="w-48 text-center text-xs">Sub-Kategori (Dropdown)</TableHead>
             <TableHead class="min-w-[190px] w-56 whitespace-nowrap text-xs">Slug</TableHead>
             <TableHead class="text-xs">Deskripsi</TableHead>
-            <TableHead class="w-48 text-right text-xs">Aksi</TableHead>
+            <TableHead class="w-[1%] whitespace-nowrap text-center text-xs">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -436,28 +437,19 @@ onMounted(loadData)
               <!-- Aksi Parent -->
               <TableCell class="text-right" @click.stop>
                 <div class="flex items-center justify-end gap-1.5">
-                  <Button
+                  <CmsActionButton
                     v-if="!parent.isOrphan && canEdit"
-                    type="button"
-                    variant="outline"
-                    size="sm"
+                    icon="Edit"
+                    label="Edit Kategori"
                     @click="handleEdit(parent)"
-                    class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
-                  >
-                    <IconComponent name="Edit" :size="14" class="mr-1" />
-                    Edit
-                  </Button>
-                  <Button
+                  />
+                  <CmsActionButton
                     v-if="!parent.isOrphan && canDelete"
-                    type="button"
-                    variant="outline"
-                    size="sm"
+                    icon="Trash"
+                    label="Hapus Kategori"
+                    tone="danger"
                     @click="handleDelete(parent)"
-                    class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
-                  >
-                    <IconComponent name="Trash" :size="14" class="mr-1" />
-                    Hapus
-                  </Button>
+                  />
                 </div>
               </TableCell>
             </TableRow>
@@ -564,28 +556,21 @@ onMounted(loadData)
                           </td>
                           <td class="px-3 py-2 text-right">
                             <div class="flex items-center justify-end gap-1">
-                              <Button
+                              <CmsActionButton
                                 v-if="canEdit"
-                                type="button"
-                                variant="outline"
-                                size="sm"
+                                icon="Edit"
+                                label="Edit Sub-Kategori"
+                                :icon-size="13"
                                 @click="handleEdit(sub)"
-                                class="h-7 px-2 text-[11px] font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center gap-1"
-                              >
-                                <IconComponent name="Edit" :size="12" />
-                                Edit
-                              </Button>
-                              <Button
+                              />
+                              <CmsActionButton
                                 v-if="canDelete"
-                                type="button"
-                                variant="outline"
-                                size="sm"
+                                icon="Trash"
+                                label="Hapus Sub-Kategori"
+                                tone="danger"
+                                :icon-size="13"
                                 @click="handleDelete(sub)"
-                                class="h-7 px-2 text-[11px] font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center gap-1"
-                              >
-                                <IconComponent name="Trash" :size="12" />
-                                Hapus
-                              </Button>
+                              />
                             </div>
                           </td>
                         </tr>

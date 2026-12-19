@@ -4,6 +4,7 @@ import { Head } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { useCmsForm } from '@/Composables/useCmsForm'
+import { useSlugCheck } from '@/Composables/useSlugCheck'
 import { generateSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -39,6 +40,12 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
     keterangan: '',
     status: 'terbit'
   }
+})
+
+const { slugWarning } = useSlugCheck({
+  module: 'istilah-hukum',
+  slugGetter: () => form.slug,
+  excludeIdGetter: () => props.id
 })
 
 function autoSlug(e) {
@@ -108,6 +115,9 @@ async function handleSave() {
                 placeholder="Otomatis dibuat dari nama istilah..."
                 class="h-9 text-xs font-mono bg-muted/50 text-muted-foreground"
               />
+              <p v-if="slugWarning" class="text-xs text-amber-600 dark:text-amber-400 font-medium mt-1">
+                ⚠ {{ slugWarning }}
+              </p>
               <p v-if="err('slug')" class="text-xs text-red-400 mt-1">{{ err('slug') }}</p>
             </div>
           </div>

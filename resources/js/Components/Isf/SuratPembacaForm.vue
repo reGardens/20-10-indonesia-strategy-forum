@@ -718,51 +718,19 @@ onMounted(() => {
             </p>
           </div>
 
-          <!-- Kota Domisili & Waktu Baca (dengan Tooltip Penjelasan) -->
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="sp_kota" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
-                Kota Domisili
-              </label>
-              <input
-                id="sp_kota"
-                v-model="form.sender_city"
-                type="text"
-                placeholder="Bandung, Jawa Barat"
-                maxlength="100"
- class="w-full px-3 py-2.5 bg-neutral-900 border border-neutral-700 text-xs text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-isf-red"
-              />
-            </div>
-            <div>
-              <!-- Label Waktu Baca dengan Tooltip -->
-              <div class="flex items-center gap-1.5 mb-1 relative">
-                <label for="f_read" class="text-xs font-semibold font-ui text-neutral-300">
-                  Waktu Baca (Menit)
-                </label>
-                <div
-                  class="relative inline-flex items-center group cursor-pointer"
-                  @mouseenter="showReadingTooltip = true"
-                  @mouseleave="showReadingTooltip = false"
-                >
-                  <IconInfoCircle class="w-3.5 h-3.5 text-neutral-400 hover:text-white transition-colors" />
-                  <!-- Tooltip Balloon -->
-                  <div
-                    v-if="showReadingTooltip"
- class="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-52 p-2 bg-neutral-800 text-neutral-200 text-[10px] shadow-xl border border-neutral-700 z-50 pointer-events-none leading-relaxed text-center"
-                  >
-                    Estimasi durasi waktu yang dibutuhkan pembaca untuk menyelesaikan artikel (dalam hitungan menit).
-                  </div>
-                </div>
-              </div>
-              <input
-                id="f_read"
-                v-model.number="form.reading_minutes"
-                type="number"
-                min="1"
-                max="60"
- class="w-full px-3 py-2.5 bg-neutral-900 border border-neutral-700 text-xs text-white focus:outline-none focus:ring-1 focus:ring-isf-red"
-              />
-            </div>
+          <!-- Kota Domisili -->
+          <div>
+            <label for="sp_kota" class="block text-xs font-semibold font-ui text-neutral-300 mb-1">
+              Kota Domisili
+            </label>
+            <input
+              id="sp_kota"
+              v-model="form.sender_city"
+              type="text"
+              placeholder="Bandung, Jawa Barat"
+              maxlength="100"
+              class="w-full px-3 py-2.5 bg-neutral-900 border border-neutral-700 text-xs text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-isf-red"
+            />
           </div>
         </div>
 

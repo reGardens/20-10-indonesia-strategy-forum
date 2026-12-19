@@ -26,7 +26,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'edit-tokoh', 'delete-tokoh'])
 
 const tokohList = ref([])
 const tokohMetaById = ref({})
@@ -178,6 +178,39 @@ watch(
   { immediate: true }
 )
 
+function addCreatedTokoh(tokoh) {
+  const id = Number(tokoh?.id)
+  if (!Number.isInteger(id) || id <= 0) return
+  rememberTokohRows([tokoh])
+  if (!tokohList.value.some((t) => Number(t.id) === id)) {
+    tokohList.value = [tokoh, ...tokohList.value]
+  }
+  if (!selectedIds.value.includes(id)) {
+    emit('update:modelValue', [...selectedIds.value, id])
+  }
+}
+
+function updateTokohItem(tokoh) {
+  const id = Number(tokoh?.id)
+  if (!Number.isInteger(id) || id <= 0) return
+  rememberTokohRows([tokoh])
+  tokohList.value = tokohList.value.map((t) => (Number(t.id) === id ? { ...t, ...tokoh } : t))
+}
+
+function removeDeletedTokoh(tokohId) {
+  const id = Number(tokohId)
+  if (!Number.isInteger(id) || id <= 0) return
+  const nextMeta = { ...tokohMetaById.value }
+  delete nextMeta[id]
+  tokohMetaById.value = nextMeta
+  tokohList.value = tokohList.value.filter((t) => Number(t.id) !== id)
+  if (selectedIds.value.includes(id)) {
+    emit('update:modelValue', selectedIds.value.filter((item) => item !== id))
+  }
+}
+
+defineExpose({ addCreatedTokoh, updateTokohItem, removeDeletedTokoh, refresh: () => fetchTokoh({ reset: true }) })
+
 onMounted(() => {
   fetchTokoh({ reset: true })
 })
@@ -206,7 +239,8 @@ onMounted(() => {
           <button
             type="button"
             @click="removeSelected(item.id)"
-            class="text-muted-foreground hover:text-destructive transition-colors cursor-pointer shrink-0"
+            class="inline-flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors cursor-pointer shrink-0"
+            title="Lepas dari artikel"
             :aria-label="`Hapus ${item.name}`"
           >
             <IconComponent name="X" :size="12" />
@@ -267,13 +301,13 @@ onMounted(() => {
         <label
           v-for="tokoh in tokohList"
           :key="tokoh.id"
-          class="flex items-start gap-2.5 px-3 py-2.5 hover:bg-accent/60 transition-colors cursor-pointer select-none"
+          class="flex items-center gap-2.5 px-3 py-2.5 hover:bg-accent/60 transition-colors cursor-pointer select-none"
         >
           <input
             type="checkbox"
             :checked="isSelected(tokoh)"
             @change="toggleTokoh(tokoh)"
-            class="mt-0.5 h-4 w-4 shrink-0 rounded border-input text-primary focus:ring-ring"
+            class="h-4 w-4 shrink-0 rounded border-input text-primary focus:ring-ring"
           />
           <div class="w-8 h-8 rounded-md overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center">
             <img
@@ -303,6 +337,26 @@ onMounted(() => {
                 • {{ tokoh.role_category.replace(/-/g, ' ') }}
               </span>
             </div>
+          </div>
+          <div v-if="tokoh.is_quick_created" class="flex items-center justify-center gap-1 shrink-0 self-center" @click.stop.prevent>
+            <button
+              type="button"
+              @click.stop.prevent="emit('edit-tokoh', tokoh)"
+              class="inline-flex items-center justify-center p-1.5 rounded border border-border bg-background text-muted-foreground hover:text-blue-600 hover:border-blue-500/50 transition-colors cursor-pointer"
+              title="Edit sosok cepat"
+              :aria-label="`Edit ${tokoh.name}`"
+            >
+              <IconComponent name="Edit" :size="12" />
+            </button>
+            <button
+              type="button"
+              @click.stop.prevent="emit('delete-tokoh', tokoh)"
+              class="inline-flex items-center justify-center p-1.5 rounded border border-red-500/30 bg-background text-red-500 hover:bg-red-500/10 hover:text-red-600 transition-colors cursor-pointer"
+              title="Hapus permanen sosok cepat"
+              :aria-label="`Hapus permanen ${tokoh.name}`"
+            >
+              <IconComponent name="Trash" :size="12" />
+            </button>
           </div>
         </label>
 

@@ -358,19 +358,7 @@ describe("ISF alur E2E (frontend)", () => {
             root.querySelectorAll('[aria-labelledby="pekan-ini"] a').length,
         ).toBeGreaterThanOrEqual(beranda.pekanIni.items.length);
         const factBlocks = root.querySelectorAll('[aria-label^="Fakta Kunci"]');
-        expect(factBlocks.length).toBe(beranda.factBlocks.length);
-        factBlocks.forEach((block, index) => {
-            expect(block.tagName).toBe("A");
-            expect(block.querySelectorAll("a")).toHaveLength(0);
-            expect(block.getAttribute("href")).toBe(
-                beranda.factBlocks[index].sourceUrl,
-            );
-            expect(block.getAttribute("target")).toBe("_blank");
-            expect(block.getAttribute("rel")).toBe("noopener noreferrer");
-            expect(block.textContent).toContain(
-                beranda.factBlocks[index].sourceTitle,
-            );
-        });
+        expect(factBlocks.length).toBe(0);
 
         const lihatSemua = Array.from(root.querySelectorAll("a")).find((link) =>
             link.textContent.includes("Lihat semua"),

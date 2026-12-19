@@ -13,6 +13,7 @@ import {
 import StatusBadge from "@/Pages/Cms/components/shared/StatusBadge.vue";
 import LoadingIndicator from "@/Pages/Cms/components/shared/LoadingIndicator.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
+import CmsActionButton from "@/Components/Cms/CmsActionButton.vue";
 import {
     Button,
     Input,
@@ -154,7 +155,7 @@ onMounted(() => {
 
         <!-- Filter and Search -->
         <div
-            class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between"
+            class="cms-sticky-filter flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between"
         >
             <div class="relative w-full sm:w-80">
                 <Input
@@ -274,46 +275,28 @@ onMounted(() => {
                                 <a
                                     :href="`/cms/email-briefing/${item.id}/preview`"
                                     target="_blank"
-                                    class="h-8 px-2.5 inline-flex items-center gap-1 rounded-md text-xs font-medium border border-border bg-card text-foreground hover:bg-accent transition"
-                                    title="Buka pratinjau surel di tab baru"
+                                    class="inline-flex"
                                 >
-                                    <IconComponent
-                                        name="ExternalLink"
-                                        :size="13"
+                                    <CmsActionButton
+                                        icon="ExternalLink"
+                                        label="Pratinjau Email Briefing"
+                                        tone="info"
+                                        :icon-size="13"
                                     />
-                                    <span>Pratinjau</span>
                                 </a>
                                 <Link
                                     v-if="canEdit"
                                     :href="`/cms/email-briefing/${item.id}/edit`"
                                 >
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        class="h-8 px-2.5 text-xs font-medium hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
-                                    >
-                                        <IconComponent
-                                            name="Edit"
-                                            :size="14"
-                                            class="mr-1"
-                                        />
-                                        Edit
-                                    </Button>
+                                    <CmsActionButton icon="Edit" label="Edit Briefing" />
                                 </Link>
-                                <Button
+                                <CmsActionButton
                                     v-if="canDelete"
-                                    variant="outline"
-                                    size="sm"
-                                    class="h-8 px-2.5 text-xs font-medium text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500 inline-flex items-center"
+                                    icon="Trash"
+                                    label="Hapus Briefing"
+                                    tone="danger"
                                     @click="handleDelete(item)"
-                                >
-                                    <IconComponent
-                                        name="Trash"
-                                        :size="14"
-                                        class="mr-1"
-                                    />
-                                    Hapus
-                                </Button>
+                                />
                             </div>
                         </TableCell>
                     </TableRow>

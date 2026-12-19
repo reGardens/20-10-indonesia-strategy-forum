@@ -246,9 +246,76 @@ footer[data-scroll-section] {
 }
 
 /* ==========================================================================
+   Sticky Table Actions Column & Sticky Filter Panel (CMS Global)
+   ========================================================================== */
+.cms-table-sticky-actions thead tr > th:last-child,
+.cms-table-sticky-actions tbody tr > td:last-child:not([colspan]) {
+    position: sticky;
+    right: 0;
+    z-index: 15;
+    width: 1% !important;
+    min-width: 0 !important;
+    white-space: nowrap;
+    border-left: 1px solid hsl(var(--border) / 0.8);
+    background-color: hsl(var(--card));
+}
+
+.cms-table-sticky-actions thead tr > th:last-child {
+    z-index: 20;
+    text-align: center !important;
+    background-color: color-mix(in srgb, hsl(var(--muted)) 40%, hsl(var(--card)));
+}
+
+.cms-table-sticky-actions tbody tr > td:last-child:not([colspan]) {
+    text-align: center;
+}
+
+.cms-table-sticky-actions tbody tr > td:last-child:not([colspan]) > div {
+    justify-content: center !important;
+}
+
+.cms-table-sticky-actions tbody tr:hover > td:last-child:not([colspan]) {
+    background-color: color-mix(in srgb, hsl(var(--muted)) 30%, hsl(var(--card)));
+}
+
+.cms-sticky-filter {
+    position: sticky;
+    top: 4rem;
+    z-index: 25;
+    background-color: hsl(var(--background) / 0.96);
+    backdrop-filter: blur(8px);
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+    border-bottom: 1px solid hsl(var(--border) / 0.6);
+}
+
+/* ==========================================================================
    CMS Content — Global styling for RichTextEditor output (v-html containers)
    Usage: Add class "cms-content" to any element that renders RichTextEditor HTML
    ========================================================================== */
+.cms-content {
+    color: hsl(var(--foreground));
+}
+.cms-content p,
+.cms-content li,
+.cms-content div,
+.cms-content h1,
+.cms-content h2,
+.cms-content h3,
+.cms-content h4,
+.cms-content blockquote {
+    color: inherit;
+}
+.dark .cms-content [style*="color: rgb(0, 0, 0)"],
+.dark .cms-content [style*="color:#000"],
+.dark .cms-content [style*="color: #000"],
+.dark .cms-content [style*="color: black"],
+.dark .cms-content [style*="color:#1a1a1a"],
+.dark .cms-content [style*="color: #1a1a1a"],
+.dark .cms-content [style*="color: rgb(26, 26, 26)"],
+.dark .cms-content [style*="color: rgb(17, 24, 39)"] {
+    color: hsl(var(--foreground)) !important;
+}
 .cms-content p {
     margin: 0;
 }

@@ -27,6 +27,16 @@ class DefaultAclRoleTest extends TestCase
         $this->adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
         $this->memberRole = Role::firstOrCreate(['name' => 'member', 'guard_name' => 'web']);
 
+        // Normalize existing dev DB role ACL state within DatabaseTransactions so tests stay deterministic.
+        foreach ([$this->adminRole, $this->memberRole] as $role) {
+            $role->forceFill([
+                'active_features' => null,
+                'default_features' => null,
+                'active_crud_permissions' => null,
+                'default_crud_permissions' => null,
+            ])->save();
+        }
+
         $this->superAdmin = User::create([
             'name' => 'Default ACL SuperAdmin',
             'email' => 'acl_sa_' . uniqid() . '@example.com',

@@ -36,6 +36,7 @@ import {
 import Pagination from '@/Components/UI/Pagination.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import { formatDate } from '@/Utils/formatters'
+import { getSyncedRubrikTitle, getSyncedRubrikDescription, getSyncedSubkategoriName } from '@/Utils/isfNavigationTitle'
 import { getHukum } from '@/api/services/isfPublicService'
 import { useIsfContent } from '@/Composables/useIsfContent'
 
@@ -58,10 +59,14 @@ const { data, status, load } = useIsfContent(() => {
   return getHukum(currentSubkategori.value, currentPage.value, 12)
 })
 
+// NOTE PENTING (ANTI-BUG REGRESI HEADER KATEGORI): JANGAN PERNAH HARDCODE FALLBACK JUDUL/BREADCRUMB KATEGORI SAAT LOADING.
+// Gunakan getSyncedRubrikTitle([basePath, '/hukum'], 'hukum') dari window.__ISF_NAVIGATION__ agar nama & deskripsi hasil edit CMS langsung sinkron.
+const syncedTitle = computed(() => getSyncedRubrikTitle([basePath.value, '/hukum'], 'hukum'))
+const syncedDesc = computed(() => getSyncedRubrikDescription([basePath.value, '/hukum'], 'hukum'))
 const rubrik = computed(() => data.value?.rubrik || {
-  title: 'Hukum',
-  label: 'Hukum',
-  description: 'Analisis yuridis, RUU, putusan peradilan, penegakan hukum, dan kepatuhan regulasi.',
+  title: syncedTitle.value || (status.value === 'loading' ? '' : 'Hukum'),
+  label: syncedTitle.value || (status.value === 'loading' ? '' : 'Hukum'),
+  description: syncedDesc.value || (status.value === 'loading' ? '' : 'Analisis yuridis, RUU, putusan peradilan, penegakan hukum, dan kepatuhan regulasi.'),
   subkategori: [
     { slug: 'regulasi', name: 'Perundang-undangan', description: 'UU, Perpres, Perda baru dan kepatuhan regulasi.' },
     { slug: 'putusan', name: 'Putusan Peradilan', description: 'Analisis Putusan MK, MA, dan peradilan umum.' },
@@ -74,6 +79,11 @@ const subkategoriList = computed(() => rubrik.value?.subkategori || [])
 const activeSubkategoriName = computed(() => {
   if (!currentSubkategori.value) return null
   if (currentSubkategori.value === 'glosarium') return 'Glosarium Hukum'
+  if (!data.value?.rubrik) {
+    const navSub = getSyncedSubkategoriName([basePath.value, '/hukum'], currentSubkategori.value, 'hukum')
+    if (navSub) return navSub
+    if (status.value === 'loading') return null
+  }
   const found = subkategoriList.value.find(s => s.slug === currentSubkategori.value)
   return found?.name || currentSubkategori.value
 })
@@ -148,7 +158,8 @@ watch(
               !currentSubkategori ? 'text-white font-bold' : 'hover:text-white'
             ]"
           >
-            {{ rubrik.title || 'Hukum' }}
+            <template v-if="rubrik.title">{{ rubrik.title }}</template>
+            <span v-else class="inline-block h-3 w-16 bg-neutral-700/70 rounded animate-pulse align-middle"></span>
           </RouterLink>
           <template v-if="activeSubkategoriName">
             <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
@@ -163,11 +174,23 @@ watch(
             <span>RUBRIK KAJIAN YURIDIS & REGULASI</span>
           </div>
           <h1 class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white uppercase">
-            {{ (rubrik.title || 'Hukum').toUpperCase() }}
+            <template v-if="rubrik.title">{{ rubrik.title.toUpperCase() }}</template>
+            <span v-else class="inline-block h-8 sm:h-10 w-40 bg-neutral-700/70 rounded animate-pulse"></span>
           </h1>
-          <p class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3">
+          <p
+            v-if="rubrik.description"
+            class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3"
+          >
             {{ rubrik.description }}
           </p>
+          <div
+            v-else-if="status === 'loading'"
+            class="mt-1.5 sm:mt-2 space-y-1.5 max-w-xl"
+            aria-hidden="true"
+          >
+            <div class="h-3.5 w-full bg-neutral-700/70 rounded animate-pulse"></div>
+            <div class="h-3.5 w-2/3 bg-neutral-700/70 rounded animate-pulse"></div>
+          </div>
 
           <!-- Filter Pills Kategori Hukum (Di dalam hero header navy di bawah deskripsi) -->
           <div class="mt-3 sm:mt-4 flex items-center gap-1.5 sm:gap-2 overflow-x-auto isf-no-scrollbar -mx-1 px-1 py-0.5" role="tablist" aria-label="Filter Subkategori Hukum">
@@ -296,7 +319,7 @@ watch(
     <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12">
       <!-- ═══ SECTION 1: SOROTAN HUKUM (GRID 12 CARDS 4x3 + PAGINATION) ═════════════════════ -->
       <section
-        v-if="!currentSubkategori || ['regulasi', 'putusan', 'kasus', 'penegakkan-hukum'].includes(currentSubkategori)"
+        v-if="currentSubkategori !== 'glosarium'"
         aria-labelledby="headline-hukum"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >

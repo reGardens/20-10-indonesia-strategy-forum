@@ -63,23 +63,63 @@ final class IsfRubrik
         return $category !== null && isset(self::CATEGORIES[$category]);
     }
 
-    /** Kategori aktif untuk sebuah nilai (termasuk kategori lama), null bila tidak dikenal. */
+    /** Kategori aktif untuk sebuah nilai (termasuk kategori lama & rubrik_key CMS), null bila tidak dikenal. */
     public static function resolve(?string $category): ?string
     {
         $key = strtolower(trim((string) $category));
         $key = self::LEGACY[$key] ?? $key;
 
-        return self::exists($key) ? $key : null;
+        if (self::exists($key)) {
+            return $key;
+        }
+
+        if ($key !== '') {
+            try {
+                $rubrikKey = Category::query()
+                    ->whereNull('parent_id')
+                    ->where('slug', $key)
+                    ->whereNotNull('rubrik_key')
+                    ->value('rubrik_key');
+                if (is_string($rubrikKey) && self::exists($rubrikKey)) {
+                    return $rubrikKey;
+                }
+            } catch (\Throwable) {
+                // ignore when table unavailable
+            }
+        }
+
+        return null;
     }
 
-    /** Nilai kolom category yang termasuk kategori ini (kategori + nilai lama yang digabung). @return string[] */
+    /** Slug dasar tanpa memanggil query CMS agar tidak terjadi rekursi. @return string[] */
+    private static function baseSlugs(string $category): array
+    {
+        return array_values(array_unique([
+            $category,
+            ...array_keys(array_filter(self::LEGACY, fn ($to) => $to === $category)),
+        ]));
+    }
+
+    /** Nilai kolom category yang termasuk kategori ini (kategori + nilai lama + slug CMS terkini). @return string[] */
     public static function categories(string $category): array
     {
-        return [$category, ...array_keys(array_filter(self::LEGACY, fn ($to) => $to === $category))];
+        $list = self::baseSlugs($category);
+        if ($cmsCat = self::cmsCategory($category)) {
+            if (is_string($cmsCat->slug) && trim($cmsCat->slug) !== '') {
+                $list[] = strtolower(trim($cmsCat->slug));
+            }
+        }
+
+        return array_values(array_unique($list));
     }
 
     public static function path(string $category): string
     {
+        $cmsCat = self::cmsCategory($category);
+        if ($cmsCat && trim((string) $cmsCat->slug) !== '') {
+            return '/artikel/' . ltrim(trim((string) $cmsCat->slug), '/');
+        }
+
         return '/artikel/' . $category;
     }
 
@@ -101,7 +141,7 @@ final class IsfRubrik
     /** Ambil data kategori induk live dari CMS (`isf_categories`) bila tersedia. */
     public static function cmsCategory(string $category): ?Category
     {
-        $slugs = self::categories($category);
+        $slugs = self::baseSlugs($category);
         if ($category === 'kebijakan') {
             $slugs[] = 'kebijakan-publik';
         } elseif ($category === 'opini') {
@@ -115,10 +155,15 @@ final class IsfRubrik
         try {
             $rows = Category::query()
                 ->whereNull('parent_id')
-                ->whereIn('slug', array_values(array_unique($slugs)))
-                ->get(['slug', 'name', 'description']);
+                ->where(function ($q) use ($category, $slugs) {
+                    $q->where('rubrik_key', $category)
+                        ->orWhereIn('slug', array_values(array_unique($slugs)));
+                })
+                ->get(['id', 'slug', 'rubrik_key', 'name', 'description']);
 
-            return $rows->firstWhere('slug', $category) ?? $rows->first();
+            return $rows->firstWhere('rubrik_key', $category)
+                ?? $rows->firstWhere('slug', $category)
+                ?? $rows->first();
         } catch (\Throwable) {
             return null;
         }
