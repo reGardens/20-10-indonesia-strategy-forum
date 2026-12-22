@@ -15,6 +15,8 @@ use App\Models\Isf\PolicyBrief;
 use App\Models\Isf\PolicySector;
 use App\Models\Isf\PolicyTracker;
 use App\Models\Isf\ReaderPoll;
+use App\Models\Isf\SosokIssue;
+use App\Models\Isf\SosokPolicy;
 use App\Models\Isf\Survey;
 use App\Models\Isf\Tag;
 use App\Models\Isf\Tokoh;
@@ -36,6 +38,8 @@ class SlugCheckController extends Controller
         'tags' => Tag::class,
         'kategori-sosok' => KategoriLembaga::class,
         'kategori-lembaga' => KategoriLembaga::class,
+        'isu-sosok' => SosokIssue::class,
+        'kebijakan-sosok' => SosokPolicy::class,
         'kategori-sektor' => PolicySector::class,
         'glosarium-hukum' => LegalGlossary::class,
         'istilah-hukum' => LegalTerm::class,

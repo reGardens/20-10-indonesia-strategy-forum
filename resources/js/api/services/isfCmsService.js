@@ -71,6 +71,24 @@ export const cmsResources = {
         reorder: (items) =>
             http.post("/cms/kategori-lembaga/reorder", { items }).then((r) => r.data),
     },
+    isuSosok: {
+        ...createCmsResource("isu-sosok"),
+        usage: (id) =>
+            http.get(`/cms/isu-sosok/${id}/usage`).then((r) => r.data.data),
+        reorder: (items) =>
+            http.post("/cms/isu-sosok/reorder", { items }).then((r) => r.data),
+        options: (params = {}) =>
+            http.get("/cms/options/isu-sosok", { params }).then((r) => r.data),
+    },
+    kebijakanSosok: {
+        ...createCmsResource("kebijakan-sosok"),
+        usage: (id) =>
+            http.get(`/cms/kebijakan-sosok/${id}/usage`).then((r) => r.data.data),
+        reorder: (items) =>
+            http.post("/cms/kebijakan-sosok/reorder", { items }).then((r) => r.data),
+        options: (params = {}) =>
+            http.get("/cms/options/kebijakan-sosok", { params }).then((r) => r.data),
+    },
     dataGrafik: {
         ...createCmsResource("data-grafik"),
         reorder: (items) =>

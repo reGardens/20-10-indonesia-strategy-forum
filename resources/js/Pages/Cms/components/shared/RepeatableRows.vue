@@ -205,6 +205,7 @@ function updateField(rowIndex, key, value) {
               @update:model-value="updateField(idx, field.key, $event)"
               :placeholder="field.placeholder || 'Pilih rentang tahun...'"
               :required="field.required"
+              v-bind="field.componentProps || {}"
               class="h-8 text-xs"
             />
 

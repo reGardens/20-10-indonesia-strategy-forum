@@ -33,6 +33,8 @@ use App\Http\Requests\Isf\LetterSubmissionRequest;
 use App\Models\Isf\TokohReview;
 use App\Support\IsfRubrik;
 use App\Models\Isf\Setting;
+use App\Models\Isf\SosokIssue;
+use App\Models\Isf\SosokPolicy;
 use App\Models\Isf\Tokoh;
 use App\Services\Isf\IsfCacheService;
 use Illuminate\Database\QueryException;
@@ -419,8 +421,44 @@ class PublicContentController extends Controller
             $others = $others->concat($fill);
         }
 
+        $detailData = (new InfographicResource($item))->resolve($request);
+
+        $relatedArticleIds = array_values(array_filter(array_map('intval', (array) ($item->related_article_ids ?? []))));
+        $detailData['relatedArticles'] = ! empty($relatedArticleIds)
+            ? Article::query()
+                ->terbit()
+                ->withPublicRelatedTokohs()
+                ->whereIn('id', $relatedArticleIds)
+                ->get()
+                ->map($this->articleCardMapper($this->categoryLabeler()))
+                ->values()
+                ->all()
+            : [];
+
+        $relatedTokohIds = array_values(array_filter(array_map('intval', (array) ($item->related_tokoh_ids ?? []))));
+        $detailData['relatedTokohs'] = ! empty($relatedTokohIds)
+            ? Tokoh::query()
+                ->terbit()
+                ->withAvg('reviews as rating_average', 'rating')
+                ->withCount('reviews as rating_count')
+                ->whereIn('id', $relatedTokohIds)
+                ->get()
+                ->map($this->sosokCardMapper())
+                ->values()
+                ->all()
+            : [];
+
+        $issueSlugs = array_values(array_filter(array_map('strval', (array) ($item->issues ?? []))));
+        $issueMap = ! empty($issueSlugs) && Schema::hasTable('isf_sosok_issues')
+            ? SosokIssue::query()->whereIn('slug', $issueSlugs)->pluck('nama', 'slug')->all()
+            : [];
+        $detailData['issueLabels'] = array_map(
+            fn (string $s) => ['slug' => $s, 'nama' => $issueMap[$s] ?? ucwords(str_replace('-', ' ', $s))],
+            $issueSlugs
+        );
+
         return response()->json([
-            'data' => (new InfographicResource($item))->resolve($request),
+            'data' => $detailData,
             'related' => InfographicResource::collection($others->values())->resolve($request),
         ]);
     }
@@ -1030,6 +1068,7 @@ class PublicContentController extends Controller
                     'name' => $t->name,
                     'position' => $t->position,
                     'photoUrl' => $t->photo_url,
+                    'photoFocal' => $t->photo_focal,
                     'photoAlt' => $t->photo_alt ?: $t->name,
                     'teaser' => $t->teaser ?: "Profil dan rekam jejak kepemimpinan serta analisis kebijakan {$t->name}.",
                     'stats' => $t->stats ?: [],
@@ -4132,6 +4171,7 @@ HTML;
                 'summary_analysis' => $t->summary_analysis ?? $t->teaser ?? '',
                 'bio' => $t->bio ?? $t->teaser ?? '',
                 'photo_url' => $t->photo_url,
+                'photo_focal' => $t->photo_focal,
                 'photo_alt' => $t->photo_alt ?: "Foto profil {$t->name}",
                 'influence_score' => $t->influence_score ?? $t->skor_value ?? 75,
                 'skor_value' => $t->skor_value ?? 75,
@@ -4296,6 +4336,16 @@ HTML;
         $reviewCount = (clone $reviewQuery)->count();
         $reviewAvg = $reviewCount > 0 ? round((clone $reviewQuery)->avg('rating'), 1) : 0.0;
 
+        $selectedPolicies = Schema::hasTable('isf_sosok_policies')
+            ? $tokoh->relatedPolicies()
+                ->where('isf_sosok_policies.status', 'terbit')
+                ->orderBy('urutan')
+                ->orderBy('nama')
+                ->get(['isf_sosok_policies.id', 'nama', 'slug', 'deskripsi'])
+                ->values()
+                ->all()
+            : [];
+
         $analisis = [
             'influence_score' => $tokoh->influence_score ?? $tokoh->skor_value ?? 75,
             'skorSorotan' => [
@@ -4303,6 +4353,7 @@ HTML;
                 'period' => $tokoh->skor_period,
                 'explanation' => $tokoh->skor_explanation,
             ],
+            'policies' => $selectedPolicies,
             'policyMatrix' => [
                 'columns' => $tokoh->matrix_columns ?? [],
                 'rows' => $tokoh->matrix_rows ?? [],
@@ -4452,6 +4503,14 @@ HTML;
         $tokohData = $cardMapper($tokoh);
         $tokohData['rating_average'] = $reviewAvg;
         $tokohData['rating_count'] = $reviewCount;
+        $tokohIssues = array_values(array_filter(array_map('strval', (array) ($tokoh->issues ?? []))));
+        $tokohIssueMap = ! empty($tokohIssues) && Schema::hasTable('isf_sosok_issues')
+            ? SosokIssue::query()->whereIn('slug', $tokohIssues)->pluck('nama', 'slug')->all()
+            : [];
+        $tokohData['issue_labels'] = array_map(
+            fn (string $s) => $tokohIssueMap[$s] ?? ucwords(str_replace('-', ' ', $s)),
+            $tokohIssues
+        );
 
         return response()->json([
             'tokoh' => $tokohData,

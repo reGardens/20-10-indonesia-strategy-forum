@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { cmsResources } from '@/api/services/isfCmsService'
+import { tokohFocalPosition } from '@/Utils/tokohFocal'
 import { Input } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -309,12 +310,13 @@ onMounted(() => {
             @change="toggleTokoh(tokoh)"
             class="h-4 w-4 shrink-0 rounded border-input text-primary focus:ring-ring"
           />
-          <div class="w-8 h-8 rounded-md overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center">
+          <div class="w-8 aspect-[4/5] rounded-md overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center">
             <img
               v-if="tokoh.photo_url"
               :src="tokoh.photo_url"
               :alt="tokoh.name"
-              class="w-full h-full object-cover object-top"
+              :style="{ objectPosition: tokohFocalPosition(tokoh) }"
+              class="w-full h-full object-cover"
               loading="lazy"
             />
             <IconComponent v-else name="User" :size="14" class="text-muted-foreground" />

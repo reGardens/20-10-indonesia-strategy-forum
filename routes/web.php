@@ -214,6 +214,8 @@ Route::middleware('auth')->group(function () {
         'tokoh' => 'tokoh',
         'kategori-sosok' => 'kategori_sosok',
         'kategori-lembaga' => 'kategori_sosok',
+        'isu-sosok' => 'isu_sosok',
+        'kebijakan-sosok' => 'kebijakan_sosok',
         'data-grafik' => 'data_grafik',
         'alert' => 'alert',
         'email-briefing' => 'email_briefing',

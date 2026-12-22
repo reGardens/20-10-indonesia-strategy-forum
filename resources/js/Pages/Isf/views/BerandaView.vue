@@ -779,7 +779,7 @@ function showInfografikCategory(item) {
                             >
                                 <ImagePlaceholder
                                     :label="item.alt"
-                                    :src="item.imageUrl || ''"
+                                    :src="item.thumbnailUrl || item.imageUrl || ''"
                                     aspect="square"
                                     bare
                                 />
@@ -827,7 +827,7 @@ function showInfografikCategory(item) {
                             ]"
                             ><ImagePlaceholder
                                 :label="item.alt"
-                                :src="item.imageUrl || ''"
+                                :src="item.thumbnailUrl || item.imageUrl || ''"
                                 aspect="news"
                                 bare
                                 class="transition-transform duration-500 group-hover:scale-[1.03]"
@@ -875,7 +875,7 @@ function showInfografikCategory(item) {
                             :class="[linkClass, 'group block min-w-0']"
                             ><ImagePlaceholder
                                 :label="item.alt"
-                                :src="item.imageUrl || ''"
+                                :src="item.thumbnailUrl || item.imageUrl || ''"
                                 aspect="photo"
                                 bare
                             />

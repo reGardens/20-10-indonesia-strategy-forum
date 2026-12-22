@@ -6,6 +6,7 @@ export { default as SectionHeadingSkeleton } from './SectionHeadingSkeleton.vue'
 export { default as SimpleBarChart } from './SimpleBarChart.vue';
 export { default as MonthCalendar } from './MonthCalendar.vue';
 export { default as ImagePlaceholder } from './ImagePlaceholder.vue';
+export { default as InfografikPosterMockup } from './InfografikPosterMockup.vue';
 export { default as IsfLogo } from './IsfLogo.vue';
 export { default as IsfLink } from './IsfLink.vue';
 export { default as IsfBannerCarousel } from './IsfBannerCarousel.vue';

@@ -24,6 +24,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'infografik',
         'tokoh',
         'kategori_sosok',
+        'isu_sosok',
+        'kebijakan_sosok',
         'data_grafik',
         'alert',
         'email_briefing',
