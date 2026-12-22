@@ -84,6 +84,7 @@ class Tokoh extends Model
         'aliases',
         'photo_alt',
         'photo_url',
+        'photo_focal',
         'stats',
         'skor_value',
         'skor_period',
@@ -117,6 +118,7 @@ class Tokoh extends Model
             'quotes' => 'array',
             'controversies' => 'array',
             'aliases' => 'array',
+            'photo_focal' => 'array',
             'stats' => 'array',
             'skor_value' => 'integer',
             'matrix_columns' => 'array',
@@ -144,6 +146,46 @@ class Tokoh extends Model
     {
         return $this->belongsToMany(Article::class, 'isf_article_tokoh', 'tokoh_id', 'article_id')
             ->withTimestamps();
+    }
+
+    /**
+     * Relasi master Isu & Sektor Terkait (maks. 3 di form CMS Sosok).
+     */
+    public function relatedIssues(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(SosokIssue::class, 'isf_tokoh_issue', 'tokoh_id', 'issue_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Relasi master Kebijakan & Regulasi (Tab 2 Analisis ISF).
+     */
+    public function relatedPolicies(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(SosokPolicy::class, 'isf_tokoh_policy', 'tokoh_id', 'policy_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Sinkronisasi pivot `isf_tokoh_issue` berdasarkan daftar slug `issues`.
+     *
+     * @param  string[]  $slugs
+     */
+    public function syncIssuesPivot(array $slugs): void
+    {
+        $cleanSlugs = array_values(array_unique(array_filter(array_map(
+            fn ($s) => strtolower(trim((string) $s)),
+            $slugs
+        ))));
+
+        if (empty($cleanSlugs)) {
+            $this->relatedIssues()->sync([]);
+
+            return;
+        }
+
+        $ids = SosokIssue::query()->whereIn('slug', $cleanSlugs)->pluck('id')->all();
+        $this->relatedIssues()->sync($ids);
     }
 
     /**

@@ -7,6 +7,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { confirmDelete, alertSuccess, alertError, confirmAction } from '@/Composables/useAlert'
+import { tokohFocalPosition } from '@/Utils/tokohFocal'
 import CmsBatchToolbar from '@/Pages/Cms/components/shared/CmsBatchToolbar.vue'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
@@ -462,12 +463,13 @@ onMounted(() => {
               </div>
             </TableCell>
             <TableCell class="py-2.5 px-2 text-center">
-              <div class="w-11 h-11 rounded-md overflow-hidden border border-border bg-muted/60 mx-auto flex items-center justify-center shrink-0 shadow-2xs">
+              <div class="w-11 aspect-[4/5] rounded-md overflow-hidden border border-border bg-muted/60 mx-auto flex items-center justify-center shrink-0 shadow-2xs">
                 <img
                   v-if="item.photo_url"
                   :src="item.photo_url"
                   :alt="item.name"
-                  class="w-full h-full object-cover object-top"
+                  :style="{ objectPosition: tokohFocalPosition(item) }"
+                  class="w-full h-full object-cover"
                   loading="lazy"
                 />
                 <div v-else class="w-full h-full flex items-center justify-center text-muted-foreground/40 bg-muted/30">

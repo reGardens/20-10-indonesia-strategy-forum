@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, onMounted, watch } from 'vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { Head } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { useCmsForm } from '@/Composables/useCmsForm'
 import { useSlugCheck } from '@/Composables/useSlugCheck'
@@ -13,9 +13,7 @@ import StatusSelectWithBadge from '@/Components/Cms/StatusSelectWithBadge.vue'
 import ImageUploadTab from '@/Components/Cms/ImageUploadTab.vue'
 import ArticleMultiSelect from '@/Components/Cms/ArticleMultiSelect.vue'
 import RepeatableRows from '@/Pages/Cms/components/shared/RepeatableRows.vue'
-import StringListEditor from '@/Pages/Cms/components/shared/StringListEditor.vue'
 import {
-  Button,
   Input,
   Label,
   Card,
@@ -25,7 +23,6 @@ import {
   CardContent,
   MultiSelect
 } from '@/Components/UI'
-import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
 defineOptions({ layout: CmsLayout })
 
@@ -48,6 +45,8 @@ const DEFAULT_KATEGORI_OPTIONS = [
   { value: 'tokoh-masyarakat-agama', label: 'Tokoh Masyarakat & Agama' }
 ]
 const kategoriSosokOptions = ref([...DEFAULT_KATEGORI_OPTIONS])
+const isuSosokMasterOptions = ref([])
+const kebijakanSosokMasterOptions = ref([])
 
 async function loadKategoriSosokOptions() {
   try {
@@ -61,12 +60,37 @@ async function loadKategoriSosokOptions() {
   } catch (e) {}
 }
 
-const AVAILABLE_ISSUES = [
-  'politik', 'hukum', 'ekonomi', 'kebijakan', 'pertahanan', 'sosial', 'energi', 'pendidikan', 'keamanan', 'digital'
-]
+async function loadIsuSosokOptions() {
+  try {
+    if (!cmsResources.isuSosok?.options) return
+    const res = await cmsResources.isuSosok.options({ per_page: 200 })
+    const data = Array.isArray(res) ? res : (res?.data || [])
+    if (data.length > 0) {
+      isuSosokMasterOptions.value = data.map((item) => ({ value: item.slug, label: item.nama }))
+    }
+  } catch (e) {}
+}
+
+async function loadKebijakanSosokOptions() {
+  try {
+    if (!cmsResources.kebijakanSosok?.options) return
+    const res = await cmsResources.kebijakanSosok.options({ per_page: 200 })
+    const data = Array.isArray(res) ? res : (res?.data || [])
+    if (data.length > 0) {
+      kebijakanSosokMasterOptions.value = data.map((item) => ({ value: item.id, label: item.nama }))
+    }
+  } catch (e) {}
+}
 
 const careerFields = [
-  { key: 'year', label: 'Tahun / Periode', type: 'year-range', required: true, placeholder: 'Pilih rentang tahun (mis. 2024 - Sekarang)...' },
+  {
+    key: 'year',
+    label: 'Periode (Tanggal / Bulan / Tahun)',
+    type: 'year-range',
+    componentProps: { allowMonthDay: true },
+    required: true,
+    placeholder: 'Contoh: Februari 2023 - Sekarang...'
+  },
   { key: 'title', label: 'Posisi / Peran Publik', type: 'text', span: 'sm:col-span-2', required: true, placeholder: 'e.g. Ketua Komisi Hukum DPR RI' },
   { key: 'description', label: 'Keterangan / Dampak Kebijakan', type: 'text', span: 'sm:col-span-3', placeholder: 'Keterangan peran...' }
 ]
@@ -87,7 +111,8 @@ const { form, loading, saving, loadError, err, load, save } = useCmsForm({
     position: '',
     role_category: 'legislatif-politisi',
     role_categories: ['legislatif-politisi'],
-    issues: ['politik', 'hukum'],
+    issues: [],
+    policy_ids: [],
     summary_analysis: '',
     bio: '',
     career_timeline: [],
@@ -103,11 +128,12 @@ const { form, loading, saving, loadError, err, load, save } = useCmsForm({
     is_influential_weekly: false,
     photo_alt: '',
     photo_url: '',
+    photo_focal: { x: 50, y: 18 },
     stats: [],
     skor_value: 82,
     skor_period: 'Pekan 41 / 2026',
     skor_explanation: '',
-    matrix_columns: ['Inisiasi', 'Pembahasan', 'Implementasi'],
+    matrix_columns: [],
     matrix_rows: [],
     related_articles: [],
     calendar_year: 2026,
@@ -120,6 +146,8 @@ const { form, loading, saving, loadError, err, load, save } = useCmsForm({
   }
 })
 
+const slugManuallyEdited = ref(false)
+
 const { slugWarning } = useSlugCheck({
   module: 'tokoh',
   slugGetter: () => form.slug,
@@ -128,24 +156,44 @@ const { slugWarning } = useSlugCheck({
 
 onMounted(() => {
   loadKategoriSosokOptions()
+  loadIsuSosokOptions()
+  loadKebijakanSosokOptions()
   if (props.id) {
     load()
   }
 })
 
 function onNameInput(e) {
-  form.slug = generateSlug(e?.target?.value ?? form.name)
+  const val = e?.target?.value ?? form.name
+  if (slugManuallyEdited.value) return
+  form.slug = generateSlug(val)
+}
+
+function onSlugInput(e) {
+  const raw = String(e?.target?.value ?? form.slug ?? '')
+  const sanitized = raw
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+  form.slug = sanitized
+  slugManuallyEdited.value = sanitized.trim() !== ''
 }
 
 async function handleSave() {
   if (!form.slug && form.name) {
     form.slug = generateSlug(form.name)
+  } else if (form.slug) {
+    form.slug = generateSlug(form.slug)
   }
   const cleaned = Array.isArray(form.role_categories)
     ? Array.from(new Set(form.role_categories.filter(Boolean))).slice(0, 2)
     : []
   form.role_categories = cleaned
   form.role_category = cleaned[0] || form.role_category || ''
+  form.issues = Array.isArray(form.issues)
+    ? Array.from(new Set(form.issues.filter(Boolean))).slice(0, 3)
+    : []
   await save()
 }
 
@@ -167,21 +215,25 @@ watch(
   () => loading.value,
   (isLoading) => {
     if (!isLoading && props.id) {
+      slugManuallyEdited.value = false
       const list = Array.isArray(form.role_categories) ? form.role_categories.filter(Boolean) : []
       const primary = form.role_category || list[0] || 'legislatif-politisi'
       const ordered = primary ? [primary, ...list.filter((c) => c !== primary)] : list
       const normalized = Array.from(new Set(ordered)).slice(0, 2)
       form.role_category = normalized[0] || 'legislatif-politisi'
       form.role_categories = normalized.length > 0 ? normalized : ['legislatif-politisi']
+      if (Array.isArray(form.issues)) {
+        form.issues = Array.from(new Set(form.issues.filter(Boolean))).slice(0, 3)
+      }
+      if (!Array.isArray(form.policy_ids)) {
+        form.policy_ids = []
+      }
     }
   }
 )
 
 const issueOptions = computed(() => {
-  const base = AVAILABLE_ISSUES.map((iss) => ({
-    value: iss,
-    label: iss.charAt(0).toUpperCase() + iss.slice(1)
-  }))
+  const base = [...isuSosokMasterOptions.value]
   const current = Array.isArray(form.issues) ? form.issues : []
   for (const val of current) {
     if (val && !base.some((o) => o.value === val)) {
@@ -192,32 +244,32 @@ const issueOptions = computed(() => {
 })
 
 const issuesModel = computed({
-  get: () => (Array.isArray(form.issues) ? form.issues : []),
+  get: () => (Array.isArray(form.issues) ? form.issues.slice(0, 3) : []),
   set: (vals) => {
-    form.issues = Array.isArray(vals) ? vals : []
+    const cleaned = Array.isArray(vals) ? Array.from(new Set(vals.filter(Boolean))).slice(0, 3) : []
+    form.issues = cleaned
   }
 })
 
-function addMatrixRow() {
-  const involvement = form.matrix_columns.map(() => false)
-  form.matrix_rows.push({
-    kebijakan: '',
-    tahap: 'Dalam Pembahasan',
-    involvement
-  })
-}
+const policyOptions = computed(() => {
+  const base = [...kebijakanSosokMasterOptions.value]
+  const loaded = Array.isArray(form.policies) ? form.policies : []
+  for (const pol of loaded) {
+    if (pol?.id && !base.some((o) => Number(o.value) === Number(pol.id))) {
+      base.push({ value: pol.id, label: pol.nama || `Kebijakan #${pol.id}` })
+    }
+  }
+  return base
+})
 
-function removeMatrixRow(index) {
-  form.matrix_rows.splice(index, 1)
-}
-
-function onMatrixColumnsChange(newColumns) {
-  form.matrix_columns = newColumns
-  form.matrix_rows = form.matrix_rows.map(row => {
-    const nextInv = newColumns.map((_, i) => Boolean(row.involvement?.[i]))
-    return { ...row, involvement: nextInv }
-  })
-}
+const policiesModel = computed({
+  get: () => (Array.isArray(form.policy_ids) ? form.policy_ids : []),
+  set: (vals) => {
+    form.policy_ids = Array.isArray(vals)
+      ? Array.from(new Set(vals.map((v) => Number(v)).filter((v) => Number.isFinite(v) && v > 0)))
+      : []
+  }
+})
 </script>
 
 <template>
@@ -243,7 +295,7 @@ function onMatrixColumnsChange(newColumns) {
       <Card class="border border-border/80 shadow-xs">
         <CardHeader class="pb-3">
           <CardTitle class="text-base font-semibold">Identitas & Klasifikasi Sosok</CardTitle>
-          <CardDescription class="text-xs">Nama lengkap, kategori sosok (1 utama + maks. 1 tambahan), jabatan formal, foto profil, dan status publikasi.</CardDescription>
+          <CardDescription class="text-xs">Nama lengkap, kategori sosok (1 utama + maks. 1 tambahan), jabatan formal, foto profil 4:5, dan status publikasi.</CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -264,11 +316,13 @@ function onMatrixColumnsChange(newColumns) {
               <Input
                 id="slug"
                 v-model="form.slug"
-                disabled
-                placeholder="Otomatis dibuat dari nama..."
-                class="h-9 font-mono text-xs bg-muted/50 text-muted-foreground"
+                @input="onSlugInput"
+                placeholder="Dibuat otomatis dari nama atau ketik slug..."
+                class="h-9 font-mono text-xs bg-background text-foreground"
               />
-              <p class="text-[11px] text-muted-foreground">URL profil publik (otomatis dari nama): <code>/sosok/{{ form.slug || 'nama-tokoh' }}</code></p>
+              <p class="text-[11px] text-muted-foreground">
+                Otomatis terisi dari nama, dapat diedit sesuai kebutuhan URL: <code>/sosok/{{ form.slug || 'nama-tokoh' }}</code>
+              </p>
               <p v-if="slugWarning" class="text-xs text-amber-600 dark:text-amber-400 font-medium mt-1">
                 ⚠ {{ slugWarning }}
               </p>
@@ -321,10 +375,16 @@ function onMatrixColumnsChange(newColumns) {
             <Label class="text-xs font-medium">URL Foto Profil <span class="text-red-500">*</span></Label>
             <ImageUploadTab
               v-model="form.photo_url"
-              aspect-class="aspect-square"
+              v-model:focal-point="form.photo_focal"
+              :enable-crop="true"
+              :crop-aspect-width="4"
+              :crop-aspect-height="5"
+              :crop-min-width="800"
+              :crop-min-height="1000"
+              aspect-class="aspect-[4/5] max-w-[260px]"
               placeholder="https://..."
-              preview-label="Pratinjau Foto Profil"
-              hint="Rekomendasi rasio 1:1 (contoh 600×600 px), format JPG, PNG, atau WebP (maks. 3 MB). Wajib diisi."
+              preview-label="Pratinjau Foto Profil (4:5)"
+              hint="Cropper interaktif rasio terkunci 4:5 (output min. 800×1000 px, WebP/JPG), dilengkapi zoom/pan manual dan pengaturan focal point agar kepala/peci tidak terpotong."
             />
             <p v-if="err('photo_url')" class="text-xs text-red-500 font-medium">{{ err('photo_url') }}</p>
           </div>
@@ -384,16 +444,25 @@ function onMatrixColumnsChange(newColumns) {
             <p v-if="err('summary_analysis')" class="text-xs text-red-500 font-medium">{{ err('summary_analysis') }}</p>
           </div>
 
-          <!-- Isu / Tag Isu Terkait -->
+          <!-- Isu / Tag Isu Terkait (Relasi Master Isu & Sektor Terkait, maks. 3) -->
           <div class="space-y-1.5 pt-1">
-            <Label for="issues-select" class="text-xs font-medium">Isu & Sektor Terkait</Label>
+            <Label for="issues-select" class="text-xs font-medium">
+              Isu &amp; Sektor Terkait
+              <span class="text-[11px] font-normal text-muted-foreground ml-1">(Maksimal pilih 3)</span>
+            </Label>
             <MultiSelect
               id="issues-select"
               v-model="issuesModel"
               :options="issueOptions"
-              placeholder="Pilih isu & sektor terkait..."
+              :max-selected="3"
+              :searchable="true"
+              search-placeholder="Cari isu & sektor..."
+              placeholder="Pilih isu & sektor terkait (maks. 3)..."
             />
-            <p class="text-[11px] text-muted-foreground">Pilih isu kebijakan yang diasosiasikan dengan sosok untuk filter dan rekomendasi.</p>
+            <p class="text-[11px] text-muted-foreground">
+              Data diambil dari modul master <strong>Isu &amp; Sektor Terkait</strong> (maksimal 3 pilihan per sosok).
+            </p>
+            <p v-if="err('issues')" class="text-xs text-red-500 font-medium">{{ err('issues') }}</p>
           </div>
         </CardContent>
       </Card>
@@ -402,7 +471,7 @@ function onMatrixColumnsChange(newColumns) {
       <Card class="border border-border/80 shadow-xs">
         <CardHeader class="pb-3">
           <CardTitle class="text-base font-semibold">Tab 1 — Profil & Rekam Jejak</CardTitle>
-          <CardDescription class="text-xs">Biografi perjalanan kepemimpinan, linimasa jabatan, dan latar belakang pendidikan formal.</CardDescription>
+          <CardDescription class="text-xs">Biografi perjalanan kepemimpinan, linimasa jabatan (mendukung tanggal/bulan/tahun opsional), dan latar belakang pendidikan formal.</CardDescription>
         </CardHeader>
         <CardContent class="space-y-5">
           <!-- Biografi & Perjalanan Karier -->
@@ -423,7 +492,7 @@ function onMatrixColumnsChange(newColumns) {
             v-model="form.career_timeline"
             :fields="careerFields"
             legend="Linimasa Jabatan & Peran"
-            description="Kronologi perjalanan jabatan dan peran publik tokoh dari masa ke masa."
+            description="Kronologi perjalanan jabatan dan peran publik tokoh. Bulan dan tanggal bersifat opsional (mis. Februari 2023 - Sekarang)."
             addLabel="Tambah Linimasa"
           />
 
@@ -438,92 +507,29 @@ function onMatrixColumnsChange(newColumns) {
         </CardContent>
       </Card>
 
-      <!-- 3. Tab 2 — Analisis ISF (Policy Matrix) -->
+      <!-- 3. Tab 2 — Analisis ISF (Kebijakan & Regulasi Terkait) -->
       <Card class="border border-border/80 shadow-xs">
         <CardHeader class="pb-3">
-          <CardTitle class="text-base font-semibold">Tab 2 — Analisis ISF (Policy Matrix)</CardTitle>
-          <CardDescription class="text-xs">Jejak regulasi kebijakan publik dan pemetaan tahapan perundang-undangan (Policy Matrix).</CardDescription>
+          <CardTitle class="text-base font-semibold">Tab 2 — Analisis ISF (Kebijakan &amp; Regulasi)</CardTitle>
+          <CardDescription class="text-xs">Pilih kebijakan, RUU, atau regulasi terkait dari master modul Kebijakan &amp; Regulasi (tanpa batas maksimal pilihan).</CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
-          <!-- Jejak Kebijakan Publik (Policy Matrix) -->
-          <div class="space-y-4">
-            <!-- Matrix Columns -->
-            <StringListEditor
-              :modelValue="form.matrix_columns"
-              @update:modelValue="onMatrixColumnsChange"
-              label="Kolom Tahapan Regulasi"
-              description="Daftar kolom tahapan regulasi, e.g. Inisiasi, Pembahasan, Implementasi."
-              placeholder="Tambah nama kolom tahapan..."
-              addLabel="Tambah Kolom"
+          <div class="space-y-1.5">
+            <Label for="policies-select" class="text-xs font-medium">
+              Daftar Kebijakan &amp; Regulasi Terkait
+            </Label>
+            <MultiSelect
+              id="policies-select"
+              v-model="policiesModel"
+              :options="policyOptions"
+              :searchable="true"
+              search-placeholder="Cari nama kebijakan atau RUU..."
+              placeholder="Pilih kebijakan & regulasi terkait..."
             />
-
-            <!-- Matrix Rows -->
-            <div class="space-y-3 pt-2">
-              <div class="flex items-center justify-between">
-                <Label class="text-xs font-semibold text-foreground">Daftar Regulasi & Kebijakan</Label>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  @click="addMatrixRow"
-                  class="border-dashed border-red-500/50 text-red-600 dark:text-red-400 text-xs"
-                >
-                  <IconComponent name="Plus" :size="14" class="mr-1" />
-                  Tambah Regulasi
-                </Button>
-              </div>
-
-              <div v-if="form.matrix_rows.length === 0" class="text-xs text-muted-foreground py-4 text-center border border-dashed border-border rounded-lg">
-                Belum ada baris regulasi. Klik "Tambah Regulasi" di atas.
-              </div>
-
-              <div
-                v-for="(row, rIdx) in form.matrix_rows"
-                :key="rIdx"
-                class="border border-border bg-card/60 rounded-lg p-3 space-y-3"
-              >
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-semibold text-foreground">#{{ rIdx + 1 }}</span>
-                  <button
-                    type="button"
-                    @click="removeMatrixRow(rIdx)"
-                    class="p-1 rounded text-red-500 hover:bg-red-500/10 text-xs"
-                  >
-                    <IconComponent name="Trash" :size="14" />
-                  </button>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div class="space-y-1">
-                    <Label class="text-[11px] text-muted-foreground">Nama Regulasi / Kebijakan</Label>
-                    <Input v-model="row.kebijakan" placeholder="e.g. RUU Perampasan Aset Tindak Pidana" class="h-8 text-xs" />
-                  </div>
-                  <div class="space-y-1">
-                    <Label class="text-[11px] text-muted-foreground">Keterangan Tahap Pembahasan</Label>
-                    <Input v-model="row.tahap" placeholder="e.g. Pembahasan Tingkat I" class="h-8 text-xs" />
-                  </div>
-                </div>
-
-                <!-- Involvement checkboxes per column -->
-                <div class="space-y-1 pt-1">
-                  <div class="text-[11px] text-muted-foreground font-medium">Keterlibatan di Kolom Tahapan:</div>
-                  <div class="flex flex-wrap gap-4 pt-1">
-                    <label
-                      v-for="(col, cIdx) in form.matrix_columns"
-                      :key="cIdx"
-                      class="flex items-center gap-1.5 cursor-pointer text-xs"
-                    >
-                      <input
-                        type="checkbox"
-                        v-model="row.involvement[cIdx]"
-                        class="rounded border-input text-red-600 focus:ring-red-500 h-3.5 w-3.5"
-                      />
-                      <span class="text-foreground text-xs">{{ col }}</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <p class="text-[11px] text-muted-foreground">
+              Data diambil dari modul master <strong>Kebijakan &amp; Regulasi</strong> dan dapat dipilih sebanyak yang dibutuhkan untuk ditampilkan pada Tab Analisis ISF publik.
+            </p>
+            <p v-if="err('policy_ids')" class="text-xs text-red-500 font-medium">{{ err('policy_ids') }}</p>
           </div>
         </CardContent>
       </Card>

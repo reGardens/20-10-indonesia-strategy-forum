@@ -28,6 +28,8 @@ use App\Models\Isf\PublicQuote;
 use App\Models\Isf\Qris;
 use App\Models\Isf\ReaderPoll;
 use App\Models\Isf\Setting;
+use App\Models\Isf\SosokIssue;
+use App\Models\Isf\SosokPolicy;
 use App\Models\Isf\Survey;
 use App\Models\Isf\SurveyResponse;
 use App\Models\Isf\Tokoh;
@@ -420,6 +422,8 @@ class ActivityLogService
         return [
             Tokoh::class => ['type' => 'sosok', 'label' => 'Sosok', 'noun' => 'profil sosok', 'title' => 'name', 'category_field' => 'role_category', 'url' => '/cms/tokoh'],
             KategoriLembaga::class => ['type' => 'sosok', 'label' => 'Kategori Sosok', 'noun' => 'kategori sosok', 'title' => 'name', 'category' => 'sosok', 'url' => '/cms/kategori-sosok'],
+            SosokIssue::class => ['type' => 'sosok', 'label' => 'Isu & Sektor Terkait', 'noun' => 'isu & sektor sosok', 'title' => 'nama', 'category' => 'sosok', 'url' => '/cms/isu-sosok'],
+            SosokPolicy::class => ['type' => 'sosok', 'label' => 'Kebijakan & Regulasi', 'noun' => 'kebijakan & regulasi sosok', 'title' => 'nama', 'category' => 'sosok', 'url' => '/cms/kebijakan-sosok'],
             Survey::class => ['type' => 'survei', 'label' => 'Survei CMS', 'noun' => 'survei', 'title' => 'title', 'category_field' => 'topic', 'url' => '/cms/survei'],
             Infographic::class => ['type' => 'infografik', 'label' => 'Infografik', 'noun' => 'infografik', 'title' => 'title', 'category_field' => 'category', 'url' => '/cms/infografik'],
             Banner::class => ['type' => 'banner', 'label' => 'Hero Banner', 'noun' => 'hero banner', 'title' => 'title', 'category' => 'beranda', 'url' => '/cms/banner'],

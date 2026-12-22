@@ -7,7 +7,11 @@ import IconComponent from '@/Components/IconComponent/IconComponent.vue'
  * ImageUpload — standalone drag-and-drop / click-to-browse image uploader.
  * Uploads image to /api/cms/media/upload and emits the resulting URL string.
  */
-const emit = defineEmits(['upload'])
+const props = defineProps({
+  deferUpload: { type: Boolean, default: false },
+})
+
+const emit = defineEmits(['upload', 'select-file'])
 
 const isDragging = ref(false)
 const fileInput = ref(null)
@@ -61,8 +65,17 @@ async function processFile(file) {
     uploadError.value = 'File harus berupa gambar (JPG, PNG, WebP, GIF).'
     return
   }
-  if (file.size > 3 * 1024 * 1024) {
+  if (file.size > 3 * 1024 * 1024 && !props.deferUpload) {
     uploadError.value = 'Ukuran file tidak boleh melebihi 3 MB.'
+    return
+  }
+
+  if (props.deferUpload) {
+    if (file.size > 12 * 1024 * 1024) {
+      uploadError.value = 'Ukuran file sumber tidak boleh melebihi 12 MB sebelum crop.'
+      return
+    }
+    emit('select-file', file)
     return
   }
 

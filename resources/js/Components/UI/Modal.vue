@@ -15,13 +15,14 @@ const props = defineProps({
     open: { type: Boolean, default: false },
     title: { type: String, default: "" },
     description: { type: String, default: "" },
-    contentClass: { type: String, default: "sm:max-w-md" },
+    contentClass: { type: String, default: "" },
+    maxWidth: { type: String, default: "" },
 });
 
 const emit = defineEmits(["update:open"]);
 
 const mergedContentClass = computed(() =>
-    cn("max-h-[90vh] overflow-y-auto", props.contentClass),
+    cn("max-h-[90vh] overflow-y-auto", props.contentClass || props.maxWidth || "sm:max-w-md"),
 );
 </script>
 

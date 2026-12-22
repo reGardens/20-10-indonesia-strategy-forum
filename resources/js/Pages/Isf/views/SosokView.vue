@@ -403,7 +403,7 @@ watch(
               :key="n"
  class="flex flex-col justify-between bg-white border border-neutral-200/90 overflow-hidden"
             >
-              <div class="aspect-[4/3] bg-neutral-200"></div>
+              <div class="aspect-[4/5] bg-neutral-200"></div>
               <div class="p-2.5 sm:p-5 flex-1 flex flex-col justify-between space-y-2">
                 <div class="space-y-1.5 sm:space-y-2">
                   <div class="h-3 w-20 bg-neutral-200"></div>

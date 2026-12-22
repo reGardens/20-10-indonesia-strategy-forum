@@ -19,7 +19,7 @@ class TokohController extends CmsResourceController
 {
     protected string $model = Tokoh::class;
 
-    protected array $listColumns = ['id', 'slug', 'name', 'position', 'role_category', 'role_categories', 'photo_url', 'influence_score', 'is_featured', 'is_influential_weekly', 'show_in_politik', 'status', 'updated_at'];
+    protected array $listColumns = ['id', 'slug', 'name', 'position', 'role_category', 'role_categories', 'photo_url', 'photo_focal', 'influence_score', 'is_featured', 'is_influential_weekly', 'show_in_politik', 'status', 'updated_at'];
 
     protected array $searchColumns = ['name', 'slug', 'position', 'summary_analysis'];
 
@@ -67,6 +67,13 @@ class TokohController extends CmsResourceController
     {
         $payload = $tokoh->toArray();
         $payload['related_articles'] = ArticleTokohSyncService::mergeLinkedArticlesForCmsShow($tokoh);
+        $payload['policy_ids'] = $tokoh->relatedPolicies()->pluck('isf_sosok_policies.id')->values()->all();
+        $payload['policies'] = $tokoh->relatedPolicies()
+            ->orderBy('urutan')
+            ->orderBy('nama')
+            ->get(['isf_sosok_policies.id', 'nama', 'slug', 'deskripsi'])
+            ->values()
+            ->all();
 
         return response()->json(['data' => $payload]);
     }
@@ -74,6 +81,9 @@ class TokohController extends CmsResourceController
     public function store(TokohRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $hasPolicyIds = array_key_exists('policy_ids', $data);
+        $policyIds = array_values(array_unique(array_map('intval', $data['policy_ids'] ?? [])));
+        unset($data['policy_ids']);
 
         if (!empty($data['is_featured'])) {
             Tokoh::query()->update([
@@ -100,6 +110,10 @@ class TokohController extends CmsResourceController
         $res = $this->storeModel($data);
         $created = Tokoh::where('slug', $data['slug'])->first();
         if ($created) {
+            if ($hasPolicyIds) {
+                $created->relatedPolicies()->sync($policyIds);
+            }
+            $created->syncIssuesPivot((array) ($data['issues'] ?? []));
             ArticleTokohSyncService::syncFromTokoh($created);
             IsfCacheService::clearAll();
         }
@@ -110,6 +124,9 @@ class TokohController extends CmsResourceController
     public function update(TokohRequest $request, Tokoh $tokoh): JsonResponse
     {
         $data = $request->validated();
+        $hasPolicyIds = array_key_exists('policy_ids', $data);
+        $policyIds = array_values(array_unique(array_map('intval', $data['policy_ids'] ?? [])));
+        unset($data['policy_ids']);
 
         if (!empty($data['is_featured'])) {
             Tokoh::query()->where('id', '!=', $tokoh->id)->update([
@@ -134,7 +151,16 @@ class TokohController extends CmsResourceController
         }
 
         $res = $this->updateModel($tokoh, $data);
-        ArticleTokohSyncService::syncFromTokoh($tokoh->fresh());
+        $fresh = $tokoh->fresh();
+        if ($fresh) {
+            if ($hasPolicyIds) {
+                $fresh->relatedPolicies()->sync($policyIds);
+            }
+            if (array_key_exists('issues', $data)) {
+                $fresh->syncIssuesPivot((array) ($data['issues'] ?? []));
+            }
+            ArticleTokohSyncService::syncFromTokoh($fresh);
+        }
         IsfCacheService::clearAll();
 
         return $res;

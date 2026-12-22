@@ -148,7 +148,7 @@ onMounted(() => {
           </Badge>
         </h1>
         <p class="text-xs sm:text-sm text-muted-foreground mt-1">
-          Kelola dataset grafik interaktif untuk slider ISF Insight di Beranda publik.
+          Kelola dataset <strong>Chart Interaktif</strong> untuk slider <strong>ISF Insight</strong> di Beranda publik (terpisah dari poster visual di menu <strong>Infografik</strong>).
         </p>
       </div>
       <Link v-if="canCreate" href="/cms/data-grafik/create" class="shrink-0">

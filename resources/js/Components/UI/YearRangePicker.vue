@@ -3,9 +3,15 @@ import { ref, computed, watch } from 'vue'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'radix-vue'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
+const MONTH_NAMES = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+]
+
 /**
- * YearRangePicker — Komponen global Shadcn Popover untuk memilih rentang tahun / periode
- * (mis. "2020 - 2024" atau "2024 - Sekarang").
+ * YearRangePicker — Komponen global Shadcn Popover untuk memilih rentang tahun/periode,
+ * dengan dukungan opsional bulan dan tanggal (`allowMonthDay`) untuk Linimasa Sosok
+ * (mis. "Februari 2023", "15 Februari 2023 - Sekarang", "2020 - 2024").
  */
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -13,59 +19,114 @@ const props = defineProps({
   placeholder: { type: String, default: 'Pilih rentang tahun...' },
   disabled: { type: Boolean, default: false },
   required: { type: Boolean, default: false },
-  class: { type: String, default: '' }
+  allowMonthDay: { type: Boolean, default: false },
+  class: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue', 'change'])
 
 const open = ref(false)
 const startYear = ref(null)
+const startMonth = ref(null)
+const startDay = ref(null)
 const endYear = ref(null)
+const endMonth = ref(null)
+const endDay = ref(null)
 const isOngoing = ref(false)
 
 const currentRealYear = new Date().getFullYear()
 const blockStart = ref(Math.floor(currentRealYear / 12) * 12)
 
+function daysInMonth(month, year) {
+  if (!month) return 31
+  const y = year || 2024
+  return new Date(y, month, 0).getDate()
+}
+
+function parsePoint(part) {
+  const clean = String(part || '').trim()
+  if (!clean) return { year: null, month: null, day: null }
+
+  // "YYYY"
+  const yearOnly = clean.match(/^(\d{4})$/)
+  if (yearOnly) {
+    return { year: Number(yearOnly[1]), month: null, day: null }
+  }
+
+  // "[DD] Bulan YYYY"
+  const fullMatch = clean.match(/^(?:(\d{1,2})\s+)?([A-Za-z]+)\s+(\d{4})$/)
+  if (fullMatch) {
+    const dayNum = fullMatch[1] ? Number(fullMatch[1]) : null
+    const monthName = fullMatch[2].toLowerCase()
+    const mIdx = MONTH_NAMES.findIndex((m) => m.toLowerCase() === monthName)
+    const yearNum = Number(fullMatch[3])
+    return {
+      year: yearNum,
+      month: mIdx >= 0 ? mIdx + 1 : null,
+      day: dayNum && dayNum >= 1 && dayNum <= 31 ? dayNum : null,
+    }
+  }
+
+  const anyYear = clean.match(/(\d{4})/)
+  if (anyYear) {
+    return { year: Number(anyYear[1]), month: null, day: null }
+  }
+  return { year: null, month: null, day: null }
+}
+
 function parseModelValue(val) {
   if (!val || typeof val !== 'string') {
     startYear.value = null
+    startMonth.value = null
+    startDay.value = null
     endYear.value = null
+    endMonth.value = null
+    endDay.value = null
     isOngoing.value = false
     return
   }
+
   const trimmed = val.trim()
-  const ongoingMatch = trimmed.match(/^(\d{4})\s*[-–]\s*sekarang$/i)
-  if (ongoingMatch) {
-    startYear.value = Number(ongoingMatch[1])
+  const parts = trimmed.split(/\s*[-–]\s*/)
+  if (parts.length >= 2 && /^sekarang$/i.test(parts[1])) {
+    const s = parsePoint(parts[0])
+    startYear.value = s.year
+    startMonth.value = s.month
+    startDay.value = s.day
     endYear.value = null
+    endMonth.value = null
+    endDay.value = null
     isOngoing.value = true
     return
   }
-  const rangeMatch = trimmed.match(/^(\d{4})\s*[-–]\s*(\d{4})$/)
-  if (rangeMatch) {
-    const a = Number(rangeMatch[1])
-    const b = Number(rangeMatch[2])
-    startYear.value = Math.min(a, b)
-    endYear.value = Math.max(a, b)
+
+  if (parts.length >= 2) {
+    const s = parsePoint(parts[0])
+    const e = parsePoint(parts[1])
+    startYear.value = s.year
+    startMonth.value = s.month
+    startDay.value = s.day
+    endYear.value = e.year
+    endMonth.value = e.month
+    endDay.value = e.day
     isOngoing.value = false
     return
   }
-  const singleMatch = trimmed.match(/^(\d{4})$/)
-  if (singleMatch) {
-    startYear.value = Number(singleMatch[1])
-    endYear.value = null
-    isOngoing.value = false
-    return
-  }
-  startYear.value = null
+
+  const s = parsePoint(trimmed)
+  startYear.value = s.year
+  startMonth.value = s.month
+  startDay.value = s.day
   endYear.value = null
+  endMonth.value = null
+  endDay.value = null
   isOngoing.value = false
 }
 
 watch(
   () => props.modelValue,
   (val) => parseModelValue(val),
-  { immediate: true }
+  { immediate: true },
 )
 
 watch(open, (isOpen) => {
@@ -73,6 +134,20 @@ watch(open, (isOpen) => {
     parseModelValue(props.modelValue)
     const anchor = startYear.value || currentRealYear
     blockStart.value = Math.floor(anchor / 12) * 12
+  }
+})
+
+watch(startMonth, (m) => {
+  if (!m) startDay.value = null
+  else if (startDay.value && startDay.value > daysInMonth(m, startYear.value)) {
+    startDay.value = daysInMonth(m, startYear.value)
+  }
+})
+
+watch(endMonth, (m) => {
+  if (!m) endDay.value = null
+  else if (endDay.value && endDay.value > daysInMonth(m, endYear.value)) {
+    endDay.value = daysInMonth(m, endYear.value)
   }
 })
 
@@ -84,13 +159,24 @@ const yearGrid = computed(() => {
   return list
 })
 
+function formatEndpoint(day, month, year) {
+  if (!year) return ''
+  if (!props.allowMonthDay || !month) return String(year)
+  const monthLabel = MONTH_NAMES[month - 1]
+  if (!monthLabel) return String(year)
+  if (day) return `${day} ${monthLabel} ${year}`
+  return `${monthLabel} ${year}`
+}
+
 const formattedPreview = computed(() => {
-  if (!startYear.value) return ''
-  if (isOngoing.value) return `${startYear.value} - Sekarang`
-  if (endYear.value && endYear.value !== startYear.value) {
-    return `${startYear.value} - ${endYear.value}`
+  const startStr = formatEndpoint(startDay.value, startMonth.value, startYear.value)
+  if (!startStr) return ''
+  if (isOngoing.value) return `${startStr} - Sekarang`
+  const endStr = formatEndpoint(endDay.value, endMonth.value, endYear.value)
+  if (endStr && (endStr !== startStr)) {
+    return `${startStr} - ${endStr}`
   }
-  return String(startYear.value)
+  return startStr
 })
 
 function prevDecade() {
@@ -109,7 +195,7 @@ function emitValue(str) {
 function onSelectYear(year) {
   if (isOngoing.value) {
     startYear.value = year
-    emitValue(`${year} - Sekarang`)
+    emitValue(formattedPreview.value)
     return
   }
 
@@ -122,23 +208,30 @@ function onSelectYear(year) {
   if (year < startYear.value) {
     endYear.value = startYear.value
     startYear.value = year
+  } else if (year === startYear.value && props.allowMonthDay) {
+    endYear.value = null
   } else {
     endYear.value = year
   }
-  emitValue(formattedPreview.value)
-  open.value = false
+
+  if (!props.allowMonthDay) {
+    emitValue(formattedPreview.value)
+    open.value = false
+  }
 }
 
 function toggleOngoing(checked) {
   isOngoing.value = checked
   if (checked) {
     endYear.value = null
+    endMonth.value = null
+    endDay.value = null
     if (!startYear.value) {
       startYear.value = currentRealYear
     }
-    emitValue(`${startYear.value} - Sekarang`)
+    emitValue(formattedPreview.value)
   } else if (startYear.value) {
-    emitValue(String(startYear.value))
+    emitValue(formattedPreview.value)
   }
 }
 
@@ -153,7 +246,11 @@ function applyCurrentSelection() {
 
 function clearSelection() {
   startYear.value = null
+  startMonth.value = null
+  startDay.value = null
   endYear.value = null
+  endMonth.value = null
+  endDay.value = null
   isOngoing.value = false
   emitValue('')
   open.value = false
@@ -190,7 +287,10 @@ function isInRange(year) {
       <PopoverContent
         align="start"
         :side-offset="6"
-        class="z-[100] w-64 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-xl outline-none"
+        :class="[
+          'z-[100] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-xl outline-none',
+          allowMonthDay ? 'w-80' : 'w-64',
+        ]"
       >
         <div class="flex items-center justify-between gap-1 mb-2.5">
           <button
@@ -231,6 +331,67 @@ function isInRange(year) {
           >
             {{ yr }}
           </button>
+        </div>
+
+        <!-- Optional Month & Day controls (Item #3: Bulan & Tanggal opsional untuk Linimasa) -->
+        <div v-if="allowMonthDay" class="space-y-2 border-t border-border pt-2.5 mb-2">
+          <div class="space-y-1">
+            <div class="text-[10.5px] font-semibold text-muted-foreground">
+              Mulai {{ startYear ? `(${startYear})` : '(pilih tahun di atas)' }} — Bulan &amp; Tgl Opsional
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <select
+                v-model="startMonth"
+                aria-label="Bulan mulai"
+                class="h-7 rounded-md border border-input bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              >
+                <option :value="null">-- Bulan --</option>
+                <option v-for="(mName, mIdx) in MONTH_NAMES" :key="mName" :value="mIdx + 1">
+                  {{ mName }}
+                </option>
+              </select>
+              <select
+                v-model="startDay"
+                :disabled="!startMonth"
+                aria-label="Tanggal mulai"
+                class="h-7 rounded-md border border-input bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-40"
+              >
+                <option :value="null">-- Tgl (Opsional) --</option>
+                <option v-for="d in daysInMonth(startMonth, startYear)" :key="d" :value="d">
+                  {{ d }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div v-if="!isOngoing && endYear" class="space-y-1">
+            <div class="text-[10.5px] font-semibold text-muted-foreground">
+              Selesai ({{ endYear }}) — Bulan &amp; Tgl Opsional
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <select
+                v-model="endMonth"
+                aria-label="Bulan selesai"
+                class="h-7 rounded-md border border-input bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              >
+                <option :value="null">-- Bulan --</option>
+                <option v-for="(mName, mIdx) in MONTH_NAMES" :key="mName" :value="mIdx + 1">
+                  {{ mName }}
+                </option>
+              </select>
+              <select
+                v-model="endDay"
+                :disabled="!endMonth"
+                aria-label="Tanggal selesai"
+                class="h-7 rounded-md border border-input bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-40"
+              >
+                <option :value="null">-- Tgl (Opsional) --</option>
+                <option v-for="d in daysInMonth(endMonth, endYear)" :key="d" :value="d">
+                  {{ d }}
+                </option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <label class="flex items-center gap-2 py-1.5 px-1 rounded hover:bg-accent/50 cursor-pointer text-xs select-none border-t border-border pt-2">

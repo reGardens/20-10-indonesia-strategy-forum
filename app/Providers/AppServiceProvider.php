@@ -77,6 +77,8 @@ class AppServiceProvider extends ServiceProvider
             \App\Models\Isf\MemberInteraction::class,
             \App\Models\Isf\Tokoh::class,
             \App\Models\Isf\KategoriLembaga::class,
+            \App\Models\Isf\SosokIssue::class,
+            \App\Models\Isf\SosokPolicy::class,
             \App\Models\Isf\Survey::class,
             \App\Models\Isf\Infographic::class,
             \App\Models\Isf\Banner::class,

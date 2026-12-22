@@ -68,10 +68,12 @@ class MediaUploadController extends Controller
                 'mimetypes:image/jpeg,image/png,image/gif,image/webp',
                 'max:3072',
             ],
+            'format' => ['nullable', 'string', 'in:webp,jpg'],
         ]);
 
         $uploadedFile = $request->file('image');
-        $stored = LocalMediaStorageService::storeOptimizedUpload($uploadedFile, 'image');
+        $preferredFormat = $request->input('format');
+        $stored = LocalMediaStorageService::storeOptimizedUpload($uploadedFile, 'image', is_string($preferredFormat) ? $preferredFormat : null);
 
         return response()->json([
             'success' => true,

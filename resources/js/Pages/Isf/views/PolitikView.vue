@@ -45,6 +45,7 @@ import Pagination from "@/Components/UI/Pagination.vue";
 import DatePicker from "@/Components/UI/DatePicker.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
+import { tokohFocalPosition } from "@/Utils/tokohFocal";
 import { getSyncedRubrikTitle, getSyncedRubrikDescription, getSyncedSubkategoriName } from "@/Utils/isfNavigationTitle";
 import { getPolitik } from "@/api/services/isfPublicService";
 
@@ -1029,13 +1030,14 @@ watch(
                                 class="flex items-start gap-3 sm:block mb-2 sm:mb-3"
                             >
                                 <div
-                                    class="w-16 h-16 sm:w-full sm:h-auto sm:aspect-square overflow-hidden bg-neutral-200 shrink-0 border border-neutral-200 shadow-2xs group-hover:shadow-md transition-shadow"
+                                    class="w-16 aspect-[4/5] sm:w-full sm:h-auto sm:aspect-[4/5] overflow-hidden bg-neutral-200 shrink-0 border border-neutral-200 shadow-2xs group-hover:shadow-md transition-shadow"
                                 >
                                     <img
                                         v-if="tokoh.photoUrl"
                                         :src="tokoh.photoUrl"
                                         :alt="tokoh.photoAlt || tokoh.name"
-                                        class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                                        :style="{ objectPosition: tokohFocalPosition(tokoh) }"
+                                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                         loading="lazy"
                                     />
                                     <div

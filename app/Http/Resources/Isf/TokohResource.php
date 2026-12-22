@@ -20,6 +20,7 @@ class TokohResource extends JsonResource
             'position' => $this->position,
             'photoAlt' => $this->photo_alt ?? "Foto profil {$this->name}",
             'photoUrl' => $this->photo_url,
+            'photoFocal' => $this->photo_focal,
             'stats' => $this->stats ?? [],
             'skorSorotan' => [
                 'value' => $this->skor_value,

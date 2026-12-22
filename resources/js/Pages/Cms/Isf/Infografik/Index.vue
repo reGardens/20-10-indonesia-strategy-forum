@@ -109,6 +109,27 @@ function formatDate(val) {
   })
 }
 
+const CATEGORY_LABELS = {
+  politik: 'Politik',
+  hukum: 'Hukum',
+  ruu: 'Hukum',
+  kebijakan: 'Kebijakan Publik',
+  ekonomi: 'Kebijakan Publik',
+  'kebijakan-publik': 'Kebijakan Publik',
+  opini: 'Opini Publik',
+  'opini-publik': 'Opini Publik',
+}
+
+function getCategoryLabel(cat) {
+  const key = String(cat || '').toLowerCase().trim()
+  return CATEGORY_LABELS[key] || cat || '-'
+}
+
+const failedThumbIds = ref({})
+function markThumbFailed(id) {
+  failedThumbIds.value = { ...failedThumbIds.value, [id]: true }
+}
+
 onMounted(() => {
   loadData()
 })
@@ -128,7 +149,7 @@ onMounted(() => {
           </Badge>
         </h1>
         <p class="text-xs sm:text-sm text-muted-foreground mt-1">
-          Kelola visual data dan infografik terbaru yang ditampilkan pada Beranda publik.
+          Kelola <strong>Infografik (Poster Visual Statis)</strong> untuk Beranda, arsip <code>/infografik</code>, dan halaman detail. Untuk grafik/chart interaktif gunakan menu <strong>ISF Insight (Chart Interaktif)</strong>.
         </p>
       </div>
       <Link v-if="canCreate" href="/cms/infografik/create" class="shrink-0">
@@ -211,11 +232,12 @@ onMounted(() => {
             <TableCell class="py-2.5 px-2 text-center">
               <div class="w-14 h-10 rounded-md overflow-hidden border border-border bg-muted/60 mx-auto flex items-center justify-center shrink-0">
                 <img
-                  v-if="item.image_url"
-                  :src="item.image_url"
+                  v-if="(item.thumbnail_url || item.image_url) && !failedThumbIds[item.id]"
+                  :src="item.thumbnail_url || item.image_url"
                   :alt="item.image_alt || item.title"
                   class="w-full h-full object-cover"
                   loading="lazy"
+                  @error="markThumbFailed(item.id)"
                 />
                 <IconComponent v-else name="Image" :size="16" class="text-muted-foreground/40" />
               </div>
@@ -225,15 +247,15 @@ onMounted(() => {
                 {{ item.title }}
               </div>
               <div class="text-xs text-muted-foreground font-mono mt-0.5 truncate">
-                /{{ item.slug }}
+                /infografik/{{ item.slug }}
               </div>
             </TableCell>
             <TableCell>
               <Badge
                 variant="outline"
-                class="pointer-events-none select-none bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-[9.5px] px-1.5 py-0.5 capitalize font-medium"
+                class="pointer-events-none select-none bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-[9.5px] px-1.5 py-0.5 font-medium whitespace-nowrap"
               >
-                {{ item.category }}
+                {{ getCategoryLabel(item.category) }}
               </Badge>
             </TableCell>
             <TableCell>

@@ -30,6 +30,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { tokohFocalPosition } from '@/Utils/tokohFocal'
 import {
   IconUser,
   IconAward,
@@ -174,7 +175,14 @@ const reviewTab = computed(() =>
   reviewFilterTab.value === 'tidak-suka' ? 'tidak-suka' : 'suka'
 )
 
+const selectedPolicies = computed(() => {
+  return tabsData.value?.analisis?.policies ?? []
+})
+
 const karyaCount = computed(() => {
+  if (selectedPolicies.value.length > 0) {
+    return selectedPolicies.value.length
+  }
   return tabsData.value?.analisis?.policyMatrix?.rows?.length ??
     tokoh.value?.policyMatrix?.rows?.length ?? 0
 })
@@ -475,14 +483,15 @@ watch(
 
           <!-- Hero Profile Grid (Compact horizontal top row on mobile, 12-Col on md+) -->
           <div class="grid grid-cols-[6.25rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)] md:grid-cols-12 gap-x-3.5 gap-y-3 sm:gap-x-5 sm:gap-y-4 md:gap-x-6 lg:gap-x-8 items-start">
-            <!-- Left: Foto Tokoh Portrait -->
+            <!-- Left: Foto Tokoh Portrait (4:5) -->
             <div class="md:col-span-4 lg:col-span-3 md:row-span-2">
-              <div class="relative aspect-[3/4] overflow-hidden border border-neutral-700/80 shadow-md bg-neutral-900 rounded-xs md:rounded-none">
+              <div class="relative aspect-[4/5] overflow-hidden border border-neutral-700/80 shadow-md bg-neutral-900 rounded-xs md:rounded-none">
                 <img
                   v-if="tokoh.photo_url"
                   :src="tokoh.photo_url"
                   :alt="tokoh.photo_alt || tokoh.name"
-                  class="w-full h-full object-cover object-top"
+                  :style="{ objectPosition: tokohFocalPosition(tokoh) }"
+                  class="w-full h-full object-cover"
                 />
                 <div v-else class="w-full h-full flex items-center justify-center text-neutral-600">
                   <IconUser class="w-12 h-12 md:w-20 md:h-20 opacity-30" />
@@ -901,6 +910,27 @@ watch(
                 Belum ada data jejak kebijakan (policy matrix) yang dicatat untuk tokoh ini.
               </div>
 
+              <!-- Daftar Kebijakan & Regulasi Terpilih (Relasi Master Kebijakan & Regulasi) -->
+              <div v-else-if="selectedPolicies.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div
+                  v-for="(pol, pIdx) in selectedPolicies"
+                  :key="pol.id || pol.slug || pIdx"
+                  class="border border-neutral-200 bg-neutral-50/70 p-3.5 rounded-xs flex flex-col gap-1"
+                >
+                  <div class="flex items-start gap-2">
+                    <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-isf-red/10 text-isf-red font-ui text-[10px] font-bold tabular-nums">
+                      {{ pIdx + 1 }}
+                    </span>
+                    <div class="min-w-0">
+                      <h5 class="text-sm font-bold text-neutral-900 leading-snug">{{ pol.nama }}</h5>
+                      <p v-if="pol.deskripsi" class="text-xs text-neutral-600 mt-1 leading-relaxed">
+                        {{ pol.deskripsi }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
  <div v-else class="overflow-x-auto border border-neutral-200">
                 <Table class="min-w-[44rem]">
                   <caption class="sr-only">
@@ -1260,12 +1290,13 @@ watch(
           >
             <div>
               <div class="flex items-start gap-3 sm:block mb-2 sm:mb-3">
- <div class="w-16 h-16 sm:w-full sm:h-auto sm:aspect-square overflow-hidden bg-neutral-200 shrink-0 border border-neutral-200 shadow-2xs group-hover:shadow-md transition-shadow">
+ <div class="w-16 aspect-[4/5] sm:w-full sm:h-auto sm:aspect-[4/5] overflow-hidden bg-neutral-200 shrink-0 border border-neutral-200 shadow-2xs group-hover:shadow-md transition-shadow">
                   <img
                     v-if="rel.photo_url || rel.photoUrl"
                     :src="rel.photo_url || rel.photoUrl"
                     :alt="rel.photo_alt || rel.name"
-                    class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                    :style="{ objectPosition: tokohFocalPosition(rel) }"
+                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
                   />
                   <div v-else class="w-full h-full flex items-center justify-center bg-neutral-100 text-neutral-400">
@@ -1327,12 +1358,13 @@ watch(
           >
             <div>
               <div class="flex items-start gap-3 sm:block mb-2 sm:mb-3">
- <div class="w-16 h-16 sm:w-full sm:h-auto sm:aspect-square overflow-hidden bg-neutral-200 shrink-0 border border-neutral-200 shadow-2xs group-hover:shadow-md transition-shadow">
+ <div class="w-16 aspect-[4/5] sm:w-full sm:h-auto sm:aspect-[4/5] overflow-hidden bg-neutral-200 shrink-0 border border-neutral-200 shadow-2xs group-hover:shadow-md transition-shadow">
                   <img
                     v-if="rel.photo_url || rel.photoUrl"
                     :src="rel.photo_url || rel.photoUrl"
                     :alt="rel.photo_alt || rel.name"
-                    class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                    :style="{ objectPosition: tokohFocalPosition(rel) }"
+                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
                   />
                   <div v-else class="w-full h-full flex items-center justify-center bg-neutral-100 text-neutral-400">

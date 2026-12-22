@@ -24,6 +24,8 @@ class IsfPageController extends Controller
         'tokoh' => 'Tokoh',
         'kategori-sosok' => 'KategoriLembaga',
         'kategori-lembaga' => 'KategoriLembaga',
+        'isu-sosok' => 'IsuSosok',
+        'kebijakan-sosok' => 'KebijakanSosok',
         'data-grafik' => 'DataGrafik',
         'alert' => 'Alert',
         'email-briefing' => 'EmailBriefing',

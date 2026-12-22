@@ -47,8 +47,10 @@ class TokohRequest extends FormRequest
             if (trim((string) $this->input('position')) === '') {
                 $merge['position'] = '-';
             }
-            if (! $this->has('matrix_columns') || ! is_array($this->input('matrix_columns')) || empty($this->input('matrix_columns'))) {
-                $merge['matrix_columns'] = ['Inisiasi', 'Pembahasan', 'Implementasi'];
+            if (! $this->has('matrix_columns') || ! is_array($this->input('matrix_columns'))) {
+                $merge['matrix_columns'] = $isQuickCreate
+                    ? ['Inisiasi', 'Pembahasan', 'Implementasi']
+                    : [];
             }
             if (! $this->has('matrix_rows') || ! is_array($this->input('matrix_rows'))) {
                 $merge['matrix_rows'] = [];
@@ -59,6 +61,22 @@ class TokohRequest extends FormRequest
             if (! $this->has('status') || trim((string) $this->input('status')) === '') {
                 $merge['status'] = 'terbit';
             }
+        }
+
+        if (! $this->has('matrix_columns') || ! is_array($this->input('matrix_columns'))) {
+            $merge['matrix_columns'] = $merge['matrix_columns'] ?? [];
+        }
+        if (! $this->has('matrix_rows') || ! is_array($this->input('matrix_rows'))) {
+            $merge['matrix_rows'] = $merge['matrix_rows'] ?? [];
+        }
+        if (! $this->has('related_articles') || ! is_array($this->input('related_articles'))) {
+            $merge['related_articles'] = $merge['related_articles'] ?? [];
+        }
+        if ($this->has('issues') && is_array($this->input('issues'))) {
+            $merge['issues'] = array_values(array_unique(array_filter(array_map(
+                fn ($s) => strtolower(trim((string) $s)),
+                $this->input('issues')
+            ))));
         }
 
         if (trim((string) $this->input('photo_url')) !== '' && trim((string) $this->input('photo_alt')) === '') {
@@ -168,7 +186,10 @@ class TokohRequest extends FormRequest
             'secondary_role_category' => ['nullable', 'string', Rule::in($allowedCategories), 'different:role_category'],
             'role_categories' => ['required', 'array', 'min:1', 'max:2'],
             'role_categories.*' => ['required', 'string', Rule::in($allowedCategories)],
-            'issues' => ['nullable', 'array'],
+            'issues' => ['nullable', 'array', 'max:3'],
+            'issues.*' => ['required', 'string', 'max:150'],
+            'policy_ids' => ['nullable', 'array'],
+            'policy_ids.*' => ['integer', 'exists:isf_sosok_policies,id'],
             'summary_analysis' => ['nullable', 'string', 'max:500'],
             'bio' => ['nullable', 'string'],
             'career_timeline' => ['nullable', 'array'],
@@ -183,6 +204,9 @@ class TokohRequest extends FormRequest
             'aliases' => ['nullable', 'array'],
             'photo_alt' => [...$this->textRules(false), 'required_with:photo_url'],
             'photo_url' => $this->urlRules(),
+            'photo_focal' => ['nullable', 'array'],
+            'photo_focal.x' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'photo_focal.y' => ['nullable', 'numeric', 'min:0', 'max:100'],
 
             'stats' => ['nullable', 'array'],
             'stats.*.label' => ['nullable', 'string', 'max:100'],
@@ -192,9 +216,9 @@ class TokohRequest extends FormRequest
             'skor_period' => ['nullable', 'string', 'max:100'],
             'skor_explanation' => ['nullable', 'string', 'max:1000'],
 
-            'matrix_columns' => ['required', 'array', 'min:1', 'max:6'],
+            'matrix_columns' => ['nullable', 'array', 'max:6'],
             'matrix_columns.*' => $this->textRules(true, 100),
-            'matrix_rows' => $this->listRules(),
+            'matrix_rows' => ['nullable', 'array', 'max:50'],
             'matrix_rows.*.kebijakan' => $this->textRules(),
             'matrix_rows.*.tahap' => $this->textRules(),
             'matrix_rows.*.involvement' => ['required', 'array', "size:{$columnCount}"],

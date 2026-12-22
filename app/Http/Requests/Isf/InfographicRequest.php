@@ -4,6 +4,7 @@ namespace App\Http\Requests\Isf;
 
 use App\Http\Requests\Isf\Concerns\IsfRules;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class InfographicRequest extends FormRequest
 {
@@ -16,13 +17,37 @@ class InfographicRequest extends FormRequest
     }
 
     /**
-     * Gambar diisi tetapi Alt Text kosong → pakai title sebagai Alt Text
-     * (sebelumnya ditolak validasi sehingga gambar tidak tersimpan).
+     * Gambar diisi tetapi Alt Text kosong → pakai title sebagai Alt Text.
+     * Sekaligus standarisasi nilai kategori lama ('ekonomi' → 'kebijakan', 'ruu' → 'hukum').
      */
     protected function prepareForValidation(): void
     {
+        $merge = [];
+
         if (trim((string) $this->input('image_url')) !== '' && trim((string) $this->input('image_alt')) === '') {
-            $this->merge(['image_alt' => mb_substr((string) $this->input('title'), 0, 255)]);
+            $merge['image_alt'] = mb_substr((string) $this->input('title'), 0, 255);
+        }
+
+        $rawCat = strtolower(trim((string) $this->input('category', '')));
+        $catAliases = [
+            'ekonomi' => 'kebijakan',
+            'kebijakan-publik' => 'kebijakan',
+            'ruu' => 'hukum',
+            'opini-publik' => 'opini',
+        ];
+        if (isset($catAliases[$rawCat])) {
+            $merge['category'] = $catAliases[$rawCat];
+        }
+
+        if ($this->has('issues') && is_array($this->input('issues'))) {
+            $merge['issues'] = array_values(array_unique(array_filter(array_map(
+                fn ($s) => strtolower(trim((string) $s)),
+                $this->input('issues')
+            ))));
+        }
+
+        if (! empty($merge)) {
+            $this->merge($merge);
         }
     }
 
@@ -35,6 +60,23 @@ class InfographicRequest extends FormRequest
             'published_at' => $this->dateRules(),
             'image_alt' => $this->textRules(),
             'image_url' => $this->urlRules(),
+            'thumbnail_url' => $this->urlRules(),
+            'caption' => $this->textRules(false, 500),
+            'summary_body' => ['nullable', 'string', 'max:20000'],
+            'source_name' => $this->textRules(false, 500),
+            'data_period' => $this->textRules(false, 150),
+            'methodology_note' => ['nullable', 'string', 'max:5000'],
+            'credit_team' => $this->textRules(false, 255),
+            'visual_type' => ['nullable', 'string', Rule::in(['peta-regulasi', 'data-angka', 'linimasa', 'perbandingan-kebijakan'])],
+            'issues' => ['nullable', 'array', 'max:3'],
+            'issues.*' => ['required', 'string', 'max:150'],
+            'related_article_ids' => ['nullable', 'array', 'max:20'],
+            'related_article_ids.*' => ['integer', 'exists:isf_articles,id'],
+            'related_tokoh_ids' => ['nullable', 'array', 'max:20'],
+            'related_tokoh_ids.*' => ['integer', 'exists:isf_tokohs,id'],
+            'meta_title' => $this->textRules(false, 255),
+            'meta_description' => ['nullable', 'string', 'max:1000'],
+            'mockup_data' => ['nullable', 'array'],
             'status' => $this->statusRules(),
         ];
     }

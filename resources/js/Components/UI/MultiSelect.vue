@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { IconChevronDown, IconX } from '@tabler/icons-vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { IconChevronDown, IconSearch, IconX } from '@tabler/icons-vue'
 
 const props = defineProps({
   modelValue: {
@@ -14,6 +14,14 @@ const props = defineProps({
   placeholder: {
     type: String,
     default: 'Pilih opsi...',
+  },
+  searchPlaceholder: {
+    type: String,
+    default: 'Cari pilihan...',
+  },
+  searchable: {
+    type: Boolean,
+    default: false,
   },
   id: {
     type: String,
@@ -37,6 +45,8 @@ const emit = defineEmits(['update:modelValue'])
 
 const isOpen = ref(false)
 const containerRef = ref(null)
+const searchQuery = ref('')
+const visibleCount = ref(10)
 
 const selectedValues = computed(() =>
   Array.isArray(props.modelValue) ? props.modelValue : [],
@@ -45,6 +55,44 @@ const selectedValues = computed(() =>
 const isAtLimit = computed(() =>
   Boolean(props.maxSelected && selectedValues.value.length >= props.maxSelected),
 )
+
+const filteredOptions = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return props.options
+  return props.options.filter((opt) =>
+    String(opt.label || '').toLowerCase().includes(q)
+    || String(opt.value || '').toLowerCase().includes(q),
+  )
+})
+
+const displayedOptions = computed(() =>
+  props.searchable
+    ? filteredOptions.value.slice(0, visibleCount.value)
+    : filteredOptions.value,
+)
+
+watch(isOpen, (open) => {
+  if (open) {
+    visibleCount.value = 10
+  } else {
+    searchQuery.value = ''
+  }
+})
+
+watch(searchQuery, () => {
+  visibleCount.value = 10
+})
+
+function onListScroll(e) {
+  if (!props.searchable) return
+  const el = e?.target
+  if (!el) return
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24) {
+    if (visibleCount.value < filteredOptions.value.length) {
+      visibleCount.value += 10
+    }
+  }
+}
 
 function roleLabelForValue(val) {
   const idx = selectedValues.value.indexOf(val)
@@ -154,7 +202,7 @@ onBeforeUnmount(() => {
           :key="item.value"
           class="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground border border-border"
         >
-          <span class="truncate max-w-[140px]">{{ item.label }}</span>
+          <span class="truncate max-w-[180px]">{{ item.label }}</span>
           <span
             v-if="item.roleLabel"
             :class="['text-[9px] font-semibold px-1 py-0.2 rounded border leading-none shrink-0', item.roleBadgeClass]"
@@ -183,45 +231,70 @@ onBeforeUnmount(() => {
       v-if="isOpen"
       role="listbox"
       aria-multiselectable="true"
-      class="absolute left-0 right-0 z-50 mt-1 max-h-60 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
+      class="absolute left-0 right-0 z-50 mt-1 rounded-md border border-border bg-popover text-popover-foreground shadow-md overflow-hidden"
     >
-      <div
-        v-if="options.length === 0"
-        class="px-2.5 py-2 text-xs text-muted-foreground text-center"
-      >
-        Tidak ada pilihan tersedia.
+      <div v-if="searchable" class="p-2 border-b border-border/60 bg-background/60">
+        <div class="relative">
+          <IconSearch class="h-3.5 w-3.5 text-muted-foreground absolute left-2.5 top-2 pointer-events-none" />
+          <input
+            v-model="searchQuery"
+            type="text"
+            :placeholder="searchPlaceholder"
+            @click.stop
+            class="w-full h-7 rounded border border-input bg-background pl-8 pr-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+          />
+        </div>
       </div>
-      <label
-        v-for="opt in options"
-        :key="opt.value"
-        :class="[
-          'flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs transition-colors select-none',
-          isOptionDisabled(opt.value)
-            ? 'opacity-50 cursor-not-allowed'
-            : 'cursor-pointer hover:bg-accent hover:text-accent-foreground'
-        ]"
-      >
-        <input
-          type="checkbox"
-          :checked="selectedValues.includes(opt.value)"
-          :disabled="isOptionDisabled(opt.value)"
-          @change="toggleOption(opt.value)"
-          class="h-3.5 w-3.5 shrink-0 rounded border-input text-red-600 focus:ring-red-500 disabled:cursor-not-allowed"
-        />
-        <span class="truncate font-medium">{{ opt.label }}</span>
-        <span
-          v-if="roleLabelForValue(opt.value)"
-          data-testid="multiselect-role-label"
-          :class="['ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded border leading-none shrink-0', roleBadgeClassForValue(opt.value)]"
+
+      <div class="max-h-60 overflow-y-auto p-1" @scroll="onListScroll">
+        <div
+          v-if="displayedOptions.length === 0"
+          class="px-2.5 py-2 text-xs text-muted-foreground text-center"
         >
-          {{ roleLabelForValue(opt.value) }}
-        </span>
-      </label>
-      <div
-        v-if="isAtLimit && selectionRoleLabels.length > 0"
-        class="border-t border-border/60 mt-1 px-2.5 py-1.5 text-[10px] text-muted-foreground"
-      >
-        Maksimal {{ maxSelected }} kategori dipilih ({{ selectionRoleLabels.join(' & ') }}). Hapus salah satu untuk mengganti.
+          Tidak ada pilihan tersedia.
+        </div>
+        <label
+          v-for="opt in displayedOptions"
+          :key="opt.value"
+          :class="[
+            'flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs transition-colors select-none',
+            isOptionDisabled(opt.value)
+              ? 'opacity-50 cursor-not-allowed'
+              : 'cursor-pointer hover:bg-accent hover:text-accent-foreground'
+          ]"
+        >
+          <input
+            type="checkbox"
+            :checked="selectedValues.includes(opt.value)"
+            :disabled="isOptionDisabled(opt.value)"
+            @change="toggleOption(opt.value)"
+            class="h-3.5 w-3.5 shrink-0 rounded border-input text-red-600 focus:ring-red-500 disabled:cursor-not-allowed"
+          />
+          <span class="truncate font-medium">{{ opt.label }}</span>
+          <span
+            v-if="roleLabelForValue(opt.value)"
+            data-testid="multiselect-role-label"
+            :class="['ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded border leading-none shrink-0', roleBadgeClassForValue(opt.value)]"
+          >
+            {{ roleLabelForValue(opt.value) }}
+          </span>
+        </label>
+        <div
+          v-if="searchable && visibleCount < filteredOptions.length"
+          class="px-2.5 py-1.5 text-center text-[10.5px] text-muted-foreground border-t border-border/50"
+        >
+          Gulir ke bawah untuk muat lagi ({{ filteredOptions.length - visibleCount }} tersisa)...
+        </div>
+        <div
+          v-if="isAtLimit"
+          class="border-t border-border/60 mt-1 px-2.5 py-1.5 text-[10px] text-muted-foreground"
+        >
+          {{
+            selectionRoleLabels.length > 0
+              ? `Maksimal ${maxSelected} kategori dipilih (${selectionRoleLabels.join(' & ')}). Hapus salah satu untuk mengganti.`
+              : `Maksimal ${maxSelected} pilihan tercapai. Hapus salah satu untuk mengganti.`
+          }}
+        </div>
       </div>
     </div>
   </div>

@@ -45,7 +45,7 @@ class LocalMediaStorageService
         'isf_banners' => ['image_url'],
         'isf_case_timelines' => ['gambar'],
         'isf_charts' => ['author_avatar'],
-        'isf_infographics' => ['image_url'],
+        'isf_infographics' => ['image_url', 'thumbnail_url'],
         'isf_letters' => ['image_url', 'author_avatar'],
         'isf_policy_briefs' => ['pdf_path'],
         'isf_surveys' => ['thumbnail_url', 'pdf_path'],
@@ -69,7 +69,7 @@ class LocalMediaStorageService
      *
      * @return array{url: string, filename: string, type: string, path: string}
      */
-    public static function storeOptimizedUpload(UploadedFile $file, string $type = 'image'): array
+    public static function storeOptimizedUpload(UploadedFile $file, string $type = 'image', ?string $preferredFormat = null): array
     {
         $monthPartition = now()->format('Y/m');
 
@@ -112,6 +112,21 @@ class LocalMediaStorageService
         $rawBytes = $realPath ? @file_get_contents($realPath) : false;
 
         if ($rawBytes !== false && $rawBytes !== '' && ! self::isAnimatedGif($rawBytes, $originalExt)) {
+            if ($preferredFormat === 'jpg' && $originalExt === 'jpg' && ($dimensions = @getimagesizefromstring($rawBytes)) && ($dimensions[0] ?? 0) <= self::MAX_IMAGE_WIDTH) {
+                $sizeBytes = strlen($rawBytes);
+                $filename = $baseName . '.jpg';
+                $path = $directory . '/' . $filename;
+                Storage::disk('public')->put($path, $rawBytes);
+
+                return [
+                    'url' => '/storage/' . $path,
+                    'filename' => $filename,
+                    'type' => 'image',
+                    'path' => $path,
+                    'size' => self::formatHumanSize($sizeBytes),
+                    'size_bytes' => $sizeBytes,
+                ];
+            }
             $optimized = self::optimizeRasterImageToWebp($rawBytes, $originalExt);
             if ($optimized !== null) {
                 $filename = $baseName . '.webp';

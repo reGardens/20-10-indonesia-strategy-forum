@@ -14,7 +14,7 @@ class InfographicController extends CmsResourceController
 {
     protected string $model = Infographic::class;
 
-    protected array $listColumns = ['id', 'slug', 'title', 'category', 'image_url', 'image_alt', 'published_at', 'status', 'updated_at'];
+    protected array $listColumns = ['id', 'slug', 'title', 'category', 'visual_type', 'credit_team', 'image_url', 'thumbnail_url', 'image_alt', 'published_at', 'status', 'updated_at'];
 
     protected array $searchColumns = ['title', 'slug'];
 

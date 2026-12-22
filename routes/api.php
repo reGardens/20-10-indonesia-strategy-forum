@@ -29,6 +29,8 @@ use App\Http\Controllers\Api\Isf\Cms\LetterController;
 use App\Http\Controllers\Api\Isf\Cms\SurveyController;
 use App\Http\Controllers\Api\Isf\Cms\SettingController;
 use App\Http\Controllers\Api\Isf\Cms\SlugCheckController;
+use App\Http\Controllers\Api\Isf\Cms\SosokIssueController;
+use App\Http\Controllers\Api\Isf\Cms\SosokPolicyController;
 use App\Http\Controllers\Api\Isf\Cms\TokohController;
 use App\Http\Controllers\Api\Isf\Cms\TagController;
 use App\Http\Controllers\Api\Isf\MemberInteractionController;
@@ -211,6 +213,18 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:kategori_sosok')->name('kategori-lembaga.usage');
     Route::apiResource('kategori-lembaga', KategoriLembagaController::class)
         ->parameters(['kategori-lembaga' => 'kategoriLembaga'])->middleware('feature:kategori_sosok');
+    Route::post('isu-sosok/reorder', [SosokIssueController::class, 'reorder'])
+        ->middleware('feature:isu_sosok')->name('isu-sosok.reorder');
+    Route::get('isu-sosok/{isuSosok}/usage', [SosokIssueController::class, 'usage'])
+        ->middleware('feature:isu_sosok')->name('isu-sosok.usage');
+    Route::apiResource('isu-sosok', SosokIssueController::class)
+        ->parameters(['isu-sosok' => 'isuSosok'])->middleware('feature:isu_sosok');
+    Route::post('kebijakan-sosok/reorder', [SosokPolicyController::class, 'reorder'])
+        ->middleware('feature:kebijakan_sosok')->name('kebijakan-sosok.reorder');
+    Route::get('kebijakan-sosok/{kebijakanSosok}/usage', [SosokPolicyController::class, 'usage'])
+        ->middleware('feature:kebijakan_sosok')->name('kebijakan-sosok.usage');
+    Route::apiResource('kebijakan-sosok', SosokPolicyController::class)
+        ->parameters(['kebijakan-sosok' => 'kebijakanSosok'])->middleware('feature:kebijakan_sosok');
     Route::post('data-grafik/reorder', [ChartController::class, 'reorder'])
         ->middleware('feature:data_grafik')->name('data-grafik.reorder');
     Route::apiResource('data-grafik', ChartController::class)
@@ -341,6 +355,8 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
     // Category & Tag options for dropdown pickers across CMS modules
     Route::get('/options/categories', [CategoryController::class, 'options'])->name('options.categories');
     Route::get('/options/tags', [TagController::class, 'options'])->name('options.tags');
+    Route::get('/options/isu-sosok', [SosokIssueController::class, 'options'])->name('options.isu-sosok');
+    Route::get('/options/kebijakan-sosok', [SosokPolicyController::class, 'options'])->name('options.kebijakan-sosok');
     Route::get('/slug-check', SlugCheckController::class)->name('slug-check');
 
     // Diagnostic cache heal restricted to authenticated super-admin
