@@ -32,7 +32,7 @@ const props = defineProps({
 });
 
 const currentPage = useCmsPagination()
-const perPage = ref(10);
+const perPage = ref(20);
 
 const paginatedRoles = computed(() => {
     const start = (currentPage.value - 1) * perPage.value;

@@ -5,6 +5,7 @@ import { ref, onMounted } from "vue";
 import { Head, Link } from "@inertiajs/vue3";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import { cmsResources } from "@/api/services/isfCmsService";
+import { formatCmsDate } from "@/Utils/formatters";
 import {
     confirmDelete,
     alertSuccess,
@@ -33,8 +34,8 @@ defineOptions({ layout: CmsLayout });
 const { canCreate, canEdit, canDelete } = useFeaturePermission("email_briefing");
 
 const items = ref([]);
-const perPage = ref(10);
-const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 10 });
+const perPage = ref(20);
+const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 20 });
 const loading = ref(true);
 const errorMsg = ref("");
 
@@ -106,12 +107,7 @@ async function handleDelete(item) {
 }
 
 function formatDate(val) {
-    if (!val) return "-";
-    return new Date(val).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-    });
+    return formatCmsDate(val);
 }
 
 onMounted(() => {

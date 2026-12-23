@@ -76,9 +76,9 @@ abstract class CmsResourceController extends Controller
             $query->orderBy($column, $direction);
         }
 
-        $perPage = (int) $request->query('per_page', 10);
+        $perPage = (int) $request->query('per_page', 20);
         if ($perPage < 1 || $perPage > 500) {
-            $perPage = 10;
+            $perPage = 20;
         }
 
         return response()->json(array_merge(

@@ -19,6 +19,7 @@ import {
     ArtikelSkeleton,
     FactBlock,
     ImagePlaceholder,
+    IsfInsightSlider,
     IsfLink,
     IsfShareBar,
     SectionHeading,
@@ -290,6 +291,22 @@ watch(
                             >
                                 Naskah lengkap artikel ini belum tersedia.
                             </p>
+
+                            <!-- ISF Insight terkait artikel (kondisional satu arah via article_id) -->
+                            <div
+                                v-if="article.insight"
+                                data-testid="artikel-insight"
+                                class="mt-6 pt-5 border-t border-neutral-200"
+                            >
+                                <IsfInsightSlider
+                                    :insights="[article.insight]"
+                                    :hide-description="false"
+                                    :hide-title-link="true"
+                                    :hide-read-more-link="true"
+                                    :hide-footer-link="true"
+                                    cell-pad="px-0"
+                                />
+                            </div>
 
                             <!-- Tags Artikel -->
                             <div

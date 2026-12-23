@@ -5,9 +5,10 @@ namespace App\Models\Isf;
 use App\Models\Concerns\CleansUpLocalMedia;
 use App\Models\Concerns\HasPublishStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Data Grafik — bar chart dataset (SimpleBarChart.vue).
+ * Data Grafik — ISF Insight bar chart dataset.
  */
 class Chart extends Model
 {
@@ -21,6 +22,8 @@ class Chart extends Model
     protected $fillable = [
         'title',
         'description',
+        'source_type',
+        'article_id',
         'author_name',
         'author_role',
         'author_avatar',
@@ -30,6 +33,7 @@ class Chart extends Model
         'source_title',
         'source_url',
         'is_beranda',
+        'is_sample',
         'sector',
         'order',
         'status',
@@ -40,15 +44,28 @@ class Chart extends Model
         return [
             'data' => 'array',
             'is_beranda' => 'boolean',
+            'is_sample' => 'boolean',
+            'article_id' => 'integer',
+            'order' => 'integer',
         ];
     }
 
+    public function article(): BelongsTo
+    {
+        return $this->belongsTo(Article::class, 'article_id');
+    }
+
     /**
-     * The published Beranda chart (latest updated flagged one).
+     * The primary published Beranda chart (non-sample, ordered 1-based).
      */
     public static function currentBeranda(): ?self
     {
-        return static::query()->terbit()->where('is_beranda', true)
-            ->orderByDesc('updated_at')->orderByDesc('id')->first();
+        return static::query()->terbit()
+            ->where('is_sample', false)
+            ->where('is_beranda', true)
+            ->orderBy('order')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->first();
     }
 }

@@ -28,6 +28,55 @@ export function formatDate(date) {
   })
 }
 
+const ID_SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des']
+
+/**
+ * Formats a date consistently for CMS tables in Bahasa Indonesia short format.
+ * Example: "23 Des 2026"
+ *
+ * @param {string|Date} date - The date to format
+ * @returns {string} Formatted short date string, or "-" if missing
+ */
+export function formatCmsDate(date) {
+  if (date === null || date === undefined) return '-'
+  const raw = String(date).trim()
+  if (!raw || raw === '-') return '-'
+
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  let d = null
+  if (isoMatch) {
+    d = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]))
+  } else {
+    const monthMap = {
+      januari: 0, jan: 0, january: 0,
+      februari: 1, feb: 1, february: 1,
+      maret: 2, mar: 2, march: 2,
+      april: 3, apr: 3,
+      mei: 4, may: 4,
+      juni: 5, jun: 5, june: 5,
+      juli: 6, jul: 6, july: 6,
+      agustus: 7, agt: 7, agu: 7, aug: 7, august: 7,
+      september: 8, sep: 8, sept: 8,
+      oktober: 9, okt: 9, oct: 9, october: 9,
+      november: 10, nov: 10,
+      desember: 11, des: 11, dec: 11, december: 11,
+    }
+    const textMatch = raw.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/)
+    if (textMatch) {
+      const mIdx = monthMap[textMatch[2].toLowerCase()]
+      if (mIdx !== undefined) {
+        d = new Date(Number(textMatch[3]), mIdx, Number(textMatch[1]))
+      }
+    }
+    if (!d) {
+      d = date instanceof Date ? date : new Date(raw)
+    }
+  }
+
+  if (!d || Number.isNaN(d.getTime())) return raw
+  return `${d.getDate()} ${ID_SHORT_MONTHS[d.getMonth()]} ${d.getFullYear()}`
+}
+
 /**
  * Formats a time string for display.
  * Example: "08:00 WIB"

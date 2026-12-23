@@ -45,6 +45,10 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    hoverZoom: {
+        type: Boolean,
+        default: true,
+    },
     class: {
         type: String,
         default: "",
@@ -70,12 +74,34 @@ const ASPECTS = {
     reel: "aspect-[9/16]",
 };
 
-// Wrapper selalu block + w-full + max-w-full + overflow-hidden agar gambar tidak
-// pernah melebihi lebar kontainernya (penyebab overflow di layar sempit/PWA).
+const MOTION_CLASS_RE = /(?:^|:)(?:scale-|transition|duration-|ease-)/;
+
+const splitClasses = computed(() => {
+    const tokens = String(props.class || "")
+        .split(/\s+/)
+        .filter(Boolean);
+    const wrapper = [];
+    const img = [];
+    for (const token of tokens) {
+        if (MOTION_CLASS_RE.test(token)) {
+            img.push(token);
+        } else {
+            wrapper.push(token);
+        }
+    }
+    return {
+        wrapper: wrapper.join(" "),
+        img: img.join(" "),
+    };
+});
+
+// Wrapper selalu block + w-full + max-w-full + overflow-hidden + aspect box agar gambar
+// mengisi penuh tanpa selisih background dan scale hover selalu ter-klip di dalam parent.
 const wrapperClasses = computed(() =>
     cn(
-        "isf-image-placeholder block w-full max-w-full overflow-hidden",
-        props.class,
+        "isf-image-placeholder relative block w-full max-w-full overflow-hidden",
+        props.fill ? "h-full" : ASPECTS[props.aspect] || ASPECTS.video,
+        splitClasses.value.wrapper,
     ),
 );
 
@@ -89,8 +115,9 @@ const boxClasses = computed(() =>
 
 const imageClasses = computed(() =>
     cn(
-        "block h-full w-full max-w-full bg-neutral-200 object-cover",
+        "block h-full w-full max-w-full object-cover transition-transform duration-500 ease-out",
         props.fill ? "" : ASPECTS[props.aspect] || ASPECTS.video,
+        splitClasses.value.img || (props.hoverZoom ? "group-hover:scale-105" : ""),
     ),
 );
 </script>

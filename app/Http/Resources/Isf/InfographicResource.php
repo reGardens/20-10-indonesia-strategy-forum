@@ -17,6 +17,7 @@ class InfographicResource extends JsonResource
         $cardImage = $this->thumbnail_url ?: $this->image_url;
 
         return [
+            'id' => (int) $this->id,
             'slug' => $this->slug,
             'to' => $this->publicUrl(),
             'title' => $this->title,
@@ -31,12 +32,15 @@ class InfographicResource extends JsonResource
             'sourceName' => $this->source_name,
             'dataPeriod' => $this->data_period,
             'methodologyNote' => $this->methodology_note,
-            'creditTeam' => $this->credit_team ?: 'Tim Data & Riset ISF',
+            'creditTeam' => $this->credit_team ?: 'Tim Editorial ISF',
+            'curatorName' => $this->curator_name ?? '',
             'visualType' => $this->visual_type,
             'issues' => $this->issues ?? [],
             'metaTitle' => $this->meta_title,
             'metaDescription' => $this->meta_description,
             'mockupData' => $this->mockup_data,
+            'showInBeranda' => (bool) $this->show_in_beranda,
+            'berandaOrder' => $this->beranda_order ? (int) $this->beranda_order : null,
         ];
     }
 }

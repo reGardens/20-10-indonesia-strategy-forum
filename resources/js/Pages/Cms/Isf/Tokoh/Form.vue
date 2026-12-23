@@ -384,7 +384,7 @@ const policiesModel = computed({
               aspect-class="aspect-[4/5] max-w-[260px]"
               placeholder="https://..."
               preview-label="Pratinjau Foto Profil (4:5)"
-              hint="Cropper interaktif rasio terkunci 4:5 (output min. 800×1000 px, WebP/JPG), dilengkapi zoom/pan manual dan pengaturan focal point agar kepala/peci tidak terpotong."
+              hint="Cropper interaktif rasio terkunci 4:5 (output min. 800×1000 px, WebP/JPG), dilengkapi zoom/pan manual dan pengaturan focal point agar bagian kepala tidak terpotong."
             />
             <p v-if="err('photo_url')" class="text-xs text-red-500 font-medium">{{ err('photo_url') }}</p>
           </div>

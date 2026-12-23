@@ -258,7 +258,7 @@ describe("SimpanSuka, Edit Profile isolation, Tabs jitter, and URL tab persisten
         expect(mockSimpanSukaList).toHaveBeenCalledWith(
             expect.objectContaining({
                 view: "content",
-                per_page: 10,
+                per_page: 20,
                 page: 1,
                 sort: "most_total",
             }),
@@ -296,7 +296,7 @@ describe("SimpanSuka, Edit Profile isolation, Tabs jitter, and URL tab persisten
         expect(mockSimpanSukaList).toHaveBeenLastCalledWith(
             expect.objectContaining({
                 view: "content",
-                per_page: 10,
+                per_page: 20,
                 page: 2,
             }),
         );

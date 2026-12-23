@@ -24,7 +24,7 @@ class ArticleController extends CmsResourceController
 
     protected array $listColumns = [
         'id', 'user_id', 'slug', 'title', 'category', 'subcategory', 'image_url', 'published_at',
-        'is_hero', 'show_in_terkini', 'show_in_running_text', 'running_text_order',
+        'is_hero', 'hero_order', 'show_in_terkini', 'show_in_running_text', 'running_text_order',
         'show_in_top_rank', 'top_rank_order', 'is_popular', 'status', 'is_by_member', 'updated_at',
     ];
 
@@ -84,6 +84,7 @@ class ArticleController extends CmsResourceController
     public function index(\Illuminate\Http\Request $request): JsonResponse
     {
         $this->syncRejectedLetters();
+        $this->resequenceTopNews();
         $this->resequenceRunningTexts();
         $this->resequenceTopRanks();
 
@@ -163,19 +164,19 @@ class ArticleController extends CmsResourceController
 
         $liveId = $this->liveId();
         if (! $this->isOnlyMember($request->user())) {
-            // Prioritaskan artikel dengan priority (Tayang Hero, Running Text, Top Artikel) di baris teratas tabel
-            $heroClause = ($this->liveFirst && $liveId) ? 'WHEN id = ' . (int) $liveId . ' THEN 0' : '';
+            // Prioritaskan artikel dengan priority (Top News 1-3, Running Text, Top Artikel) di baris teratas tabel
             $query->orderByRaw("
                 CASE
-                    {$heroClause}
+                    WHEN is_hero = 1 THEN 0
                     WHEN show_in_running_text = 1 THEN 1
                     WHEN show_in_top_rank = 1 THEN 2
                     ELSE 3
                 END ASC
             ")->orderByRaw("
                 CASE
-                    WHEN show_in_running_text = 1 THEN running_text_order
-                    WHEN show_in_top_rank = 1 THEN top_rank_order
+                    WHEN is_hero = 1 THEN COALESCE(hero_order, 99)
+                    WHEN show_in_running_text = 1 THEN COALESCE(running_text_order, 999)
+                    WHEN show_in_top_rank = 1 THEN COALESCE(top_rank_order, 999)
                     ELSE 999
                 END ASC
             ");
@@ -194,6 +195,7 @@ class ArticleController extends CmsResourceController
             $query->paginate($perPage)->withQueryString()->toArray(),
             [
                 'live_id' => $liveId,
+                'top_news_count' => Article::where('is_hero', true)->count(),
                 'running_text_count' => Article::where('show_in_running_text', true)->count(),
                 'top_rank_count' => Article::where('show_in_top_rank', true)->count(),
             ],
@@ -477,6 +479,7 @@ class ArticleController extends CmsResourceController
             $data['is_by_member'] = true;
             $data['status'] = 'draf';
             $data['is_hero'] = false;
+            $data['hero_order'] = null;
             $data['show_in_terkini'] = false;
             $data['show_in_running_text'] = false;
             $data['running_text_order'] = null;
@@ -574,6 +577,7 @@ class ArticleController extends CmsResourceController
             }
         }
 
+        $this->resequenceTopNews();
         $this->resequenceRunningTexts();
         $this->resequenceTopRanks();
 
@@ -623,8 +627,14 @@ class ArticleController extends CmsResourceController
             : null;
         unset($data['send_push_notification'], $data['related_tokoh_ids'], $data['tag_ids'], $data['new_tags']);
 
+        if ($newStatus === 'ditolak' && $article->is_hero) {
+            $data['is_hero'] = false;
+            $data['hero_order'] = null;
+        }
+
         $res = $this->updateModel($article, $data);
         $articleWasChanged = $article->wasChanged();
+        $this->resequenceTopNews();
         $this->resequenceRunningTexts();
         $this->resequenceTopRanks();
 
@@ -700,29 +710,159 @@ class ArticleController extends CmsResourceController
     public function setHero(\Illuminate\Http\Request $request, Article $article): JsonResponse
     {
         if ($this->isOnlyMember($request->user())) {
-            abort(403, 'Hanya tim redaksi yang berwenang menetapkan artikel hero.');
+            abort(403, 'Hanya tim redaksi yang berwenang menetapkan artikel Top News.');
         }
 
-        if ($article->status === 'ditolak') {
+        $action = $request->input('action');
+        $order = $request->input('order');
+
+        if ($action !== 'off' && $article->status === 'ditolak') {
             return response()->json([
-                'message' => 'Artikel yang berstatus ditolak tidak dapat ditayangkan sebagai Hero Beranda.',
+                'success' => false,
+                'message' => 'Artikel yang berstatus ditolak tidak dapat ditayangkan sebagai Top News Beranda.',
             ], 422);
         }
 
-        Article::query()->where('id', '!=', $article->id)->update(['is_hero' => false]);
+        if ($action === 'off') {
+            $article->update([
+                'is_hero' => false,
+                'hero_order' => null,
+            ]);
+            $this->resequenceTopNews();
+            IsfCacheService::clearBeranda();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Artikel berhasil dilepas dari Top News Beranda.',
+                'live_id' => $this->liveId(),
+                'top_news_count' => Article::where('is_hero', true)->count(),
+                'data' => $article->fresh(),
+            ]);
+        }
+
+        if ($order !== null) {
+            if (! $article->is_hero && Article::where('is_hero', true)->count() >= 3) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Maksimal 3 Top News. Harap nonaktifkan salah satu yang dipilih terlebih dahulu.',
+                ], 422);
+            }
+
+            $targetOrder = max(1, min(3, (int) $order));
+            $oldOrder = $article->hero_order;
+
+            if ($oldOrder && $oldOrder !== $targetOrder) {
+                if ($targetOrder < $oldOrder) {
+                    Article::where('id', '!=', $article->id)
+                        ->where('is_hero', true)
+                        ->whereBetween('hero_order', [$targetOrder, $oldOrder - 1])
+                        ->increment('hero_order');
+                } else {
+                    Article::where('id', '!=', $article->id)
+                        ->where('is_hero', true)
+                        ->whereBetween('hero_order', [$oldOrder + 1, $targetOrder])
+                        ->decrement('hero_order');
+                }
+            } elseif (! $article->is_hero) {
+                Article::where('id', '!=', $article->id)
+                    ->where('is_hero', true)
+                    ->where('hero_order', '>=', $targetOrder)
+                    ->increment('hero_order');
+            }
+
+            $article->update([
+                'is_hero' => true,
+                'hero_order' => $targetOrder,
+                'status' => 'terbit',
+                'published_at' => $article->published_at ?? now()->format('Y-m-d'),
+            ]);
+            $this->resequenceTopNews();
+            IsfCacheService::clearBeranda();
+
+            $fresh = $article->fresh();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Urutan Top News berhasil diubah ke Top News {$fresh->hero_order}.",
+                'live_id' => $this->liveId(),
+                'top_news_count' => Article::where('is_hero', true)->count(),
+                'data' => $fresh,
+            ]);
+        }
+
+        if ($article->is_hero) {
+            $article->update([
+                'is_hero' => false,
+                'hero_order' => null,
+            ]);
+            $this->resequenceTopNews();
+            IsfCacheService::clearBeranda();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Artikel berhasil dilepas dari Top News Beranda.',
+                'live_id' => $this->liveId(),
+                'top_news_count' => Article::where('is_hero', true)->count(),
+                'data' => $article->fresh(),
+            ]);
+        }
+
+        $currentCount = Article::where('is_hero', true)->count();
+        if ($currentCount >= 3) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Maksimal 3 Top News. Harap nonaktifkan salah satu yang dipilih terlebih dahulu.',
+            ], 422);
+        }
+
         $article->update([
             'is_hero' => true,
+            'hero_order' => $currentCount + 1,
             'status' => 'terbit',
-            'published_at' => now()->format('Y-m-d'),
+            'published_at' => $article->published_at ?? now()->format('Y-m-d'),
         ]);
-
+        $this->resequenceTopNews();
         IsfCacheService::clearBeranda();
 
+        $fresh = $article->fresh();
+
         return response()->json([
-            'message' => 'Artikel berhasil ditayangkan sebagai Hero Beranda.',
-            'live_id' => $article->id,
-            'data' => $article->fresh(),
+            'success' => true,
+            'message' => "Artikel berhasil ditambahkan ke Top News {$fresh->hero_order}.",
+            'live_id' => $this->liveId(),
+            'top_news_count' => Article::where('is_hero', true)->count(),
+            'data' => $fresh,
         ]);
+    }
+
+    /**
+     * Resequence Top News order sequentially (1..N, max 3) without any gaps.
+     */
+    protected function resequenceTopNews(): void
+    {
+        ActivityLogService::withoutLogging(function () {
+            $articles = Article::where('is_hero', true)
+                ->orderByRaw('CASE WHEN hero_order IS NULL THEN 99 ELSE hero_order END ASC')
+                ->orderByDesc('updated_at')
+                ->orderByDesc('created_at')
+                ->orderBy('id', 'asc')
+                ->get();
+
+            $index = 1;
+            foreach ($articles as $art) {
+                if ($index > 3) {
+                    $art->update([
+                        'is_hero' => false,
+                        'hero_order' => null,
+                    ]);
+                } else {
+                    if ($art->hero_order !== $index) {
+                        $art->update(['hero_order' => $index]);
+                    }
+                    $index++;
+                }
+            }
+        });
     }
 
     /**
@@ -1007,6 +1147,7 @@ class ArticleController extends CmsResourceController
             abort(403, 'Anda tidak memiliki hak untuk menghapus artikel ini.');
         }
 
+        $wasHero = (bool) $article->is_hero;
         $wasRunningText = (bool) $article->show_in_running_text;
         $wasTopRank = (bool) $article->show_in_top_rank;
         $slug = $article->slug;
@@ -1020,6 +1161,9 @@ class ArticleController extends CmsResourceController
             ActivityLogService::withoutLogging(fn () => Letter::where('slug', $slug)->delete());
         }
 
+        if ($wasHero) {
+            $this->resequenceTopNews();
+        }
         if ($wasRunningText) {
             $this->resequenceRunningTexts();
         }
@@ -1058,9 +1202,13 @@ class ArticleController extends CmsResourceController
         }
 
         if ($validated['action'] === 'delete') {
+            $wasHero = false;
             $wasRunningText = false;
             $wasTopRank = false;
             foreach ($items as $article) {
+                if ($article->is_hero) {
+                    $wasHero = true;
+                }
                 if ($article->show_in_running_text) {
                     $wasRunningText = true;
                 }
@@ -1074,6 +1222,9 @@ class ArticleController extends CmsResourceController
                 if ($isByMember && $slug) {
                     Letter::where('slug', $slug)->delete();
                 }
+            }
+            if ($wasHero) {
+                $this->resequenceTopNews();
             }
             if ($wasRunningText) {
                 $this->resequenceRunningTexts();

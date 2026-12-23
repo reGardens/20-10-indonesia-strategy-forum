@@ -22,7 +22,7 @@ const props = defineProps({
     },
     perPage: {
         type: Number,
-        default: 10,
+        default: 20,
     },
     total: {
         type: Number,
@@ -30,7 +30,7 @@ const props = defineProps({
     },
     perPageOptions: {
         type: Array,
-        default: () => [10, 25, 50, 75, 100],
+        default: () => [10, 20, 25, 50, 75, 100],
     },
     items: {
         type: Array,
@@ -50,7 +50,7 @@ const emit = defineEmits([
 ]);
 
 const activePage = ref(props.currentPage || 1);
-const activePerPage = ref(props.perPage || 10);
+const activePerPage = ref(props.perPage || 20);
 
 watch(
     () => props.currentPage,

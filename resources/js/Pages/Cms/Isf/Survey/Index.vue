@@ -6,6 +6,7 @@ import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
+import { formatCmsDate } from '@/Utils/formatters'
 import { alertSuccess, alertError, confirmDelete, confirmAction } from '@/Composables/useAlert'
 import CmsBatchToolbar from '@/Pages/Cms/components/shared/CmsBatchToolbar.vue'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
@@ -38,7 +39,7 @@ const topicFilter = ref('')
 const regionFilter = ref('')
 const statusFilter = ref('')
 const currentPage = useCmsPagination()
-const perPage = ref(10)
+const perPage = ref(20)
 let searchTimeout = null
 
 const {
@@ -193,16 +194,7 @@ async function handleBatchDelete() {
 }
 
 function formatDate(val) {
-  if (!val) return '-'
-  try {
-    return new Intl.DateTimeFormat('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    }).format(new Date(val))
-  } catch {
-    return val
-  }
+  return formatCmsDate(val)
 }
 
 onMounted(() => {

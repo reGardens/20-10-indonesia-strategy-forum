@@ -314,6 +314,43 @@ describe('ISF Ads Unit Tests (Issue #38)', () => {
             // Tombol X belum muncul
             expect(document.body.querySelector('[data-testid="ad-popup-close-button-bottom"]')).toBeNull();
         });
+
+        it('mengunci scroll halaman belakang dan memberi efek blur kaca saat modal tampil serta menaruh tombol Lewati Iklan di luar frame video YouTube', async () => {
+            document.documentElement.style.overflow = '';
+            document.body.style.overflow = '';
+
+            await renderComponent(IsfAdPopupModal, {
+                ad: {
+                    type: 'video',
+                    title: 'Iklan Video Uji Blur & Scroll Lock',
+                    videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+                    targetUrl: 'https://example.com',
+                    isSkippable: true,
+                    skipDelaySeconds: 0,
+                    status: 'terbit',
+                    isActive: true,
+                },
+                forcePreview: true,
+            });
+
+            const modal = document.body.querySelector('[data-testid="ad-popup-modal"]');
+            expect(modal.className).toContain('backdrop-blur-2xl');
+            expect(modal.className).toContain('overscroll-contain');
+            expect(document.documentElement.style.overflow).toBe('hidden');
+            expect(document.body.style.overflow).toBe('hidden');
+
+            // Tombol skip berada di luar container .aspect-video agar tidak menumpuk UI YouTube
+            const videoWrapper = document.body.querySelector('[data-testid="ad-popup-video-content"] .aspect-video');
+            expect(videoWrapper.querySelector('[data-testid="ad-popup-skip-button"]')).toBeNull();
+            const skipBtn = document.body.querySelector('[data-testid="ad-popup-skip-button"]');
+            expect(skipBtn).not.toBeNull();
+
+            // Menutup modal mengembalikan scroll halaman
+            skipBtn.click();
+            await nextTick();
+            expect(document.documentElement.style.overflow).toBe('');
+            expect(document.body.style.overflow).toBe('');
+        });
     });
 
     describe('CMS Kelola Iklan — tabel isf_ads: 2 tab, status, statistik & toggle Aktif/Dijeda', () => {

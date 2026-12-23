@@ -37,6 +37,14 @@ const processing = ref(false)
 const errorMsg = ref('')
 const loadFailed = ref(false)
 const focal = ref(normalizeFocalPoint(props.focalPoint))
+const croppedPreviewUrl = ref('')
+
+const simPreviewSrc = computed(() => {
+  if (!props.focalOnly && croppedPreviewUrl.value) {
+    return croppedPreviewUrl.value
+  }
+  return props.imageSrc
+})
 
 const coverScale = computed(() => {
   if (!naturalW.value || !naturalH.value) return 1
@@ -65,6 +73,7 @@ watch(
       zoom.value = 1
       panX.value = 0
       panY.value = 0
+      croppedPreviewUrl.value = ''
       focal.value = normalizeFocalPoint(props.focalPoint)
     }
   }
@@ -179,8 +188,9 @@ function renderLivePreview() {
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   try {
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
+    croppedPreviewUrl.value = canvas.toDataURL('image/jpeg', 0.72)
   } catch {
-    // External CORS URL preview fallback handled by CSS preview
+    croppedPreviewUrl.value = ''
   }
 }
 
@@ -278,8 +288,8 @@ onBeforeUnmount(stopDrag)
     @update:open="emit('update:open', $event)"
     :title="focalOnly ? 'Atur Focal Point Foto Sosok' : 'Crop & Atur Focal Point Foto Profil (4:5)'"
     :description="focalOnly
-      ? 'Klik area wajah atau peci pada foto agar potongan thumbnail tabel dan kartu tidak terpotong.'
-      : 'Sesuaikan bingkai 4:5 (min. 800×1000 px) dan klik titik wajah/peci pada pratinjau agar thumbnail grid dan tabel tidak terpotong.'"
+      ? 'Klik area wajah atau bagian atas kepala pada foto agar potongan thumbnail tabel dan kartu tidak terpotong.'
+      : 'Sesuaikan bingkai 4:5 (min. 800×1000 px) dan klik titik wajah pada pratinjau agar thumbnail grid dan tabel tidak terpotong.'"
     :content-class="focalOnly ? 'max-w-2xl w-[95vw]' : 'max-w-4xl w-[95vw]'"
   >
     <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start min-w-0 py-1">
@@ -315,7 +325,7 @@ onBeforeUnmount(stopDrag)
             :style="{ left: `${focal.x}%`, top: `${focal.y}%` }"
           ></span>
 
-          <!-- Rule of thirds + Garis bantu aman kepala/peci -->
+          <!-- Rule of thirds + Garis bantu area aman kepala -->
           <div class="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
             <div v-for="n in 9" :key="n" class="border border-white/15"></div>
           </div>
@@ -324,7 +334,7 @@ onBeforeUnmount(stopDrag)
             style="top: 16%"
           >
             <span class="bg-black/60 text-amber-300 text-[9px] font-semibold px-1 rounded -mt-2.5">
-              Area Aman Kepala / Peci
+              Area Aman Kepala
             </span>
           </div>
         </div>
@@ -376,7 +386,7 @@ onBeforeUnmount(stopDrag)
           <div class="flex flex-col sm:flex-row items-start gap-4">
             <!-- Preview Hasil Crop 4:5 (hanya saat mode crop; saat focalOnly, frame kiri sudah interaktif) -->
             <div v-if="!focalOnly" class="space-y-1.5 shrink-0">
-              <div class="text-[10.5px] font-medium text-muted-foreground">Klik titik wajah / peci:</div>
+              <div class="text-[10.5px] font-medium text-muted-foreground">Klik titik wajah:</div>
               <div
                 @click="onFocalPadClick"
                 title="Klik untuk memindahkan titik fokus (focal point)"
@@ -398,42 +408,63 @@ onBeforeUnmount(stopDrag)
               </div>
             </div>
 
-            <!-- Simulasi Thumbnail Tabel / Card Grid -->
+            <!-- Simulasi Thumbnail Tabel / Card Sosok / Detail -->
             <div class="space-y-3 flex-1 min-w-0 w-full">
               <div class="space-y-1.5">
-                <div class="text-[10.5px] font-medium text-muted-foreground">Simulasi Thumbnail Grid &amp; Tabel:</div>
-                <div class="flex items-end gap-4">
+                <div class="text-[10.5px] font-medium text-muted-foreground">Simulasi Card Sosok, Detail &amp; Tabel:</div>
+                <div class="flex flex-wrap items-end gap-3.5">
                   <div class="space-y-1 text-center">
-                    <div class="w-14 aspect-[4/5] rounded overflow-hidden border border-border bg-muted mx-auto">
+                    <div class="relative w-14 aspect-[4/5] rounded overflow-hidden border border-border bg-muted mx-auto">
                       <img
-                        v-if="imageSrc"
-                        :src="imageSrc"
-                        alt="Thumb 4:5"
-                        class="w-full h-full object-cover"
+                        v-if="simPreviewSrc"
+                        :src="simPreviewSrc"
+                        alt="Tabel 4:5"
+                        class="absolute inset-0 w-full h-full object-cover"
                         :style="{ objectPosition: `${focal.x}% ${focal.y}%` }"
                       />
                     </div>
                     <span class="text-[10px] text-muted-foreground block">Tabel 4:5</span>
                   </div>
                   <div class="space-y-1 text-center">
-                    <div class="w-16 aspect-[4/5] rounded overflow-hidden border border-border bg-muted mx-auto">
+                    <div class="w-14 rounded overflow-hidden border border-border bg-background mx-auto shadow-2xs">
+                      <div class="relative w-full aspect-square bg-muted overflow-hidden">
+                        <img
+                          v-if="simPreviewSrc"
+                          :src="simPreviewSrc"
+                          alt="Card Sosok 1:1"
+                          class="absolute inset-0 w-full h-full object-cover"
+                          :style="{ objectPosition: `${focal.x}% ${focal.y}%` }"
+                        />
+                        <span class="absolute top-0.5 left-0.5 rounded bg-white/90 px-1 py-0.2 text-[5.5px] font-bold uppercase text-neutral-900">
+                          Sosok
+                        </span>
+                      </div>
+                      <div class="px-1 py-0.5 space-y-0.5 bg-card">
+                        <div class="h-0.5 w-4/5 rounded bg-foreground/70"></div>
+                        <div class="h-0.5 w-3/5 rounded bg-muted-foreground/40"></div>
+                      </div>
+                    </div>
+                    <span class="text-[10px] font-medium text-foreground block">Card Sosok</span>
+                  </div>
+                  <div class="space-y-1 text-center">
+                    <div class="relative w-14 aspect-[4/5] rounded overflow-hidden border border-border bg-muted mx-auto">
                       <img
-                        v-if="imageSrc"
-                        :src="imageSrc"
-                        alt="Kartu 4:5"
-                        class="w-full h-full object-cover"
+                        v-if="simPreviewSrc"
+                        :src="simPreviewSrc"
+                        alt="Detail 4:5"
+                        class="absolute inset-0 w-full h-full object-cover"
                         :style="{ objectPosition: `${focal.x}% ${focal.y}%` }"
                       />
                     </div>
-                    <span class="text-[10px] text-muted-foreground block">Kartu 4:5</span>
+                    <span class="text-[10px] text-muted-foreground block">Detail 4:5</span>
                   </div>
                   <div class="space-y-1 text-center">
-                    <div class="w-12 h-12 rounded-md overflow-hidden border border-border bg-muted mx-auto">
+                    <div class="relative w-14 aspect-square rounded-md overflow-hidden border border-border bg-muted mx-auto">
                       <img
-                        v-if="imageSrc"
-                        :src="imageSrc"
+                        v-if="simPreviewSrc"
+                        :src="simPreviewSrc"
                         alt="Thumb 1:1"
-                        class="w-full h-full object-cover"
+                        class="absolute inset-0 w-full h-full object-cover"
                         :style="{ objectPosition: `${focal.x}% ${focal.y}%` }"
                       />
                     </div>
@@ -450,7 +481,7 @@ onBeforeUnmount(stopDrag)
                     @click="setFocalPreset(50, 18)"
                     class="px-2.5 py-1 rounded border border-border bg-background hover:bg-accent text-[10.5px] font-medium cursor-pointer"
                   >
-                    Atas-Tengah (Peci)
+                    Atas-Tengah (Kepala)
                   </button>
                   <button
                     type="button"

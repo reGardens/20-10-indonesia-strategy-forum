@@ -71,6 +71,7 @@ const marqueeDuration = computed(() => {
     return `${Math.max(10, Math.round(totalChars * 0.1))}s`;
 });
 const hero = computed(() => data.value?.hero);
+const topNewsSecondary = computed(() => (data.value?.topNews || []).slice(1, 3));
 const chart = computed(() => data.value?.chart);
 const terkini = computed(() => data.value?.terkini || []);
 const sections = computed(() => data.value?.sections || {});
@@ -140,7 +141,7 @@ const allMediaSorotan = computed(() => {
             mediaUrl: "https://www.youtube.com/watch?v=ScMzIvxBSi4",
             category: "YouTube",
             publishedAt: "2026-10-16",
-            is_popular: true,
+            is_popular: false,
             order: 3,
         },
         {
@@ -154,6 +155,67 @@ const allMediaSorotan = computed(() => {
             is_popular: true,
             order: 4,
         },
+        {
+            id: 5,
+            title: "Bedah Kebijakan: Strategi Ketahanan Pangan dan Stabilitas Harga Komoditas",
+            imageUrl: "",
+            mediaUrl: "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+            category: "YouTube",
+            publishedAt: "2026-10-14",
+            is_popular: false,
+            order: 5,
+        },
+        {
+            id: 6,
+            title: "Briefing Cepat: Reformasi Perizinan Berusaha Berbasis Risiko di Daerah",
+            imageUrl: "",
+            mediaUrl: "https://www.instagram.com/indonesiastrategyforum/",
+            category: "Instagram",
+            publishedAt: "2026-10-12",
+            is_popular: false,
+            order: 6,
+        },
+        {
+            id: 7,
+            title: "Forum Strategis: Tata Kelola Mineral Kritis dan Hilirisasi Industri 2026",
+            imageUrl: "",
+            mediaUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+            category: "YouTube",
+            publishedAt: "2026-10-10",
+            is_popular: false,
+            order: 7,
+        },
+        {
+            id: 8,
+            title: "Catatan Hukum: Evaluasi Penerapan KUHP Nasional di Tahun Pertama",
+            imageUrl: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?q=80&w=600&auto=format&fit=crop",
+            mediaUrl:
+                "https://www.tiktok.com/@indonesiastrategyforum/video/7200000000000000002",
+            category: "TikTok",
+            publishedAt: "2026-10-08",
+            is_popular: false,
+            order: 8,
+        },
+        {
+            id: 9,
+            title: "Analisis Fiskal: Arah Belanja Infrastruktur dan Pembiayaan Daerah 2026",
+            imageUrl: "",
+            mediaUrl: "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+            category: "YouTube",
+            publishedAt: "2026-10-06",
+            is_popular: false,
+            order: 9,
+        },
+        {
+            id: 10,
+            title: "Sorotan Parlemen: Agenda Legislasi Prioritas dan Tata Kelola Energi",
+            imageUrl: "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?q=80&w=600&auto=format&fit=crop",
+            mediaUrl: "https://www.instagram.com/indonesiastrategyforum/",
+            category: "Instagram",
+            publishedAt: "2026-10-04",
+            is_popular: false,
+            order: 10,
+        },
     ];
 });
 
@@ -161,18 +223,25 @@ const allMediaSorotan = computed(() => {
  * Membatasi tampilan hanya pada 2 kartu:
  * 1. Horizontal: Video / thumbnail YouTube terbaru
  * 2. Vertikal: Video / thumbnail TikTok terbaru
- * Terhubung dengan tab POPULAR (default, 2 kartu besar) & LATEST (daftar kecil, maks. 5).
+ * Terhubung dengan tab POPULAR (default, 2 kartu besar) & LATEST (daftar kecil, maks. 10).
  */
 const mediaSorotan = computed(() => {
     const list = [...allMediaSorotan.value];
 
     if (activeMediaTab.value === "popular") {
-        const popYouTube =
-            list.find((it) => !isVerticalMedia(it.category) && it.is_popular) ||
-            list.find((it) => !isVerticalMedia(it.category));
-        const popTikTok =
-            list.find((it) => isVerticalMedia(it.category) && it.is_popular) ||
-            list.find((it) => isVerticalMedia(it.category));
+        const selectedPopular = list.filter((it) => Boolean(it.is_popular));
+        if (selectedPopular.length > 0) {
+            return [...selectedPopular]
+                .sort((a, b) => {
+                    const popDiff = (Number(a.popular_order) || 999) - (Number(b.popular_order) || 999);
+                    if (popDiff !== 0) return popDiff;
+                    return (Number(a.order) || 0) - (Number(b.order) || 0);
+                })
+                .slice(0, 2);
+        }
+
+        const popYouTube = list.find((it) => !isVerticalMedia(it.category));
+        const popTikTok = list.find((it) => isVerticalMedia(it.category));
 
         const cards = [];
         if (popYouTube) cards.push(popYouTube);
@@ -189,9 +258,18 @@ const mediaSorotan = computed(() => {
         return cards.slice(0, 2);
     }
 
-    // LATEST: media terbaru berdasarkan waktu unggah (created_at / id), fallback publishedAt.
-    return [...list]
+    // LATEST: prioritaskan sorotan yang dipilih di CMS (show_in_latest), maksimal 10 item.
+    const selectedLatest = list.filter((it) => Boolean(it.show_in_latest));
+    const latestSource = selectedLatest.length > 0 ? selectedLatest : list;
+
+    return [...latestSource]
         .sort((a, b) => {
+            if (selectedLatest.length > 0) {
+                const latestDiff = (Number(a.latest_order) || 999) - (Number(b.latest_order) || 999);
+                if (latestDiff !== 0) return latestDiff;
+                const orderDiff = (Number(a.order) || 0) - (Number(b.order) || 0);
+                if (orderDiff !== 0) return orderDiff;
+            }
             const timeB = new Date(
                 b.created_at || b.createdAt || b.publishedAt || b.published_at || 0,
             ).getTime();
@@ -201,7 +279,7 @@ const mediaSorotan = computed(() => {
             if (timeB !== timeA) return timeB - timeA;
             return (Number(b.id) || 0) - (Number(a.id) || 0);
         })
-        .slice(0, 5);
+        .slice(0, 10);
 });
 
 function getMediaLink(item) {
@@ -225,22 +303,25 @@ function isVerticalMedia(category) {
 }
 
 function getMediaThumbnail(item) {
-    if (item.imageUrl) return item.imageUrl;
-    const raw = item.mediaUrl || "";
+    const cleanImg = typeof item?.imageUrl === "string" ? item.imageUrl.trim() : "";
+    if (cleanImg && !/^\/images\/isf\/ruu-[^/]+\.jpe?g$/i.test(cleanImg)) {
+        return cleanImg;
+    }
+    const raw = item?.mediaUrl || "";
     const match = raw.match(
         /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|live\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/,
     );
     if (match && match[1]) {
         return `https://i.ytimg.com/vi/${match[1]}/hqdefault.jpg`;
     }
-    const cat = (item.category || "").toLowerCase();
+    const cat = (item?.category || "").toLowerCase();
     if (
         !isVerticalMedia(cat) &&
         (cat.includes("youtube") || raw.includes("youtube.com"))
     ) {
         return "https://i.ytimg.com/vi/aBxlmrCPjBA/hqdefault.jpg";
     }
-    return "";
+    return "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?q=80&w=600&auto=format&fit=crop";
 }
 const infografik = computed(() => data.value?.infografik || []);
 const pekanIni = computed(() => data.value?.pekanIni || { items: [] });
@@ -249,11 +330,14 @@ const bannerSlides = computed(() =>
     data.value?.banners?.length ? data.value.banners : BERANDA_BANNER_DUMMY,
 );
 const insightList = computed(() => {
-    if (Array.isArray(data.value?.charts) && data.value.charts.length > 0) {
-        return data.value.charts.map((c) => ({
-            ...c,
-            readMoreUrl: c.readMoreUrl || "/isu/kuhp-baru-pelaku-usaha",
-        }));
+    if (Array.isArray(data.value?.charts)) {
+        if (data.value.charts.length > 0) {
+            return data.value.charts.slice(0, 3).map((c) => ({
+                ...c,
+                readMoreUrl: c.readMoreUrl || c.article?.to || "",
+            }));
+        }
+        return [];
     }
     if (data.value?.chart && data.value.chart.data?.length) {
         return [
@@ -261,11 +345,12 @@ const insightList = computed(() => {
                 ...data.value.chart,
                 readMoreUrl:
                     data.value.chart.readMoreUrl ||
-                    "/isu/kuhp-baru-pelaku-usaha",
+                    data.value.chart.article?.to ||
+                    "",
             },
         ];
     }
-    return BERANDA_INSIGHT_DUMMY;
+    return BERANDA_INSIGHT_DUMMY.slice(0, 3);
 });
 const linkClass =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red focus-visible:ring-offset-2";
@@ -286,7 +371,6 @@ function isRedundantLabel(value, sectionAliases = []) {
 function getMediaBadge(item) {
     const raw =
         item.badge ||
-        item.label ||
         item.category ||
         (isVerticalMedia(item.category) ? "TikTok" : "YouTube");
     return isRedundantLabel(raw, ["media sorotan", "popular", "latest"])
@@ -501,12 +585,73 @@ function showInfografikCategory(item) {
                                             class="hidden lg:flex mt-2.5"
                                         />
                                     </div>
+                                    <IsfLink
+                                        v-if="hero.to"
+                                        :to="hero.to"
+                                        class="group block mt-3 lg:mt-4 overflow-hidden"
+                                    >
+                                        <ImagePlaceholder
+                                            :label="hero.infographicAlt"
+                                            :src="hero.imageUrl || ''"
+                                            aspect="photo"
+                                        />
+                                    </IsfLink>
                                     <ImagePlaceholder
+                                        v-else
                                         :label="hero.infographicAlt"
                                         :src="hero.imageUrl || ''"
                                         aspect="photo"
+                                        :hover-zoom="false"
                                         class="mt-3 lg:mt-4"
                                     />
+                                </div>
+
+                                <!-- 2 Top News Sekunder (2 kolom di bawah Top News utama: hanya gambar, judul & tanggal publish) -->
+                                <div
+                                    v-if="topNewsSecondary.length > 0"
+                                    class="mt-4 pt-4 border-t border-neutral-300 grid grid-cols-2 gap-3 sm:gap-4"
+                                    data-testid="beranda-top-news-secondary"
+                                >
+                                    <article
+                                        v-for="(item, idx) in topNewsSecondary"
+                                        :key="item.slug || item.id || idx"
+                                        class="group min-w-0 flex flex-col"
+                                    >
+                                        <IsfLink
+                                            :to="item.to || '#'"
+                                            :class="[linkClass, 'block']"
+                                        >
+                                            <div class="w-full overflow-hidden">
+                                                <ImagePlaceholder
+                                                    :label="item.infographicAlt || item.title"
+                                                    :src="item.imageUrl || ''"
+                                                    aspect="photo"
+                                                    bare
+                                                    class="w-full transition-transform duration-300 group-hover:scale-[1.03]"
+                                                />
+                                            </div>
+                                            <h2
+                                                class="isf-headline mt-2 text-[15px] sm:text-[18px] lg:text-[20px] font-bold leading-snug text-[#0a0a0a] group-hover:text-isf-red transition-colors line-clamp-3"
+                                            >
+                                                {{ item.title }}
+                                            </h2>
+                                            <div
+                                                v-if="item.author?.name || item.publishedAt"
+                                                class="isf-byline mt-1 flex items-center justify-between gap-2 !text-[#525252]"
+                                            >
+                                                <span class="min-w-0 truncate font-semibold text-neutral-700">
+                                                    {{ item.author?.name || "Redaksi ISF" }}
+                                                </span>
+                                                <time
+                                                    v-if="item.publishedAt"
+                                                    :datetime="item.publishedAt"
+                                                    class="isf-date shrink-0 !text-[#525252]"
+                                                >
+                                                    {{ formatDate(item.publishedAt) }}
+                                                </time>
+                                            </div>
+                                        </IsfLink>
+                                    </article>
                                 </div>
                             </div>
                         </article>
@@ -579,7 +724,7 @@ function showInfografikCategory(item) {
                                             ]"
                                         >
                                             <div
-                                                class="relative w-20 shrink-0 aspect-square overflow-hidden bg-neutral-100 lg:w-20 xl:w-24"
+                                                class="relative w-20 shrink-0 aspect-square overflow-hidden lg:w-20 xl:w-24"
                                             >
                                                 <ImagePlaceholder
                                                     :label="item.title"
@@ -588,7 +733,6 @@ function showInfografikCategory(item) {
                                                     "
                                                     aspect="square"
                                                     bare
-                                                    class="transition-transform duration-300 group-hover:scale-105"
                                                 />
                                                 <span
                                                     v-if="item.duration"
@@ -659,7 +803,6 @@ function showInfografikCategory(item) {
                                                             : 'video'
                                                     "
                                                     bare
-                                                    class="transition-transform duration-300 group-hover:scale-105"
                                                 />
 
                                                 <!-- Platform Category Badge -->
@@ -719,9 +862,11 @@ function showInfografikCategory(item) {
                             class="order-3 min-w-0 border-t border-neutral-300 lg:order-1 lg:border-t-0"
                         >
                             <IsfInsightSlider
+                                v-if="insightList.length > 0"
                                 :insights="insightList"
                                 :cell-pad="cellPad"
                                 :hide-description="true"
+                                :show-more-button="true"
                             />
                             <!-- Top Rank Artikel 1 s/d 3 of the Week di bawah ISF Insight -->
                             <IsfTopRankCarousel
@@ -775,7 +920,7 @@ function showInfografikCategory(item) {
                             ]"
                         >
                             <div
-                                class="w-20 shrink-0 aspect-square overflow-hidden bg-neutral-100"
+                                class="w-20 shrink-0 aspect-square overflow-hidden"
                             >
                                 <ImagePlaceholder
                                     :label="item.alt"
@@ -869,7 +1014,7 @@ function showInfografikCategory(item) {
                         ]"
                     >
                         <IsfLink
-                            v-for="item in infografik.slice(2)"
+                            v-for="item in infografik.slice(2, 6)"
                             :key="item.title"
                             :to="item.to || '#'"
                             :class="[linkClass, 'group block min-w-0']"

@@ -163,7 +163,7 @@ describe("Sosok Modules, Timeline, Portrait 4:5 & Infografis Revision UI", () =>
         expect(el.textContent).toContain("Februari 2023 - Sekarang");
     });
 
-    it("SosokCard renders uniform 4:5 portrait image ratio and applies photo_focal object-position", async () => {
+    it("SosokCard renders compact square (1:1) image ratio and applies photo_focal object-position", async () => {
         const el = mountComponent(
             SosokCard,
             {
@@ -186,7 +186,7 @@ describe("Sosok Modules, Timeline, Portrait 4:5 & Infografis Revision UI", () =>
             },
         );
         await flushUi();
-        expect(el.innerHTML).toContain("aspect-[4/5]");
+        expect(el.innerHTML).toContain("aspect-square");
         const img = el.querySelector("img");
         expect(img.style.objectPosition).toBe("45% 12%");
     });
@@ -211,7 +211,10 @@ describe("Sosok Modules, Timeline, Portrait 4:5 & Infografis Revision UI", () =>
         expect(el.textContent).toContain("800 × 1000 px");
         expect(el.textContent).toContain("WebP");
         expect(el.textContent).toContain("JPG");
-        expect(el.textContent).toContain("Atas-Tengah (Peci)");
+        expect(el.textContent).toContain("Atas-Tengah (Kepala)");
+        expect(el.textContent).toContain("Card Sosok");
+        expect(el.textContent).toContain("Detail 4:5");
+        expect(el.textContent).not.toContain("Card 4:3");
         expect(el.textContent).toContain("Focal: 50% · 18%");
     });
 

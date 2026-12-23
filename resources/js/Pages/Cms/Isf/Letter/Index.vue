@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
+import { formatCmsDate } from '@/Utils/formatters'
 import { activeCategories as CATEGORIES, loadCategories, getSubcategoriesFor, getAllSubcategories, getSubcategoryLabel } from '@/Pages/Cms/Isf/options'
 import { alertSuccess, alertError, confirmAction, confirmDelete } from '@/Composables/useAlert'
 import { useCmsBatchSelection } from '@/Composables/useCmsBatchSelection'
@@ -59,7 +60,7 @@ const statusFilter = ref('')
 const categoryFilter = ref('')
 const subcategoryFilter = ref('')
 const currentPage = ref(1)
-const perPage = ref(10)
+const perPage = ref(20)
 let searchTimeout = null
 
 const subcategoryFilterOptions = computed(() => {
@@ -272,18 +273,7 @@ async function handleReject(item) {
 }
 
 function formatDate(val) {
-  if (!val) return '-'
-  try {
-    return new Intl.DateTimeFormat('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(new Date(val))
-  } catch {
-    return val
-  }
+  return formatCmsDate(val)
 }
 
 function categoryBadgeClass(cat) {

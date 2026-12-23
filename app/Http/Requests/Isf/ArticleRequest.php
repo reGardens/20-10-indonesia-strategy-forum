@@ -33,6 +33,7 @@ class ArticleRequest extends FormRequest
         if ($isOnlyMember) {
             $mergeData = [
                 'is_hero' => false,
+                'hero_order' => null,
                 'show_in_terkini' => false,
                 'is_popular' => false,
                 'status' => 'draf',
@@ -81,6 +82,7 @@ class ArticleRequest extends FormRequest
             'fact_blocks' => ['nullable', 'array', 'max:10'],
             ...$this->factBlockRules('fact_blocks'),
             'is_hero' => ['boolean'],
+            'hero_order' => ['nullable', 'integer', 'min:1', 'max:3'],
             'is_expert_opinion' => ['nullable', 'boolean'],
             'expert_name' => ['nullable', 'string', 'max:255'],
             'expert_title' => ['nullable', 'string', 'max:255'],

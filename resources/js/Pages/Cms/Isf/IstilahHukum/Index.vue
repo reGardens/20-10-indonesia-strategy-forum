@@ -33,7 +33,7 @@ const loadError = ref('')
 const search = ref('')
 const statusFilter = ref('')
 const currentPage = useCmsPagination()
-const perPage = ref(10)
+const perPage = ref(20)
 let searchTimeout = null
 
 const paginatedItems = computed(() => {

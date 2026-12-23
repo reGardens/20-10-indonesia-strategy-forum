@@ -41,9 +41,9 @@ class UserController extends Controller
      */
     public function index(Request $request): Response
     {
-        $perPage = (int) $request->query('per_page', 10);
+        $perPage = (int) $request->query('per_page', 20);
         if ($perPage < 1 || $perPage > 100) {
-            $perPage = 10;
+            $perPage = 20;
         }
 
         $users = User::with('roles')

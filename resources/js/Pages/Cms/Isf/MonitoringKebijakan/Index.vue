@@ -5,6 +5,7 @@ import { ref, computed, onMounted } from "vue";
 import { Head, Link } from "@inertiajs/vue3";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import { cmsResources, errorMessage } from "@/api/services/isfCmsService";
+import { formatCmsDate } from "@/Utils/formatters";
 import {
     alertSuccess,
     alertError,
@@ -40,7 +41,7 @@ const sectorFilter = ref("");
 const statusLabelFilter = ref("");
 const statusFilter = ref("");
 const currentPage = useCmsPagination();
-const perPage = ref(10);
+const perPage = ref(20);
 let searchTimeout = null;
 
 const paginatedItems = computed(() => {
@@ -412,7 +413,7 @@ onMounted(() => {
                         <TableCell
                             class="text-xs text-muted-foreground whitespace-nowrap"
                         >
-                            {{ item.last_updated_date || "-" }}
+                            {{ formatCmsDate(item.last_updated_date) }}
                         </TableCell>
                         <TableCell class="text-center">
                             <StatusBadge :status="item.status" />

@@ -22,6 +22,10 @@ const props = defineProps({
   perPage: {
     type: Number,
     default: 10
+  },
+  maxSelected: {
+    type: Number,
+    default: 0
   }
 })
 
@@ -48,6 +52,7 @@ function buildArticleLink(article) {
 
 function toRelatedArticlePayload(article) {
   return {
+    id: article.id,
     title: article.title || '',
     to: buildArticleLink(article),
     publishedAt: article.published_at ? String(article.published_at).slice(0, 10) : new Date().toISOString().slice(0, 10),
@@ -59,7 +64,9 @@ function isSelected(article) {
   const link = buildArticleLink(article)
   const titleNorm = String(article.title || '').trim().toLowerCase()
   return selectedList.value.some(
-    (item) => item?.to === link || String(item?.title || '').trim().toLowerCase() === titleNorm
+    (item) => (article.id && Number(item?.id) === Number(article.id))
+      || item?.to === link
+      || String(item?.title || '').trim().toLowerCase() === titleNorm
   )
 }
 
@@ -72,9 +79,13 @@ function toggleArticle(article) {
     emit(
       'update:modelValue',
       selectedList.value.filter(
-        (item) => item?.to !== link && String(item?.title || '').trim().toLowerCase() !== titleNorm
+        (item) => !(article.id && Number(item?.id) === Number(article.id))
+          && item?.to !== link
+          && String(item?.title || '').trim().toLowerCase() !== titleNorm
       )
     )
+  } else if (props.maxSelected === 1) {
+    emit('update:modelValue', [toRelatedArticlePayload(article)])
   } else {
     emit('update:modelValue', [...selectedList.value, toRelatedArticlePayload(article)])
   }

@@ -1018,7 +1018,8 @@ html, body {
 }
 
 /* Angka utama di blok Insight. */
-.isf-theme .isf-stat-value {
+.isf-theme .isf-stat-value,
+.isf-insight-module .isf-stat-value {
     font-family:
         "DINish",
         "Helvetica Neue",

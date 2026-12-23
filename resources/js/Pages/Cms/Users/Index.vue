@@ -4,6 +4,7 @@ import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import axios from "axios";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import { useI18n } from "@/Composables/useI18n";
+import { formatCmsDate } from "@/Utils/formatters";
 import { confirmDelete, alertSuccess, alertError } from "@/Composables/useAlert";
 import { useCmsBatchSelection } from "@/Composables/useCmsBatchSelection";
 import CmsBatchToolbar from "@/Pages/Cms/components/shared/CmsBatchToolbar.vue";
@@ -118,12 +119,7 @@ async function handleDelete(user) {
 }
 
 function formatDate(dateString) {
-    if (!dateString) return "-";
-    return new Date(dateString).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-    });
+    return formatCmsDate(dateString);
 }
 </script>
 
@@ -173,7 +169,7 @@ function formatDate(dateString) {
         <div class="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
             <Table
                 :current-page="users.current_page || 1"
-                :per-page="users.per_page || 10"
+                :per-page="users.per_page || 20"
                 :total="users.total || 0"
                 :total-pages="users.last_page || 1"
                 @update:current-page="handlePageChange"
@@ -227,7 +223,7 @@ function formatDate(dateString) {
                                     :checked="isSelected(user.id)"
                                     @change="toggleRow(user.id)"
                                 />
-                                <span>{{ ((users.current_page || 1) - 1) * (users.per_page || 10) + idx + 1 }}</span>
+                                <span>{{ ((users.current_page || 1) - 1) * (users.per_page || 20) + idx + 1 }}</span>
                             </div>
                         </TableCell>
                         <TableCell class="py-2.5 px-2 text-center">

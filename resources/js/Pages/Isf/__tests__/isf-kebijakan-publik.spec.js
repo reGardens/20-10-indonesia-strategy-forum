@@ -307,5 +307,56 @@ describe("KebijakanPublikView.vue", () => {
 
         expect(root.querySelector('[role="tablist"]')).not.toBeNull();
     });
+
+    it("tidak blank saat CTA subkategori berprefiks CMS (kebijakan-*) atau subkategori dinamis baru diklik", async () => {
+        isfPublicService.getKebijakanPublik.mockResolvedValue({
+            ...mockKebijakanData,
+            rubrik: {
+                ...mockKebijakanData.rubrik,
+                subkategori: [
+                    { name: "Politik", slug: "kebijakan-politik", description: "Kebijakan politik" },
+                    { name: "Energi Hijau", slug: "kebijakan-energi-hijau", description: "Transisi energi" },
+                ],
+            },
+        });
+
+        root = document.createElement("div");
+        document.body.appendChild(root);
+
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: appRouter.options.routes,
+        });
+        await router.push("/kebijakan");
+        await router.isReady();
+
+        app = createApp({
+            render() {
+                return h(KebijakanPublikView);
+            },
+        });
+        app.use(router);
+        app.mount(root);
+
+        for (let i = 0; i < 5; i++) {
+            await nextTick();
+            await new Promise((r) => setTimeout(r, 20));
+        }
+
+        const energiBtn = Array.from(root.querySelectorAll('[role="tablist"] button')).find(
+            (b) => b.textContent.trim() === "Energi Hijau",
+        );
+        expect(energiBtn).toBeDefined();
+        energiBtn.click();
+
+        for (let i = 0; i < 5; i++) {
+            await nextTick();
+            await new Promise((r) => setTimeout(r, 20));
+        }
+
+        expect(router.currentRoute.value.path).toBe("/kebijakan/kebijakan-energi-hijau");
+        expect(root.querySelector("#headline-kebijakan")?.textContent.trim()).toBe("Daftar Artikel Energi Hijau");
+        expect(root.textContent).toContain("Uji Headline Sorotan Kebijakan Publik");
+    });
 });
 

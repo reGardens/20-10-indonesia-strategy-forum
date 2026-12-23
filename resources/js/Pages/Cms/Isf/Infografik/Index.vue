@@ -3,8 +3,10 @@ import { useCmsPagination } from '@/Composables/useCmsPagination'
 import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import { ref, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
+import Swal from 'sweetalert2'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
+import { formatCmsDate } from '@/Utils/formatters'
 import { confirmDelete, alertSuccess, alertError } from '@/Composables/useAlert'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
@@ -29,8 +31,10 @@ defineOptions({ layout: CmsLayout })
 const { canCreate, canEdit, canDelete } = useFeaturePermission('infografik')
 
 const items = ref([])
-const perPage = ref(10)
-const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 10 })
+const perPage = ref(20)
+const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 20 })
+const berandaCount = ref(0)
+const togglingBerandaId = ref(null)
 const loading = ref(true)
 const errorMsg = ref('')
 
@@ -50,6 +54,7 @@ async function loadData() {
       status: statusFilter.value || undefined
     })
     items.value = res.data || []
+    berandaCount.value = Number(res.beranda_count ?? 0)
     meta.value = {
       current_page: res.current_page || 1,
       last_page: res.last_page || 1,
@@ -88,6 +93,70 @@ function onPerPageChange(newPerPage) {
   loadData()
 }
 
+function berandaSlotLabel(order) {
+  const n = Number(order) || 1
+  return `${n} dipilih`
+}
+
+async function handleToggleBeranda(item) {
+  if (item.status !== 'terbit' && !item.show_in_beranda) {
+    alertError('Terbitkan infografik terlebih dahulu sebelum memilihnya ke Beranda.')
+    return
+  }
+
+  if (item.show_in_beranda) {
+    const { value: choice } = await Swal.fire({
+      title: 'Atur Urutan Infografik Beranda',
+      text: item.title,
+      input: 'select',
+      inputOptions: {
+        '1': '✓ 1 dipilih',
+        '2': '✓ 2 dipilih',
+        '3': '✓ 3 dipilih',
+        '4': '✓ 4 dipilih',
+        '5': '✓ 5 dipilih',
+        '6': '✓ 6 dipilih',
+        off: 'Nonaktifkan / Lepas dari Beranda',
+      },
+      inputValue: String(item.beranda_order || 1),
+      showCancelButton: true,
+      confirmButtonText: 'Simpan',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#e10600',
+    })
+    if (!choice) return
+
+    togglingBerandaId.value = item.id
+    try {
+      const payload = choice === 'off' ? { action: 'off' } : { order: parseInt(choice, 10) }
+      const res = await cmsResources.infografik.toggleBeranda(item.id, payload)
+      await loadData()
+      alertSuccess(res.message || 'Infografik Beranda berhasil diperbarui.')
+    } catch (err) {
+      alertError(err?.response?.data?.message || 'Gagal memperbarui pilihan Beranda.')
+    } finally {
+      togglingBerandaId.value = null
+    }
+    return
+  }
+
+  if (berandaCount.value >= 6) {
+    alertError('Maksimal 6 infografik tampil di Beranda (2 kartu besar + 4 kartu kecil). Nonaktifkan salah satu terlebih dahulu.')
+    return
+  }
+
+  togglingBerandaId.value = item.id
+  try {
+    const res = await cmsResources.infografik.toggleBeranda(item.id, {})
+    await loadData()
+    alertSuccess(res.message || 'Infografik berhasil dipilih untuk Beranda.')
+  } catch (err) {
+    alertError(err?.response?.data?.message || 'Gagal memilih infografik untuk Beranda.')
+  } finally {
+    togglingBerandaId.value = null
+  }
+}
+
 async function handleDelete(item) {
   const confirmed = await confirmDelete(item.title)
   if (!confirmed) return
@@ -101,12 +170,7 @@ async function handleDelete(item) {
 }
 
 function formatDate(val) {
-  if (!val) return '-'
-  return new Date(val).toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric'
-  })
+  return formatCmsDate(val)
 }
 
 const CATEGORY_LABELS = {
@@ -139,7 +203,6 @@ onMounted(() => {
   <Head title="Kelola Infografik — Indonesia Strategy Forum" />
 
   <div class="p-4 sm:p-6 space-y-6 w-full">
-    <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
@@ -147,9 +210,12 @@ onMounted(() => {
           <Badge class="bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs">
             {{ meta.total }} Total
           </Badge>
+          <Badge class="bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs">
+            Tampil Beranda: {{ berandaCount }}/6
+          </Badge>
         </h1>
         <p class="text-xs sm:text-sm text-muted-foreground mt-1">
-          Kelola <strong>Infografik (Poster Visual Statis)</strong> untuk Beranda, arsip <code>/infografik</code>, dan halaman detail. Untuk grafik/chart interaktif gunakan menu <strong>ISF Insight (Chart Interaktif)</strong>.
+          Pilih hingga <strong>6 Infografik</strong> dari tabel untuk section Beranda (urutan #1–2 kartu besar, #3–6 kartu kecil).
         </p>
       </div>
       <Link v-if="canCreate" href="/cms/infografik/create" class="shrink-0">
@@ -160,7 +226,6 @@ onMounted(() => {
       </Link>
     </div>
 
-    <!-- Filter and Search -->
     <div class="cms-sticky-filter flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
       <div class="relative w-full sm:w-80">
         <Input
@@ -190,11 +255,9 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Loading & Error -->
     <LoadingIndicator v-if="loading && items.length === 0" text="Memuat daftar infografik..." />
     <ErrorMessage v-else-if="errorMsg" :message="errorMsg" @retry="loadData" />
 
-    <!-- Table -->
     <div v-else class="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
       <Table
         :current-page="meta.current_page"
@@ -208,16 +271,17 @@ onMounted(() => {
           <TableRow class="bg-muted/40 hover:bg-muted/40 border-b border-border">
             <TableHead class="w-12 text-center text-xs">#</TableHead>
             <TableHead class="w-20 text-center text-xs">Gambar</TableHead>
-            <TableHead class="w-[46%]">Judul & Slug</TableHead>
+            <TableHead class="w-[38%]">Judul &amp; Slug</TableHead>
             <TableHead>Kategori</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead class="text-center whitespace-nowrap">Tampil di Beranda ({{ berandaCount }}/6)</TableHead>
             <TableHead>Tanggal</TableHead>
             <TableHead class="text-right">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="items.length === 0">
-            <TableCell colspan="7" class="text-center py-10 text-muted-foreground text-sm">
+            <TableCell colspan="8" class="text-center py-10 text-muted-foreground text-sm">
               Tidak ada infografik ditemukan.
             </TableCell>
           </TableRow>
@@ -260,6 +324,38 @@ onMounted(() => {
             </TableCell>
             <TableCell>
               <StatusBadge :status="item.status" />
+            </TableCell>
+            <TableCell class="text-center whitespace-nowrap">
+              <span v-if="item.status !== 'terbit'" class="text-xs text-muted-foreground/60">-</span>
+              <div v-else-if="canEdit" class="inline-flex justify-center">
+                <Button
+                  v-if="item.show_in_beranda"
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  :disabled="togglingBerandaId === item.id"
+                  class="h-7 px-2.5 text-[11px] bg-emerald-600 text-white font-bold hover:bg-emerald-700 border-emerald-600 shadow-xs inline-flex items-center cursor-pointer"
+                  @click="handleToggleBeranda(item)"
+                >
+                  <IconComponent v-if="togglingBerandaId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
+                  <span v-else>✓ {{ berandaSlotLabel(item.beranda_order) }}</span>
+                </Button>
+                <Button
+                  v-else
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  :disabled="togglingBerandaId === item.id"
+                  class="h-7 px-2.5 text-[11px] border-dashed border-emerald-600/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 inline-flex items-center font-medium cursor-pointer"
+                  @click="handleToggleBeranda(item)"
+                >
+                  <IconComponent v-if="togglingBerandaId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
+                  <span v-else>Pilih</span>
+                </Button>
+              </div>
+              <span v-else class="text-xs text-muted-foreground">
+                {{ item.show_in_beranda ? berandaSlotLabel(item.beranda_order) : '-' }}
+              </span>
             </TableCell>
             <TableCell class="text-xs text-muted-foreground">
               {{ formatDate(item.published_at) }}

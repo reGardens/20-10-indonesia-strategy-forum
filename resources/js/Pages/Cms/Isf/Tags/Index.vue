@@ -30,8 +30,8 @@ const loading = ref(true)
 const loadError = ref('')
 const search = ref('')
 const currentPage = useCmsPagination('/cms/tags')
-const perPage = ref(10)
-const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 10 })
+const perPage = ref(20)
+const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 20 })
 let searchTimeout = null
 
 async function loadData() {

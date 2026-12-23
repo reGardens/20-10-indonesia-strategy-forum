@@ -59,7 +59,7 @@ class MemberReportController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $perPage = (int) $request->query('per_page', 15);
+        $perPage = (int) $request->query('per_page', 20);
         $reports = $query->paginate($perPage);
 
         $countsBase = MemberReport::query();

@@ -31,7 +31,7 @@ const loading = ref(true)
 const loadError = ref('')
 const search = ref('')
 const currentPage = useCmsPagination()
-const perPage = ref(10)
+const perPage = ref(20)
 let searchTimeout = null
 
 // Set of expanded parent category IDs (accordion/dropdown toggle)
