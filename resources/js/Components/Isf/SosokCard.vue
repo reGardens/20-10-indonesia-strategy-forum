@@ -57,15 +57,15 @@ const roleCategoryBadges = computed(() => {
       featured ? 'md:flex-row' : ''
     ]"
   >
-    <!-- Photo Area (4:5 portrait seragam dengan form & detail Sosok) -->
-    <div :class="['relative overflow-hidden bg-neutral-100 dark:bg-neutral-800', featured ? 'md:w-2/5 aspect-[4/5] md:aspect-auto' : 'aspect-[4/5]']">
+    <!-- Photo Area (1:1 square ringkas untuk kartu Sosok dengan focal point wajah) -->
+    <div :class="['relative shrink-0 overflow-hidden bg-neutral-100 dark:bg-neutral-800', featured ? 'md:w-2/5 aspect-square md:aspect-auto' : 'aspect-square']">
       <router-link :to="targetUrl" class="block w-full h-full">
         <img
           v-if="tokoh.photo_url"
           :src="tokoh.photo_url"
           :alt="tokoh.photo_alt || tokoh.name"
           :style="{ objectPosition: tokohFocalPosition(tokoh) }"
-          class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
         />
         <div v-else class="w-full h-full flex items-center justify-center p-6 text-neutral-400">

@@ -48,15 +48,17 @@
                             class="aspect-[3/2] border border-neutral-300 bg-neutral-200"
                         ></div>
                         <div
-                            class="grid grid-cols-1 border-t border-neutral-300 sm:grid-cols-2"
+                            class="mt-4 pt-4 border-t border-neutral-300 grid grid-cols-2 gap-3 sm:gap-4"
                         >
                             <div
                                 v-for="n in 2"
                                 :key="n"
-                                class="space-y-2 border-b border-neutral-300 py-4 sm:px-4 sm:first:px-0 sm:last:border-l"
+                                class="space-y-2"
                             >
-                                <div class="h-3 w-full bg-neutral-200"></div>
-                                <div class="h-3 w-3/4 bg-neutral-200"></div>
+                                <div class="aspect-[3/2] bg-neutral-200"></div>
+                                <div class="h-4 w-full bg-neutral-300"></div>
+                                <div class="h-4 w-3/4 bg-neutral-300"></div>
+                                <div class="h-2.5 w-20 bg-neutral-200"></div>
                             </div>
                         </div>
                     </div>

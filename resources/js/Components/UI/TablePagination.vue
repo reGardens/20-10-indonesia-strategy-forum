@@ -18,7 +18,7 @@ const props = defineProps({
   },
   perPage: {
     type: Number,
-    default: 10,
+    default: 20,
   },
   total: {
     type: Number,
@@ -26,7 +26,7 @@ const props = defineProps({
   },
   perPageOptions: {
     type: Array,
-    default: () => [10, 25, 50, 75, 100],
+    default: () => [10, 20, 25, 50, 75, 100],
   },
   class: {
     type: String,

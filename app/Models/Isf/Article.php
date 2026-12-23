@@ -43,6 +43,7 @@ class Article extends Model
         'link_url',
         'fact_blocks',
         'is_hero',
+        'hero_order',
         'is_expert_opinion',
         'expert_name',
         'expert_title',
@@ -66,6 +67,7 @@ class Article extends Model
             'reading_minutes' => 'integer',
             'fact_blocks' => 'array',
             'is_hero' => 'boolean',
+            'hero_order' => 'integer',
             'is_expert_opinion' => 'boolean',
             'show_in_terkini' => 'boolean',
             'show_in_running_text' => 'boolean',
@@ -218,11 +220,26 @@ class Article extends Model
     }
 
     /**
-     * The published Beranda hero article (latest published flagged one).
+     * Top News articles ordered for Beranda (max 3: slot 1 main + slots 2 & 3 secondary).
+     */
+    public static function currentTopNews(int $limit = 3): \Illuminate\Database\Eloquent\Collection
+    {
+        return static::query()
+            ->terbit()
+            ->where('is_hero', true)
+            ->orderByRaw('CASE WHEN hero_order IS NULL THEN 99 ELSE hero_order END ASC')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * The published Beranda hero article (Top News #1).
      */
     public static function currentHero(): ?self
     {
-        return static::query()->terbit()->where('is_hero', true)
-            ->orderByDesc('updated_at')->orderByDesc('created_at')->orderByDesc('id')->first();
+        return static::currentTopNews(1)->first();
     }
 }

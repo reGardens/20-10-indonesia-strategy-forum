@@ -97,7 +97,8 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
     source_name: '',
     data_period: '',
     methodology_note: '',
-    credit_team: 'Tim Data & Riset ISF',
+    credit_team: 'Tim Editorial ISF',
+    curator_name: '',
     visual_type: '',
     issues: [],
     related_article_ids: [],
@@ -319,18 +320,22 @@ onMounted(loadIsuOptions)
     <ErrorMessage v-else-if="loadError" :message="loadError" @retry="load" />
 
     <form v-else @submit.prevent="handleSave" class="space-y-6">
-      <!-- 1. Informasi Utama -->
+      <!-- 1. Identitas & Klasifikasi -->
       <Card class="border border-border/80 shadow-xs">
         <CardHeader class="pb-3">
-          <CardTitle class="text-base font-semibold">Informasi Infografik</CardTitle>
-          <CardDescription class="text-xs">Judul, slug URL, kategori utama terstandarisasi, tipe visual, dan status publikasi.</CardDescription>
+          <CardTitle class="text-base font-semibold">1. Identitas &amp; Klasifikasi</CardTitle>
+          <CardDescription class="text-xs">Judul (maks. 140 karakter), slug URL, kategori baku, isu terkait, tipe visual, dan periode data. Pemilihan tayang Beranda (maks. 6) dilakukan dari tabel Infografik.</CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
           <div class="space-y-1.5">
-            <Label for="title" class="text-xs font-medium">Judul Infografik <span class="text-red-500">*</span></Label>
+            <div class="flex items-center justify-between">
+              <Label for="title" class="text-xs font-medium">Judul Infografik <span class="text-red-500">*</span></Label>
+              <span class="text-[11px] font-mono text-muted-foreground">{{ (form.title || '').length }}/140</span>
+            </div>
             <Input
               id="title"
               v-model="form.title"
+              maxlength="140"
               @input="onTitleInput"
               placeholder="e.g. Distribusi Alokasi Anggaran Pendidikan 2026"
               class="h-9 text-sm"
@@ -376,7 +381,7 @@ onMounted(loadIsuOptions)
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="space-y-1.5">
               <Label for="published_at" class="text-xs font-medium">Tanggal Publikasi <span class="text-red-500">*</span></Label>
               <DatePicker
@@ -406,6 +411,17 @@ onMounted(loadIsuOptions)
               <p v-if="err('visual_type')" class="text-xs text-red-500 font-medium">{{ err('visual_type') }}</p>
             </div>
 
+            <div class="space-y-1.5">
+              <Label for="data_period" class="text-xs font-medium">Periode Data (Opsional)</Label>
+              <Input
+                id="data_period"
+                v-model="form.data_period"
+                placeholder="e.g. 2025–2026 atau RAPBN 2027"
+                class="h-9 text-xs"
+              />
+              <p v-if="err('data_period')" class="text-xs text-red-500 font-medium">{{ err('data_period') }}</p>
+            </div>
+
             <StatusSelectWithBadge
               id="status-infografik"
               v-model="form.status"
@@ -433,22 +449,22 @@ onMounted(loadIsuOptions)
         </CardContent>
       </Card>
 
-      <!-- 2. Aset Visual, Caption & Ringkasan -->
+      <!-- 2. Media & Kredit Berlapis -->
       <Card class="border border-border/80 shadow-xs">
         <CardHeader class="pb-3">
-          <CardTitle class="text-base font-semibold">Visual Infografik &amp; Teks Pendamping</CardTitle>
-          <CardDescription class="text-xs">Pisahkan file infografik utama (baca penuh) dengan thumbnail kartu 4:3 bila diperlukan, serta tambahkan caption &amp; ringkasan inti.</CardDescription>
+          <CardTitle class="text-base font-semibold">2. Media &amp; Kredit Berlapis</CardTitle>
+          <CardDescription class="text-xs">Rasio wajib 4:3 (acuan 1600×1200 px, min. 1200×900 px, WebP/PNG/JPG maks. 3 MB) full-bleed tanpa crop otomatis, beserta kredit tim &amp; penyusun.</CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
           <div class="space-y-5">
             <div class="space-y-1.5">
-              <Label class="text-xs font-medium">Gambar Infografik Utama (Baca Penuh) <span class="text-red-500">*</span></Label>
+              <Label class="text-xs font-medium">Gambar Utama (Rasio 4:3) <span class="text-red-500">*</span></Label>
               <ImageUploadTab
                 v-model="form.image_url"
                 aspect-class="aspect-[4/3]"
                 placeholder="https://..."
                 preview-label="Pratinjau Infografik Utama"
-                hint="File resolusi penuh untuk halaman detail & lightbox/unduh (JPG, PNG, atau WebP, maks. 3 MB)."
+                hint="Rasio wajib 4:3 (acuan 1600×1200 px, min. 1200×900 px, JPG/PNG/WebP maks. 3 MB) tanpa crop otomatis."
               />
               <p v-if="err('image_url')" class="text-xs text-red-500 font-medium">{{ err('image_url') }}</p>
             </div>
@@ -466,37 +482,30 @@ onMounted(loadIsuOptions)
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border/60">
             <div class="space-y-1.5">
-              <Label for="image_alt" class="text-xs font-medium">Deskripsi Gambar (Alt Text) <span class="text-red-500">*</span></Label>
+              <Label for="credit_team" class="text-xs font-medium">Kredit Tim</Label>
               <Input
-                id="image_alt"
-                v-model="form.image_alt"
-                placeholder="Grafik batang proporsi belanja APBN..."
+                id="credit_team"
+                v-model="form.credit_team"
+                placeholder="Tim Editorial ISF"
                 class="h-9 text-xs"
               />
-              <p v-if="err('image_alt')" class="text-xs text-red-500 font-medium">{{ err('image_alt') }}</p>
+              <p class="text-[11px] text-muted-foreground">Nilai bawaan: <strong>Tim Editorial ISF</strong>.</p>
+              <p v-if="err('credit_team')" class="text-xs text-red-500 font-medium">{{ err('credit_team') }}</p>
             </div>
 
             <div class="space-y-1.5">
-              <Label for="caption" class="text-xs font-medium">Caption Singkat (1 Baris di Bawah Gambar)</Label>
+              <Label for="curator_name" class="text-xs font-medium">Editor / Kurator / Penyusun (Opsional)</Label>
               <Input
-                id="caption"
-                v-model="form.caption"
-                placeholder="e.g. Ringkasan komposisi anggaran kementerian prioritas tahun fiskal 2026."
+                id="curator_name"
+                v-model="form.curator_name"
+                placeholder="e.g. Johan Prasetia"
                 class="h-9 text-xs"
               />
-              <p v-if="err('caption')" class="text-xs text-red-500 font-medium">{{ err('caption') }}</p>
+              <p class="text-[11px] text-muted-foreground">Ditampilkan di panel metadata halaman detail jika diisi.</p>
+              <p v-if="err('curator_name')" class="text-xs text-red-500 font-medium">{{ err('curator_name') }}</p>
             </div>
-          </div>
-
-          <div class="space-y-1.5">
-            <Label class="text-xs font-medium">Ringkasan / Teks Pendamping (Opsional, 1–3 Paragraf / Poin Inti)</Label>
-            <RichTextEditor
-              v-model="form.summary_body"
-              placeholder="Tuliskan poin-poin inti atau ringkasan konteks infografis untuk mendampingi pembaca..."
-            />
-            <p v-if="err('summary_body')" class="text-xs text-red-500 font-medium">{{ err('summary_body') }}</p>
           </div>
         </CardContent>
       </Card>
@@ -637,47 +646,56 @@ onMounted(loadIsuOptions)
         </CardContent>
       </Card>
 
-      <!-- 3. Kredibilitas & Sumber Data -->
+      <!-- 3. Teks Pendamping & Rujukan Data -->
       <Card class="border border-border/80 shadow-xs">
         <CardHeader class="pb-3">
-          <CardTitle class="text-base font-semibold">Sumber Data, Periode &amp; Metodologi</CardTitle>
-          <CardDescription class="text-xs">Ditampilkan pada blok "Sumber &amp; Catatan" di halaman detail untuk transparansi dan kredibilitas data.</CardDescription>
+          <CardTitle class="text-base font-semibold">3. Teks Pendamping &amp; Rujukan Data</CardTitle>
+          <CardDescription class="text-xs">Alt text SEO, caption 1 baris di bawah gambar, ringkasan analisis, sumber rujukan wajib, serta catatan metodologi.</CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="space-y-1.5 sm:col-span-2">
-              <Label for="source_name" class="text-xs font-medium">Sumber Data / Rujukan</Label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <Label for="image_alt" class="text-xs font-medium">Alt Text (Aksesibilitas &amp; SEO) <span class="text-red-500">*</span></Label>
               <Input
-                id="source_name"
-                v-model="form.source_name"
-                placeholder="e.g. Kementerian Keuangan RI, BPS, Nota Keuangan RAPBN 2026"
+                id="image_alt"
+                v-model="form.image_alt"
+                placeholder="Grafik batang proporsi belanja APBN..."
                 class="h-9 text-xs"
               />
-              <p v-if="err('source_name')" class="text-xs text-red-500 font-medium">{{ err('source_name') }}</p>
+              <p v-if="err('image_alt')" class="text-xs text-red-500 font-medium">{{ err('image_alt') }}</p>
             </div>
 
             <div class="space-y-1.5">
-              <Label for="data_period" class="text-xs font-medium">Periode / Tahun Data</Label>
+              <Label for="caption" class="text-xs font-medium">Caption Singkat (1 Baris di Bawah Gambar)</Label>
               <Input
-                id="data_period"
-                v-model="form.data_period"
-                placeholder="e.g. Q1–Q4 2026 / TA 2026"
+                id="caption"
+                v-model="form.caption"
+                placeholder="e.g. Ringkasan komposisi anggaran kementerian prioritas tahun fiskal 2026."
                 class="h-9 text-xs"
               />
-              <p v-if="err('data_period')" class="text-xs text-red-500 font-medium">{{ err('data_period') }}</p>
+              <p v-if="err('caption')" class="text-xs text-red-500 font-medium">{{ err('caption') }}</p>
             </div>
           </div>
 
           <div class="space-y-1.5">
-            <Label for="credit_team" class="text-xs font-medium">Penulis / Editor / Reviewer</Label>
-            <Input
-              id="credit_team"
-              v-model="form.credit_team"
-              placeholder="Tim Data & Riset ISF"
-              class="h-9 text-xs"
+            <Label class="text-xs font-medium">Ringkasan di Bawah Gambar (1–3 Paragraf / Poin Inti)</Label>
+            <RichTextEditor
+              v-model="form.summary_body"
+              placeholder="Tuliskan poin-poin inti atau ringkasan konteks infografis..."
             />
-            <p class="text-[11px] text-muted-foreground">Jika dikosongkan, otomatis menampilkan "Tim Data &amp; Riset ISF".</p>
-            <p v-if="err('credit_team')" class="text-xs text-red-500 font-medium">{{ err('credit_team') }}</p>
+            <p v-if="err('summary_body')" class="text-xs text-red-500 font-medium">{{ err('summary_body') }}</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <Label for="source_name" class="text-xs font-medium">Sumber Data / Rujukan <span class="text-red-500">*</span></Label>
+            <textarea
+              id="source_name"
+              v-model="form.source_name"
+              rows="2"
+              placeholder="e.g. Kementerian Keuangan RI, Undang-Undang No. 1 Tahun 2023, Nota Keuangan RAPBN 2026"
+              class="w-full rounded-md border border-input bg-background p-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            />
+            <p v-if="err('source_name')" class="text-xs text-red-500 font-medium">{{ err('source_name') }}</p>
           </div>
 
           <div class="space-y-1.5">

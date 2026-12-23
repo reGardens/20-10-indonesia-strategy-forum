@@ -98,7 +98,6 @@ const DEFAULTS = {
     image_url: "",
     link_url: "",
     fact_blocks: [],
-    is_hero: false,
     show_in_running_text: false,
     running_text_order: null,
     show_in_top_rank: false,
@@ -761,34 +760,7 @@ defineExpose({ submitForm: handleSave, saving, loading });
                 </CardContent>
             </Card>
 
-            <!-- Penempatan di Halaman Publik -->
-            <Card v-if="!isMember" class="border border-border/80 shadow-xs">
-                <CardHeader class="pb-3">
-                    <CardTitle class="text-base font-semibold">Penempatan Halaman Publik</CardTitle>
-                    <CardDescription class="text-xs">
-                        Tentukan letak artikel ditampilkan di Beranda.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent class="space-y-3">
-                    <div class="grid grid-cols-1 gap-4">
-                        <label class="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-card cursor-pointer hover:border-red-500/50 transition">
-                            <input
-                                type="checkbox"
-                                v-model="form.is_hero"
-                                class="mt-0.5 rounded border-input text-red-600 focus:ring-red-500 h-4 w-4"
-                            />
-                            <div>
-                                <div class="text-xs font-semibold text-foreground">
-                                    Artikel Utama (Hero)
-                                </div>
-                                <div class="text-[11px] text-muted-foreground mt-0.5">
-                                    Tampil sebagai headline utama di Beranda.
-                                </div>
-                            </div>
-                        </label>
-                    </div>
-                </CardContent>
-            </Card>
+            <!-- Penempatan halaman publik diatur langsung dari tabel CMS Artikel -->
 
             <!-- Sosok Terkait -->
             <Card class="border border-border/80 shadow-xs">

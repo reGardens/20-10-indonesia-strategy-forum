@@ -51,7 +51,7 @@ class TagController extends CmsResourceController
             $query->orderBy($column, $direction);
         }
 
-        $perPage = min(500, max(1, (int) $request->query('per_page', 10)));
+        $perPage = min(500, max(1, (int) $request->query('per_page', 20)));
 
         return response()->json($query->paginate($perPage)->withQueryString()->toArray());
     }

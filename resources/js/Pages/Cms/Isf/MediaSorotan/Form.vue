@@ -160,66 +160,16 @@ onMounted(async () => {
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Author / Analis -->
-            <div class="space-y-1.5">
-              <Label for="author" class="text-xs font-medium text-foreground">Nama Analis / Tim Redaksi</Label>
-              <Input
-                id="author"
-                v-model="form.author"
-                placeholder="Contoh: Tim Redaksi ISF, Dewan Pakar Hukum ISF..."
-                class="h-9 text-xs"
-              />
-              <p v-if="err('author')" class="text-xs text-red-400 mt-1">{{ err('author') }}</p>
-            </div>
-
-            <!-- Popular Toggle -->
-            <div class="space-y-1.5 flex flex-col justify-end">
-              <label class="flex items-center gap-2 cursor-pointer pt-2">
-                <input
-                  type="checkbox"
-                  v-model="form.is_popular"
-                  class="rounded border-input text-red-600 focus:ring-red-500 h-4 w-4"
-                />
-                <span class="text-xs font-medium text-foreground">Tandai sebagai Populer (Tampil di Tab POPULAR)</span>
-              </label>
-              <p class="text-[11px] text-muted-foreground">
-                Jika dicentang, tayangan ini akan diutamakan saat tab "Popular" dipilih di Beranda.
-              </p>
-            </div>
-          </div>
-
-          <!-- Label Konten & Durasi (section Multimedia & Video di Beranda) -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="space-y-1.5">
-              <Label for="label" class="text-xs font-medium text-foreground">Label Konten</Label>
-              <Input
-                id="label"
-                v-model="form.label"
-                maxlength="40"
-                placeholder="Contoh: Diskusi Strategis, Wawancara Eksklusif, Video Analisis..."
-                class="h-9 text-xs"
-              />
-              <p class="text-[11px] text-muted-foreground">
-                Tampil di kartu section Multimedia &amp; Video Beranda. Kosongkan untuk label bawaan.
-              </p>
-              <p v-if="err('label')" class="text-xs text-red-400 mt-1">{{ err('label') }}</p>
-            </div>
-            <div class="space-y-1.5">
-              <Label for="duration" class="text-xs font-medium text-foreground">Durasi Video</Label>
-              <Input
-                id="duration"
-                v-model="form.duration"
-                inputmode="numeric"
-                maxlength="8"
-                placeholder="mm:ss, contoh 18:45"
-                class="h-9 text-xs font-mono"
-              />
-              <p class="text-[11px] text-muted-foreground">
-                Format mm:ss atau jj:mm:ss. Kosongkan untuk durasi bawaan.
-              </p>
-              <p v-if="err('duration')" class="text-xs text-red-400 mt-1">{{ err('duration') }}</p>
-            </div>
+          <!-- Author / Analis -->
+          <div class="space-y-1.5">
+            <Label for="author" class="text-xs font-medium text-foreground">Nama Analis / Tim Redaksi</Label>
+            <Input
+              id="author"
+              v-model="form.author"
+              placeholder="Contoh: Tim Redaksi ISF, Dewan Pakar Hukum ISF..."
+              class="h-9 text-xs"
+            />
+            <p v-if="err('author')" class="text-xs text-red-400 mt-1">{{ err('author') }}</p>
           </div>
 
           <!-- Media URL -->
@@ -252,23 +202,6 @@ onMounted(async () => {
             </p>
             <p v-if="err('summary')" class="text-xs text-red-400 mt-1">{{ err('summary') }}</p>
           </div>
-        </CardContent>
-      </Card>
-
-      <!-- Card: Naskah Artikel Pendamping (Companion Article) -->
-      <Card class="bg-card border-border shadow-sm">
-        <CardHeader class="pb-3">
-          <CardTitle class="text-base font-semibold text-foreground">Naskah Ulasan &amp; Artikel Pendamping (Format Meja Bundar)</CardTitle>
-          <CardDescription class="text-xs text-muted-foreground">
-            Artikel pendamping mendalam yang mendampingi pemutar video di halaman detail publik (format tata letak ala EU Reporter Roundtable Article). Jika dikosongkan, sistem akan menyediakan format analisis standar secara otomatis.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <RichTextEditor
-            v-model="form.content"
-            placeholder="Tuliskan naskah ulasan, poin perdebatan panelis, konteks regulasi, dan implikasi kebijakan di sini..."
-          />
-          <p v-if="err('content')" class="text-xs text-red-500 font-medium mt-1">{{ err('content') }}</p>
         </CardContent>
       </Card>
 
@@ -326,6 +259,23 @@ onMounted(async () => {
               :required="true"
             />
           </div>
+        </CardContent>
+      </Card>
+
+      <!-- Card: Naskah Artikel Pendamping (Companion Article) -->
+      <Card class="bg-card border-border shadow-sm">
+        <CardHeader class="pb-3">
+          <CardTitle class="text-base font-semibold text-foreground">Naskah Ulasan &amp; Artikel Pendamping (Format Meja Bundar)</CardTitle>
+          <CardDescription class="text-xs text-muted-foreground">
+            Artikel pendamping mendalam yang mendampingi pemutar video di halaman detail publik (format tata letak ala EU Reporter Roundtable Article). Jika dikosongkan, sistem akan menyediakan format analisis standar secara otomatis.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RichTextEditor
+            v-model="form.content"
+            placeholder="Tuliskan naskah ulasan, poin perdebatan panelis, konteks regulasi, dan implikasi kebijakan di sini..."
+          />
+          <p v-if="err('content')" class="text-xs text-red-500 font-medium mt-1">{{ err('content') }}</p>
         </CardContent>
       </Card>
     </form>

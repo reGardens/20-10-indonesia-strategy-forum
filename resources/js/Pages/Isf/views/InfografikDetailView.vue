@@ -70,6 +70,7 @@ const hasSourceOrNotes = computed(() =>
         || item.value?.dataPeriod
         || item.value?.methodologyNote
         || item.value?.creditTeam
+        || item.value?.curatorName
         || item.value?.visualType
         || (item.value?.issueLabels && item.value.issueLabels.length > 0),
     ),
@@ -441,6 +442,12 @@ async function downloadPdf() {
                                 :label="item.alt || item.title"
                                 aspect="news"
                             />
+                            <figcaption
+                                v-if="item.caption"
+                                class="border-t border-neutral-200 bg-white px-3 py-2 font-ui text-xs text-neutral-600"
+                            >
+                                {{ item.caption }}
+                            </figcaption>
                         </figure>
 
                         <!-- 3 Tombol Aksi Sejajar (sesuai Gambar 2) -->
@@ -491,13 +498,26 @@ async function downloadPdf() {
                             ></div>
                         </section>
 
-                        <!-- SUMBER & RUJUKAN DATA -->
+                        <!-- PANEL METADATA KURATOR & PENYUSUN -->
+                        <div
+                            v-if="item.curatorName || item.creditTeam"
+                            class="rounded-md border border-neutral-200 bg-neutral-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-700"
+                        >
+                            <span>
+                                <strong>Kredit Tim:</strong> {{ item.creditTeam || "Tim Editorial ISF" }}
+                            </span>
+                            <span v-if="item.curatorName">
+                                <strong>Editor / Kurator / Penyusun:</strong> {{ item.curatorName }}
+                            </span>
+                        </div>
+
+                        <!-- SUMBER & RUJUKAN DATA (panel abu-abu netral tipis) -->
                         <section
                             v-if="hasSourceOrNotes"
                             aria-labelledby="sumber-dan-catatan"
-                            class="pt-4 border-t border-neutral-200 space-y-2"
+                            class="rounded-md border border-neutral-200 bg-neutral-50 p-3.5 sm:p-4 space-y-2"
                         >
-                            <h2 id="sumber-dan-catatan" class="font-ui text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-600">
+                            <h2 id="sumber-dan-catatan" class="font-ui text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-700">
                                 SUMBER &amp; RUJUKAN DATA:
                             </h2>
                             <p class="font-ui text-xs text-neutral-700 leading-relaxed">
@@ -514,7 +534,7 @@ async function downloadPdf() {
                                 <span
                                     v-for="iss in item.issueLabels"
                                     :key="iss.slug"
-                                    class="px-2 py-0.5 rounded bg-neutral-100 border border-neutral-300 font-ui text-[11px] font-semibold text-neutral-800"
+                                    class="px-2 py-0.5 rounded bg-white border border-neutral-300 font-ui text-[11px] font-semibold text-neutral-800"
                                 >
                                     {{ iss.nama }}
                                 </span>

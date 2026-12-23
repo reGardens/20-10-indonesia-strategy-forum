@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->append(\App\Http\Middleware\AddSecurityHeaders::class);
 
+        $middleware->web(prepend: [
+            \App\Http\Middleware\ConfigureLocalTunnelRequest::class,
+        ]);
+
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
             \App\Http\Middleware\AddNonProductionNoIndexHeader::class,

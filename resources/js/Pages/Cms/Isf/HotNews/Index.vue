@@ -5,6 +5,7 @@ import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
+import { formatCmsDate } from '@/Utils/formatters'
 import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -31,7 +32,7 @@ const loading = ref(true)
 const loadError = ref('')
 const search = ref('')
 const currentPage = useCmsPagination()
-const perPage = ref(10)
+const perPage = ref(20)
 let searchTimeout = null
 
 const paginatedItems = computed(() => {
@@ -203,7 +204,7 @@ onMounted(loadData)
             </TableCell>
 
             <TableCell class="text-xs text-muted-foreground whitespace-nowrap">
-              {{ item.published_at || '-' }}
+              {{ formatCmsDate(item.published_at) }}
             </TableCell>
 
             <TableCell class="text-center">

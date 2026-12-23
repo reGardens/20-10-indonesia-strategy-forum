@@ -52,15 +52,17 @@ const currentSubkategori = computed(() => {
 
 const currentPage = ref(1);
 
+const SPECIAL_WIDGET_SUBKATEGORI = [
+    "policy-brief",
+    "monitoring",
+    "data-statistik",
+    "isf-insight",
+    "database-peraturan",
+];
+
 // Fetch data rubrik kebijakan publik
 const { data, status, load } = useIsfContent(() => {
-    const param = [
-        "policy-brief",
-        "monitoring",
-        "data-statistik",
-        "isf-insight",
-        "database-peraturan",
-    ].includes(currentSubkategori.value)
+    const param = SPECIAL_WIDGET_SUBKATEGORI.includes(currentSubkategori.value)
         ? null
         : currentSubkategori.value;
     return getKebijakanPublik(param, currentPage.value, 12);
@@ -461,14 +463,7 @@ watch(
             <section
                 v-if="
                     !currentSubkategori ||
-                    [
-                        'politik',
-                        'hukum',
-                        'korupsi',
-                        'ekonomi',
-                        'pemilu',
-                        'pendidikan',
-                    ].includes(currentSubkategori)
+                    !SPECIAL_WIDGET_SUBKATEGORI.includes(currentSubkategori)
                 "
                 aria-labelledby="headline-kebijakan"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"

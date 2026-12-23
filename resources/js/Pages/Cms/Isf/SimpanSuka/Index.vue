@@ -3,6 +3,7 @@ import { ref, onMounted } from "vue";
 import { Head } from "@inertiajs/vue3";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import { cmsResources, errorMessage } from "@/api/services/isfCmsService";
+import { formatCmsDate } from "@/Utils/formatters";
 import { useCmsPagination } from "@/Composables/useCmsPagination";
 import { useUrlTab } from "@/Composables/useUrlTab";
 import LoadingIndicator from "@/Pages/Cms/components/shared/LoadingIndicator.vue";
@@ -38,12 +39,12 @@ const errorMsg = ref("");
 
 const search = ref("");
 const currentPage = useCmsPagination();
-const perPage = ref(10);
+const perPage = ref(20);
 const meta = ref({
     current_page: 1,
     last_page: 1,
     total: 0,
-    per_page: 10,
+    per_page: 20,
 });
 
 let searchTimeout = null;
@@ -273,7 +274,7 @@ onMounted(loadData);
                             </span>
                         </TableCell>
                         <TableCell class="text-right text-xs text-muted-foreground whitespace-nowrap">
-                            {{ row.last_interacted_at }}
+                            {{ formatCmsDate(row.last_interacted_at) }}
                         </TableCell>
                     </TableRow>
                 </TableBody>
@@ -335,7 +336,7 @@ onMounted(loadData);
                             </span>
                         </TableCell>
                         <TableCell class="text-right text-xs text-muted-foreground whitespace-nowrap">
-                            {{ row.last_interacted_at }}
+                            {{ formatCmsDate(row.last_interacted_at) }}
                         </TableCell>
                     </TableRow>
                 </TableBody>

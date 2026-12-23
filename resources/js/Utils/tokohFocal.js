@@ -1,7 +1,7 @@
 /**
  * Helper global untuk menentukan `object-position` CSS foto profil Sosok
  * berdasarkan `photo_focal` ({ x: 0..100, y: 0..100 }).
- * Default: `50% 18%` agar bagian kepala/peci di area atas tidak terpotong.
+ * Default: `50% 18%` agar bagian kepala di area atas tidak terpotong.
  */
 export function normalizeFocalPoint(raw) {
   const xVal = Number(raw?.x)

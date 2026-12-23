@@ -40,6 +40,28 @@ const isVisible = ref(false);
 const skipTimeLeft = ref(30);
 let skipTimerInterval = null;
 let nonSkippableTimer = null;
+let previousHtmlOverflow = "";
+let previousBodyOverflow = "";
+let isScrollLocked = false;
+
+function setBodyScrollLock(locked) {
+    if (typeof document === "undefined") return;
+    if (locked && !isScrollLocked) {
+        previousHtmlOverflow = document.documentElement.style.overflow;
+        previousBodyOverflow = document.body.style.overflow;
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+        isScrollLocked = true;
+    } else if (!locked && isScrollLocked) {
+        document.documentElement.style.overflow = previousHtmlOverflow;
+        document.body.style.overflow = previousBodyOverflow;
+        isScrollLocked = false;
+    }
+}
+
+watch(isVisible, (visible) => {
+    setBodyScrollLock(visible);
+});
 
 const adType = computed(() => props.ad?.type || "banner"); // 'banner' (Tipe A) | 'video' (Tipe B)
 const title = computed(() => props.ad?.title || "Pengumuman Mitra");
@@ -229,6 +251,7 @@ function startNonSkippableTimer() {
 
 function closeModal() {
     isVisible.value = false;
+    setBodyScrollLock(false);
     clearInterval(skipTimerInterval);
     clearTimeout(nonSkippableTimer);
     clearTimeout(videoAutoCloseTimer);
@@ -317,6 +340,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+    setBodyScrollLock(false);
     clearInterval(skipTimerInterval);
     clearTimeout(nonSkippableTimer);
     clearTimeout(videoAutoCloseTimer);
@@ -346,7 +370,11 @@ watch(
         >
             <div
                 v-if="isVisible"
-                class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none"
+                class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-neutral-950/45 backdrop-blur-2xl backdrop-saturate-150 overscroll-contain select-none"
+                :style="{
+                    WebkitBackdropFilter: 'blur(28px) saturate(160%)',
+                    backdropFilter: 'blur(28px) saturate(160%)',
+                }"
                 data-testid="ad-popup-modal"
                 role="dialog"
                 aria-modal="true"
@@ -519,66 +547,11 @@ watch(
                                 Cuplikan video sponsor belum disetel.
                             </p>
                         </div>
-
-                        <!-- ═══ YOUTUBE-STYLE SKIP BUTTON OVERLAY (Pojok Kanan Bawah) ═══ -->
-                        <div
-                            v-if="isSkippable"
-                            class="absolute bottom-5 right-4 z-20 pointer-events-auto"
-                        >
-                            <!-- State A: Countdown (Belum bisa di-skip) -->
-                            <div
-                                v-if="!canSkip"
-                                class="select-none inline-flex items-center gap-2 px-3.5 py-1.5 rounded-sm bg-black/85 border border-white/20 text-white/95 text-xs font-medium font-ui shadow-xl backdrop-blur-md"
-                                data-testid="ad-popup-skip-countdown"
-                            >
-                                <span
-                                    class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"
-                                />
-                                <span>Lewati iklan dalam</span>
-                                <strong class="font-ui tabular-nums text-white font-bold"
-                                    >{{ skipTimeLeft }}s</strong
-                                >
-                            </div>
-
-                            <!-- State B: Tombol Aktif (Dapat di-skip) -->
-                            <button
-                                v-else
-                                type="button"
-                                class="cursor-pointer group inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-neutral-900/95 hover:bg-black text-white text-xs font-bold font-ui border border-white/40 hover:border-white/80 shadow-2xl backdrop-blur-md transition-all active:scale-95"
-                                data-testid="ad-popup-skip-button"
-                                aria-label="Lewati Iklan"
-                                @click="closeModal"
-                            >
-                                <span>Lewati Iklan</span>
-                                <span
-                                    class="text-sm font-bold text-isf-red group-hover:translate-x-0.5 transition-transform"
-                                    >→</span
-                                >
-                            </button>
-                        </div>
-
-                        <!-- Non-skippable Overlay Badge (Pojok Kanan Bawah) -->
-                        <div
-                            v-else
-                            class="absolute bottom-5 right-4 z-20 pointer-events-none select-none"
-                            data-testid="ad-popup-non-skippable-badge"
-                        >
-                            <div
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-black/85 border border-white/15 text-neutral-300 text-xs font-ui shadow-lg backdrop-blur-md"
-                            >
-                                <span
-                                    class="h-1.5 w-1.5 rounded-full bg-isf-red"
-                                />
-                                <span class="text-[10px] font-medium"
-                                    >Iklan tidak dapat dilewati</span
-                                >
-                            </div>
-                        </div>
                     </div>
 
-                    <!-- Footer Info & Tautan Sponsor -->
+                    <!-- Footer Info, Tautan Sponsor & Tombol Lewati Iklan (di luar video agar tidak menimpa kontrol YouTube) -->
                     <div
-                        class="p-3.5 bg-neutral-950 border-t border-neutral-800 flex items-center justify-between gap-4"
+                        class="p-3.5 bg-neutral-950 border-t border-neutral-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
                     >
                         <div class="min-w-0">
                             <h4
@@ -594,7 +567,7 @@ watch(
                             </p>
                         </div>
 
-                        <div class="flex items-center gap-2 shrink-0">
+                        <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
                             <a
                                 v-if="targetUrl"
                                 :href="targetUrl"
@@ -610,6 +583,51 @@ watch(
                                 <span>Kunjungi Sponsor</span>
                                 <span>&rarr;</span>
                             </a>
+
+                            <!-- CTA Skip / Countdown / Non-skippable (terpisah dari iframe YouTube) -->
+                            <template v-if="isSkippable">
+                                <div
+                                    v-if="!canSkip"
+                                    class="select-none inline-flex items-center gap-2 px-3 py-1.5 rounded-sm bg-neutral-900 border border-neutral-700/80 text-white/95 text-xs font-medium font-ui shadow-sm"
+                                    data-testid="ad-popup-skip-countdown"
+                                >
+                                    <span
+                                        class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"
+                                    />
+                                    <span>Lewati iklan dalam</span>
+                                    <strong class="font-ui tabular-nums text-white font-bold"
+                                        >{{ skipTimeLeft }}s</strong
+                                    >
+                                </div>
+
+                                <button
+                                    v-else
+                                    type="button"
+                                    class="cursor-pointer group inline-flex items-center gap-2 px-3.5 py-1.5 rounded-sm bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold font-ui border border-white/35 hover:border-white/75 shadow-sm transition-all active:scale-95"
+                                    data-testid="ad-popup-skip-button"
+                                    aria-label="Lewati Iklan"
+                                    @click="closeModal"
+                                >
+                                    <span>Lewati Iklan</span>
+                                    <span
+                                        class="text-sm font-bold text-isf-red group-hover:translate-x-0.5 transition-transform"
+                                        >→</span
+                                    >
+                                </button>
+                            </template>
+
+                            <div
+                                v-else
+                                class="select-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-neutral-900 border border-neutral-800 text-neutral-300 text-xs font-ui"
+                                data-testid="ad-popup-non-skippable-badge"
+                            >
+                                <span
+                                    class="h-1.5 w-1.5 rounded-full bg-isf-red"
+                                />
+                                <span class="text-[10px] font-medium"
+                                    >Iklan tidak dapat dilewati</span
+                                >
+                            </div>
                         </div>
                     </div>
                 </div>

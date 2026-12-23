@@ -74,9 +74,14 @@ class SettingController extends Controller
             }));
         }
 
+        $latestCount = count(array_filter($current['beranda']['mediaSorotan'] ?? [], fn ($it) => ! empty($it['show_in_latest'])));
+        $popularCount = count(array_filter($current['beranda']['mediaSorotan'] ?? [], fn ($it) => ! empty($it['is_popular'])));
+
         return response()->json([
             'data' => $items,
             'total' => count($items),
+            'latest_count' => $latestCount,
+            'popular_count' => $popularCount,
             'current_page' => 1,
             'last_page' => 1,
             'per_page' => 50,
@@ -239,9 +244,14 @@ class SettingController extends Controller
             return $it;
         }, $items);
 
+        $latestCount = count(array_filter($current['beranda']['mediaSorotan'] ?? [], fn ($it) => ! empty($it['show_in_latest'])));
+        $popularCount = count(array_filter($current['beranda']['mediaSorotan'] ?? [], fn ($it) => ! empty($it['is_popular'])));
+
         return response()->json([
             'data' => $items,
             'total' => count($items),
+            'latest_count' => $latestCount,
+            'popular_count' => $popularCount,
             'current_page' => 1,
             'last_page' => 1,
             'per_page' => 50,
@@ -277,6 +287,7 @@ class SettingController extends Controller
             'content' => 'nullable|string',
             'author' => 'nullable|string|max:255',
             'is_popular' => 'nullable|boolean',
+            'show_in_latest' => 'nullable|boolean',
             // Tampilan section Multimedia & Video Beranda (kosong = nilai bawaan lama).
             'duration' => ['nullable', 'string', 'max:8', 'regex:/^\d{1,2}:[0-5]\d(:[0-5]\d)?$/'],
             'label' => 'nullable|string|max:40',
@@ -307,6 +318,7 @@ class SettingController extends Controller
             'content' => $validated['content'] ?? '',
             'author' => $validated['author'] ?? 'Tim Redaksi ISF',
             'is_popular' => (bool) ($validated['is_popular'] ?? false),
+            'show_in_latest' => (bool) ($validated['show_in_latest'] ?? false),
             'duration' => $validated['duration'] ?? '',
             'label' => $validated['label'] ?? '',
             'created_at' => now()->toIso8601String(),
@@ -335,6 +347,7 @@ class SettingController extends Controller
             'content' => 'nullable|string',
             'author' => 'nullable|string|max:255',
             'is_popular' => 'nullable|boolean',
+            'show_in_latest' => 'nullable|boolean',
             // Tampilan section Multimedia & Video Beranda (kosong = nilai bawaan lama).
             'duration' => ['nullable', 'string', 'max:8', 'regex:/^\d{1,2}:[0-5]\d(:[0-5]\d)?$/'],
             'label' => 'nullable|string|max:40',
@@ -363,6 +376,7 @@ class SettingController extends Controller
             'content' => $validated['content'] ?? ($mediaSorotan[$index]['content'] ?? ''),
             'author' => $validated['author'] ?? ($mediaSorotan[$index]['author'] ?? 'Tim Redaksi ISF'),
             'is_popular' => isset($validated['is_popular']) ? (bool) $validated['is_popular'] : ($mediaSorotan[$index]['is_popular'] ?? false),
+            'show_in_latest' => isset($validated['show_in_latest']) ? (bool) $validated['show_in_latest'] : ($mediaSorotan[$index]['show_in_latest'] ?? false),
             // Field tidak dikirim → nilai lama dipertahankan; dikirim kosong → dikosongkan.
             'duration' => $request->has('duration') ? ($validated['duration'] ?? '') : ($mediaSorotan[$index]['duration'] ?? ''),
             'label' => $request->has('label') ? ($validated['label'] ?? '') : ($mediaSorotan[$index]['label'] ?? ''),
@@ -374,6 +388,208 @@ class SettingController extends Controller
         Setting::put('beranda', $beranda);
 
         return response()->json(['data' => $mediaSorotan[$index]]);
+    }
+
+    public function toggleMediaSorotanLatest(\Illuminate\Http\Request $request, int $id): JsonResponse
+    {
+        $beranda = Setting::get('beranda', []);
+        $mediaSorotan = $beranda['mediaSorotan'] ?? ($this->current()['beranda']['mediaSorotan'] ?? []);
+
+        $index = collect($mediaSorotan)->search(fn ($it) => (int) ($it['id'] ?? 0) === $id);
+        if ($index === false) {
+            abort(404, 'Media sorotan tidak ditemukan.');
+        }
+
+        $action = $request->input('action');
+        $requestedOrder = $request->input('order');
+        $currentItem = $mediaSorotan[$index];
+        $wasActive = (bool) ($currentItem['show_in_latest'] ?? false);
+
+        if ($action === 'off' || ($wasActive && $requestedOrder === null && $action === null)) {
+            $mediaSorotan[$index]['show_in_latest'] = false;
+            $mediaSorotan[$index]['latest_order'] = null;
+            $next = false;
+        } else {
+            if (($currentItem['status'] ?? 'terbit') !== 'terbit') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Media sorotan berstatus draf tidak dapat ditampilkan di Tab Latest Beranda.',
+                ], 422);
+            }
+
+            if (!$wasActive) {
+                $selectedCount = count(array_filter($mediaSorotan, fn ($it) => ! empty($it['show_in_latest'])));
+                if ($selectedCount >= 10) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Maksimal 10 media sorotan untuk Tab Latest Beranda agar tata letak tetap seimbang.',
+                    ], 422);
+                }
+            }
+
+            $activeOthers = [];
+            foreach ($mediaSorotan as $i => $it) {
+                if ($i !== $index && ! empty($it['show_in_latest'])) {
+                    $activeOthers[] = [
+                        'idx' => $i,
+                        'order' => (int) ($it['latest_order'] ?? $it['order'] ?? 999),
+                    ];
+                }
+            }
+            usort($activeOthers, fn ($a, $b) => $a['order'] <=> $b['order']);
+
+            $maxSlot = min(10, count($activeOthers) + 1);
+            $targetSlot = $requestedOrder !== null
+                ? max(1, min($maxSlot, (int) $requestedOrder))
+                : ($wasActive ? (int) ($currentItem['latest_order'] ?? $maxSlot) : $maxSlot);
+
+            $pos = 1;
+            $inserted = false;
+            foreach ($activeOthers as $other) {
+                if ($pos === $targetSlot) {
+                    $mediaSorotan[$index]['show_in_latest'] = true;
+                    $mediaSorotan[$index]['latest_order'] = $pos;
+                    $inserted = true;
+                    $pos++;
+                }
+                $mediaSorotan[$other['idx']]['latest_order'] = $pos;
+                $pos++;
+            }
+            if (!$inserted) {
+                $mediaSorotan[$index]['show_in_latest'] = true;
+                $mediaSorotan[$index]['latest_order'] = $pos;
+            }
+            $next = true;
+        }
+
+        // Rapikan urutan 1..N agar konsisten setelah penonaktifan
+        $remaining = [];
+        foreach ($mediaSorotan as $i => $it) {
+            if (! empty($it['show_in_latest'])) {
+                $remaining[] = ['idx' => $i, 'order' => (int) ($it['latest_order'] ?? $it['order'] ?? 999)];
+            } else {
+                $mediaSorotan[$i]['latest_order'] = null;
+            }
+        }
+        usort($remaining, fn ($a, $b) => $a['order'] <=> $b['order']);
+        foreach ($remaining as $seq => $r) {
+            $mediaSorotan[$r['idx']]['latest_order'] = $seq + 1;
+        }
+
+        $beranda['mediaSorotan'] = array_values($mediaSorotan);
+        Setting::put('beranda', $beranda);
+
+        $latestCount = count($remaining);
+
+        return response()->json([
+            'success' => true,
+            'message' => $next
+                ? 'Pilihan Tab Latest Beranda berhasil diperbarui.'
+                : 'Media sorotan dilepas dari Tab Latest Beranda.',
+            'data' => $mediaSorotan[$index],
+            'latest_count' => $latestCount,
+        ]);
+    }
+
+    public function toggleMediaSorotanPopular(\Illuminate\Http\Request $request, int $id): JsonResponse
+    {
+        $beranda = Setting::get('beranda', []);
+        $mediaSorotan = $beranda['mediaSorotan'] ?? ($this->current()['beranda']['mediaSorotan'] ?? []);
+
+        $index = collect($mediaSorotan)->search(fn ($it) => (int) ($it['id'] ?? 0) === $id);
+        if ($index === false) {
+            abort(404, 'Media sorotan tidak ditemukan.');
+        }
+
+        $action = $request->input('action');
+        $requestedOrder = $request->input('order');
+        $currentItem = $mediaSorotan[$index];
+        $wasActive = (bool) ($currentItem['is_popular'] ?? false);
+
+        if ($action === 'off' || ($wasActive && $requestedOrder === null && $action === null)) {
+            $mediaSorotan[$index]['is_popular'] = false;
+            $mediaSorotan[$index]['popular_order'] = null;
+            $next = false;
+        } else {
+            if (($currentItem['status'] ?? 'terbit') !== 'terbit') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Media sorotan berstatus draf tidak dapat ditandai sebagai Populer.',
+                ], 422);
+            }
+
+            if (!$wasActive) {
+                $selectedCount = count(array_filter($mediaSorotan, fn ($it) => ! empty($it['is_popular'])));
+                if ($selectedCount >= 2) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Maksimal 2 media sorotan untuk Tab Popular Beranda. Nonaktifkan salah satu terlebih dahulu.',
+                    ], 422);
+                }
+            }
+
+            $activeOthers = [];
+            foreach ($mediaSorotan as $i => $it) {
+                if ($i !== $index && ! empty($it['is_popular'])) {
+                    $activeOthers[] = [
+                        'idx' => $i,
+                        'order' => (int) ($it['popular_order'] ?? $it['order'] ?? 999),
+                    ];
+                }
+            }
+            usort($activeOthers, fn ($a, $b) => $a['order'] <=> $b['order']);
+
+            $maxSlot = min(2, count($activeOthers) + 1);
+            $targetSlot = $requestedOrder !== null
+                ? max(1, min($maxSlot, (int) $requestedOrder))
+                : ($wasActive ? (int) ($currentItem['popular_order'] ?? $maxSlot) : $maxSlot);
+
+            $pos = 1;
+            $inserted = false;
+            foreach ($activeOthers as $other) {
+                if ($pos === $targetSlot) {
+                    $mediaSorotan[$index]['is_popular'] = true;
+                    $mediaSorotan[$index]['popular_order'] = $pos;
+                    $inserted = true;
+                    $pos++;
+                }
+                $mediaSorotan[$other['idx']]['popular_order'] = $pos;
+                $pos++;
+            }
+            if (!$inserted) {
+                $mediaSorotan[$index]['is_popular'] = true;
+                $mediaSorotan[$index]['popular_order'] = $pos;
+            }
+            $next = true;
+        }
+
+        // Rapikan urutan 1..2 agar konsisten
+        $remaining = [];
+        foreach ($mediaSorotan as $i => $it) {
+            if (! empty($it['is_popular'])) {
+                $remaining[] = ['idx' => $i, 'order' => (int) ($it['popular_order'] ?? $it['order'] ?? 999)];
+            } else {
+                $mediaSorotan[$i]['popular_order'] = null;
+            }
+        }
+        usort($remaining, fn ($a, $b) => $a['order'] <=> $b['order']);
+        foreach ($remaining as $seq => $r) {
+            $mediaSorotan[$r['idx']]['popular_order'] = $seq + 1;
+        }
+
+        $beranda['mediaSorotan'] = array_values($mediaSorotan);
+        Setting::put('beranda', $beranda);
+
+        $popularCount = count($remaining);
+
+        return response()->json([
+            'success' => true,
+            'message' => $next
+                ? 'Pilihan Tab Popular Beranda berhasil diperbarui.'
+                : 'Media sorotan dilepas dari Tab Popular.',
+            'data' => $mediaSorotan[$index],
+            'popular_count' => $popularCount,
+        ]);
     }
 
     public function deleteMediaSorotanItem(int $id): JsonResponse
@@ -444,9 +660,14 @@ class SettingController extends Controller
             }));
         }
 
+        $latestCount = count(array_filter($current['beranda']['mediaSorotan'] ?? [], fn ($it) => ! empty($it['show_in_latest'])));
+        $popularCount = count(array_filter($current['beranda']['mediaSorotan'] ?? [], fn ($it) => ! empty($it['is_popular'])));
+
         return response()->json([
             'data' => $items,
             'total' => count($items),
+            'latest_count' => $latestCount,
+            'popular_count' => $popularCount,
             'current_page' => 1,
             'last_page' => 1,
             'per_page' => 50,
@@ -837,22 +1058,112 @@ class SettingController extends Controller
             [
                 'id' => 1,
                 'title' => 'Diskusi Panel: Transformasi Digital dan Kepatuhan Regulasi Perbankan',
-                'imageUrl' => '/images/isf/ruu-kuhp.jpeg',
-                'mediaUrl' => 'https://www.youtube.com',
+                'imageUrl' => 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+                'mediaUrl' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
                 'category' => 'YouTube',
                 'publishedAt' => '2026-10-20',
                 'order' => 1,
                 'status' => 'terbit',
+                'is_popular' => true,
             ],
             [
                 'id' => 2,
-                'title' => 'Sorotan Visual: Implikasi UU Energi Terbarukan bagi Sektor Industri',
-                'imageUrl' => '/images/isf/ruu-energi.jpeg',
-                'mediaUrl' => 'https://www.instagram.com',
-                'category' => 'Instagram',
+                'title' => 'Sorotan Kilat: Implikasi Regulasi Transisi Energi Terbarukan bagi Industri',
+                'imageUrl' => 'https://images.unsplash.com/photo-1466611653911-95081537e5b7?q=80&w=800&auto=format&fit=crop',
+                'mediaUrl' => 'https://www.tiktok.com/@indonesiastrategyforum/video/7200000000000000000',
+                'category' => 'TikTok',
                 'publishedAt' => '2026-10-18',
                 'order' => 2,
                 'status' => 'terbit',
+                'is_popular' => false,
+            ],
+            [
+                'id' => 3,
+                'title' => 'Kupas Tuntas: RUU Perampasan Aset dan Efek Jeranya bagi Koruptor',
+                'imageUrl' => 'https://i.ytimg.com/vi/ScMzIvxBSi4/hqdefault.jpg',
+                'mediaUrl' => 'https://www.youtube.com/watch?v=ScMzIvxBSi4',
+                'category' => 'YouTube',
+                'publishedAt' => '2026-10-16',
+                'order' => 3,
+                'status' => 'terbit',
+                'is_popular' => true,
+            ],
+            [
+                'id' => 4,
+                'title' => 'Penjelasan Singkat: Dinamika Anggaran Pendidikan dan Gaji Pendidik 2026',
+                'imageUrl' => 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=800&auto=format&fit=crop',
+                'mediaUrl' => 'https://www.tiktok.com/@indonesiastrategyforum/video/7200000000000000001',
+                'category' => 'TikTok',
+                'publishedAt' => '2026-10-15',
+                'order' => 4,
+                'status' => 'terbit',
+                'is_popular' => true,
+            ],
+            [
+                'id' => 5,
+                'title' => 'Bedah Kebijakan: Strategi Ketahanan Pangan dan Stabilitas Harga Komoditas',
+                'imageUrl' => 'https://i.ytimg.com/vi/M7lc1UVf-VE/hqdefault.jpg',
+                'mediaUrl' => 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+                'category' => 'YouTube',
+                'publishedAt' => '2026-10-14',
+                'order' => 5,
+                'status' => 'terbit',
+                'is_popular' => false,
+            ],
+            [
+                'id' => 6,
+                'title' => 'Briefing Cepat: Reformasi Perizinan Berusaha Berbasis Risiko di Daerah',
+                'imageUrl' => 'https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?q=80&w=800&auto=format&fit=crop',
+                'mediaUrl' => 'https://www.instagram.com/indonesiastrategyforum/',
+                'category' => 'Instagram',
+                'publishedAt' => '2026-10-12',
+                'order' => 6,
+                'status' => 'terbit',
+                'is_popular' => false,
+            ],
+            [
+                'id' => 7,
+                'title' => 'Forum Strategis: Tata Kelola Mineral Kritis dan Hilirisasi Industri 2026',
+                'imageUrl' => 'https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg',
+                'mediaUrl' => 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+                'category' => 'YouTube',
+                'publishedAt' => '2026-10-10',
+                'order' => 7,
+                'status' => 'terbit',
+                'is_popular' => false,
+            ],
+            [
+                'id' => 8,
+                'title' => 'Catatan Hukum: Evaluasi Penerapan KUHP Nasional di Tahun Pertama',
+                'imageUrl' => 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?q=80&w=800&auto=format&fit=crop',
+                'mediaUrl' => 'https://www.tiktok.com/@indonesiastrategyforum/video/7200000000000000002',
+                'category' => 'TikTok',
+                'publishedAt' => '2026-10-08',
+                'order' => 8,
+                'status' => 'terbit',
+                'is_popular' => false,
+            ],
+            [
+                'id' => 9,
+                'title' => 'Wawancara Khusus: Arah Kebijakan Suku Bunga dan Stabilitas Rupiah',
+                'imageUrl' => 'https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?q=80&w=800&auto=format&fit=crop',
+                'mediaUrl' => 'https://www.youtube.com/watch?v=aBxlmrCPjBA',
+                'category' => 'YouTube',
+                'publishedAt' => '2026-10-06',
+                'order' => 9,
+                'status' => 'terbit',
+                'is_popular' => false,
+            ],
+            [
+                'id' => 10,
+                'title' => 'Sorotan Parlemen: Konsolidasi Pembahasan RUU Prioritas Prolegnas 2026',
+                'imageUrl' => 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=800&auto=format&fit=crop',
+                'mediaUrl' => 'https://www.instagram.com/indonesiastrategyforum/',
+                'category' => 'Instagram',
+                'publishedAt' => '2026-10-04',
+                'order' => 10,
+                'status' => 'terbit',
+                'is_popular' => false,
             ],
         ];
 

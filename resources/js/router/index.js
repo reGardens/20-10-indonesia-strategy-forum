@@ -105,6 +105,34 @@ const routes = [
     ]
   },
   {
+    path: '/insight',
+    component: IsfPublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'isf-insight',
+        component: () => import('../Pages/Isf/views/InsightView.vue'),
+        meta: { title: 'ISF Insight · Arsip Data & Analisis · Indonesia Strategy Forum' }
+      }
+    ]
+  },
+  {
+    path: '/isf-insight',
+    redirect: '/insight'
+  },
+  {
+    path: '/media',
+    component: IsfPublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'isf-media',
+        component: () => import('../Pages/Isf/views/MediaView.vue'),
+        meta: { title: 'Multimedia & Video Investigatif · Indonesia Strategy Forum' }
+      }
+    ]
+  },
+  {
     path: '/media/:id',
     component: IsfPublicLayout,
     children: [

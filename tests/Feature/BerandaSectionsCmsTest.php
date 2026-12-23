@@ -136,7 +136,7 @@ class BerandaSectionsCmsTest extends TestCase
         $card = collect(array_merge([$video['featured']], $video['playlist']))->firstWhere('title', 'Uji Video Label 2');
 
         $this->assertNotNull($card, 'video uji harus tampil di section Multimedia & Video');
-        $this->assertSame('Wawancara Eksklusif', $card['category']);
+        $this->assertSame('YouTube', $card['category']);
         $this->assertSame('1:02:30', $card['duration']);
     }
 

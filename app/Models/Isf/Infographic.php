@@ -30,6 +30,7 @@ class Infographic extends Model
         'data_period',
         'methodology_note',
         'credit_team',
+        'curator_name',
         'visual_type',
         'issues',
         'related_article_ids',
@@ -40,6 +41,8 @@ class Infographic extends Model
         'image_url',
         'thumbnail_url',
         'status',
+        'show_in_beranda',
+        'beranda_order',
     ];
 
     protected function casts(): array
@@ -50,6 +53,8 @@ class Infographic extends Model
             'related_article_ids' => 'array',
             'related_tokoh_ids' => 'array',
             'mockup_data' => 'array',
+            'show_in_beranda' => 'boolean',
+            'beranda_order' => 'integer',
         ];
     }
 

@@ -28,7 +28,10 @@ Route::get('/verifikasi-email/{id}/{hash}', [\App\Http\Controllers\Auth\IsfEmail
     ->name('isf.verification.verify');
 Route::get('/infografik', [SpaController::class, 'index'])->name('isf.infografik');
 Route::get('/infografik/{slug}', [SpaController::class, 'index'])->name('isf.infografik.show');
+Route::get('/insight', [SpaController::class, 'index'])->name('isf.insight');
+Route::redirect('/isf-insight', '/insight', 301);
 Route::redirect('/tokoh/{slug}', '/sosok/{slug}', 301);
+Route::get('/media', [SpaController::class, 'index'])->name('isf.media');
 Route::get('/media/{id}', [SpaController::class, 'index'])->name('isf.media.show');
 $isValidSubkategori = static function (string $parentKey, string $subkategori): bool {
     $sub = strtolower(trim($subkategori));

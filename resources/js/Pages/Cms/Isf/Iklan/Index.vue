@@ -54,7 +54,7 @@ function initialTab() {
 }
 const activeTab = ref(initialTab()); // 'body' | 'popup'
 const currentPage = useCmsPagination()
-const perPage = ref(10);
+const perPage = ref(20);
 
 watch(activeTab, (tab) => {
     currentPage.value = 1;

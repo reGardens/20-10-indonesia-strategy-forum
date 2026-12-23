@@ -5,6 +5,7 @@ import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
+import { formatCmsDate } from '@/Utils/formatters'
 import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
@@ -35,7 +36,7 @@ const search = ref('')
 const sectorFilter = ref('')
 const statusFilter = ref('')
 const currentPage = useCmsPagination()
-const perPage = ref(10)
+const perPage = ref(20)
 let searchTimeout = null
 
 const paginatedItems = computed(() => {
@@ -67,18 +68,7 @@ async function loadSectors() {
 }
 
 function formatDateIndo(val) {
-  if (!val) return '-'
-  try {
-    const d = new Date(val)
-    if (isNaN(d.getTime())) return val
-    return new Intl.DateTimeFormat('id-ID', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(d)
-  } catch {
-    return val
-  }
+  return formatCmsDate(val)
 }
 
 function getSectorBadge(sector) {

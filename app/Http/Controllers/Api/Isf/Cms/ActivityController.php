@@ -33,7 +33,7 @@ class ActivityController extends Controller
         $date = trim((string) $request->query('date', ''));
         $search = trim((string) $request->query('search', ''));
         $page = max(1, (int) $request->query('page', 1));
-        $perPage = max(1, min(50, (int) $request->query('per_page', 10)));
+        $perPage = max(1, min(50, (int) $request->query('per_page', 20)));
 
         $query = ActivityLog::query()
             ->with(['user:id,name,email'])
@@ -171,7 +171,7 @@ class ActivityController extends Controller
 
         [, , $allowedUserIds] = $this->resolveScope($user);
         $page = max(1, (int) $request->query('page', 1));
-        $perPage = max(1, min(50, (int) $request->query('per_page', 10)));
+        $perPage = max(1, min(50, (int) $request->query('per_page', 20)));
 
         [$options, $meta] = $this->paginateUserOptions($user, $allowedUserIds, $page, $perPage, 'page');
 

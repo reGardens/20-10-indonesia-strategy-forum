@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
 import { cmsResources } from "@/api/services/isfCmsService";
+import { formatCmsDate } from "@/Utils/formatters";
 import {
     activeCategories as CATEGORIES,
     loadCategories,
@@ -52,6 +53,7 @@ const items = ref([]);
 const perPage = ref(20);
 const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 20 });
 const liveId = ref(null);
+const topNewsCount = ref(0);
 const runningTextCount = ref(0);
 const topRankCount = ref(0);
 const togglingRunningTextId = ref(null);
@@ -173,6 +175,7 @@ async function loadData() {
             per_page: res.per_page || perPage.value,
         };
         liveId.value = res.live_id || null;
+        topNewsCount.value = res.top_news_count ?? items.value.filter((it) => it.is_hero).length;
         runningTextCount.value = res.running_text_count ?? 0;
         topRankCount.value = res.top_rank_count ?? 0;
     } catch (err) {
@@ -235,19 +238,76 @@ function onPerPageChange(newPerPage) {
 const settingHeroId = ref(null);
 
 async function handleSetHero(item) {
-    settingHeroId.value = item.id;
-    try {
-        await cmsResources.artikel.setHero(item.id);
-        alertSuccess(
-            `"${item.title}" berhasil ditayangkan sebagai Hero Beranda.`,
-        );
-        loadData();
-    } catch (err) {
-        alertError(
-            err?.response?.data?.message || "Gagal mengubah artikel tayang.",
-        );
-    } finally {
-        settingHeroId.value = null;
+    if (item.is_hero) {
+        const labels = {
+            1: "Top News 1 (Utama Besar)",
+            2: "Top News 2 (Kolom Kiri Bawah)",
+            3: "Top News 3 (Kolom Kanan Bawah)",
+        };
+        const inputOptions = {};
+        const count = Math.max(topNewsCount.value, item.hero_order || 1);
+        for (let i = 1; i <= Math.min(3, Math.max(count, 1)); i++) {
+            inputOptions[String(i)] = labels[String(i)];
+        }
+        inputOptions["off"] = "Nonaktifkan / Lepas dari Top News";
+
+        const { value: choice } = await Swal.fire({
+            title: "Atur Urutan Top News",
+            text: item.title,
+            input: "select",
+            inputOptions,
+            inputValue: String(item.hero_order || 1),
+            showCancelButton: true,
+            confirmButtonText: "Simpan",
+            cancelButtonText: "Batal",
+            confirmButtonColor: "#059669",
+        });
+
+        if (!choice) return;
+
+        settingHeroId.value = item.id;
+        try {
+            const payload =
+                choice === "off"
+                    ? { action: "off" }
+                    : { order: parseInt(choice, 10) };
+            const res = await cmsResources.artikel.setHero(item.id, payload);
+            await loadData();
+            alertSuccess(
+                res.message || "Status Top News berhasil diperbarui.",
+            );
+        } catch (err) {
+            alertError(
+                err?.response?.data?.message ||
+                    "Gagal mengubah status Top News.",
+            );
+        } finally {
+            settingHeroId.value = null;
+        }
+    } else {
+        if (topNewsCount.value >= 3) {
+            alertError(
+                "Maksimal 3 Top News. Harap nonaktifkan salah satu yang dipilih terlebih dahulu.",
+            );
+            return;
+        }
+
+        settingHeroId.value = item.id;
+        try {
+            const res = await cmsResources.artikel.setHero(item.id, {});
+            await loadData();
+            alertSuccess(
+                res.message ||
+                    `"${item.title}" berhasil ditambahkan ke Top News Beranda.`,
+            );
+        } catch (err) {
+            alertError(
+                err?.response?.data?.message ||
+                    "Gagal menambahkan artikel ke Top News.",
+            );
+        } finally {
+            settingHeroId.value = null;
+        }
     }
 }
 
@@ -490,12 +550,7 @@ async function handleBatchDelete() {
 }
 
 function formatDate(val) {
-    if (!val) return "-";
-    return new Date(val).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-    });
+    return formatCmsDate(val);
 }
 
 defineExpose({ loadData });
@@ -669,19 +724,47 @@ onMounted(() => {
                         <TableHead class="w-28">Kategori</TableHead>
                         <TableHead class="w-32">Sub Kategori</TableHead>
                         <TableHead class="w-24">Status</TableHead>
-                        <TableHead v-if="!isMember" class="w-32">Penempatan</TableHead>
                         <TableHead class="w-28 whitespace-nowrap">Tanggal</TableHead>
-                        <TableHead v-if="!isMember" class="text-center w-36 whitespace-nowrap">
+                        <TableHead v-if="!isMember" class="text-center w-40 whitespace-nowrap">
                             <div class="inline-flex items-center justify-center gap-1.5 relative group cursor-pointer select-none">
-                                <span>Tayang Hero</span>
+                                <span>Top News ({{ topNewsCount }}/3)</span>
                                 <span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-muted text-muted-foreground hover:text-foreground text-[10px] font-bold border border-border">?</span>
-                                <div class="absolute right-0 top-full mt-2 w-72 p-3.5 bg-neutral-900 text-neutral-100 rounded-xl shadow-2xl border border-neutral-700/80 z-50 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-200 text-left whitespace-normal break-words normal-case">
+                                <!-- Tooltip Popup with Beranda Peta Layout Illustration -->
+                                <div class="absolute right-0 top-full mt-2 w-80 p-3.5 bg-neutral-900 text-neutral-100 rounded-xl shadow-2xl border border-neutral-700/80 z-50 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-200 text-left whitespace-normal break-words normal-case">
                                     <div class="text-xs font-bold font-space-grotesk text-white flex items-center gap-1.5 pb-2 border-b border-neutral-800 whitespace-normal">
                                         <span class="w-2 h-2 rounded-xs bg-red-600"></span>
-                                        <span>Posisi Tayang: Hero Utama Beranda</span>
+                                        <span>Posisi Tayang: Top News Beranda (Maks. 3)</span>
                                     </div>
-                                    <p class="mt-2 text-[11px] text-neutral-300 leading-relaxed font-sans whitespace-normal break-words">
-                                        Artikel dengan status <strong class="text-emerald-400 font-semibold">Tayang</strong> otomatis ditampilkan sebagai sorotan utama di layar pertama pengunjung Beranda.
+                                    <!-- Visual Peta Layout Diagram -->
+                                    <div class="my-2.5 p-2 rounded-lg bg-neutral-950 border border-neutral-800 space-y-1.5 font-mono text-[9px] whitespace-normal">
+                                        <div class="h-4 bg-neutral-800 rounded flex items-center justify-center text-neutral-400">
+                                            [Navbar / Header ISF]
+                                        </div>
+                                        <div class="grid grid-cols-12 gap-1.5 items-stretch">
+                                            <div class="col-span-3 p-1.5 rounded bg-neutral-900 border border-neutral-800 flex items-center justify-center text-center text-[8px] text-neutral-400">
+                                                ISF Insight &amp; Top Artikel
+                                            </div>
+                                            <div class="col-span-6 space-y-1">
+                                                <div class="p-1.5 rounded bg-emerald-950/80 border-2 border-dashed border-emerald-500 text-center text-emerald-200 font-bold whitespace-normal">
+                                                    ★ 1. TOP NEWS UTAMA ★
+                                                    <div class="text-[7.5px] font-sans font-normal text-emerald-300 whitespace-normal break-words">Headline paling atas &amp; terbesar</div>
+                                                </div>
+                                                <div class="grid grid-cols-2 gap-1">
+                                                    <div class="p-1 rounded bg-emerald-950/50 border border-dashed border-emerald-500/70 text-center text-emerald-200 text-[8px] font-semibold">
+                                                        2. Top News 2
+                                                    </div>
+                                                    <div class="p-1 rounded bg-emerald-950/50 border border-dashed border-emerald-500/70 text-center text-emerald-200 text-[8px] font-semibold">
+                                                        3. Top News 3
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-span-3 p-1.5 rounded bg-neutral-900 border border-neutral-800 flex items-center justify-center text-center text-[8px] text-neutral-400">
+                                                Media Sorotan
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="text-[11px] text-neutral-300 leading-relaxed font-sans whitespace-normal break-words">
+                                        Pilih hingga <strong class="text-white font-semibold">3 artikel</strong> sesuai urutan: posisi <strong class="text-emerald-400 font-semibold">1</strong> tampil besar di atas, sedangkan posisi <strong class="text-emerald-400 font-semibold">2 &amp; 3</strong> tampil 2 kolom tepat di bawahnya.
                                     </p>
                                 </div>
                             </div>
@@ -698,7 +781,7 @@ onMounted(() => {
                 <TableBody>
                     <TableRow v-if="items.length === 0">
                         <TableCell
-                            :colspan="isMember ? 8 : 12"
+                            :colspan="isMember ? 8 : 11"
                             class="text-center py-10 text-muted-foreground text-sm"
                         >
                             {{
@@ -779,95 +862,54 @@ onMounted(() => {
                         <TableCell>
                             <StatusBadge :status="item.status" />
                         </TableCell>
-                        <TableCell v-if="!isMember" class="whitespace-nowrap">
-                            <div class="flex items-center gap-1 whitespace-nowrap">
-                                <LiveBadge v-if="item.id === liveId" label="Hero Tayang" />
-                                <span
-                                    v-else-if="item.is_hero"
-                                    class="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium whitespace-nowrap"
-                                >
-                                    Flag Hero
-                                </span>
-                                <span
-                                    v-if="item.show_in_terkini"
-                                    class="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium whitespace-nowrap"
-                                >
-                                    Terkini
-                                </span>
-                                <span
-                                    v-if="item.show_in_running_text"
-                                    class="text-[9px] px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300 font-semibold whitespace-nowrap"
-                                >
-                                    Running {{ item.running_text_order || "" }}
-                                </span>
-                                <span
-                                    v-if="item.show_in_top_rank"
-                                    class="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-semibold whitespace-nowrap"
-                                >
-                                    Top {{ item.top_rank_order || "" }}
-                                </span>
-                                <span
-                                    v-if="item.is_popular"
-                                    class="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium whitespace-nowrap"
-                                >
-                                    Populer
-                                </span>
-                                <span
-                                    v-if="
-                                        item.id !== liveId &&
-                                        !item.is_hero &&
-                                        !item.show_in_terkini &&
-                                        !item.show_in_running_text &&
-                                        !item.show_in_top_rank &&
-                                        !item.is_popular
-                                    "
-                                    class="text-[10px] text-muted-foreground"
-                                >
-                                    —
-                                </span>
-                            </div>
-                        </TableCell>
                         <TableCell class="text-xs text-muted-foreground whitespace-nowrap">
                             {{ formatDate(item.published_at) }}
                         </TableCell>
-                        <TableCell v-if="!isMember" class="text-center whitespace-nowrap">
+                        <TableCell v-if="!isMember" class="text-center whitespace-nowrap py-2.5">
                             <span
                                 v-if="item.status === 'ditolak'"
                                 class="text-xs text-muted-foreground/50"
                                 title="Artikel berstatus ditolak tidak dapat ditayangkan"
                                 >-</span
                             >
-                            <span
-                                v-else-if="item.id === liveId"
-                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                            >
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                Tayang
-                            </span>
-                            <Button
-                                v-else
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                :disabled="settingHeroId === item.id"
-                                class="h-8 px-2.5 text-xs font-medium text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-700 hover:border-emerald-500 transition-colors inline-flex items-center cursor-pointer"
-                                @click="handleSetHero(item)"
-                                title="Tayangkan sebagai Hero Beranda"
-                            >
-                                <IconComponent
-                                    v-if="settingHeroId === item.id"
-                                    name="Refresh"
-                                    :size="13"
-                                    class="mr-1 animate-spin"
-                                />
-                                <IconComponent
+                            <div v-else class="inline-flex flex-col items-center gap-1">
+                                <Button
+                                    v-if="item.is_hero"
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    :disabled="settingHeroId === item.id"
+                                    class="h-7 px-2.5 text-[11px] bg-emerald-600 text-white font-bold hover:bg-emerald-700 border-emerald-600 shadow-xs inline-flex items-center cursor-pointer"
+                                    @click="handleSetHero(item)"
+                                    title="Klik untuk ubah urutan Top News (1-3) atau nonaktifkan"
+                                >
+                                    <IconComponent
+                                        v-if="settingHeroId === item.id"
+                                        name="Refresh"
+                                        :size="12"
+                                        class="mr-1 animate-spin"
+                                    />
+                                    <span v-else>✓ Top News {{ item.hero_order || 1 }}</span>
+                                </Button>
+                                <Button
                                     v-else
-                                    name="Check"
-                                    :size="13"
-                                    class="mr-1 text-emerald-600"
-                                />
-                                Tayangkan
-                            </Button>
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    :disabled="settingHeroId === item.id"
+                                    class="h-7 px-2.5 text-[11px] border-dashed border-emerald-600/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 inline-flex items-center font-medium cursor-pointer"
+                                    @click="handleSetHero(item)"
+                                    title="Pilih untuk Top News Beranda (maksimal 3)"
+                                >
+                                    <IconComponent
+                                        v-if="settingHeroId === item.id"
+                                        name="Refresh"
+                                        :size="12"
+                                        class="mr-1 animate-spin"
+                                    />
+                                    <span v-else>Pilih Top News</span>
+                                </Button>
+                            </div>
                         </TableCell>
                         <TableCell v-if="!isMember" class="text-center whitespace-nowrap py-2.5">
                             <span

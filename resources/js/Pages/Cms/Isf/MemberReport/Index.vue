@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import http from '@/api/http'
+import { formatCmsDate } from '@/Utils/formatters'
 import { alertSuccess, alertError } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -120,7 +121,7 @@ const search = ref('')
 const statusFilter = ref('')
 const categoryFilter = ref('')
 const page = ref(1)
-const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 10 })
+const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 20 })
 
 // Modal review / update state
 const selectedReport = ref(null)
@@ -145,7 +146,7 @@ async function loadData() {
       current_page: res.data?.meta?.current_page || res.data?.current_page || 1,
       last_page: res.data?.meta?.last_page || res.data?.last_page || 1,
       total: res.data?.meta?.total || res.data?.total || 0,
-      per_page: res.data?.meta?.per_page || res.data?.per_page || 10,
+      per_page: res.data?.meta?.per_page || res.data?.per_page || 20,
     }
   } catch (err) {
     errorMsg.value = err?.response?.data?.message || 'Gagal memuat daftar laporan member.'
@@ -421,8 +422,8 @@ function getStatusBadge(status) {
               </span>
             </TableCell>
 
-            <TableCell class="text-center text-[11px] text-muted-foreground">
-              {{ rep.created_at ? new Date(rep.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-' }}
+            <TableCell class="text-center text-[11px] text-muted-foreground whitespace-nowrap">
+              {{ formatCmsDate(rep.created_at) }}
             </TableCell>
 
             <TableCell class="text-right">

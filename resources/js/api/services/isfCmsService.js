@@ -42,14 +42,20 @@ export const cmsResources = {
             http.delete(`/cms/artikel/quick-tokoh/${id}`).then((r) => r.data),
         tagOptions: (params = {}) =>
             http.get("/cms/artikel/tag-options", { params }).then((r) => r.data),
-        setHero: (id) =>
-            http.post(`/cms/artikel/${id}/hero`).then((r) => r.data),
+        setHero: (id, payload = {}) =>
+            http.post(`/cms/artikel/${id}/hero`, payload).then((r) => r.data),
         toggleRunningText: (id, payload = {}) =>
             http.post(`/cms/artikel/${id}/toggle-running-text`, payload).then((r) => r.data),
         toggleTopRank: (id, payload = {}) =>
             http.post(`/cms/artikel/${id}/toggle-top-rank`, payload).then((r) => r.data),
     },
-    infografik: createCmsResource("infografik"),
+    infografik: {
+        ...createCmsResource("infografik"),
+        toggleBeranda: (id, payload = {}) =>
+            http
+                .post(`/cms/infografik/${id}/toggle-beranda`, payload)
+                .then((r) => r.data),
+    },
     tokoh: {
         ...createCmsResource("tokoh"),
         setFeatured: (id) =>
@@ -95,11 +101,29 @@ export const cmsResources = {
             http
                 .post("/cms/data-grafik/reorder", { items })
                 .then((r) => r.data),
+        toggleBeranda: (id, payload = {}) =>
+            http
+                .post(`/cms/data-grafik/${id}/toggle-beranda`, payload)
+                .then((r) => r.data),
+        toggleStatus: (id) =>
+            http
+                .post(`/cms/data-grafik/${id}/toggle-status`)
+                .then((r) => r.data),
     },
     alert: createCmsResource("alert"),
     emailBriefing: createCmsResource("email-briefing"),
     runningText: createCmsResource("running-text"),
-    mediaSorotan: createCmsResource("media-sorotan"),
+    mediaSorotan: {
+        ...createCmsResource("media-sorotan"),
+        toggleLatest: (id, payload = {}) =>
+            http
+                .post(`/cms/media-sorotan/${id}/toggle-latest`, payload)
+                .then((r) => r.data),
+        togglePopular: (id, payload = {}) =>
+            http
+                .post(`/cms/media-sorotan/${id}/toggle-popular`, payload)
+                .then((r) => r.data),
+    },
     hotNews: {
         ...createCmsResource("hot-news"),
         saveAll: (items) =>

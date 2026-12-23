@@ -44,7 +44,7 @@ class MemberInteractionController extends Controller
         $actionType = $request->query('action_type');
         $sort = (string) $request->query('sort', $view === 'content' ? 'most_liked' : 'latest');
         $keyword = trim((string) $request->query('q', ''));
-        $perPage = max(1, min(200, (int) $request->query('per_page', 15)));
+        $perPage = max(1, min(200, (int) $request->query('per_page', 20)));
         $page = max(1, (int) $request->query('page', 1));
 
         $articleCategories = $this->articleCategoryOptions();

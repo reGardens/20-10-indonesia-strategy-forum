@@ -5,6 +5,7 @@ import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
+import { formatCmsDate } from '@/Utils/formatters'
 import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
@@ -34,7 +35,7 @@ const search = ref('')
 const tipeFilter = ref('')
 const statusFilter = ref('')
 const currentPage = useCmsPagination()
-const perPage = ref(10)
+const perPage = ref(20)
 let searchTimeout = null
 
 const paginatedItems = computed(() => {
@@ -105,16 +106,7 @@ async function handleDelete(item) {
 }
 
 function formatDate(val) {
-  if (!val) return '-'
-  try {
-    return new Intl.DateTimeFormat('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    }).format(new Date(val))
-  } catch {
-    return val
-  }
+  return formatCmsDate(val)
 }
 
 onMounted(() => {

@@ -55,6 +55,25 @@ export function getMediaDetail(id) {
   return get('/isf/media/' + encodeURIComponent(id))
 }
 
+export function getMediaSorotan(params = {}) {
+  const qs = new URLSearchParams()
+  if (params.platform && params.platform !== 'semua') qs.set('platform', params.platform)
+  if (params.q) qs.set('q', params.q)
+  const queryString = qs.toString()
+  return get('/isf/media-sorotan' + (queryString ? `?${queryString}` : ''))
+}
+
+export function getInsight(params = {}) {
+  const qs = new URLSearchParams()
+  if (params.sector && params.sector !== 'semua') qs.set('sector', params.sector)
+  if (params.source_type && params.source_type !== 'semua') qs.set('source_type', params.source_type)
+  if (params.q) qs.set('q', params.q)
+  if (params.page) qs.set('page', String(params.page))
+  if (params.per_page) qs.set('per_page', String(params.per_page))
+  const queryString = qs.toString()
+  return get('/isf/insight' + (queryString ? `?${queryString}` : ''))
+}
+
 export function getArtikel(slug) {
   return get('/isf/artikel/' + encodeURIComponent(slug))
 }

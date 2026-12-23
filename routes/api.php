@@ -106,6 +106,7 @@ Route::middleware(['web'])->prefix('isf')->group(function () {
         ->name('api.isf.sosok.ulasan.store');
     Route::get('/media/{id}', [PublicContentController::class, 'mediaDetail'])->name('api.isf.media');
     Route::get('/media-sorotan', [PublicContentController::class, 'mediaSorotan'])->name('api.isf.media-sorotan');
+    Route::get('/insight', [PublicContentController::class, 'insight'])->name('api.isf.insight');
     Route::get('/artikel/{slug}', [PublicContentController::class, 'artikel'])->name('api.isf.artikel');
     Route::get('/politik', [PublicContentController::class, 'politik'])->name('api.isf.politik');
     Route::get('/peta-kursi', [PublicContentController::class, 'petaKursi'])->name('api.isf.peta-kursi');
@@ -191,6 +192,8 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:artikel')->name('artikel.toggle-top-rank');
     Route::apiResource('artikel', ArticleController::class)
         ->parameters(['artikel' => 'article'])->middleware('feature:artikel');
+    Route::post('infografik/{infographic}/toggle-beranda', [InfographicController::class, 'toggleBeranda'])
+        ->middleware('feature:infografik')->name('infografik.toggle-beranda');
     Route::apiResource('infografik', InfographicController::class)
         ->parameters(['infografik' => 'infographic'])->middleware('feature:infografik');
     Route::post('tokoh/batch', [TokohController::class, 'batch'])
@@ -225,6 +228,10 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:kebijakan_sosok')->name('kebijakan-sosok.usage');
     Route::apiResource('kebijakan-sosok', SosokPolicyController::class)
         ->parameters(['kebijakan-sosok' => 'kebijakanSosok'])->middleware('feature:kebijakan_sosok');
+    Route::post('data-grafik/{chart}/toggle-beranda', [ChartController::class, 'toggleBeranda'])
+        ->middleware('feature:data_grafik')->name('data-grafik.toggle-beranda');
+    Route::post('data-grafik/{chart}/toggle-status', [ChartController::class, 'toggleStatus'])
+        ->middleware('feature:data_grafik')->name('data-grafik.toggle-status');
     Route::post('data-grafik/reorder', [ChartController::class, 'reorder'])
         ->middleware('feature:data_grafik')->name('data-grafik.reorder');
     Route::apiResource('data-grafik', ChartController::class)
@@ -307,6 +314,10 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         Route::get('/media-sorotan', [SettingController::class, 'getMediaSorotan'])->name('media-sorotan.index');
         Route::post('/media-sorotan', [SettingController::class, 'createMediaSorotan'])->name('media-sorotan.store');
         Route::get('/media-sorotan/{id}', [SettingController::class, 'showMediaSorotan'])->whereNumber('id')->name('media-sorotan.show');
+        Route::post('/media-sorotan/{id}/toggle-latest', [SettingController::class, 'toggleMediaSorotanLatest'])
+            ->whereNumber('id')->name('media-sorotan.toggle-latest');
+        Route::post('/media-sorotan/{id}/toggle-popular', [SettingController::class, 'toggleMediaSorotanPopular'])
+            ->whereNumber('id')->name('media-sorotan.toggle-popular');
         Route::put('/media-sorotan/{id}', [SettingController::class, 'updateMediaSorotanItem'])->whereNumber('id')->name('media-sorotan.update-item');
         Route::delete('/media-sorotan/{id}', [SettingController::class, 'deleteMediaSorotanItem'])->whereNumber('id')->name('media-sorotan.destroy');
         Route::put('/media-sorotan', [SettingController::class, 'updateMediaSorotan'])->name('media-sorotan.update');

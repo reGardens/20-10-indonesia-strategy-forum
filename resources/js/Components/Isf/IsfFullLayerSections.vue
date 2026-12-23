@@ -339,6 +339,42 @@ const kebijakanData = computed(() => {
     };
 });
 
+const VIDEO_FALLBACK_THUMBS = [
+    "https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=1200&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?q=80&w=600&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=600&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?q=80&w=600&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=600&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=600&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=600&auto=format&fit=crop",
+];
+
+function extractYoutubeThumbUrl(mediaUrl) {
+    if (!mediaUrl || typeof mediaUrl !== "string") return "";
+    const match = mediaUrl.match(
+        /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+    );
+    return match ? `https://i.ytimg.com/vi/${match[1]}/hqdefault.jpg` : "";
+}
+
+function resolveVideoThumb(rawUrl, mediaUrl = "", idx = 0) {
+    const clean = typeof rawUrl === "string" ? rawUrl.trim() : "";
+    if (clean && !/^\/images\/isf\/ruu-[^/]+\.jpe?g$/i.test(clean)) {
+        return clean;
+    }
+    const yt = extractYoutubeThumbUrl(mediaUrl);
+    if (yt) return yt;
+    return VIDEO_FALLBACK_THUMBS[idx % VIDEO_FALLBACK_THUMBS.length];
+}
+
+function onVideoThumbError(event, idx = 0) {
+    const img = event?.target;
+    if (!img) return;
+    if (img.dataset.fallbackApplied === "1") return;
+    img.dataset.fallbackApplied = "1";
+    img.src = VIDEO_FALLBACK_THUMBS[idx % VIDEO_FALLBACK_THUMBS.length];
+}
+
 const videoData = computed(() => {
     const sec = props.sections?.video || {};
     const featured =
@@ -351,19 +387,19 @@ const videoData = computed(() => {
                       props.mediaSorotan[0].summary ||
                       "Kajian mendalam pakar regulator dan praktisi terkait kepatuhan tata kelola.",
                   category:
-                      props.mediaSorotan[0].badge ||
-                      props.mediaSorotan[0].label ||
                       props.mediaSorotan[0].category ||
-                      "Diskusi Panel",
+                      "YouTube",
                   duration: props.mediaSorotan[0].duration || "18:45",
                   author: props.mediaSorotan[0].author || "Dewan Pakar ISF",
                   publishedAt:
                       props.mediaSorotan[0].publishedAt ||
                       props.mediaSorotan[0].published_at ||
                       new Date().toISOString(),
-                  imageUrl:
-                      props.mediaSorotan[0].imageUrl ||
-                      "https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=1200&auto=format&fit=crop",
+                  imageUrl: resolveVideoThumb(
+                      props.mediaSorotan[0].imageUrl || props.mediaSorotan[0].thumbnail,
+                      props.mediaSorotan[0].mediaUrl || props.mediaSorotan[0].url || props.mediaSorotan[0].link,
+                      0,
+                  ),
                   to:
                       props.mediaSorotan[0].url ||
                       props.mediaSorotan[0].link ||
@@ -379,27 +415,28 @@ const videoData = computed(() => {
                   duration: "18:45",
                   author: "Dewan Pakar Ekonomi & Regulasi ISF",
                   publishedAt: new Date().toISOString(),
-                  imageUrl:
-                      "https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=1200&auto=format&fit=crop",
+                  imageUrl: VIDEO_FALLBACK_THUMBS[0],
                   to: "/media/1",
               });
 
     const playlist = sec.playlist?.length
         ? sec.playlist
         : props.mediaSorotan?.length > 1
-          ? props.mediaSorotan.slice(1, 4).map((m, idx) => ({
+          ? props.mediaSorotan.slice(1, 7).map((m, idx) => ({
                 id: m.id,
                 title: m.title,
-                category: m.badge || m.label || m.category || "Video Analisis",
+                category: m.category || "YouTube",
                 duration:
                     m.duration ||
                     (idx === 0 ? "08:20" : idx === 1 ? "12:15" : "05:40"),
                 author: m.author || "Redaksi ISF",
                 publishedAt:
                     m.publishedAt || m.published_at || new Date().toISOString(),
-                imageUrl:
-                    m.imageUrl ||
-                    "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=600&auto=format&fit=crop",
+                imageUrl: resolveVideoThumb(
+                    m.imageUrl || m.thumbnail,
+                    m.mediaUrl || m.url || m.link,
+                    idx + 1,
+                ),
                 to: m.url || m.link || m.to || `/media/${m.id}`,
             }))
           : [
@@ -410,8 +447,7 @@ const videoData = computed(() => {
                     duration: "08:20",
                     author: "Divisi Riset ISF",
                     publishedAt: new Date(Date.now() - 172800000).toISOString(),
-                    imageUrl:
-                        "https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?q=80&w=600&auto=format&fit=crop",
+                    imageUrl: VIDEO_FALLBACK_THUMBS[1],
                     to: "/media/2",
                 },
                 {
@@ -421,8 +457,7 @@ const videoData = computed(() => {
                     duration: "14:10",
                     author: "Dewan Pakar Hukum ISF",
                     publishedAt: new Date(Date.now() - 345600000).toISOString(),
-                    imageUrl:
-                        "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=600&auto=format&fit=crop",
+                    imageUrl: VIDEO_FALLBACK_THUMBS[2],
                     to: "/media/3",
                 },
                 {
@@ -432,9 +467,38 @@ const videoData = computed(() => {
                     duration: "06:45",
                     author: "Redaksi ISF",
                     publishedAt: new Date(Date.now() - 432000000).toISOString(),
-                    imageUrl:
-                        "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?q=80&w=600&auto=format&fit=crop",
+                    imageUrl: VIDEO_FALLBACK_THUMBS[3],
                     to: "/media/4",
+                },
+                {
+                    id: 5,
+                    title: "Bedah Kebijakan: Strategi Ketahanan Pangan dan Stabilitas Harga Komoditas",
+                    category: "Video Analisis",
+                    duration: "10:15",
+                    author: "Divisi Ekonomi ISF",
+                    publishedAt: new Date(Date.now() - 518400000).toISOString(),
+                    imageUrl: VIDEO_FALLBACK_THUMBS[4],
+                    to: "/media/5",
+                },
+                {
+                    id: 6,
+                    title: "Forum Strategis: Tata Kelola Mineral Kritis dan Hilirisasi Industri 2026",
+                    category: "Investigasi Khusus",
+                    duration: "11:30",
+                    author: "Tim Riset Industri ISF",
+                    publishedAt: new Date(Date.now() - 604800000).toISOString(),
+                    imageUrl: VIDEO_FALLBACK_THUMBS[5],
+                    to: "/media/6",
+                },
+                {
+                    id: 7,
+                    title: "Catatan Hukum: Evaluasi Penerapan KUHP Nasional di Tahun Pertama",
+                    category: "Briefing Hukum",
+                    duration: "09:10",
+                    author: "Dewan Pakar Hukum ISF",
+                    publishedAt: new Date(Date.now() - 691200000).toISOString(),
+                    imageUrl: VIDEO_FALLBACK_THUMBS[6],
+                    to: "/media/7",
                 },
             ];
 
@@ -446,13 +510,15 @@ const videoData = computed(() => {
     return {
         featured: {
             ...featured,
+            imageUrl: resolveVideoThumb(featured.imageUrl || featured.thumbnail, featured.to, 0),
             displayCategory: getSectionCardKicker(
                 featured.category || "Video Utama",
                 videoAliases,
             ),
         },
-        playlist: playlist.map((item) => ({
+        playlist: playlist.slice(0, 6).map((item, idx) => ({
             ...item,
+            imageUrl: resolveVideoThumb(item.imageUrl || item.thumbnail, item.to, idx + 1),
             displayCategory: getSectionCardKicker(item.category, videoAliases),
         })),
     };
@@ -498,7 +564,7 @@ const videoData = computed(() => {
                 >
                     <IsfLink
                         :to="item.to || '#'"
-                        :class="[linkClass, 'block w-20 shrink-0 overflow-hidden bg-neutral-100 lg:w-full']"
+                        :class="[linkClass, 'block w-20 shrink-0 overflow-hidden lg:w-full']"
                     >
                         <ImagePlaceholder
                             :label="item.title"
@@ -701,7 +767,7 @@ const videoData = computed(() => {
                         v-for="(item, idx) in hukumRight"
                         :key="item.id || idx"
                         :class="[
-                            'px-3 py-2.5 lg:border-b lg:border-neutral-300 lg:last:border-b-0 lg:py-3.5',
+                            'group px-3 py-2.5 lg:border-b lg:border-neutral-300 lg:last:border-b-0 lg:py-3.5',
                             cellPad,
                         ]"
                     >
@@ -714,7 +780,7 @@ const videoData = computed(() => {
                         >
                             <div
                                 :class="[
-                                    'w-20 shrink-0 aspect-square overflow-hidden bg-neutral-100 lg:w-auto',
+                                    'w-20 shrink-0 aspect-square overflow-hidden lg:w-auto',
                                     !item.imageUrl ? 'lg:hidden' : '',
                                 ]"
                             >
@@ -789,7 +855,7 @@ const videoData = computed(() => {
                         v-for="(item, idx) in hukumLeft"
                         :key="item.id || idx"
                         :class="[
-                            'px-3 py-2.5 lg:border-b lg:border-neutral-300 lg:last:border-b-0 lg:py-3.5',
+                            'group px-3 py-2.5 lg:border-b lg:border-neutral-300 lg:last:border-b-0 lg:py-3.5',
                             cellPad,
                         ]"
                     >
@@ -799,7 +865,7 @@ const videoData = computed(() => {
                                 :to="item.to || '#'"
                                 :class="[
                                     linkClass,
-                                    'block w-20 shrink-0 aspect-square overflow-hidden bg-neutral-100',
+                                    'block w-20 shrink-0 aspect-square overflow-hidden',
                                 ]"
                             >
                                 <ImagePlaceholder
@@ -980,7 +1046,7 @@ const videoData = computed(() => {
                 >
                     <IsfLink
                         :to="item.to || '#'"
-                        :class="[linkClass, 'block w-20 shrink-0 overflow-hidden bg-neutral-100 lg:w-full']"
+                        :class="[linkClass, 'block w-20 shrink-0 overflow-hidden lg:w-full']"
                     >
                         <ImagePlaceholder
                             :label="item.title"
@@ -1064,12 +1130,15 @@ const videoData = computed(() => {
                         Multimedia &amp; Video Investigatif
                     </h2>
                 </div>
-                <router-link
-                    to="/beranda"
-                    class="font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-neutral-400 hover:text-white transition-colors"
+                <IsfLink
+                    to="/media"
+                    :class="[
+                        linkClass,
+                        'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-red-400 transition-colors',
+                    ]"
                 >
-                    Lihat semua video ›
-                </router-link>
+                    Lihat semua
+                </IsfLink>
             </div>
 
             <div
@@ -1092,21 +1161,11 @@ const videoData = computed(() => {
                                 :alt="videoData.featured.title"
                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                 loading="lazy"
+                                @error="(e) => onVideoThumbError(e, 0)"
                             />
                             <div
-                                class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent flex items-center justify-center"
-                            >
-                                <div
-                                    class="w-14 h-14 rounded-full bg-isf-red text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform"
-                                >
-                                    <svg
-                                        class="w-6 h-6 fill-current translate-x-0.5"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path d="M8 5v14l11-7z" />
-                                    </svg>
-                                </div>
-                            </div>
+                                class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none"
+                            />
                             <div
                                 class="absolute bottom-2.5 right-2.5 bg-black/80 text-white text-[10px] font-bold px-2 py-0.5 rounded font-ui"
                             >
@@ -1169,6 +1228,7 @@ const videoData = computed(() => {
                                     :alt="item.title"
                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform"
                                     loading="lazy"
+                                    @error="(e) => onVideoThumbError(e, idx + 1)"
                                 />
                                 <div
                                     class="absolute bottom-1 right-1 bg-black/85 text-[9px] text-white px-1 py-0.2 rounded font-ui font-semibold"

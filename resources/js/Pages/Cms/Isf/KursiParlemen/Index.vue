@@ -33,7 +33,7 @@ const loadError = ref('')
 const search = ref('')
 const reordering = ref(false)
 const currentPage = useCmsPagination()
-const perPage = ref(10)
+const perPage = ref(20)
 let searchTimeout = null
 
 const paginatedItems = computed(() => {
@@ -283,4 +283,3 @@ onMounted(loadData)
     </div>
   </div>
 </template>
-

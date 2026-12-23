@@ -163,22 +163,43 @@ class PublicContentController extends Controller
                     'imageLabel' => $b->image_label ?: $b->title,
                 ]);
 
-            $hero = Article::currentHero();
-            if ($hero) {
-                $hero->load(['relatedTokohs' => fn ($q) => $q->terbit()->select('isf_tokohs.id', 'slug', 'name', 'position', 'photo_url', 'status')]);
+            $topNewsCollection = Article::currentTopNews(3);
+            if ($topNewsCollection->isNotEmpty()) {
+                $topNewsCollection->load(['relatedTokohs' => fn ($q) => $q->terbit()->select('isf_tokohs.id', 'slug', 'name', 'position', 'photo_url', 'status')]);
             }
+            $hero = $topNewsCollection->first();
+            $topNewsItems = $topNewsCollection->values()->map(
+                fn (Article $a) => (new ArticleResource($a))->hero()
+            )->all();
 
             $terkini = Article::query()->terbit()->withPublicRelatedTokohs()->where('show_in_terkini', true)
                 ->orderByDesc('created_at')->orderByDesc('id')->limit(6)->get();
 
-            $infografik = Infographic::query()->terbit()
-                ->orderByDesc('created_at')->orderByDesc('id')->limit(4)->get();
+            $selectedInfografik = Infographic::query()->terbit()
+                ->where('show_in_beranda', true)
+                ->orderByRaw('CASE WHEN beranda_order IS NULL THEN 99 ELSE beranda_order END ASC')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(6)
+                ->get();
 
-            $charts = Chart::query()->terbit()
-                ->orderByDesc('is_beranda')
+            $infografik = $selectedInfografik->isNotEmpty()
+                ? $selectedInfografik
+                : Infographic::query()->terbit()
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('id')
+                    ->limit(6)
+                    ->get();
+
+            $charts = Chart::query()
+                ->with('article')
+                ->terbit()
+                ->where('is_sample', false)
+                ->where('is_beranda', true)
                 ->orderBy('order')
                 ->orderByDesc('updated_at')
                 ->orderByDesc('id')
+                ->limit(3)
                 ->get();
             $chart = $charts->first();
 
@@ -193,14 +214,15 @@ class PublicContentController extends Controller
                 $activeMedia = $this->defaultMediaItems();
             }
             usort($activeMedia, function ($a, $b) {
+                $orderA = (int) ($a['order'] ?? 99999);
+                $orderB = (int) ($b['order'] ?? 99999);
+                if ($orderA !== $orderB) {
+                    return $orderA <=> $orderB;
+                }
                 $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? ($a['published_at'] ?? ($a['publishedAt'] ?? '1970-01-01'))));
                 $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? ($b['published_at'] ?? ($b['publishedAt'] ?? '1970-01-01'))));
                 if ($timeA === $timeB) {
-                    $idCmp = ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
-                    if ($idCmp !== 0) {
-                        return $idCmp;
-                    }
-                    return ((int) ($a['order'] ?? 0)) <=> ((int) ($b['order'] ?? 0));
+                    return ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
                 }
                 return $timeB <=> $timeA;
             });
@@ -354,6 +376,7 @@ class PublicContentController extends Controller
                 'hotNews' => $activeHotNews,
                 'topRank' => $activeTopRank,
                 'hero' => $hero ? (new ArticleResource($hero))->hero() : null,
+                'topNews' => $topNewsItems,
                 'factBlocks' => $hero?->fact_blocks ?? [],
                 'chart' => $chart ? (new ChartResource($chart))->resolve($request) : null,
                 'charts' => ChartResource::collection($charts)->resolve($request),
@@ -381,8 +404,25 @@ class PublicContentController extends Controller
             $infografik = Infographic::query()->terbit()
                 ->orderByDesc('created_at')->orderByDesc('id')->get();
 
+            $issueMap = Schema::hasTable('isf_sosok_issues')
+                ? SosokIssue::query()->orderBy('nama')->pluck('nama', 'slug')->all()
+                : [];
+
+            $resolved = collect(InfographicResource::collection($infografik)->resolve($request))
+                ->map(function (array $row) use ($issueMap) {
+                    $slugs = array_values(array_filter(array_map('strval', (array) ($row['issues'] ?? []))));
+                    $row['issueLabels'] = array_map(
+                        fn (string $s) => ['slug' => $s, 'nama' => $issueMap[$s] ?? ucwords(str_replace('-', ' ', $s))],
+                        $slugs
+                    );
+                    return $row;
+                })
+                ->values()
+                ->all();
+
             return [
-                'data' => InfographicResource::collection($infografik)->resolve($request),
+                'data' => $resolved,
+                'issueOptions' => collect($issueMap)->map(fn ($nama, $slug) => ['slug' => $slug, 'nama' => $nama])->values()->all(),
             ];
         });
 
@@ -627,29 +667,115 @@ class PublicContentController extends Controller
         }
 
         usort($activeMedia, function ($a, $b) {
+            $orderA = (int) ($a['order'] ?? 99999);
+            $orderB = (int) ($b['order'] ?? 99999);
+            if ($orderA !== $orderB) {
+                return $orderA <=> $orderB;
+            }
             $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? ($a['published_at'] ?? ($a['publishedAt'] ?? '1970-01-01'))));
             $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? ($b['published_at'] ?? ($b['publishedAt'] ?? '1970-01-01'))));
             if ($timeA === $timeB) {
-                $idCmp = ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
-                if ($idCmp !== 0) {
-                    return $idCmp;
-                }
-                return ((int) ($a['order'] ?? 0)) <=> ((int) ($b['order'] ?? 0));
+                return ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
             }
             return $timeB <=> $timeA;
         });
 
-        $activeMedia = array_map(function ($it) {
+        $activeMedia = array_map(function ($it, $idx) {
             $pub = $it['publishedAt'] ?? ($it['published_at'] ?? date('Y-m-d'));
             $it['publishedAt'] = $pub;
             $it['published_at'] = $pub;
+            $it['imageUrl'] = $this->resolveMediaThumbnailUrl($it, $idx);
             $it['to'] = '/media/' . ($it['id'] ?? 1);
             return $it;
-        }, $activeMedia);
+        }, $activeMedia, array_keys($activeMedia));
+
+        $platform = strtolower(trim((string) $request->query('platform', '')));
+        if ($platform !== '' && $platform !== 'semua') {
+            $activeMedia = array_values(array_filter($activeMedia, function ($it) use ($platform) {
+                return strtolower(trim((string) ($it['category'] ?? ''))) === $platform;
+            }));
+        }
+
+        $q = strtolower(trim((string) $request->query('q', '')));
+        if ($q !== '') {
+            $activeMedia = array_values(array_filter($activeMedia, function ($it) use ($q) {
+                return str_contains(strtolower((string) ($it['title'] ?? '')), $q)
+                    || str_contains(strtolower((string) ($it['summary'] ?? '')), $q)
+                    || str_contains(strtolower((string) ($it['author'] ?? '')), $q)
+                    || str_contains(strtolower((string) ($it['label'] ?? '')), $q);
+            }));
+        }
 
         return response()->json([
             'data' => $activeMedia,
             'total' => count($activeMedia),
+        ]);
+    }
+
+    /**
+     * GET /api/isf/insight
+     * Arsip publik ISF Insight (non-sample, status terbit) dengan filter topik/sektor, tipe sumber, pencarian, dan paginasi.
+     */
+    public function insight(Request $request): JsonResponse
+    {
+        $query = Chart::query()
+            ->with('article')
+            ->terbit()
+            ->where('is_sample', false);
+
+        $sector = strtolower(trim((string) $request->query('sector', '')));
+        if ($sector !== '' && $sector !== 'semua') {
+            $query->where('sector', $sector);
+        }
+
+        $sourceType = strtolower(trim((string) $request->query('source_type', '')));
+        if (in_array($sourceType, ['internal', 'eksternal'], true)) {
+            $query->where('source_type', $sourceType);
+        }
+
+        $keyword = trim((string) $request->query('q', ''));
+        if ($keyword !== '') {
+            $like = '%' . addcslashes($keyword, '\\%_') . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('title', 'like', $like)
+                    ->orWhere('description', 'like', $like)
+                    ->orWhere('author_name', 'like', $like);
+            });
+        }
+
+        $date = trim((string) $request->query('date', ''));
+        if ($date !== '') {
+            $query->whereDate('created_at', $date);
+        }
+
+        $perPage = max(3, min(24, (int) $request->query('per_page', 9)));
+        $paginator = $query
+            ->orderByDesc('is_beranda')
+            ->orderBy('order')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+
+        $sectors = Chart::query()
+            ->terbit()
+            ->where('is_sample', false)
+            ->whereNotNull('sector')
+            ->where('sector', '!=', '')
+            ->distinct()
+            ->orderBy('sector')
+            ->pluck('sector')
+            ->values()
+            ->all();
+
+        return response()->json([
+            'data' => ChartResource::collection($paginator->getCollection())->resolve($request),
+            'meta' => [
+                'currentPage' => $paginator->currentPage(),
+                'lastPage' => $paginator->lastPage(),
+                'perPage' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
+            'sectors' => $sectors,
         ]);
     }
 
@@ -719,6 +845,15 @@ class PublicContentController extends Controller
                 'rubrikTo' => '/' . $customParentCat->slug,
             ] : null);
 
+        $matchedInsight = Chart::query()
+            ->with('article')
+            ->terbit()
+            ->where('is_sample', false)
+            ->where('article_id', $article->id)
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->first();
+
         return response()->json([
             'data' => [
                 'id' => $article->id,
@@ -742,6 +877,7 @@ class PublicContentController extends Controller
                 'factBlocks' => $factBlocks,
                 'relatedTokoh' => $article->publicRelatedTokohsPayload(),
                 'tags' => $article->publicTagsPayload(),
+                'insight' => $matchedInsight ? (new ChartResource($matchedInsight))->resolve($request) : null,
             ],
             'related' => $related->map($card)->values()->all(),
             'recentArticles' => $recent->map($card)->values()->all(),
@@ -3252,7 +3388,7 @@ class PublicContentController extends Controller
             [
                 'id' => 1,
                 'title' => 'Diskusi Panel: Transformasi Digital dan Kepatuhan Regulasi Perbankan',
-                'imageUrl' => '',
+                'imageUrl' => 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
                 'mediaUrl' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
                 'category' => 'YouTube',
                 'publishedAt' => '2026-10-20',
@@ -3266,7 +3402,7 @@ class PublicContentController extends Controller
             [
                 'id' => 2,
                 'title' => 'Sorotan Kilat: Implikasi Regulasi Transisi Energi Terbarukan bagi Industri',
-                'imageUrl' => '',
+                'imageUrl' => 'https://images.unsplash.com/photo-1466611653911-95081537e5b7?q=80&w=800&auto=format&fit=crop',
                 'mediaUrl' => 'https://www.tiktok.com/@indonesiastrategyforum/video/7200000000000000000',
                 'category' => 'TikTok',
                 'publishedAt' => '2026-10-18',
@@ -3280,13 +3416,13 @@ class PublicContentController extends Controller
             [
                 'id' => 3,
                 'title' => 'Kupas Tuntas: RUU Perampasan Aset dan Efek Jeranya bagi Koruptor',
-                'imageUrl' => '',
+                'imageUrl' => 'https://i.ytimg.com/vi/ScMzIvxBSi4/hqdefault.jpg',
                 'mediaUrl' => 'https://www.youtube.com/watch?v=ScMzIvxBSi4',
                 'category' => 'YouTube',
                 'publishedAt' => '2026-10-16',
                 'order' => 3,
                 'status' => 'terbit',
-                'is_popular' => true,
+                'is_popular' => false,
                 'author' => 'Dewan Pakar Hukum ISF',
                 'summary' => 'Telaah kritis terhadap instrumen perampasan aset non-conviction based forfeiture dan penguatan transparansi sistem peradilan.',
                 'content' => '',
@@ -3294,18 +3430,127 @@ class PublicContentController extends Controller
             [
                 'id' => 4,
                 'title' => 'Penjelasan Singkat: Dinamika Anggaran Pendidikan dan Gaji Pendidik 2026',
-                'imageUrl' => '',
+                'imageUrl' => 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=800&auto=format&fit=crop',
                 'mediaUrl' => 'https://www.tiktok.com/@indonesiastrategyforum/video/7200000000000000001',
                 'category' => 'TikTok',
                 'publishedAt' => '2026-10-15',
                 'order' => 4,
                 'status' => 'terbit',
                 'is_popular' => true,
-                'author' => 'Divisi Kebijakan Publik ISF',
+                'author' => 'Dewan Pakar Kebijakan Publik ISF',
                 'summary' => 'Sorotan visual cepat mengenai alokasi mandatori 20% APBN dan efektivitas belanja transfer daerah di sektor pendidikan.',
                 'content' => '',
             ],
+            [
+                'id' => 5,
+                'title' => 'Bedah Kebijakan: Strategi Ketahanan Pangan dan Stabilitas Harga Komoditas',
+                'imageUrl' => 'https://i.ytimg.com/vi/M7lc1UVf-VE/hqdefault.jpg',
+                'mediaUrl' => 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+                'category' => 'YouTube',
+                'publishedAt' => '2026-10-14',
+                'order' => 5,
+                'status' => 'terbit',
+                'is_popular' => false,
+                'author' => 'Dewan Pakar Ekonomi ISF',
+                'summary' => 'Analisis rantai pasok pangan nasional dan instrumen stabilisasi harga bahan pokok jelang akhir tahun.',
+                'content' => '',
+            ],
+            [
+                'id' => 6,
+                'title' => 'Briefing Cepat: Reformasi Perizinan Berusaha Berbasis Risiko di Daerah',
+                'imageUrl' => 'https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?q=80&w=800&auto=format&fit=crop',
+                'mediaUrl' => 'https://www.instagram.com/indonesiastrategyforum/',
+                'category' => 'Instagram',
+                'publishedAt' => '2026-10-12',
+                'order' => 6,
+                'status' => 'terbit',
+                'is_popular' => false,
+                'author' => 'Divisi Kebijakan Daerah ISF',
+                'summary' => 'Evaluasi sinkronisasi OSS-RBA dan peraturan daerah dalam percepatan iklim investasi sektor riil.',
+                'content' => '',
+            ],
+            [
+                'id' => 7,
+                'title' => 'Forum Strategis: Tata Kelola Mineral Kritis dan Hilirisasi Industri 2026',
+                'imageUrl' => 'https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg',
+                'mediaUrl' => 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+                'category' => 'YouTube',
+                'publishedAt' => '2026-10-10',
+                'order' => 7,
+                'status' => 'terbit',
+                'is_popular' => false,
+                'author' => 'Tim Riset Industri & Energi ISF',
+                'summary' => 'Pemetaan nilai tambah hilirisasi nikel, bauksit, dan tantangan transisi teknologi smelter ramah lingkungan.',
+                'content' => '',
+            ],
+            [
+                'id' => 8,
+                'title' => 'Catatan Hukum: Evaluasi Penerapan KUHP Nasional di Tahun Pertama',
+                'imageUrl' => 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?q=80&w=800&auto=format&fit=crop',
+                'mediaUrl' => 'https://www.tiktok.com/@indonesiastrategyforum/video/7200000000000000002',
+                'category' => 'TikTok',
+                'publishedAt' => '2026-10-08',
+                'order' => 8,
+                'status' => 'terbit',
+                'is_popular' => false,
+                'author' => 'Divisi Hukum & Regulasi ISF',
+                'summary' => 'Sorotan implementasi aturan pidana korporasi dan mekanisme penegakan hukum di pengadilan negeri.',
+                'content' => '',
+            ],
+            [
+                'id' => 9,
+                'title' => 'Wawancara Khusus: Arah Kebijakan Suku Bunga dan Stabilitas Rupiah',
+                'imageUrl' => 'https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?q=80&w=800&auto=format&fit=crop',
+                'mediaUrl' => 'https://www.youtube.com/watch?v=aBxlmrCPjBA',
+                'category' => 'YouTube',
+                'publishedAt' => '2026-10-06',
+                'order' => 9,
+                'status' => 'terbit',
+                'is_popular' => false,
+                'author' => 'Dewan Pakar Moneter ISF',
+                'summary' => 'Tinjauan suku bunga acuan dan ketahanan nilai tukar rupiah di tengah volatilitas pasar global.',
+                'content' => '',
+            ],
+            [
+                'id' => 10,
+                'title' => 'Sorotan Parlemen: Konsolidasi Pembahasan RUU Prioritas Prolegnas 2026',
+                'imageUrl' => 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=800&auto=format&fit=crop',
+                'mediaUrl' => 'https://www.instagram.com/indonesiastrategyforum/',
+                'category' => 'Instagram',
+                'publishedAt' => '2026-10-04',
+                'order' => 10,
+                'status' => 'terbit',
+                'is_popular' => false,
+                'author' => 'Divisi Riset Legislasi ISF',
+                'summary' => 'Pemetaan jadwal legislasi prioritas dan poin krusial pembahasan komisi DPR RI.',
+                'content' => '',
+            ],
         ];
+    }
+
+    private function resolveMediaThumbnailUrl(array $item, int $fallbackIndex = 0): string
+    {
+        $rawImage = trim((string) ($item['imageUrl'] ?? ''));
+        if ($rawImage !== '' && ! preg_match('#^/images/isf/ruu-[^/]+\.jpe?g$#i', $rawImage)) {
+            return $rawImage;
+        }
+
+        $mediaUrl = trim((string) ($item['mediaUrl'] ?? ''));
+        if ($mediaUrl !== '' && preg_match('/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|live\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/', $mediaUrl, $m)) {
+            return "https://i.ytimg.com/vi/{$m[1]}/hqdefault.jpg";
+        }
+
+        $fallbacks = [
+            'https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=1200&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=800&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?q=80&w=800&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=800&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?q=80&w=800&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1466611653911-95081537e5b7?q=80&w=800&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=800&auto=format&fit=crop',
+        ];
+
+        return $fallbacks[$fallbackIndex % count($fallbacks)];
     }
 
     /**
@@ -3721,27 +3966,27 @@ HTML;
                 'id' => $firstMedia['id'] ?? 1,
                 'title' => $firstMedia['title'] ?? 'Diskusi Panel: Transformasi Digital dan Kepatuhan Regulasi',
                 'summary' => $firstMedia['summary'] ?? 'Kajian mendalam pakar regulator dan praktisi terkait kepatuhan tata kelola digital.',
-                // Label & durasi dari CMS Media Sorotan; kosong → nilai lama.
-                'category' => ! empty($firstMedia['label']) ? $firstMedia['label'] : 'Diskusi Strategis',
+                // Gunakan kategori platform dari CMS Media Sorotan.
+                'category' => ! empty($firstMedia['category']) ? $firstMedia['category'] : 'YouTube',
                 'duration' => ! empty($firstMedia['duration']) ? $firstMedia['duration'] : '18:45',
                 'author' => $firstMedia['author'] ?? 'Dewan Pakar ISF',
                 'publishedAt' => $firstMedia['publishedAt'] ?? date('Y-m-d'),
                 'mediaUrl' => $firstMedia['mediaUrl'] ?? '',
-                'imageUrl' => !empty($firstMedia['imageUrl']) ? $firstMedia['imageUrl'] : 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=1200&auto=format&fit=crop',
+                'imageUrl' => $this->resolveMediaThumbnailUrl($firstMedia, 0),
                 'to' => '/media/' . ($firstMedia['id'] ?? 1),
             ];
 
-            $otherMedia = array_slice($activeMedia, 1, 3);
+            $otherMedia = array_slice($activeMedia, 1, 6);
             foreach ($otherMedia as $idx => $m) {
                 $videoPlaylist[] = [
                     'id' => $m['id'] ?? ($idx + 2),
                     'title' => $m['title'] ?? 'Sorotan Kilat Media Analisis',
-                    // Label & durasi dari CMS Media Sorotan; kosong → nilai lama (platform / durasi contoh).
-                    'category' => ! empty($m['label']) ? $m['label'] : ($m['category'] ?? 'Video Analisis'),
+                    // Gunakan kategori platform dari CMS Media Sorotan.
+                    'category' => ! empty($m['category']) ? $m['category'] : 'YouTube',
                     'duration' => ! empty($m['duration']) ? $m['duration'] : ($idx === 0 ? '08:20' : ($idx === 1 ? '12:15' : '05:40')),
                     'author' => $m['author'] ?? 'Redaksi ISF',
                     'publishedAt' => $m['publishedAt'] ?? date('Y-m-d'),
-                    'imageUrl' => !empty($m['imageUrl']) ? $m['imageUrl'] : 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=600&auto=format&fit=crop',
+                    'imageUrl' => $this->resolveMediaThumbnailUrl($m, $idx + 1),
                     'to' => '/media/' . ($m['id'] ?? ($idx + 2)),
                 ];
             }

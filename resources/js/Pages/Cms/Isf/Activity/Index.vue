@@ -3,6 +3,7 @@ import { ref, onMounted, watch } from "vue";
 import { Head } from "@inertiajs/vue3";
 import CmsLayout from "@/Layouts/CmsLayout.vue";
 import http from "@/api/http";
+import { formatCmsDate } from "@/Utils/formatters";
 import LoadingIndicator from "@/Pages/Cms/components/shared/LoadingIndicator.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import {
@@ -31,8 +32,8 @@ const actionFilter = ref("");
 const contentFilter = ref("");
 const search = ref("");
 const page = ref(1);
-const perPage = ref(10);
-const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 10 });
+const perPage = ref(20);
+const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 20 });
 const userList = ref([]);
 const usersPage = ref(1);
 const usersLastPage = ref(1);
@@ -374,7 +375,7 @@ function onPerPageChange(newPerPage) {
                         <TableCell
                             class="text-right text-xs text-muted-foreground whitespace-nowrap"
                         >
-                            {{ item.created_at }}
+                            {{ formatCmsDate(item.created_at) }}
                         </TableCell>
                     </TableRow>
                 </TableBody>
