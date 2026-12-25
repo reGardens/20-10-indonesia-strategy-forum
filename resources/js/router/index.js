@@ -437,6 +437,42 @@ const routes = [
     ]
   },
   {
+    path: '/dewan-pakar',
+    component: IsfPublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'isf-dewan-pakar',
+        component: () => import('../Pages/Isf/views/LegalPageView.vue'),
+        meta: { title: 'Dewan Pakar · Indonesia Strategy Forum' }
+      }
+    ]
+  },
+  {
+    path: '/event',
+    component: IsfPublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'isf-event',
+        component: () => import('../Pages/Isf/views/LegalPageView.vue'),
+        meta: { title: 'Event · Indonesia Strategy Forum' }
+      }
+    ]
+  },
+  {
+    path: '/policy-brief',
+    component: IsfPublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'isf-policy-brief',
+        component: () => import('../Pages/Isf/views/LegalPageView.vue'),
+        meta: { title: 'Policy Brief · Indonesia Strategy Forum' }
+      }
+    ]
+  },
+  {
     path: '/kontak',
     component: IsfPublicLayout,
     children: [

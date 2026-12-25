@@ -37,6 +37,9 @@ import { formatDate } from "@/Utils/formatters";
 import { getSyncedRubrikTitle, getSyncedRubrikDescription, getSyncedSubkategoriName } from "@/Utils/isfNavigationTitle";
 import { getKebijakanPublik } from "@/api/services/isfPublicService";
 import { useIsfContent } from "@/Composables/useIsfContent";
+import { useLandingContentVisibility } from "@/Composables/useLandingContentVisibility";
+
+const { isContentVisible } = useLandingContentVisibility();
 
 const route = useRoute();
 const router = useRouter();
@@ -462,8 +465,9 @@ watch(
             <!-- ═══ SECTION 1: SOROTAN KEBIJAKAN PUBLIK (GRID 12 CARDS 4x3 + PAGINATION) ═════════════════════ -->
             <section
                 v-if="
-                    !currentSubkategori ||
-                    !SPECIAL_WIDGET_SUBKATEGORI.includes(currentSubkategori)
+                    isContentVisible('kebijakan_artikel') &&
+                    (!currentSubkategori ||
+                    !SPECIAL_WIDGET_SUBKATEGORI.includes(currentSubkategori))
                 "
                 aria-labelledby="headline-kebijakan"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
@@ -530,6 +534,7 @@ watch(
             <section
                 id="isf-policy-brief-section"
                 v-if="
+                    isContentVisible('kebijakan_policy_brief') &&
                     policyBriefs &&
                     policyBriefs.length > 0 &&
                     (!currentSubkategori ||
@@ -574,6 +579,7 @@ watch(
             <!-- ═══ SECTION 3: ISF INSIGHT (GRAFIK) CAROUSEL ═════════════ -->
             <section
                 v-if="
+                    isContentVisible('kebijakan_insight') &&
                     insightSlides.length > 0 &&
                     (!currentSubkategori ||
                         currentSubkategori === 'data-statistik' ||
@@ -611,8 +617,9 @@ watch(
             <!-- ═══ SECTION AKHIR: TENTANG DATABASE PERATURAN, DISCLAIMER & LINK TERKAIT (SUMBER PERATURAN.BPK.GO.ID) ═══ -->
             <section
                 v-if="
-                    !currentSubkategori ||
-                    currentSubkategori === 'database-peraturan'
+                    isContentVisible('kebijakan_database_peraturan') &&
+                    (!currentSubkategori ||
+                    currentSubkategori === 'database-peraturan')
                 "
                 aria-labelledby="database-peraturan-title"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"

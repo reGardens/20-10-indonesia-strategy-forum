@@ -48,6 +48,9 @@ import { formatDate } from "@/Utils/formatters";
 import { tokohFocalPosition } from "@/Utils/tokohFocal";
 import { getSyncedRubrikTitle, getSyncedRubrikDescription, getSyncedSubkategoriName } from "@/Utils/isfNavigationTitle";
 import { getPolitik } from "@/api/services/isfPublicService";
+import { useLandingContentVisibility } from "@/Composables/useLandingContentVisibility";
+
+const { isContentVisible } = useLandingContentVisibility();
 
 const route = useRoute();
 const router = useRouter();
@@ -67,12 +70,19 @@ const filterTabs = [
     { slug: "kegiatan-istana", name: "Kegiatan Istana" },
 ];
 
-// Filter tabs: gunakan daftar tab Politik standar untuk rubrik Politik; gunakan subkategori API untuk kategori kustom
+// Filter tabs: gunakan daftar subkategori CMS terkini bila tersedia (mengikuti tambah/edit/hapus & ACL),
+// fallback ke daftar bawaan saat inisialisasi atau mock pengujian tanpa id subkategori DB.
 const displayFilterTabs = computed(() => {
+    const subs = data.value?.rubrik?.subkategori;
+    if (Array.isArray(subs) && subs.some((s) => s?.id != null)) {
+        return [{ slug: null, name: "Semua Artikel" }, ...subs];
+    }
     if (!isCustomKategori.value) {
+        if (data.value?.rubrik && Array.isArray(subs) && subs.length === 0) {
+            return [{ slug: null, name: "Semua Artikel" }];
+        }
         return filterTabs;
     }
-    const subs = data.value?.rubrik?.subkategori;
     if (Array.isArray(subs) && subs.length > 0) {
         return [{ slug: null, name: "Semua Artikel" }, ...subs];
     }
@@ -99,6 +109,12 @@ const accumulatedArticles = ref([]);
 const isCustomKategori = computed(() => {
     const key = String(route.meta?.rubrikKey || "politik").toLowerCase();
     return Boolean(route.meta?.dynamicKategori) && key !== "politik";
+});
+const artikelVisibilityKey = computed(() => {
+    if (isCustomKategori.value && data.value?.rubrik?.id) {
+        return `kategori_${data.value.rubrik.id}`;
+    }
+    return "politik_artikel";
 });
 const syncedTitle = computed(() =>
     getSyncedRubrikTitle(
@@ -668,7 +684,7 @@ watch(
         >
             <!-- ═══ KASUS A: LAYOUT MULTIMEDIA & VIDEO INVESTIGATIF (UNTUK FILTER 'SOROTAN') ═══ -->
             <section
-                v-if="currentSubkategori === 'sorotan'"
+                v-if="isContentVisible(artikelVisibilityKey) && currentSubkategori === 'sorotan'"
                 aria-labelledby="sorotan-investigatif-heading"
                 class="bg-isf-navy text-white border border-neutral-800 border-t border-t-isf-red shadow-sm overflow-hidden"
             >
@@ -885,6 +901,7 @@ watch(
 
             <!-- ═══ SECTION: DAFTAR ARTIKEL POLITIK (GRID 12 CARDS 4x3 + PAGINATION) ═══ -->
             <section
+                v-else-if="isContentVisible(artikelVisibilityKey)"
                 aria-labelledby="daftar-artikel-politik-heading"
                 class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >
@@ -956,7 +973,7 @@ watch(
 
             <!-- ═══ SECTION: WIDGET PETA KURSI PARLEMEN (NAVY) ═════════════════ -->
             <section
-                v-if="petaKursi?.items?.length"
+                v-if="isContentVisible('politik_peta_kursi') && petaKursi?.items?.length"
                 aria-labelledby="peta-kursi-parlemen-title"
                 class="bg-isf-navy text-white border border-neutral-800 border-t border-t-isf-red shadow-sm overflow-hidden"
             >
@@ -994,7 +1011,7 @@ watch(
 
             <!-- ═══ SECTION: WIDGET PROFIL TOKOH POLITIK ═══════════════ -->
             <section
-                v-if="tokohPolitik.length > 0"
+                v-if="isContentVisible('politik_tokoh') && tokohPolitik.length > 0"
                 aria-labelledby="tokoh-politik-title"
                 class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >

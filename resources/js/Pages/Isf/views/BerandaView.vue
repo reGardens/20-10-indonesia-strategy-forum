@@ -7,6 +7,7 @@ import {
     CategoryLabel,
     ImagePlaceholder,
     IsfBannerCarousel,
+    IsfHotNewsTicker,
     IsfInsightSlider,
     IsfTopRankCarousel,
     IsfLink,
@@ -31,10 +32,13 @@ import {
 import { useIsfContent } from "@/Composables/useIsfContent";
 import { useIsfPopupQueue } from "@/Composables/useIsfPopupQueue";
 import { useUrlTab } from "@/Composables/useUrlTab";
+import { useLandingContentVisibility } from "@/Composables/useLandingContentVisibility";
 
 const route = useRoute();
 const router = useRouter();
 const { data, status, load } = useIsfContent(getBeranda);
+const { visibility: sharedLandingVisibility, isContentVisible: isLandingVisible } =
+    useLandingContentVisibility();
 onMounted(load);
 const topBar = computed(() => data.value?.topBar);
 const topBars = computed(() => {
@@ -83,11 +87,47 @@ const activeMediaTab = useUrlTab("popular", ["popular", "latest"], {
     router,
 });
 
+const contentVisibility = computed(() => {
+    if (data.value?.contentVisibility && typeof data.value.contentVisibility === "object") {
+        return data.value.contentVisibility;
+    }
+    return sharedLandingVisibility.value || {};
+});
+
+function isContentVisible(key) {
+    return isLandingVisible(key, data.value?.contentVisibility || null);
+}
+
+const showLeftCol = computed(() => {
+    const hasInsight = isContentVisible("isf_insight") && insightList.value.length > 0;
+    return hasInsight || isContentVisible("top_rank") || isContentVisible("iklan");
+});
+const showCenterCol = computed(() => isContentVisible("top_news") && Boolean(hero.value));
+const showRightCol = computed(() => isContentVisible("media_sorotan"));
+const showThreeColModule = computed(
+    () => showLeftCol.value || showCenterCol.value || showRightCol.value,
+);
+const threeColGridClass = computed(() => {
+    const l = showLeftCol.value;
+    const c = showCenterCol.value;
+    const r = showRightCol.value;
+    if (l && c && r) return "lg:grid-cols-[minmax(0,23fr)_minmax(0,54fr)_minmax(0,23fr)]";
+    if (l && c) return "lg:grid-cols-[minmax(0,26fr)_minmax(0,74fr)]";
+    if (c && r) return "lg:grid-cols-[minmax(0,72fr)_minmax(0,28fr)]";
+    if (l && r) return "lg:grid-cols-[minmax(0,50fr)_minmax(0,50fr)]";
+    return "lg:grid-cols-1";
+});
+
 // Iklan dari tabel isf_ads (GET /api/isf/ads): spanduk dipilih acak tiap halaman dibuka,
 // popup = antrean urut CMS dengan frequency capping (useIsfPopupQueue). Tidak ada iklan → slot "ADS".
 const adBanner = ref(null);
 const popupList = ref([]);
 async function loadAds() {
+    if (!isContentVisible("iklan")) {
+        adBanner.value = null;
+        popupList.value = [];
+        return;
+    }
     const [spanduk, popups] = await Promise.allSettled([
         getAds("spanduk"),
         getAds("popup"),
@@ -100,6 +140,18 @@ async function loadAds() {
     if (adBanner.value?.id) trackAdImpression(adBanner.value.id);
 }
 onMounted(loadAds);
+
+watch(
+    () => isContentVisible("iklan"),
+    (visible) => {
+        if (!visible) {
+            adBanner.value = null;
+            popupList.value = [];
+        } else if (!adBanner.value && popupList.value.length === 0) {
+            loadAds();
+        }
+    },
+);
 
 const { current: currentPopup, onClose: onPopupClose } =
     useIsfPopupQueue(popupList);
@@ -405,7 +457,7 @@ function showInfografikCategory(item) {
             >
                 <!-- Sorotan (CMS topBar): Running text marquee -->
                 <div
-                    v-if="showTopBar"
+                    v-if="showTopBar && isContentVisible('running_text')"
                     data-testid="sorotan-line"
                     class="relative flex items-center border-b border-neutral-300 py-2.5 overflow-hidden group select-none"
                 >
@@ -468,22 +520,37 @@ function showInfografikCategory(item) {
                 </div>
 
                 <IsfBannerCarousel
+                    v-if="isContentVisible('banner')"
                     :slides="bannerSlides"
                     :hot-news="hotNews"
+                    :show-hot-news="isContentVisible('hot_news')"
                     label="Hero banner"
                     class="mt-2.5 lg:mt-4"
                 />
+                <div
+                    v-else-if="isContentVisible('hot_news')"
+                    class="mt-2.5 lg:mt-4 border border-neutral-300 bg-white overflow-hidden"
+                >
+                    <IsfHotNewsTicker :items="hotNews" />
+                </div>
 
                 <!-- 3-column ruled module (23 / 54 / 23) -->
-                <div class="mt-4 lg:mt-6 lg:border lg:border-neutral-300">
+                <div
+                    v-if="showThreeColModule"
+                    class="mt-4 lg:mt-6 lg:border lg:border-neutral-300"
+                >
                     <div
-                        class="grid grid-cols-1 lg:grid-cols-[minmax(0,23fr)_minmax(0,54fr)_minmax(0,23fr)]"
+                        :class="['grid grid-cols-1', threeColGridClass]"
                     >
                         <!-- CENTER: Top News hero -->
                         <article
-                            v-if="hero"
+                            v-if="showCenterCol"
                             aria-labelledby="hero-title"
-                            class="isf-accent-top order-1 min-w-0 lg:order-2 lg:border-x lg:border-neutral-300"
+                            :class="[
+                                'isf-accent-top order-1 min-w-0 lg:order-2',
+                                showLeftCol ? 'lg:border-l lg:border-neutral-300' : '',
+                                showRightCol ? 'lg:border-r lg:border-neutral-300' : '',
+                            ]"
                         >
                             <div :class="['isf-col-head isf-col-head--section', cellPad]">
                                 <p class="isf-label isf-label--section">Top News</p>
@@ -658,6 +725,7 @@ function showInfografikCategory(item) {
 
                         <!-- RIGHT: Media Sorotan (YouTube Horizontal & TikTok Vertikal dengan Tab LATEST & POPULAR) -->
                         <div
+                            v-if="showRightCol"
                             class="order-2 min-w-0 border-t border-neutral-300 lg:order-3 lg:border-t-0"
                         >
                             <!-- Tab Navigation: POPULAR & LATEST (mobile kanan untuk kemudahan jangkauan tangan, desktop kiri) -->
@@ -858,11 +926,12 @@ function showInfografikCategory(item) {
 
                         <!-- LEFT: ISF Insight widget + Slot Iklan Spanduk Banner -->
                         <aside
+                            v-if="showLeftCol"
                             aria-labelledby="insight-title"
                             class="order-3 min-w-0 border-t border-neutral-300 lg:order-1 lg:border-t-0"
                         >
                             <IsfInsightSlider
-                                v-if="insightList.length > 0"
+                                v-if="isContentVisible('isf_insight') && insightList.length > 0"
                                 :insights="insightList"
                                 :cell-pad="cellPad"
                                 :hide-description="true"
@@ -870,11 +939,13 @@ function showInfografikCategory(item) {
                             />
                             <!-- Top Rank Artikel 1 s/d 3 of the Week di bawah ISF Insight -->
                             <IsfTopRankCarousel
+                                v-if="isContentVisible('top_rank')"
                                 :items="topRankList"
                                 :cell-pad="cellPad"
                             />
                             <!-- Slot Iklan Spanduk Sponsor -->
                             <IsfAdBanner
+                                v-if="isContentVisible('iklan')"
                                 :ad="adBanner || {}"
                                 :cell-pad="cellPad"
                                 @ad-click="trackAdClick(adBanner?.id)"
@@ -886,6 +957,7 @@ function showInfografikCategory(item) {
                 <!-- Below the fold: Infografik Terbaru (4-up ruled row), dengan bingkai sendiri
                      seperti full-layer sections supaya border-nya terpisah dari modul di atas. -->
                 <section
+                    v-if="isContentVisible('infografik')"
                     aria-labelledby="infografik-terbaru"
                     class="isf-full-layer-section isf-full-layer-section--cream isf-full-layer-section--accent mt-5 lg:mt-12"
                 >
@@ -1066,13 +1138,14 @@ function showInfografikCategory(item) {
                     class="mt-5 lg:mt-12"
                     :sections="sections"
                     :media-sorotan="mediaSorotan"
+                    :visibility="contentVisibility"
                     :cell-pad="sectionPad"
                     :link-class="linkClass"
                 />
 
                 <!-- Below the fold: Pekan Ini (2-up ruled row), dengan bingkai sendiri -->
                 <div
-                    v-if="pekanIni.items.length"
+                    v-if="isContentVisible('pekan_ini') && pekanIni.items.length"
                     class="isf-full-layer-section isf-full-layer-section--cream isf-full-layer-section--accent mt-5 lg:mt-12"
                 >
                     <section aria-labelledby="pekan-ini">
@@ -1142,7 +1215,7 @@ function showInfografikCategory(item) {
 
         <!-- Iklan popup berulang: urut CMS, muncul ulang sesuai "Jeda Waktu Muncul Kembali" (useIsfPopupQueue) -->
         <IsfAdPopupModal
-            v-if="currentPopup"
+            v-if="isContentVisible('iklan') && currentPopup"
             :key="currentPopup.id"
             :ad="currentPopup"
             controlled

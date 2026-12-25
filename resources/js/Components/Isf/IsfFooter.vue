@@ -9,6 +9,9 @@
 import { computed, onMounted, ref } from 'vue';
 import IsfLink from '@/Components/Isf/IsfLink.vue';
 import { getFooter } from '@/api/services/isfPublicService';
+import { useLandingContentVisibility } from '@/Composables/useLandingContentVisibility';
+
+const { isContentVisible } = useLandingContentVisibility();
 
 const currentYear = new Date().getFullYear();
 
@@ -16,6 +19,7 @@ const DEFAULT_NAV_LINKS = [
     { label: 'Tentang ISF', url: '/tentang-isf' },
     { label: 'Dewan Pakar', url: '/dewan-pakar' },
     { label: 'Event', url: '/event' },
+    { label: 'Policy Brief', url: '/policy-brief' },
 ];
 
 const DEFAULT_LEGAL_LINKS = [
@@ -72,6 +76,7 @@ const whatsappUrl = computed(() => {
 
 <template>
     <footer
+        v-if="isContentVisible('footer_section')"
         class="mt-8 border-t border-neutral-800 bg-neutral-950 text-neutral-400"
     >
         <!-- Row 1: Main nav links -->

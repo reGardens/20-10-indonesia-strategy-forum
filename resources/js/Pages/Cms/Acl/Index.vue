@@ -20,6 +20,7 @@ defineOptions({ layout: CmsLayout });
 const page = usePage();
 
 const props = defineProps({
+    landingContents: { type: Array, default: () => [] },
     roles: { type: Array, default: () => [] },
     users: { type: Array, default: () => [] },
 });
@@ -63,6 +64,66 @@ const features = [
 const selectedRole = ref(props.roles[0] || null);
 const resettingRole = ref(false);
 const togglingBusy = ref(false);
+const togglingLandingKey = ref("");
+const landingSectionOpen = ref(false);
+const openLandingGroups = ref({});
+
+function isLandingGroupOpen(groupName) {
+    return Boolean(openLandingGroups.value[groupName]);
+}
+
+function toggleLandingGroup(groupName) {
+    openLandingGroups.value = {
+        ...openLandingGroups.value,
+        [groupName]: !openLandingGroups.value[groupName],
+    };
+}
+
+const visibleLandingCount = computed(
+    () => (props.landingContents || []).filter((item) => item?.visible !== false).length
+);
+
+const groupedLandingContents = computed(() => {
+    const groups = [];
+    const byName = new Map();
+    for (const item of props.landingContents || []) {
+        const groupName = item.group || "Lainnya";
+        if (!byName.has(groupName)) {
+            const entry = {
+                name: groupName,
+                route: item.group_route || "",
+                items: [],
+            };
+            byName.set(groupName, entry);
+            groups.push(entry);
+        }
+        byName.get(groupName).items.push(item);
+    }
+    return groups;
+});
+
+function toggleLandingContent(contentKey) {
+    if (!contentKey || togglingLandingKey.value) return;
+    togglingLandingKey.value = contentKey;
+
+    router.post(
+        "/cms/acl/landing-content/toggle",
+        { key: contentKey },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                const msg = page.props?.flash?.success;
+                if (msg) alertSuccess(msg);
+            },
+            onError: () => {
+                alertError("Gagal mengubah visibilitas konten landing page.");
+            },
+            onFinish: () => {
+                togglingLandingKey.value = "";
+            },
+        }
+    );
+}
 
 watch(
     () => props.roles,
@@ -309,6 +370,148 @@ function saveDefaultAclRole() {
                 <IconComponent name="Shield" :size="15" />
                 <span>Set Default ACL Role</span>
             </Button>
+        </div>
+
+        <!-- Daftar Content Landing Page (Accordion Show / Hide konten di Beranda / Landing Page publik) -->
+        <div
+            data-testid="acl-landing-content-card"
+            class="rounded-xl border border-border bg-card overflow-hidden"
+        >
+            <button
+                type="button"
+                @click="landingSectionOpen = !landingSectionOpen"
+                data-testid="acl-landing-content-accordion-trigger"
+                :aria-expanded="landingSectionOpen"
+                :class="[
+                    'w-full p-4 bg-muted/20 hover:bg-muted/30 transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-left cursor-pointer',
+                    landingSectionOpen ? 'border-b border-border' : '',
+                ]"
+            >
+                <div class="min-w-0">
+                    <h2 class="font-semibold text-sm text-foreground">Daftar Content Landing Page</h2>
+                    <p class="text-xs text-muted-foreground mt-0.5">
+                        Atur tampil atau sembunyi (show / hide) setiap blok konten di halaman Landing Page (Beranda) publik.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0 w-fit">
+                    <Badge class="bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 text-[10px]">
+                        {{ visibleLandingCount }} / {{ landingContents.length }} Tampil
+                    </Badge>
+                    <IconComponent
+                        name="ChevronDown"
+                        :size="16"
+                        :class="[
+                            'text-muted-foreground transition-transform duration-200',
+                            landingSectionOpen ? 'rotate-180' : '',
+                        ]"
+                    />
+                </div>
+            </button>
+
+            <div
+                v-show="landingSectionOpen"
+                data-testid="acl-landing-content-accordion-body"
+                class="p-3 sm:p-4 space-y-2.5 bg-muted/10"
+            >
+                <div
+                    v-for="group in groupedLandingContents"
+                    :key="group.name"
+                    class="rounded-lg border border-border bg-card overflow-hidden"
+                >
+                    <button
+                        type="button"
+                        @click="toggleLandingGroup(group.name)"
+                        :data-testid="`acl-landing-group-trigger-${group.name}`"
+                        :aria-expanded="isLandingGroupOpen(group.name)"
+                        :class="[
+                            'w-full px-4 py-3 bg-muted/25 hover:bg-muted/40 transition-colors flex items-center justify-between gap-3 text-left cursor-pointer',
+                            isLandingGroupOpen(group.name) ? 'border-b border-border/70' : '',
+                        ]"
+                    >
+                        <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                            <span class="text-xs font-bold uppercase tracking-wider text-foreground truncate">
+                                {{ group.name }}
+                            </span>
+                            <span
+                                v-if="group.route"
+                                class="text-[10px] font-mono text-muted-foreground bg-muted/70 px-1.5 py-0.5 rounded"
+                            >
+                                {{ group.route }}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <Badge class="bg-muted text-muted-foreground text-[10px] px-2 py-0">
+                                {{ group.items.filter((i) => i.visible !== false).length }} / {{ group.items.length }} Tampil
+                            </Badge>
+                            <IconComponent
+                                name="ChevronDown"
+                                :size="15"
+                                :class="[
+                                    'text-muted-foreground transition-transform duration-200',
+                                    isLandingGroupOpen(group.name) ? 'rotate-180' : '',
+                                ]"
+                            />
+                        </div>
+                    </button>
+
+                    <div
+                        v-show="isLandingGroupOpen(group.name)"
+                        :data-testid="`acl-landing-group-body-${group.name}`"
+                        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:gap-px md:bg-border/60"
+                    >
+                        <div
+                            v-for="item in group.items"
+                            :key="item.key"
+                            class="p-4 bg-card flex items-start justify-between gap-3"
+                        >
+                            <div class="min-w-0 space-y-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-semibold text-sm text-foreground">{{ item.label }}</span>
+                                    <Badge
+                                        :class="[
+                                            'text-[10px] px-1.5 py-0 rounded',
+                                            item.visible
+                                                ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'
+                                                : 'bg-muted text-muted-foreground',
+                                        ]"
+                                    >
+                                        {{ item.visible ? 'Tampil' : 'Disembunyikan' }}
+                                    </Badge>
+                                </div>
+                                <p v-if="item.route" class="text-[10px] font-mono text-muted-foreground">
+                                    {{ item.route }}
+                                </p>
+                                <p class="text-xs text-muted-foreground leading-relaxed">
+                                    {{ item.desc }}
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                :disabled="Boolean(togglingLandingKey)"
+                                @click="toggleLandingContent(item.key)"
+                                :data-testid="`landing-content-switch-${item.key}`"
+                                :class="[
+                                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none shrink-0 cursor-pointer disabled:opacity-60',
+                                    item.visible
+                                        ? 'bg-red-600 dark:bg-red-500'
+                                        : 'bg-gray-300 dark:bg-gray-700',
+                                ]"
+                                role="switch"
+                                :aria-checked="item.visible"
+                                :aria-label="`Tampilkan konten ${item.label} di landing page`"
+                            >
+                                <span
+                                    :class="[
+                                        'inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-sm',
+                                        item.visible ? 'translate-x-6' : 'translate-x-1',
+                                    ]"
+                                />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="grid gap-6 md:grid-cols-5">

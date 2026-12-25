@@ -1,37 +1,36 @@
 <script setup>
 /**
- * LegalPageView.vue — Halaman Statis & Dokumen Legalitas Publik ISF
+ * LegalPageView.vue — Halaman Informasi Lembaga, Footer & Dokumen Legalitas Publik ISF
+ * Diseragamkan dengan standar tata letak rubrik ISF (header navy editorial full-width,
+ * breadcrumb, kicker merah ber-titik, judul headline kapital, serta bingkai konten putih border-t-isf-red).
+ *
  * Melayani rute:
+ * - /tentang-isf
+ * - /dewan-pakar
+ * - /event
+ * - /policy-brief
  * - /syarat-ketentuan
  * - /privacy-policy / /kebijakan-privasi
  * - /pedoman-media-siber
  * - /cookie-policy
- * - /tentang-isf
  * - /kontak
- *
- * Mengonsumsi data dinamis dari /api/isf/footer dengan fallback komprehensif.
  */
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
 import {
   IconChevronRight,
-  IconArrowLeft,
-  IconShieldCheck,
-  IconFileText,
   IconMail,
   IconPhone,
   IconMapPin,
-  IconClock,
 } from '@tabler/icons-vue'
-import IsfLink from '@/Components/Isf/IsfLink.vue'
+import { IsfLink, SectionHeading } from '@/Components/Isf'
+import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import { sanitizeHtml } from '@/Utils/sanitizeHtml'
 
 const route = useRoute()
 const loading = ref(true)
 const footerData = ref(null)
-
-const currentYear = new Date().getFullYear()
 
 async function fetchFooter() {
   loading.value = true
@@ -41,7 +40,7 @@ async function fetchFooter() {
       footerData.value = res.data.data
     }
   } catch {
-    // Silently proceed with defaults
+    // Tetap gunakan konten fallback bawaan bila API gagal dijangkau
   } finally {
     loading.value = false
   }
@@ -53,10 +52,13 @@ onMounted(() => {
 
 const pageType = computed(() => {
   const p = route.path.toLowerCase()
+  if (p.includes('tentang-isf')) return 'tentang'
+  if (p.includes('dewan-pakar')) return 'dewan-pakar'
+  if (p.includes('/event')) return 'event'
+  if (p.includes('policy-brief')) return 'policy-brief'
   if (p.includes('privacy') || p.includes('kebijakan-privasi')) return 'privacy'
   if (p.includes('pedoman-media-siber')) return 'media-siber'
   if (p.includes('cookie')) return 'cookie'
-  if (p.includes('tentang-isf')) return 'tentang'
   if (p.includes('kontak')) return 'kontak'
   return 'syarat'
 })
@@ -65,77 +67,141 @@ const pageInfo = computed(() => {
   const t = pageType.value
   const data = footerData.value || {}
 
+  if (t === 'tentang') {
+    const customTentang = String(data.tentang_isf || '').trim()
+    const aboutText = String(data.about_us || '').trim() || 'Indonesia Strategy Forum (ISF) adalah kanal referensi independen untuk para pembuat kebijakan, eksekutif puncak korporasi, akademisi, dan profesional hukum yang membentuk arah pembangunan Indonesia.'
+    return {
+      breadcrumb: 'Tentang ISF',
+      kicker: 'PROFIL LEMBAGA',
+      heroTitle: 'TENTANG ISF',
+      subtitle: 'Pilar referensi strategis independen bagi para pengambil kebijakan dan eksekutif nasional.',
+      sectionTitle: 'Profil Indonesia Strategy Forum',
+      body: customTentang || `
+        <h2>Visi &amp; Misi ISF</h2>
+        <p>${aboutText}</p>
+        <h2>Fokus Kajian Strategis</h2>
+        <p>Kajian ISF berfokus pada empat pilar utama: Dinamika Politik &amp; Parlemen, Hukum &amp; Regulasi, Kebijakan Publik &amp; Fiskal, serta Survei &amp; Opini Pakar Terkurasi.</p>
+      `,
+    }
+  }
+
+  if (t === 'dewan-pakar') {
+    return {
+      breadcrumb: 'Dewan Pakar',
+      kicker: 'STRUKTUR KEPAKARAN & PENASIHAT',
+      heroTitle: 'DEWAN PAKAR',
+      subtitle: 'Akademisi senior, praktisi hukum tata negara, ekonom, dan pengarah mutu riset Indonesia Strategy Forum.',
+      sectionTitle: 'Dewan Pakar & Bidang Kepakaran ISF',
+      body: data.dewan_pakar || `
+        <h2>Peran Dewan Pakar ISF</h2>
+        <p><strong>Dewan Pakar Indonesia Strategy Forum (ISF)</strong> terdiri atas akademisi senior, praktisi hukum tata negara, ekonom, dan mantan pengambil kebijakan yang memberikan telaah mendalam serta menjaga standar integritas riset ISF.</p>
+        <h2>Bidang Kepakaran</h2>
+        <ul>
+          <li>Hukum Tata Negara, Regulasi Korporasi, dan Reformasi Peradilan</li>
+          <li>Ekonomi Makro, Kebijakan Fiskal, dan Daya Saing Industri</li>
+          <li>Tata Kelola Politik Nasional, Parlemen, dan Kepemiluan</li>
+        </ul>
+      `,
+    }
+  }
+
+  if (t === 'event') {
+    return {
+      breadcrumb: 'Event',
+      kicker: 'AGENDA FORUM & DISKUSI PUBLIK',
+      heroTitle: 'EVENT ISF',
+      subtitle: 'Forum diskusi kebijakan, bedah regulasi nasional, seminar eksekutif, dan kolaborasi pemangku kepentingan.',
+      sectionTitle: 'Agenda & Kemitraan Acara ISF',
+      body: data.event || `
+        <h2>Agenda Forum &amp; Diskusi Publik</h2>
+        <p><strong>Indonesia Strategy Forum (ISF)</strong> secara berkala menyelenggarakan forum diskusi kebijakan, bedah regulasi nasional, seminar eksekutif, serta dialog lintas pemangku kepentingan.</p>
+        <h2>Partisipasi &amp; Kemitraan Acara</h2>
+        <p>Informasi jadwal lengkap, pendaftaran peserta, maupun undangan pembicara dapat dikonfirmasikan melalui sekretariat redaksi ISF melalui saluran Contact Us.</p>
+      `,
+    }
+  }
+
+  if (t === 'policy-brief') {
+    return {
+      breadcrumb: 'Policy Brief',
+      kicker: 'RINGKASAN EKSEKUTIF KEBIJAKAN',
+      heroTitle: 'POLICY BRIEF',
+      subtitle: 'Ringkasan analisis kebijakan berbasis bukti untuk mendukung pengambilan keputusan strategis.',
+      sectionTitle: 'Tentang Policy Brief ISF',
+      ctaLink: {
+        to: '/kebijakan/policy-brief',
+        label: 'Lihat Katalog Policy Brief di Rubrik Kebijakan',
+      },
+      body: data.policy_brief || `
+        <h2>Tentang Policy Brief ISF</h2>
+        <p><strong>Policy Brief Indonesia Strategy Forum (ISF)</strong> merupakan ringkasan eksekutif berbasis bukti yang dirancang untuk mendukung perumusan kebijakan pemerintah, parlemen, dan pimpinan industri secara cepat dan akurat.</p>
+        <h2>Ruang Lingkup Rekomendasi</h2>
+        <p>Setiap dokumen menyajikan identifikasi persoalan regulasi, proyeksi dampak implementasi, serta opsi rekomendasi kebijakan jangka pendek maupun menengah.</p>
+      `,
+    }
+  }
+
   if (t === 'privacy') {
     return {
+      breadcrumb: 'Privacy Policy',
       kicker: 'LEGALITAS & PRIVASI',
-      title: 'Kebijakan Privasi (Privacy Policy)',
+      heroTitle: 'PRIVACY POLICY',
       subtitle: 'Komitmen perlindungan data pribadi, kerahasiaan informasi pengguna, dan standar keamanan portal Indonesia Strategy Forum.',
+      sectionTitle: 'Kebijakan Privasi (Privacy Policy)',
       body: data.privacy_policy || `
         <h2>1. Prinsip Utama</h2>
-        <p><strong>Indonesia Strategy Forum (ISF)</strong> berkomitmen penuh untuk menghormati dan melindungi hak privasi setiap pengunjung situs serta anggota terdaftar. Kebijakan ini menjelaskan tata cara pengumpulan, pemanfaatan, dan perlindungan data pribadi Anda.</p>
+        <p><strong>Indonesia Strategy Forum (ISF)</strong> berkomitmen penuh untuk menghormati dan melindungi hak privasi setiap pengunjung situs serta anggota terdaftar.</p>
         <h2>2. Data yang Dikumpulkan</h2>
         <p>Kami hanya mengumpulkan informasi yang diberikan secara sukarela, seperti nama lengkap, alamat email resmi, nama instansi/organisasi, dan jabatan profesional saat Anda mendaftar keanggotaan atau berlangganan buletin eksekutif.</p>
-        <h2>3. Penggunaan Informasi</h2>
-        <p>Informasi yang dihimpun digunakan khusus untuk keperluan verifikasi akun portal anggota, pengiriman materi briefing kebijakan berkala, serta personalisasi rujukan riset strategis. ISF tidak akan pernah memperjualbelikan data Anda kepada pihak ketiga.</p>
-        <h2>4. Keamanan Informasi</h2>
-        <p>Kami menerapkan standar keamanan enkripsi terkini dan kontrol akses berlapis guna mengantisipasi akses tidak sah, kebocoran, atau manipulasi data.</p>
+        <h2>3. Penggunaan &amp; Keamanan Informasi</h2>
+        <p>Data yang dihimpun digunakan khusus untuk kebutuhan autentikasi layanan dan peningkatan kualitas riset. ISF tidak pernah memperjualbelikan data pribadi pengguna.</p>
       `,
     }
   }
 
   if (t === 'media-siber') {
     return {
+      breadcrumb: 'Pedoman Media Siber',
       kicker: 'STANDAR REDAKSI',
-      title: 'Pedoman Pemberitaan Media Siber',
+      heroTitle: 'PEDOMAN MEDIA SIBER',
       subtitle: 'Kepatuhan standar jurnalistik dan regulasi Dewan Pers No. 1/Peraturan-DP/III/2012 dalam operasional redaksi digital ISF.',
-      body: `
+      sectionTitle: 'Pedoman Pemberitaan Media Siber',
+      body: data.pedoman_media_siber || `
         <h2>1. Ruang Lingkup</h2>
         <p>Media Siber adalah segala bentuk media yang menggunakan wahana internet dan melaksanakan kegiatan jurnalistik, serta memenuhi persyaratan Undang-Undang Pers dan Standar Perusahaan Pers yang ditetapkan Dewan Pers.</p>
         <h2>2. Verifikasi dan Keberimbangan Berita</h2>
-        <p>Pada prinsipnya setiap artikel, rilis data, dan analisis kebijakan di portal ISF harus melalui proses verifikasi fakta primer. Pemuatan opini atau analisis yang berpotensi merugikan pihak tertentu wajib mengedepankan asas praduga tak bersalah dan perimbangan sumber.</p>
+        <p>Pada prinsipnya setiap artikel, rilis data, dan analisis kebijakan di portal ISF harus melalui proses verifikasi fakta primer dengan mengedepankan asas praduga tak bersalah dan perimbangan sumber.</p>
         <h2>3. Ralat, Koreksi, dan Hak Jawab</h2>
-        <p>Ralat, koreksi, dan hak jawab mengacu pada Undang-Undang Pers. Redaksi ISF wajib menautkan ralat atau hak jawab pada artikel yang bersangkutan dengan keterangan waktu pembaruan yang transparan.</p>
-        <h2>4. Pencabutan Berita</h2>
-        <p>Berita yang sudah dipublikasikan tidak dapat dicabut karena alasan penyensoran dari pihak luar, kecuali terkait masalah SARA, kesusilaan, masa depan anak, atau pertimbangan khusus yang ditetapkan Dewan Pers.</p>
+        <p>Ralat, koreksi, dan hak jawab mengacu pada Undang-Undang Pers. Redaksi ISF menautkan ralat atau hak jawab pada artikel yang bersangkutan disertai keterangan waktu pembaruan yang transparan.</p>
       `,
     }
   }
 
   if (t === 'cookie') {
     return {
+      breadcrumb: 'Cookie Policy',
       kicker: 'PENGATURAN TEKNOLOGI',
-      title: 'Kebijakan Cookie (Cookie Policy)',
+      heroTitle: 'COOKIE POLICY',
       subtitle: 'Informasi penggunaan cookie dan teknologi penyimpanan lokal peramban untuk kenyamanan akses portal ISF.',
-      body: `
+      sectionTitle: 'Kebijakan Cookie (Cookie Policy)',
+      body: data.cookie_policy || `
         <h2>1. Apa itu Cookie?</h2>
-        <p>Cookie adalah berkas teks kecil yang disimpan pada peramban (browser) perangkat Anda saat mengunjungi portal Indonesia Strategy Forum untuk menyimpan preferensi dan sesi otentikasi.</p>
+        <p>Cookie adalah berkas teks kecil yang disimpan pada peramban (browser) perangkat Anda saat mengunjungi portal <strong>Indonesia Strategy Forum (ISF)</strong> untuk menyimpan preferensi dan sesi autentikasi.</p>
         <h2>2. Penggunaan Cookie di ISF</h2>
-        <p>ISF menggunakan cookie esensial yang diperlukan untuk memastikan fungsi keamanan login anggota, mengingat preferensi tampilan visual, dan menganalisis performa muat halaman secara anonim.</p>
+        <p>ISF menggunakan cookie esensial yang diperlukan untuk memastikan fungsi keamanan login anggota, mengingat preferensi tampilan visual, dan menjaga performa layanan portal.</p>
         <h2>3. Mengelola Cookie</h2>
-        <p>Anda dapat mengontrol atau menonaktifkan penggunaan cookie melalui pengaturan peramban masing-masing. Namun, menonaktifkan cookie tertentu dapat mempengaruhi kelancaran navigasi pada portal anggota.</p>
-      `,
-    }
-  }
-
-  if (t === 'tentang') {
-    return {
-      kicker: 'PROFIL LEMBAGA',
-      title: 'Tentang Indonesia Strategy Forum (ISF)',
-      subtitle: 'Pilar referensi strategis independen bagi para pengambil kebijakan dan eksekutif nasional.',
-      body: `
-        <h2>Visi & Misi ISF</h2>
-        <p>${data.about_us || 'Indonesia Strategy Forum (ISF) adalah kanal referensi independen untuk para pembuat kebijakan, eksekutif puncak korporasi, akademisi, dan profesional hukum yang membentuk arah pembangunan Indonesia.'}</p>
-        <h2>Fokus Kajian</h2>
-        <p>Kajian ISF berfokus pada empat rubrik utama: Dinamika Politik & Parlemen, Hukum & Regulasi, Kebijakan Publik & Fiskal, serta Survei & Opini Pakar Terkurasi.</p>
+        <p>Anda dapat mengontrol atau menonaktifkan penggunaan cookie melalui pengaturan peramban masing-masing. Menonaktifkan cookie tertentu dapat memengaruhi kelancaran navigasi pada portal anggota.</p>
       `,
     }
   }
 
   if (t === 'kontak') {
     return {
+      breadcrumb: 'Kontak Redaksi',
       kicker: 'HUBUNGI REDAKSI',
-      title: 'Kontak Redaksi & Sekretariat ISF',
+      heroTitle: 'KONTAK REDAKSI',
       subtitle: 'Saluran resmi komunikasi redaksi, pengajuan hak jawab, kemitraan strategis, dan audiensi.',
+      sectionTitle: 'Saluran Komunikasi & Sekretariat ISF',
       isContactPage: true,
       body: '',
     }
@@ -143,9 +209,11 @@ const pageInfo = computed(() => {
 
   // Default: Syarat & Ketentuan
   return {
+    breadcrumb: 'Syarat & Ketentuan',
     kicker: 'LEGALITAS PENGGUNAAN',
-    title: 'Syarat & Ketentuan (Terms & Conditions)',
+    heroTitle: 'SYARAT & KETENTUAN',
     subtitle: 'Aturan dan pedoman resmi penggunaan layanan informasi, laporan riset, dan portal digital Indonesia Strategy Forum.',
+    sectionTitle: 'Naskah Syarat & Ketentuan Penggunaan',
     body: data.terms_conditions || `
       <h2>1. Ketentuan Umum</h2>
       <p>Selamat datang di <strong>Indonesia Strategy Forum (ISF)</strong>. Dengan mengakses dan menggunakan portal ini, Anda menyatakan setuju untuk terikat pada Syarat dan Ketentuan penggunaan yang berlaku.</p>
@@ -159,116 +227,119 @@ const pageInfo = computed(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#FBF9F4] text-neutral-900">
-    <!-- Hero / Header Section -->
-    <header class="bg-[#0B1220] border-b border-neutral-800 text-white">
-      <div class="isf-mobile-gutter mx-auto max-w-[1100px] px-4 py-10 lg:px-6">
-        <!-- Breadcrumbs -->
-        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-neutral-400 mb-4">
-          <IsfLink to="/" class="hover:text-white transition-colors">Beranda</IsfLink>
-          <IconChevronRight class="h-3 w-3 text-neutral-600" />
-          <span class="text-neutral-200 font-medium">{{ pageInfo.title }}</span>
+  <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
+    <!-- Header Hero Editorial Navy seragam dengan rubrik ISF lain -->
+    <header class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6">
+      <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+        <nav
+          aria-label="Breadcrumb"
+          class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 select-none min-w-0 leading-none"
+        >
+          <router-link to="/beranda" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">
+            Beranda
+          </router-link>
+          <IconChevronRight class="w-3.5 h-3.5 opacity-60 shrink-0" />
+          <span class="text-white font-bold whitespace-nowrap shrink-0">{{ pageInfo.breadcrumb }}</span>
         </nav>
 
-        <!-- Kicker -->
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-red-950/60 border border-red-800/60 text-isf-red text-[10px] font-bold tracking-wider uppercase mb-3">
-          <IconShieldCheck class="h-3.5 w-3.5" />
-          <span>{{ pageInfo.kicker }}</span>
-        </div>
-
-        <!-- Headline -->
-        <h1 class="text-2xl lg:text-4xl font-bold tracking-tight font-headline text-white mb-3">
-          {{ pageInfo.title }}
-        </h1>
-
-        <!-- Subtitle -->
-        <p class="text-xs lg:text-sm text-neutral-300 max-w-3xl leading-relaxed">
-          {{ pageInfo.subtitle }}
-        </p>
-
-        <div class="flex items-center gap-3 text-[10px] text-neutral-400 mt-4 pt-3 border-t border-neutral-800/80">
-          <span class="flex items-center gap-1">
-            <IconClock class="h-3.5 w-3.5 text-neutral-500" />
-            Diperbarui: Edisi Tahun {{ currentYear }}
-          </span>
-          <span class="text-neutral-600">•</span>
-          <span class="text-neutral-400">Sekretariat &amp; Dewan Redaksi ISF</span>
+        <div>
+          <div class="flex items-center gap-2 text-[10px] sm:text-xs font-ui tabular-nums font-bold tracking-widest text-isf-red uppercase mb-1">
+            <span class="isf-dot-outline" aria-hidden="true"></span>
+            <span>{{ pageInfo.kicker }}</span>
+          </div>
+          <h1 class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white uppercase">
+            {{ pageInfo.heroTitle }}
+          </h1>
+          <p class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-3xl leading-snug sm:leading-relaxed line-clamp-3">
+            {{ pageInfo.subtitle }}
+          </p>
         </div>
       </div>
     </header>
 
-    <!-- Main Content Body -->
-    <main class="isf-mobile-gutter mx-auto max-w-[1100px] px-4 py-8 lg:px-6">
- <div class="bg-white border border-neutral-200/80 p-6 lg:p-10 shadow-xs space-y-6">
-        <!-- If Kontak Page: render contact cards -->
-        <div v-if="pageInfo.isContactPage" class="space-y-8">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
- <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-2">
- <div class="h-10 w-10 bg-red-100 flex items-center justify-center text-isf-red">
-                <IconMail class="h-5 w-5" />
-              </div>
-              <h2 class="text-sm font-bold text-neutral-900">Email Redaksi</h2>
-              <p class="text-xs text-neutral-600">Untuk korespondensi naskah, opini, dan ralat pemberitaan.</p>
-              <a
-                :href="'mailto:' + (footerData?.contact_email || 'kontak@indonesiastrategyforum.com')"
-                class="inline-block text-xs font-semibold text-isf-red hover:underline pt-1 break-all"
-              >
-                {{ footerData?.contact_email || 'kontak@indonesiastrategyforum.com' }}
-              </a>
-            </div>
-
- <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-2">
- <div class="h-10 w-10 bg-red-100 flex items-center justify-center text-isf-red">
-                <IconPhone class="h-5 w-5" />
-              </div>
-              <h2 class="text-sm font-bold text-neutral-900">Telepon Kantor</h2>
-              <p class="text-xs text-neutral-600">Hotline sekretariat dan konfirmasi audiensi.</p>
-              <p class="text-xs font-semibold text-neutral-900 pt-1">
-                {{ footerData?.contact_phone || '+62 21 555-1234' }}
-              </p>
-            </div>
-
- <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-2">
- <div class="h-10 w-10 bg-red-100 flex items-center justify-center text-isf-red">
-                <IconMapPin class="h-5 w-5" />
-              </div>
-              <h2 class="text-sm font-bold text-neutral-900">Alamat Kantor</h2>
-              <p class="text-xs text-neutral-600">Pusat operasional dan dewan pakar ISF.</p>
-              <p class="text-xs font-semibold text-neutral-900 pt-1">
-                {{ footerData?.contact_address || 'Jakarta, Indonesia' }}
-              </p>
-            </div>
-          </div>
-
-          <div class="pt-6 border-t border-neutral-200 text-xs text-neutral-600 leading-relaxed">
-            <h2 class="text-sm font-bold text-neutral-900 mb-2">Pedoman Korespondensi Redaksi</h2>
-            <p>
-              Seluruh surat pembaca atau permohonan hak jawab wajib menyertakan identitas resmi (KTP/kartu identitas institusi) serta nomor kontak yang dapat diverifikasi oleh tim redaksi kami.
-            </p>
-          </div>
-        </div>
-
-        <!-- Default Rich Content Body -->
-        <article
-          v-else
-          class="cms-content prose max-w-none text-neutral-800 text-xs lg:text-sm leading-relaxed"
-          v-html="sanitizeHtml(pageInfo.body)"
-        />
-
-        <!-- Back Link -->
-        <div class="pt-6 border-t border-neutral-200 flex items-center justify-between">
-          <IsfLink
-            to="/"
-            class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-600 hover:text-isf-red transition-colors"
+    <!-- Main Content Body seragam dengan panel rubrik ISF -->
+    <main class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-6">
+      <section
+        aria-labelledby="footer-page-section-heading"
+        class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
+      >
+        <div class="border-b border-neutral-200">
+          <SectionHeading
+            id="footer-page-section-heading"
+            :title="pageInfo.sectionTitle"
+            size="lg"
+            class="px-4 sm:px-5 lg:px-6 pt-3 pb-2.5 lg:pt-4 lg:pb-3"
           >
-            <IconArrowLeft class="h-4 w-4" />
-            <span>Kembali ke Beranda</span>
-          </IsfLink>
-          <span class="text-[10px] text-neutral-400">
-            © {{ currentYear }} Indonesia Strategy Forum
-          </span>
+            <template v-if="pageInfo.ctaLink" #action>
+              <IsfLink
+                :to="pageInfo.ctaLink.to"
+                class="font-ui text-[11px] sm:text-xs font-bold uppercase tracking-[0.08em] text-isf-red hover:text-isf-red-dark"
+              >
+                {{ pageInfo.ctaLink.label }}
+              </IsfLink>
+            </template>
+          </SectionHeading>
         </div>
-      </div>
+
+        <div class="p-4 sm:p-6 lg:p-8 space-y-6">
+          <LoadingIndicator v-if="loading && !footerData" text="Memuat konten halaman..." />
+
+          <!-- Kontak Cards -->
+          <div v-else-if="pageInfo.isContactPage" class="space-y-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-2">
+                <div class="h-10 w-10 bg-red-100 flex items-center justify-center text-isf-red">
+                  <IconMail class="h-5 w-5" />
+                </div>
+                <h2 class="text-sm font-bold text-neutral-900">Email Redaksi</h2>
+                <p class="text-xs text-neutral-600">Untuk korespondensi naskah, opini, dan ralat pemberitaan.</p>
+                <a
+                  :href="'mailto:' + (footerData?.contact_email || 'kontak@indonesiastrategyforum.com')"
+                  class="inline-block text-xs font-semibold text-isf-red hover:underline pt-1 break-all"
+                >
+                  {{ footerData?.contact_email || 'kontak@indonesiastrategyforum.com' }}
+                </a>
+              </div>
+
+              <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-2">
+                <div class="h-10 w-10 bg-red-100 flex items-center justify-center text-isf-red">
+                  <IconPhone class="h-5 w-5" />
+                </div>
+                <h2 class="text-sm font-bold text-neutral-900">Telepon Kantor</h2>
+                <p class="text-xs text-neutral-600">Hotline sekretariat dan konfirmasi audiensi.</p>
+                <p class="text-xs font-semibold text-neutral-900 pt-1">
+                  {{ footerData?.contact_phone || '+62 812-3456-7890' }}
+                </p>
+              </div>
+
+              <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-2">
+                <div class="h-10 w-10 bg-red-100 flex items-center justify-center text-isf-red">
+                  <IconMapPin class="h-5 w-5" />
+                </div>
+                <h2 class="text-sm font-bold text-neutral-900">Alamat Kantor</h2>
+                <p class="text-xs text-neutral-600">Pusat operasional dan dewan pakar ISF.</p>
+                <p class="text-xs font-semibold text-neutral-900 pt-1">
+                  {{ footerData?.contact_address || 'Jakarta, Indonesia' }}
+                </p>
+              </div>
+            </div>
+
+            <div class="pt-6 border-t border-neutral-200 text-xs text-neutral-600 leading-relaxed">
+              <h2 class="text-sm font-bold text-neutral-900 mb-2">Pedoman Korespondensi Redaksi</h2>
+              <p>
+                Seluruh surat pembaca atau permohonan hak jawab wajib menyertakan identitas resmi (KTP/kartu identitas institusi) serta nomor kontak yang dapat diverifikasi oleh tim redaksi kami.
+              </p>
+            </div>
+          </div>
+
+          <!-- Rich Content Document Body -->
+          <article
+            v-else
+            class="cms-content max-w-4xl text-neutral-800 text-sm sm:text-[15px] leading-relaxed space-y-4 [&_h2]:font-headline [&_h2]:text-lg sm:[&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-neutral-950 [&_h2]:pt-3 [&_h2]:pb-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_a]:text-isf-red [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-isf-red [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-neutral-600"
+            v-html="sanitizeHtml(pageInfo.body)"
+          />
+        </div>
+      </section>
     </main>
   </div>
 </template>

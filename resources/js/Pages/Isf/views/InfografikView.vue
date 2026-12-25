@@ -3,7 +3,10 @@ import { ref, computed, onMounted } from "vue";
 import { IconChevronRight, IconSearch, IconX } from "@tabler/icons-vue";
 import { getInfografik } from "@/api/services/isfPublicService";
 import { useIsfContent } from "@/Composables/useIsfContent";
+import { useLandingContentVisibility } from "@/Composables/useLandingContentVisibility";
 import { formatDate } from "@/Utils/formatters";
+
+const { isContentVisible } = useLandingContentVisibility();
 import {
     CategoryLabel,
     ImagePlaceholder,
@@ -215,7 +218,7 @@ function onPageChange(page) {
 
             <!-- Section Bordered Card seragam dengan rubrik ISF -->
             <section
-                v-else
+                v-else-if="isContentVisible('halaman_infografik')"
                 aria-labelledby="daftar-infografik-heading"
                 class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >

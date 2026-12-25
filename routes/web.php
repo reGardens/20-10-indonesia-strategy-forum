@@ -134,6 +134,17 @@ Route::get('/artikel/{slug}', [ArticlePageController::class, 'plain'])->name('is
 Route::get('/isu/{slug}', [ArticlePageController::class, 'legacyIsu'])->name('isf.isu.legacy');
 Route::get('/pencarian', [SpaController::class, 'index'])->name('isf.pencarian');
 Route::get('/search', [SpaController::class, 'index'])->name('isf.search');
+// Halaman Footer & Legalitas ISF (SPA routes eksplisit agar refresh langsung tampil tanpa fallback kategori)
+Route::get('/tentang-isf', [SpaController::class, 'index'])->name('isf.tentang-isf');
+Route::get('/dewan-pakar', [SpaController::class, 'index'])->name('isf.dewan-pakar');
+Route::get('/event', [SpaController::class, 'index'])->name('isf.event');
+Route::get('/policy-brief', [SpaController::class, 'index'])->name('isf.policy-brief');
+Route::get('/syarat-ketentuan', [SpaController::class, 'index'])->name('isf.syarat-ketentuan');
+Route::get('/privacy-policy', [SpaController::class, 'index'])->name('isf.privacy-policy');
+Route::get('/kebijakan-privasi', [SpaController::class, 'index'])->name('isf.kebijakan-privasi');
+Route::get('/pedoman-media-siber', [SpaController::class, 'index'])->name('isf.pedoman-media-siber');
+Route::get('/cookie-policy', [SpaController::class, 'index'])->name('isf.cookie-policy');
+Route::get('/kontak', [SpaController::class, 'index'])->name('isf.kontak');
 // ISF Member Area, Anggota Portal & Survei (Auth Guard: Wajib Login)
 Route::middleware(['auth'])->group(function () {
     Route::get('/anggota', [SpaController::class, 'index'])->name('isf.anggota.dashboard');
@@ -188,6 +199,7 @@ Route::middleware(['auth', 'role:super-admin'])->group(function () {
 // ACL & Set Default ACL Role (Hanya super-admin dan admin; member diblokir 403)
 Route::middleware(['auth', 'role:super-admin|admin'])->prefix('cms/acl')->group(function () {
     Route::get('/', [\App\Http\Controllers\AclController::class, 'index'])->name('cms.acl.index');
+    Route::post('/landing-content/toggle', [\App\Http\Controllers\AclController::class, 'toggleLandingContent'])->name('cms.acl.landing-content.toggle');
     Route::post('/roles/{role}/toggle', [\App\Http\Controllers\AclController::class, 'toggleRole'])->name('cms.acl.roles.toggle');
     Route::post('/roles/{role}/toggle-action', [\App\Http\Controllers\AclController::class, 'toggleRoleAction'])->name('cms.acl.roles.toggle-action');
     Route::put('/roles/{role}/defaults', [\App\Http\Controllers\AclController::class, 'updateRoleDefaults'])->name('cms.acl.roles.defaults');
@@ -295,7 +307,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('cms/footer')->middleware('feature:pengaturan_halaman')->group(function () {
-        Route::get('/', [IsfPageController::class, 'footer'])->name('cms.isf.footer.index');
+        Route::get('/{section?}', [IsfPageController::class, 'footer'])
+            ->where('section', '[a-z-]+')
+            ->name('cms.isf.footer.index');
     });
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');

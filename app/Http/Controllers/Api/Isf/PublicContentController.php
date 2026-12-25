@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Isf;
 
+use App\Http\Controllers\AclController;
 use App\Http\Controllers\Api\Isf\Cms\FooterSettingController;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Isf\AlertResource;
@@ -389,6 +390,7 @@ class PublicContentController extends Controller
                     'items' => $pekanIniItems,
                 ],
                 'sections' => $this->getBerandaSections($request, $activeMedia),
+                'contentVisibility' => AclController::landingContentVisibility(),
             ];
         });
 
@@ -927,6 +929,7 @@ class PublicContentController extends Controller
         $next = $offset + $items->count();
 
         $parentForSubs = $cmsCategory ?: IsfRubrik::cmsCategory($kategori);
+        $landingVisibility = AclController::landingContentVisibility();
         $subcategories = $parentForSubs
             ? Category::query()
                 ->terbit()
@@ -934,6 +937,7 @@ class PublicContentController extends Controller
                 ->orderBy('order', 'asc')
                 ->orderBy('id', 'asc')
                 ->get(['id', 'name', 'slug', 'description', 'color'])
+                ->filter(fn (Category $c) => ($landingVisibility["subkategori_{$c->id}"] ?? true) !== false)
                 ->map(fn (Category $c) => [
                     'id' => $c->id,
                     'name' => $c->name,
@@ -1075,7 +1079,9 @@ class PublicContentController extends Controller
             ['name' => 'Kegiatan Istana', 'slug' => 'kegiatan-istana', 'description' => 'Agenda, arahan strategis, dan kegiatan kepresidenan.'],
         ] : [];
 
+        $landingVisibility = AclController::landingContentVisibility();
         $subcategories = [];
+        $hasDbSubs = false;
         if ($politikCat) {
             $dbPolitikSubs = Category::query()
                 ->terbit()
@@ -1083,7 +1089,11 @@ class PublicContentController extends Controller
                 ->orderBy('order', 'asc')
                 ->orderBy('id', 'asc')
                 ->get(['id', 'name', 'slug', 'description', 'color']);
+            $hasDbSubs = $dbPolitikSubs->isNotEmpty();
             foreach ($dbPolitikSubs as $c) {
+                if (($landingVisibility["subkategori_{$c->id}"] ?? true) === false) {
+                    continue;
+                }
                 $rawSlug = strtolower(trim((string) $c->slug));
                 $subcategories[] = [
                     'id' => $c->id,
@@ -1094,7 +1104,7 @@ class PublicContentController extends Controller
                 ];
             }
         }
-        if (empty($subcategories) && $isTruePolitik) {
+        if (empty($subcategories) && ! $hasDbSubs && $isTruePolitik) {
             $subcategories = $defaultPolitikSubcategories;
         }
 
@@ -1218,6 +1228,7 @@ class PublicContentController extends Controller
 
         return response()->json([
             'rubrik' => [
+                'id' => $politikCat?->id,
                 'key' => $politikKey,
                 'title' => $politikTitle,
                 'label' => $politikTitle,
@@ -1307,14 +1318,19 @@ class PublicContentController extends Controller
         // Kategori induk Hukum (mendukung slug hasil edit CMS via rubrik_key)
         $hukumCat = $this->resolveMainCategory('hukum', ['hukum', 'ruu']);
         $hukumSlugs = array_values(array_unique(array_filter(['hukum', 'ruu', $hukumCat?->slug])));
+        $landingVisibility = AclController::landingContentVisibility();
         $subcategories = [];
+        $hasDbSubs = false;
         if ($hukumCat) {
-            $subcategories = Category::query()
+            $dbHukumSubs = Category::query()
                 ->terbit()
                 ->where('parent_id', $hukumCat->id)
                 ->orderBy('order', 'asc')
                 ->orderBy('id', 'asc')
-                ->get(['id', 'name', 'slug', 'description', 'color'])
+                ->get(['id', 'name', 'slug', 'description', 'color']);
+            $hasDbSubs = $dbHukumSubs->isNotEmpty();
+            $subcategories = $dbHukumSubs
+                ->filter(fn (Category $c) => ($landingVisibility["subkategori_{$c->id}"] ?? true) !== false)
                 ->map(fn (Category $c) => [
                     'id' => $c->id,
                     'name' => $c->name,
@@ -1326,7 +1342,7 @@ class PublicContentController extends Controller
                 ->all();
         }
 
-        if (empty($subcategories)) {
+        if (empty($subcategories) && ! $hasDbSubs) {
             $subcategories = [
                 ['name' => 'Perundang-undangan', 'slug' => 'regulasi', 'description' => 'UU, Perpres, Perda baru, dan analisis kepatuhan regulasi.'],
                 ['name' => 'Putusan Peradilan', 'slug' => 'putusan', 'description' => 'Analisis Putusan MK, MA, dan peradilan umum.'],
@@ -1572,8 +1588,10 @@ class PublicContentController extends Controller
         array $defaults,
         array $retiredSlugs = [],
     ): array {
+        $landingVisibility = AclController::landingContentVisibility();
         $subcategoriesMap = [];
         $prefixedWinners = [];
+        $hasDbSubs = false;
 
         $parent = $this->resolveMainCategory($prefix, $parentSlugs);
         if ($parent) {
@@ -1583,8 +1601,12 @@ class PublicContentController extends Controller
                 ->orderBy('order', 'asc')
                 ->orderBy('id', 'asc')
                 ->get(['id', 'name', 'slug', 'description']);
+            $hasDbSubs = $dbSubs->isNotEmpty();
 
             foreach ($dbSubs as $c) {
+                if (($landingVisibility["subkategori_{$c->id}"] ?? true) === false) {
+                    continue;
+                }
                 $rawSlug = strtolower(trim((string) $c->slug));
                 $cleanSlug = $this->normalizeCardSubcategory($rawSlug) ?? $rawSlug;
                 if (in_array($rawSlug, $retiredSlugs, true) || in_array($cleanSlug, $retiredSlugs, true)) {
@@ -1610,7 +1632,7 @@ class PublicContentController extends Controller
             }
         }
 
-        if (empty($subcategoriesMap)) {
+        if (empty($subcategoriesMap) && ! $hasDbSubs) {
             $subcategoriesMap = $defaults;
         } else {
             $ordered = [];
@@ -4782,11 +4804,19 @@ HTML;
      */
     public function footer(): JsonResponse
     {
-        $footer = Setting::get('footer', FooterSettingController::defaultFooter());
-        $merged = array_merge(FooterSettingController::defaultFooter(), $footer);
-
         return response()->json([
-            'data' => $merged,
+            'data' => FooterSettingController::resolveMerged(),
+        ]);
+    }
+
+    /**
+     * GET /api/isf/landing-visibility
+     * Visibilitas (show/hide) setiap blok konten Landing Page & rubrik publik dari CMS ACL.
+     */
+    public function landingVisibility(): JsonResponse
+    {
+        return response()->json([
+            'data' => AclController::landingContentVisibility(),
         ]);
     }
 
@@ -4920,14 +4950,15 @@ HTML;
                 ['label' => 'Beranda', 'to' => '/beranda', 'group' => 'rubrik'],
             ];
 
+            $landingVisibility = AclController::landingContentVisibility();
             $seenKeys = [];
             foreach ($parents as $cat) {
                 $slug = strtolower(trim((string) $cat->slug));
                 if ($slug === '' || $slug === 'survei') {
                     continue;
                 }
-                // Checkbox CMS Kategori "Tampilkan di menu" tidak dicentang → tidak tampil di menu & side menu.
-                if (! $cat->show_in_menu) {
+                // Checkbox CMS Kategori "Tampilkan di menu" tidak dicentang atau dinonaktifkan di ACL → tidak tampil di menu.
+                if (! $cat->show_in_menu || ($landingVisibility["kategori_{$cat->id}"] ?? true) === false) {
                     continue;
                 }
                 $canonicalKey = $cat->rubrik_key ?: ($rubrikMeta[$slug]['aliasOf'] ?? $slug);
@@ -4946,7 +4977,7 @@ HTML;
                 $prefixedWinners = [];
                 $hasHiddenSub = false;
                 foreach ($dbSubs as $sub) {
-                    if (! $sub->show_in_menu) {
+                    if (! $sub->show_in_menu || ($landingVisibility["subkategori_{$sub->id}"] ?? true) === false) {
                         $hasHiddenSub = true;
                         continue;
                     }
@@ -4994,6 +5025,7 @@ HTML;
                 }
 
                 $nav[] = [
+                    'id' => $cat->id,
                     'label' => $cat->name,
                     'description' => $cat->description ?: '',
                     'to' => $baseTo,

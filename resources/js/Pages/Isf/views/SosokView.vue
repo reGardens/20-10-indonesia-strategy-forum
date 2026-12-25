@@ -35,6 +35,9 @@ import FilterSelect from '@/Components/UI/FilterSelect.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import { getSosok } from '@/api/services/isfPublicService'
 import { useIsfContent } from '@/Composables/useIsfContent'
+import { useLandingContentVisibility } from '@/Composables/useLandingContentVisibility'
+
+const { isContentVisible } = useLandingContentVisibility()
 
 const route = useRoute()
 const router = useRouter()
@@ -437,6 +440,7 @@ watch(
 
       <!-- ═══ DIREKTORI PROFIL TOKOH (GRID KARTU) ═════════════════ -->
       <section
+        v-if="isContentVisible('sosok_direktori')"
         aria-labelledby="direktori-tokoh-title"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >

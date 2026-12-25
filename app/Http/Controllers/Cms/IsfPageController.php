@@ -99,9 +99,25 @@ class IsfPageController extends Controller
         return Inertia::render('Cms/Isf/MediaSorotan/Index');
     }
 
-    public function footer(): Response
+    public function footer(?string $section = null): Response
     {
-        return Inertia::render('Cms/Isf/Footer/Index');
+        $allowedSections = [
+            'tentang-isf',
+            'dewan-pakar',
+            'event',
+            'policy-brief',
+            'syarat-ketentuan',
+            'privacy-policy',
+            'pedoman-media-siber',
+            'cookie-policy',
+            'contact-us',
+        ];
+        $resolved = $section ? strtolower(trim($section)) : 'tentang-isf';
+        abort_unless(in_array($resolved, $allowedSections, true), 404);
+
+        return Inertia::render('Cms/Isf/Footer/Index', [
+            'section' => $resolved,
+        ]);
     }
 
     /**

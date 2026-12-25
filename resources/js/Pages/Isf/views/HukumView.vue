@@ -39,6 +39,9 @@ import { formatDate } from '@/Utils/formatters'
 import { getSyncedRubrikTitle, getSyncedRubrikDescription, getSyncedSubkategoriName } from '@/Utils/isfNavigationTitle'
 import { getHukum } from '@/api/services/isfPublicService'
 import { useIsfContent } from '@/Composables/useIsfContent'
+import { useLandingContentVisibility } from '@/Composables/useLandingContentVisibility'
+
+const { isContentVisible } = useLandingContentVisibility()
 
 const route = useRoute()
 const router = useRouter()
@@ -319,7 +322,7 @@ watch(
     <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12">
       <!-- ═══ SECTION 1: SOROTAN HUKUM (GRID 12 CARDS 4x3 + PAGINATION) ═════════════════════ -->
       <section
-        v-if="currentSubkategori !== 'glosarium'"
+        v-if="isContentVisible('hukum_artikel') && currentSubkategori !== 'glosarium'"
         aria-labelledby="headline-hukum"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >
@@ -363,7 +366,7 @@ watch(
 
       <!-- ═══ SECTION 2: WIDGET TIMELINE KASUS HUKUM BESAR (NAVY) ═══════════ -->
       <section
-        v-if="timelineKasus && timelineKasus.length > 0 && (!currentSubkategori || currentSubkategori === 'kasus')"
+        v-if="isContentVisible('hukum_timeline_kasus') && timelineKasus && timelineKasus.length > 0 && (!currentSubkategori || currentSubkategori === 'kasus')"
         aria-labelledby="timeline-kasus-title"
  class="isf-full-layer-section isf-full-layer-section--navy isf-full-layer-section--accent text-white border border-neutral-800 shadow-sm overflow-hidden"
       >
@@ -386,7 +389,7 @@ watch(
 
       <!-- ═══ SECTION 3: WIDGET OPINI PAKAR HUKUM ═══════════════════ -->
       <section
-        v-if="opiniPakar && opiniPakar.length > 0 && !currentSubkategori"
+        v-if="isContentVisible('hukum_opini_pakar') && opiniPakar && opiniPakar.length > 0 && !currentSubkategori"
         aria-labelledby="opini-pakar-title"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >
@@ -466,7 +469,7 @@ watch(
       <!-- ═══ SECTION 5: GLOSARIUM HUKUM INTERAKTIF (DI SECTION AKHIR DI BAWAH ARTIKEL TERBARU) ═══ -->
       <section
         id="isf-glosarium-hukum-section"
-        v-if="!currentSubkategori || currentSubkategori === 'glosarium'"
+        v-if="isContentVisible('hukum_glosarium') && (!currentSubkategori || currentSubkategori === 'glosarium')"
         aria-labelledby="glosarium-title"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >

@@ -8,6 +8,9 @@ import Pagination from "@/Components/UI/Pagination.vue";
 import DatePicker from "@/Components/UI/DatePicker.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
+import { useLandingContentVisibility } from "@/Composables/useLandingContentVisibility";
+
+const { isContentVisible } = useLandingContentVisibility();
 
 const route = useRoute();
 const router = useRouter();
@@ -266,7 +269,7 @@ function onPageChange(page) {
 
             <!-- Section Bordered Card seragam dengan rubrik ISF -->
             <section
-                v-else
+                v-else-if="isContentVisible('halaman_media')"
                 aria-labelledby="daftar-media-heading"
                 class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >

@@ -24,12 +24,14 @@ import MemberSurveyWidget from '@/Components/Isf/Survey/MemberSurveyWidget.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import { getSurvei } from '@/api/services/isfPublicService'
 import { useIsfSession } from '@/Composables/useIsfSession'
+import { useLandingContentVisibility } from '@/Composables/useLandingContentVisibility'
 
 const PAGE_LIMIT = 6
 
 const route = useRoute()
 const router = useRouter()
 const { isLoggedIn, ensureLoaded } = useIsfSession()
+const { isContentVisible } = useLandingContentVisibility()
 
 const currentIsu = computed(() => (route.query.isu || route.query.topic || 'semua').toLowerCase())
 const currentStatus = computed(() => (route.query.status || 'semua').toLowerCase())
@@ -293,7 +295,7 @@ watch(
     <!-- ═══ KONTEN UTAMA ═══ -->
     <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-8 space-y-5 sm:space-y-8">
       <!-- 1. DATA SURVEI -->
- <section class="border border-neutral-300 border-t border-t-isf-red bg-white shadow-xs overflow-hidden">
+ <section v-if="isContentVisible('halaman_survei')" class="border border-neutral-300 border-t border-t-isf-red bg-white shadow-xs overflow-hidden">
         <div class="border-b border-neutral-200 px-4 py-3 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
           <SectionHeading
             title="Data Survei"
