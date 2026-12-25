@@ -128,6 +128,7 @@ Route::middleware(['web'])->prefix('isf')->group(function () {
     Route::get('/survei/{slug}', [PublicContentController::class, 'surveiDetail'])->name('api.isf.survei.show');
     Route::get('/kategori/{kategori}', [PublicContentController::class, 'kategori'])->name('api.isf.kategori');
     Route::get('/footer', [PublicContentController::class, 'footer'])->name('api.isf.footer');
+    Route::get('/landing-visibility', [PublicContentController::class, 'landingVisibility'])->name('api.isf.landing-visibility');
     Route::get('/navigation', [PublicContentController::class, 'navigation'])->name('api.isf.navigation');
     Route::get('/infografik', [PublicContentController::class, 'infografik'])->name('api.isf.infografik');
     Route::get('/infografik/{slug}', [PublicContentController::class, 'infografikDetail'])->name('api.isf.infografik.show');

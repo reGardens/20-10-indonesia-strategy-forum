@@ -55,6 +55,12 @@
             $isfNavigation = null;
         }
         $isfNavigation = is_array($isfNavigation) && count($isfNavigation) > 0 ? array_values($isfNavigation) : null;
+        try {
+            $isfLandingVisibility = \App\Http\Controllers\AclController::landingContentVisibility();
+        } catch (\Throwable $e) {
+            report($e);
+            $isfLandingVisibility = null;
+        }
         $isfSessionPayload = $isfSessionUser
             ? array_filter([
                 'authenticated' => true,
@@ -69,6 +75,8 @@
         window.__ISF_SESSION__ = @json($isfSessionPayload);
         {{-- Menu header dari CMS Kategori (cache yang sama dengan /api/isf/navigation) → tidak menunggu fetch saat refresh. --}}
         window.__ISF_NAVIGATION__ = @json($isfNavigation);
+        {{-- Visibilitas blok konten Landing Page dari ACL → langsung akurat saat refresh tanpa kedip. --}}
+        window.__ISF_LANDING_VISIBILITY__ = @json($isfLandingVisibility);
         (function() {
             try {
                 var font = 'montserrat';

@@ -48,11 +48,17 @@ class IsfFooterSettingTest extends TestCase
             ->assertJsonStructure([
                 'data' => [
                     'about_us',
+                    'tentang_isf',
+                    'dewan_pakar',
+                    'event',
+                    'policy_brief',
                     'contact_email',
                     'contact_phone',
                     'contact_address',
                     'terms_conditions',
                     'privacy_policy',
+                    'pedoman_media_siber',
+                    'cookie_policy',
                     'nav_links',
                     'legal_links',
                     'social_links',
@@ -63,9 +69,16 @@ class IsfFooterSettingTest extends TestCase
 
         $data = $response->json('data');
         $this->assertNotEmpty($data['about_us']);
+        $this->assertNotEmpty($data['tentang_isf']);
+        $this->assertNotEmpty($data['dewan_pakar']);
+        $this->assertNotEmpty($data['event']);
+        $this->assertNotEmpty($data['policy_brief']);
+        $this->assertNotEmpty($data['pedoman_media_siber']);
+        $this->assertNotEmpty($data['cookie_policy']);
         $this->assertNotEmpty($data['nav_links']);
         $this->assertNotEmpty($data['legal_links']);
         $this->assertNotEmpty($data['social_links']);
+        $this->assertContains('/policy-brief', array_column($data['nav_links'], 'url'));
     }
 
     public function test_guest_cannot_access_cms_footer_api(): void
@@ -141,8 +154,72 @@ class IsfFooterSettingTest extends TestCase
     {
         $admin = $this->superAdmin();
 
-        $response = $this->actingAs($admin)->get(route('cms.isf.footer.index'));
+        $this->actingAs($admin)->get(route('cms.isf.footer.index'))->assertOk();
 
-        $response->assertOk();
+        foreach ([
+            'tentang-isf',
+            'dewan-pakar',
+            'event',
+            'policy-brief',
+            'syarat-ketentuan',
+            'privacy-policy',
+            'pedoman-media-siber',
+            'cookie-policy',
+            'contact-us',
+        ] as $section) {
+            $this->actingAs($admin)
+                ->get(route('cms.isf.footer.index', ['section' => $section]))
+                ->assertOk();
+        }
+
+        $this->actingAs($admin)
+            ->get(route('cms.isf.footer.index', ['section' => 'tidak-valid']))
+            ->assertNotFound();
+    }
+
+    public function test_admin_can_update_all_footer_submenu_documents_and_public_routes_render(): void
+    {
+        $admin = $this->superAdmin();
+
+        $payload = [
+            'tentang_isf' => '<h2>Tentang Kami</h2><p>Profil terbaru ISF.</p>',
+            'dewan_pakar' => '<h2>Dewan Pakar</h2><p>Daftar pakar ISF.</p>',
+            'event' => '<h2>Event ISF</h2><p>Agenda seminar kebijakan.</p>',
+            'policy_brief' => '<h2>Policy Brief</h2><p>Rekomendasi kebijakan terbaru.</p>',
+            'pedoman_media_siber' => '<h2>Pedoman Media Siber</h2><p>Standar Dewan Pers.</p>',
+            'cookie_policy' => '<h2>Cookie Policy</h2><p>Informasi cookie portal.</p>',
+        ];
+
+        $this->actingAs($admin)
+            ->putJson(route('api.cms.footer.update'), $payload)
+            ->assertOk()
+            ->assertJsonPath('data.tentang_isf', $payload['tentang_isf'])
+            ->assertJsonPath('data.dewan_pakar', $payload['dewan_pakar'])
+            ->assertJsonPath('data.event', $payload['event'])
+            ->assertJsonPath('data.policy_brief', $payload['policy_brief'])
+            ->assertJsonPath('data.pedoman_media_siber', $payload['pedoman_media_siber'])
+            ->assertJsonPath('data.cookie_policy', $payload['cookie_policy']);
+
+        $this->getJson(route('api.isf.footer'))
+            ->assertOk()
+            ->assertJsonPath('data.tentang_isf', $payload['tentang_isf'])
+            ->assertJsonPath('data.dewan_pakar', $payload['dewan_pakar'])
+            ->assertJsonPath('data.event', $payload['event'])
+            ->assertJsonPath('data.policy_brief', $payload['policy_brief'])
+            ->assertJsonPath('data.pedoman_media_siber', $payload['pedoman_media_siber'])
+            ->assertJsonPath('data.cookie_policy', $payload['cookie_policy']);
+
+        foreach ([
+            '/tentang-isf',
+            '/dewan-pakar',
+            '/event',
+            '/policy-brief',
+            '/syarat-ketentuan',
+            '/privacy-policy',
+            '/pedoman-media-siber',
+            '/cookie-policy',
+        ] as $publicRoute) {
+            $this->get($publicRoute)->assertOk();
+        }
     }
 }

@@ -3,9 +3,8 @@ import { ref, computed, onMounted } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { footerService, errorMessage } from '@/api/services/isfCmsService'
-import { alertSuccess, alertError, confirmAction } from '@/Composables/useAlert'
+import { alertSuccess, alertError } from '@/Composables/useAlert'
 import { useFeaturePermission } from '@/Composables/useFeaturePermission'
-import { useUrlTab } from '@/Composables/useUrlTab'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import {
@@ -18,38 +17,139 @@ import {
   Input,
   Label,
   RichTextEditor,
-  Tabs,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 import { blockNonNumericKeydown, handleNumericInput, sanitizeDigitsOnly } from '@/Utils/phoneValidation'
 
 defineOptions({ layout: CmsLayout })
 
+const props = defineProps({
+  section: {
+    type: String,
+    default: 'tentang-isf',
+  },
+})
+
 const { canEdit } = useFeaturePermission('pengaturan_halaman')
 
 const loading = ref(true)
 const loadError = ref('')
 const saving = ref(false)
-const activeTab = useUrlTab('syarat-ketentuan', [
-  'syarat-ketentuan',
-  'privacy-policy',
-  'contact-us',
-]) // 'syarat-ketentuan' | 'privacy-policy' | 'contact-us'
-const FOOTER_TABS = [
-  { key: 'syarat-ketentuan', label: 'Syarat & Ketentuan' },
-  { key: 'privacy-policy', label: 'Kebijakan Privasi' },
-  { key: 'contact-us', label: 'Contact Us (WhatsApp)' },
-]
 
-const DEFAULT_FORM = {
-  terms_conditions: '<h2>1. Ketentuan Umum</h2><p>Selamat datang di <strong>Indonesia Strategy Forum (ISF)</strong>. Dengan mengakses dan menggunakan portal ini, Anda menyatakan setuju untuk terikat pada Syarat dan Ketentuan penggunaan yang berlaku.</p><h2>2. Hak Kekayaan Intelektual</h2><p>Seluruh materi publikasi, analisis kebijakan, infografik, basis data peraturan, dan dokumentasi di situs ini dilindungi hak cipta. Pengutipan materi untuk kepentingan akademis dan non-komersial wajib menyertakan atribusi sumber resmi ISF.</p><h2>3. Penafian Tanggung Jawab</h2><p>Informasi dan analisis yang disajikan bertujuan sebagai referensi strategis dan edukasi publik, serta bukan merupakan nasihat hukum atau investasi resmi.</p>',
-  privacy_policy: '<h2>1. Kebijakan Privasi ISF</h2><p><strong>Indonesia Strategy Forum (ISF)</strong> berkomitmen penuh menjaga kerahasiaan dan keamanan data pribadi seluruh pembaca, anggota portal, dan mitra institusi.</p><h2>2. Data yang Dikumpulkan</h2><p>Kami hanya mengumpulkan data yang diberikan secara sadar oleh pengguna, seperti nama, kontak surat elektronik (email), instansi, dan sektor kerja saat melakukan registrasi akun anggota atau berlangganan buletin.</p><h2>3. Penggunaan & Keamanan Informasi</h2><p>Data yang dihimpun digunakan semata-mata untuk kebutuhan autentikasi layanan, pengiriman briefing kebijakan berkala, dan peningkatan kualitas konten analitik. Kami tidak memperjualbelikan data pribadi kepada pihak ketiga.</p>',
+const SECTION_META = {
+  'tentang-isf': {
+    title: 'Tentang ISF',
+    icon: 'InfoCircle',
+    field: 'tentang_isf',
+    cardTitle: 'Naskah Halaman Tentang ISF',
+    cardDescription: 'Profil lembaga, visi & misi, dan fokus kajian strategis ISF yang tampil pada halaman publik /tentang-isf.',
+    headerDescription: 'Kelola profil lembaga dan isi halaman Tentang ISF untuk landing page publik.',
+    publicUrl: '/tentang-isf',
+    placeholder: 'Tuliskan profil lengkap Indonesia Strategy Forum (ISF)...',
+  },
+  'dewan-pakar': {
+    title: 'Dewan Pakar',
+    icon: 'Users',
+    field: 'dewan_pakar',
+    cardTitle: 'Naskah Halaman Dewan Pakar',
+    cardDescription: 'Profil peran, struktur kepakaran, dan dewan pakar ISF yang tampil pada halaman publik /dewan-pakar.',
+    headerDescription: 'Kelola profil dan daftar kepakaran Dewan Pakar pada halaman /dewan-pakar.',
+    publicUrl: '/dewan-pakar',
+    placeholder: 'Tuliskan informasi Dewan Pakar ISF...',
+  },
+  event: {
+    title: 'Event',
+    icon: 'Calendar',
+    field: 'event',
+    cardTitle: 'Naskah Halaman Event',
+    cardDescription: 'Agenda diskusi publik, seminar eksekutif, dan kemitraan acara ISF pada halaman publik /event.',
+    headerDescription: 'Kelola agenda kegiatan, forum diskusi, dan informasi Event ISF pada halaman /event.',
+    publicUrl: '/event',
+    placeholder: 'Tuliskan informasi dan agenda Event ISF...',
+  },
+  'policy-brief': {
+    title: 'Policy Brief',
+    icon: 'FileText',
+    field: 'policy_brief',
+    cardTitle: 'Naskah Halaman Policy Brief',
+    cardDescription: 'Pengantar dan informasi dokumen Policy Brief ISF yang dapat diakses dari footer pada halaman /policy-brief.',
+    headerDescription: 'Kelola informasi halaman Policy Brief yang tertaut di footer publik.',
+    publicUrl: '/policy-brief',
+    placeholder: 'Tuliskan naskah pengantar dan ruang lingkup Policy Brief ISF...',
+  },
+  'syarat-ketentuan': {
+    title: 'Syarat & Ketentuan',
+    icon: 'Checklist',
+    field: 'terms_conditions',
+    cardTitle: 'Naskah Syarat & Ketentuan',
+    cardDescription: 'Dokumen legalitas syarat dan ketentuan penggunaan portal yang dapat dibaca publik pada halaman /syarat-ketentuan.',
+    headerDescription: 'Kelola dokumen legalitas Syarat & Ketentuan untuk footer landing page publik.',
+    publicUrl: '/syarat-ketentuan',
+    placeholder: 'Tuliskan naskah lengkap syarat & ketentuan penggunaan di sini...',
+  },
+  'privacy-policy': {
+    title: 'Privacy Policy',
+    icon: 'ShieldLock',
+    field: 'privacy_policy',
+    cardTitle: 'Naskah Kebijakan Privasi (Privacy Policy)',
+    cardDescription: 'Dokumen perlindungan data pribadi dan privasi pengunjung yang dapat dibaca publik pada halaman /privacy-policy.',
+    headerDescription: 'Kelola dokumen Kebijakan Privasi untuk footer landing page publik.',
+    publicUrl: '/privacy-policy',
+    placeholder: 'Tuliskan naskah lengkap kebijakan privasi dan perlindungan data di sini...',
+  },
+  'pedoman-media-siber': {
+    title: 'Pedoman Media Siber',
+    icon: 'Book',
+    field: 'pedoman_media_siber',
+    cardTitle: 'Naskah Pedoman Pemberitaan Media Siber',
+    cardDescription: 'Standar jurnalistik dan kepatuhan regulasi Dewan Pers yang tampil pada halaman publik /pedoman-media-siber.',
+    headerDescription: 'Kelola dokumen Pedoman Pemberitaan Media Siber untuk footer landing page publik.',
+    publicUrl: '/pedoman-media-siber',
+    placeholder: 'Tuliskan naskah lengkap Pedoman Media Siber...',
+  },
+  'cookie-policy': {
+    title: 'Cookie Policy',
+    icon: 'Shield',
+    field: 'cookie_policy',
+    cardTitle: 'Naskah Kebijakan Cookie (Cookie Policy)',
+    cardDescription: 'Informasi penggunaan cookie dan teknologi penyimpanan lokal yang tampil pada halaman publik /cookie-policy.',
+    headerDescription: 'Kelola dokumen Kebijakan Cookie untuk footer landing page publik.',
+    publicUrl: '/cookie-policy',
+    placeholder: 'Tuliskan naskah lengkap Cookie Policy...',
+  },
+  'contact-us': {
+    title: 'Contact Us (WhatsApp)',
+    icon: 'Phone',
+    field: null,
+    cardTitle: 'Tombol Contact Us (WhatsApp) di Footer',
+    cardDescription: 'Pengaturan nomor WhatsApp dan pesan pembuka otomatis ketika pengunjung mengklik tombol Contact Us di footer landing page.',
+    headerDescription: 'Kelola tombol Contact Us (WhatsApp) pada footer landing page publik.',
+    publicUrl: null,
+    placeholder: '',
+  },
+}
+
+const activeSectionKey = computed(() => {
+  const key = String(props.section || 'tentang-isf').toLowerCase()
+  return SECTION_META[key] ? key : 'tentang-isf'
+})
+
+const currentMeta = computed(() => SECTION_META[activeSectionKey.value])
+
+const form = ref({
+  about_us: '',
+  tentang_isf: '',
+  dewan_pakar: '',
+  event: '',
+  policy_brief: '',
+  terms_conditions: '',
+  privacy_policy: '',
+  pedoman_media_siber: '',
+  cookie_policy: '',
   contact_phone: '+62 812-3456-7890',
   whatsapp_label: 'Contact Us',
   whatsapp_message: 'Halo Tim Indonesia Strategy Forum (ISF), saya ingin menghubungi redaksi / berkonsultasi.',
-}
-
-const form = ref(JSON.parse(JSON.stringify(DEFAULT_FORM)))
+})
 
 const whatsappPreviewUrl = computed(() => {
   const digits = String(form.value.contact_phone || '').replace(/\D+/g, '')
@@ -68,11 +168,18 @@ async function fetchFooter() {
     const data = await footerService.get()
     if (data) {
       form.value = {
-        terms_conditions: data.terms_conditions ?? DEFAULT_FORM.terms_conditions,
-        privacy_policy: data.privacy_policy ?? DEFAULT_FORM.privacy_policy,
-        contact_phone: data.contact_phone ?? DEFAULT_FORM.contact_phone,
-        whatsapp_label: data.whatsapp_label ?? DEFAULT_FORM.whatsapp_label,
-        whatsapp_message: data.whatsapp_message ?? DEFAULT_FORM.whatsapp_message,
+        about_us: data.about_us ?? '',
+        tentang_isf: data.tentang_isf ?? '',
+        dewan_pakar: data.dewan_pakar ?? '',
+        event: data.event ?? '',
+        policy_brief: data.policy_brief ?? '',
+        terms_conditions: data.terms_conditions ?? '',
+        privacy_policy: data.privacy_policy ?? '',
+        pedoman_media_siber: data.pedoman_media_siber ?? '',
+        cookie_policy: data.cookie_policy ?? '',
+        contact_phone: data.contact_phone ?? '+62 812-3456-7890',
+        whatsapp_label: data.whatsapp_label ?? 'Contact Us',
+        whatsapp_message: data.whatsapp_message ?? 'Halo Tim Indonesia Strategy Forum (ISF), saya ingin menghubungi redaksi / berkonsultasi.',
       }
     }
   } catch (err) {
@@ -86,23 +193,11 @@ async function handleSave() {
   saving.value = true
   try {
     await footerService.update(form.value)
-    alertSuccess('Pengaturan footer & Contact Us berhasil disimpan.')
+    alertSuccess(`Pengaturan footer (${currentMeta.value.title}) berhasil disimpan.`)
   } catch (err) {
     alertError(errorMessage(err, 'Gagal menyimpan pengaturan footer.'))
   } finally {
     saving.value = false
-  }
-}
-
-async function handleResetDefault() {
-  const confirmed = await confirmAction({
-    title: 'Reset Dokumen Legalitas',
-    text: 'Kembalikan teks naskah ke template default ISF? Perubahan yang belum disimpan akan digantikan.',
-    confirmText: 'Ya, Reset ke Default',
-  })
-  if (confirmed) {
-    form.value = JSON.parse(JSON.stringify(DEFAULT_FORM))
-    alertSuccess('Formulir telah dikembalikan ke template default.')
   }
 }
 
@@ -112,32 +207,22 @@ onMounted(() => {
 </script>
 
 <template>
-  <Head title="Kelola Footer — Indonesia Strategy Forum" />
+  <Head :title="`Footer: ${currentMeta.title} — Indonesia Strategy Forum`" />
 
   <div class="p-4 sm:p-6 space-y-6 w-full">
     <!-- Header Standar CMS -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
       <div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <IconComponent name="LayoutBottombar" :size="22" class="text-red-500 shrink-0" />
-          Kelola Footer
+          <IconComponent :name="currentMeta.icon" :size="22" class="text-red-500 shrink-0" />
+          Kelola Footer — {{ currentMeta.title }}
         </h1>
         <p class="text-xs text-muted-foreground mt-0.5">
-          Kelola dokumen hukum footer dan tombol Contact Us (WhatsApp) untuk landing page publik.
+          {{ currentMeta.headerDescription }}
         </p>
       </div>
 
       <div v-if="canEdit" class="flex flex-wrap items-center gap-2 shrink-0">
-        <Button
-          variant="outline"
-          size="sm"
-          class="text-xs h-8 px-2.5 sm:h-9 sm:px-3"
-          :disabled="saving || loading"
-          @click="handleResetDefault"
-        >
-          <IconComponent name="Refresh" :size="14" class="mr-1.5" />
-          Reset Default
-        </Button>
         <Button
           class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold h-8 px-3 sm:h-9 sm:px-4 shadow-sm"
           :disabled="saving || loading"
@@ -161,153 +246,109 @@ onMounted(() => {
     </div>
 
     <!-- Loading / Error States -->
-    <LoadingIndicator v-if="loading" text="Memuat dokumen footer..." />
+    <LoadingIndicator v-if="loading" text="Memuat pengaturan footer..." />
     <ErrorMessage v-else-if="loadError" :message="loadError" @retry="fetchFooter" />
 
-    <!-- Content Tabs -->
-    <div v-else class="space-y-6">
-      <!-- Tab Navigation -->
-      <Tabs v-model="activeTab" :tabs="FOOTER_TABS" variant="underline">
-        <template #icon-syarat-ketentuan>
-          <IconComponent name="FileText" :size="15" />
-        </template>
-        <template #icon-privacy-policy>
-          <IconComponent name="ShieldLock" :size="15" />
-        </template>
-        <template #icon-contact-us>
-          <IconComponent name="Phone" :size="15" />
-        </template>
-      </Tabs>
-
-      <!-- Tab 1: Syarat & Ketentuan -->
-      <div v-show="activeTab === 'syarat-ketentuan'" class="space-y-4">
-        <Card class="border border-border/80 shadow-xs">
-          <CardHeader class="pb-3 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle class="text-base font-semibold">Naskah Syarat &amp; Ketentuan</CardTitle>
-              <CardDescription class="text-xs">
-                Dokumen legalitas syarat dan ketentuan penggunaan portal yang dapat dibaca publik pada halaman /syarat-ketentuan.
-              </CardDescription>
-            </div>
-            <a
-              href="/syarat-ketentuan"
-              target="_blank"
-              class="text-xs text-red-600 hover:text-red-700 dark:text-red-400 font-medium inline-flex items-center gap-1"
-            >
-              <span>Buka Halaman Publik</span>
-              <IconComponent name="ExternalLink" :size="12" />
-            </a>
-          </CardHeader>
-          <CardContent class="space-y-3">
-            <RichTextEditor
-              v-model="form.terms_conditions"
-              placeholder="Tuliskan naskah lengkap syarat & ketentuan penggunaan di sini..."
-            />
-          </CardContent>
-        </Card>
-      </div>
-
-      <!-- Tab 2: Kebijakan Privasi -->
-      <div v-show="activeTab === 'privacy-policy'" class="space-y-4">
-        <Card class="border border-border/80 shadow-xs">
-          <CardHeader class="pb-3 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle class="text-base font-semibold">Naskah Kebijakan Privasi (Privacy Policy)</CardTitle>
-              <CardDescription class="text-xs">
-                Dokumen perlindungan data pribadi dan privasi pengunjung yang dapat dibaca publik pada halaman /privacy-policy.
-              </CardDescription>
-            </div>
-            <a
-              href="/privacy-policy"
-              target="_blank"
-              class="text-xs text-red-600 hover:text-red-700 dark:text-red-400 font-medium inline-flex items-center gap-1"
-            >
-              <span>Buka Halaman Publik</span>
-              <IconComponent name="ExternalLink" :size="12" />
-            </a>
-          </CardHeader>
-          <CardContent class="space-y-3">
-            <RichTextEditor
-              v-model="form.privacy_policy"
-              placeholder="Tuliskan naskah lengkap kebijakan privasi dan perlindungan data di sini..."
-            />
-          </CardContent>
-        </Card>
-      </div>
-
-      <!-- Tab 3: Contact Us (WhatsApp) -->
-      <div v-show="activeTab === 'contact-us'" class="space-y-4">
-        <Card class="border border-border/80 shadow-xs">
-          <CardHeader class="pb-3">
-            <CardTitle class="text-base font-semibold">Tombol Contact Us (WhatsApp) di Footer</CardTitle>
-            <CardDescription class="text-xs">
-              Pengaturan nomor WhatsApp dan pesan pembuka otomatis ketika pengunjung mengklik tombol Contact Us di footer landing page.
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="space-y-1.5">
-                <Label for="contact_phone" class="text-xs font-medium">Nomor WhatsApp *</Label>
-                <Input
-                  id="contact_phone"
-                  :model-value="form.contact_phone"
-                  type="tel"
-                  inputmode="numeric"
-                  pattern="[0-9]*"
-                  maxlength="13"
-                  placeholder="Contoh: 6281234567890 atau 081234567890"
-                  class="h-9 text-xs font-mono"
-                  @keydown="blockNonNumericKeydown"
-                  @update:model-value="(val) => { form.contact_phone = sanitizeDigitsOnly(val) }"
-                  @input="handleNumericInput($event, (val) => { form.contact_phone = val })"
-                />
-                <p class="text-[11px] text-muted-foreground">
-                  Gunakan format internasional (628...) atau awalan 08... yang akan otomatis dinormalisasi ke tautan wa.me.
-                </p>
-              </div>
-              <div class="space-y-1.5">
-                <Label for="whatsapp_label" class="text-xs font-medium">Label Tombol</Label>
-                <Input
-                  id="whatsapp_label"
-                  v-model="form.whatsapp_label"
-                  placeholder="Contact Us"
-                  class="h-9 text-xs"
-                />
-                <p class="text-[11px] text-muted-foreground">
-                  Teks yang tampil pada tombol WhatsApp di footer (default: Contact Us).
-                </p>
-              </div>
-            </div>
-
+    <!-- Active Submenu Content -->
+    <div v-else class="space-y-4">
+      <!-- Contact Us (WhatsApp) Form -->
+      <Card v-if="activeSectionKey === 'contact-us'" class="border border-border/80 shadow-xs">
+        <CardHeader class="pb-3">
+          <CardTitle class="text-base font-semibold">{{ currentMeta.cardTitle }}</CardTitle>
+          <CardDescription class="text-xs">
+            {{ currentMeta.cardDescription }}
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="space-y-1.5">
-              <Label for="whatsapp_message" class="text-xs font-medium">Pesan Pembuka Otomatis (Opsional)</Label>
-              <textarea
-                id="whatsapp_message"
-                v-model="form.whatsapp_message"
-                rows="3"
-                placeholder="Halo Tim Indonesia Strategy Forum (ISF)..."
-                class="w-full rounded-md border border-input bg-background px-3 py-2 text-xs text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              ></textarea>
+              <Label for="contact_phone" class="text-xs font-medium">Nomor WhatsApp *</Label>
+              <Input
+                id="contact_phone"
+                :model-value="form.contact_phone"
+                type="tel"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="13"
+                placeholder="Contoh: 6281234567890 atau 081234567890"
+                class="h-9 text-xs font-mono"
+                @keydown="blockNonNumericKeydown"
+                @update:model-value="(val) => { form.contact_phone = sanitizeDigitsOnly(val) }"
+                @input="handleNumericInput($event, (val) => { form.contact_phone = val })"
+              />
+              <p class="text-[11px] text-muted-foreground">
+                Gunakan format internasional (628...) atau awalan 08... yang akan otomatis dinormalisasi ke tautan wa.me.
+              </p>
             </div>
+            <div class="space-y-1.5">
+              <Label for="whatsapp_label" class="text-xs font-medium">Label Tombol</Label>
+              <Input
+                id="whatsapp_label"
+                v-model="form.whatsapp_label"
+                placeholder="Contact Us"
+                class="h-9 text-xs"
+              />
+              <p class="text-[11px] text-muted-foreground">
+                Teks yang tampil pada tombol WhatsApp di footer (default: Contact Us).
+              </p>
+            </div>
+          </div>
 
-            <div v-if="whatsappPreviewUrl" class="rounded-lg border border-border bg-muted/30 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div class="min-w-0">
-                <p class="text-[11px] font-semibold text-foreground">Pratinjau Tautan WhatsApp:</p>
-                <p class="text-[11px] font-mono text-muted-foreground truncate">{{ whatsappPreviewUrl }}</p>
-              </div>
-              <a
-                :href="whatsappPreviewUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold shrink-0 transition-colors"
-              >
-                <IconComponent name="ExternalLink" :size="13" />
-                <span>Uji Tautan WA</span>
-              </a>
+          <div class="space-y-1.5">
+            <Label for="whatsapp_message" class="text-xs font-medium">Pesan Pembuka Otomatis (Opsional)</Label>
+            <textarea
+              id="whatsapp_message"
+              v-model="form.whatsapp_message"
+              rows="3"
+              placeholder="Halo Tim Indonesia Strategy Forum (ISF)..."
+              class="w-full rounded-md border border-input bg-background px-3 py-2 text-xs text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            ></textarea>
+          </div>
+
+          <div v-if="whatsappPreviewUrl" class="rounded-lg border border-border bg-muted/30 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[11px] font-semibold text-foreground">Pratinjau Tautan WhatsApp:</p>
+              <p class="text-[11px] font-mono text-muted-foreground truncate">{{ whatsappPreviewUrl }}</p>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+            <a
+              :href="whatsappPreviewUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold shrink-0 transition-colors"
+            >
+              <IconComponent name="ExternalLink" :size="13" />
+              <span>Uji Tautan WA</span>
+            </a>
+          </div>
+        </CardContent>
+      </Card>
+
+      <!-- Rich Text Document Editor for Active Footer Submenu -->
+      <Card v-else class="border border-border/80 shadow-xs">
+        <CardHeader class="pb-3">
+          <CardTitle class="text-base font-semibold">{{ currentMeta.cardTitle }}</CardTitle>
+          <CardDescription class="text-xs">
+            {{ currentMeta.cardDescription }}
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="space-y-4">
+          <div v-if="activeSectionKey === 'tentang-isf'" class="space-y-1.5">
+            <Label for="about_us" class="text-xs font-medium">Ringkasan Profil ISF</Label>
+            <textarea
+              id="about_us"
+              v-model="form.about_us"
+              rows="2"
+              placeholder="Deskripsi singkat profil Indonesia Strategy Forum..."
+              class="w-full rounded-md border border-input bg-background px-3 py-2 text-xs text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            ></textarea>
+          </div>
+
+          <RichTextEditor
+            v-model="form[currentMeta.field]"
+            :placeholder="currentMeta.placeholder"
+          />
+        </CardContent>
+      </Card>
     </div>
   </div>
 </template>

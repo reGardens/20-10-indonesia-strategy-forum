@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Isf\Setting;
 use App\Models\User;
+use App\Services\Isf\IsfCacheService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Role;
@@ -22,6 +24,9 @@ class DefaultAclRoleTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Setting::query()->where('key', 'landing_content_acl')->delete();
+        IsfCacheService::clearAll();
 
         $this->superAdminRole = Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web']);
         $this->adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
@@ -219,5 +224,154 @@ class DefaultAclRoleTest extends TestCase
         $this->assertTrue($this->memberUser->hasFeature('artikel'));
         $this->assertTrue($this->memberUser->hasFeature('survei'));
         $this->assertFalse($this->memberUser->hasFeature('banner'));
+    }
+
+    public function test_admin_and_super_admin_can_toggle_landing_content_visibility_while_member_is_forbidden(): void
+    {
+        $this->actingAs($this->memberUser)
+            ->post(route('cms.acl.landing-content.toggle'), ['key' => 'infografik'])
+            ->assertForbidden();
+
+        // Admin can see complete grouped landingContents including Policy Brief and Linimasa without "Rubrik" wording
+        $this->actingAs($this->adminUser)
+            ->get(route('cms.acl.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('landingContents', function ($items) {
+                    $col = collect($items);
+                    $keys = $col->pluck('key')->all();
+                    $hasNoRubrikWord = $col->every(fn ($i) => ! str_contains(strtolower((string) ($i['group'] ?? '')), 'rubrik')
+                        && ! str_contains(strtolower((string) ($i['label'] ?? '')), 'rubrik')
+                        && ! str_contains(strtolower((string) ($i['desc'] ?? '')), 'rubrik'));
+
+                    return $hasNoRubrikWord
+                        && in_array('kebijakan_policy_brief', $keys, true)
+                        && in_array('hukum_timeline_kasus', $keys, true)
+                        && in_array('sosok_linimasa', $keys, true)
+                        && in_array('politik_peta_kursi', $keys, true);
+                })
+            );
+
+        // Editing Category name & slug in CMS dynamically updates ACL group, label, and route
+        \App\Models\Isf\Category::updateOrCreate(
+            ['rubrik_key' => 'politik', 'parent_id' => null],
+            ['name' => 'Politik Strategis', 'slug' => 'politik-strategis', 'status' => 'terbit']
+        );
+        $this->actingAs($this->adminUser)
+            ->get(route('cms.acl.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('landingContents', function ($items) {
+                    $politikArtikel = collect($items)->firstWhere('key', 'politik_artikel');
+                    return $politikArtikel
+                        && $politikArtikel['group'] === 'Politik Strategis'
+                        && $politikArtikel['group_route'] === '/politik-strategis'
+                        && $politikArtikel['route'] === '/politik-strategis'
+                        && $politikArtikel['label'] === 'Daftar Artikel Politik Strategis';
+                })
+            );
+
+        // Toggle infografik & kebijakan_policy_brief off
+        $this->actingAs($this->adminUser)
+            ->post(route('cms.acl.landing-content.toggle'), ['key' => 'infografik'])
+            ->assertRedirect(route('cms.acl.index'));
+
+        $this->actingAs($this->adminUser)
+            ->post(route('cms.acl.landing-content.toggle'), ['key' => 'kebijakan_policy_brief'])
+            ->assertRedirect(route('cms.acl.index'));
+
+        $this->getJson(route('api.isf.beranda'))
+            ->assertOk()
+            ->assertJsonPath('contentVisibility.infografik', false)
+            ->assertJsonPath('contentVisibility.kebijakan_policy_brief', false)
+            ->assertJsonPath('contentVisibility.top_news', true);
+
+        $this->getJson(route('api.isf.landing-visibility'))
+            ->assertOk()
+            ->assertJsonPath('data.infografik', false)
+            ->assertJsonPath('data.kebijakan_policy_brief', false)
+            ->assertJsonPath('data.hukum_timeline_kasus', true);
+
+        // Toggle back on with super-admin
+        $this->actingAs($this->superAdmin)
+            ->post(route('cms.acl.landing-content.toggle'), ['key' => 'infografik'])
+            ->assertRedirect(route('cms.acl.index'));
+
+        $this->getJson(route('api.isf.beranda'))
+            ->assertOk()
+            ->assertJsonPath('contentVisibility.infografik', true);
+    }
+
+    public function test_acl_landing_content_syncs_when_subcategory_is_added_edited_toggled_or_deleted(): void
+    {
+        $politik = \App\Models\Isf\Category::updateOrCreate(
+            ['rubrik_key' => 'politik', 'parent_id' => null],
+            ['name' => 'Politik', 'slug' => 'politik', 'status' => 'terbit', 'show_in_menu' => true]
+        );
+
+        // 1. Tambah subkategori baru
+        $sub = \App\Models\Isf\Category::create([
+            'parent_id' => $politik->id,
+            'name' => 'Pemilu 2029',
+            'slug' => 'pemilu-2029',
+            'status' => 'terbit',
+            'show_in_menu' => true,
+        ]);
+        $subKey = "subkategori_{$sub->id}";
+
+        $this->actingAs($this->adminUser)
+            ->get(route('cms.acl.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('landingContents', function ($items) use ($subKey) {
+                    $found = collect($items)->firstWhere('key', $subKey);
+                    return $found
+                        && $found['group'] === 'Politik'
+                        && $found['label'] === 'Subkategori: Pemilu 2029'
+                        && $found['route'] === '/politik/pemilu-2029'
+                        && $found['visible'] === true;
+                })
+            );
+
+        // 2. Edit nama & slug subkategori -> ACL & route ikut menyesuaikan
+        $sub->update(['name' => 'Pemilu Serentak', 'slug' => 'pemilu-serentak']);
+
+        $this->actingAs($this->adminUser)
+            ->get(route('cms.acl.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('landingContents', function ($items) use ($subKey) {
+                    $found = collect($items)->firstWhere('key', $subKey);
+                    return $found
+                        && $found['label'] === 'Subkategori: Pemilu Serentak'
+                        && $found['route'] === '/politik/pemilu-serentak';
+                })
+            );
+
+        // Subkategori aktif muncul di /api/isf/politik & /api/isf/navigation
+        $politikSubs = collect($this->getJson(route('api.isf.politik'))->assertOk()->json('rubrik.subkategori'))->pluck('slug')->all();
+        $this->assertContains('pemilu-serentak', $politikSubs);
+
+        // 3. Toggle subkategori di ACL menjadi disembunyikan -> hilang dari navigasi & /api/isf/politik
+        $this->actingAs($this->adminUser)
+            ->post(route('cms.acl.landing-content.toggle'), ['key' => $subKey])
+            ->assertRedirect(route('cms.acl.index'));
+
+        $politikSubsAfterHide = collect($this->getJson(route('api.isf.politik'))->assertOk()->json('rubrik.subkategori'))->pluck('slug')->all();
+        $this->assertNotContains('pemilu-serentak', $politikSubsAfterHide);
+
+        $politikNavChildren = collect($this->getJson(route('api.isf.navigation'))->assertOk()->json('data'))
+            ->firstWhere('rubrikKey', 'politik')['children'] ?? [];
+        $this->assertNotContains('/politik/pemilu-serentak', collect($politikNavChildren)->pluck('to')->all());
+
+        // 4. Hapus subkategori dari CMS -> hilang dari ACL
+        $sub->delete();
+
+        $this->actingAs($this->adminUser)
+            ->get(route('cms.acl.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('landingContents', fn ($items) => collect($items)->firstWhere('key', $subKey) === null)
+            );
     }
 }

@@ -53,11 +53,13 @@ import { getOpiniPublik } from "@/api/services/isfPublicService";
 import { useIsfContent } from "@/Composables/useIsfContent";
 import { useIsfSession } from "@/Composables/useIsfSession";
 import { useMemberInteractions } from "@/Composables/useMemberInteractions";
+import { useLandingContentVisibility } from "@/Composables/useLandingContentVisibility";
 
 const route = useRoute();
 const router = useRouter();
 const { isLoggedIn, ensureLoaded } = useIsfSession();
 const { isAdminOrSuperAdmin, ensureLoaded: ensureInteractionsLoaded } = useMemberInteractions();
+const { isContentVisible } = useLandingContentVisibility();
 
 const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
 const linkClass =
@@ -817,11 +819,12 @@ watch(
             <!-- ═══ SECTION 1: SOROTAN UTAMA (GRID 2 KOLOM MOBILE / 4 KOLOM DESKTOP) ═════════════════════ -->
             <section
                 v-if="
-                    (!currentSubkategori && sorotanMemberCards.length > 0) ||
-                    (currentSubkategori &&
-                        !['polling', 'kutipan', 'surat-pembaca'].includes(
-                            currentSubkategori,
-                        ))
+                    isContentVisible('opini_sorotan') &&
+                    ((!currentSubkategori && sorotanMemberCards.length > 0) ||
+                        (currentSubkategori &&
+                            !['polling', 'kutipan', 'surat-pembaca'].includes(
+                                currentSubkategori,
+                            )))
                 "
                 aria-labelledby="headline-opini"
                 class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
@@ -1135,6 +1138,7 @@ watch(
             <!-- ═══ SECTION 2: FITUR KHUSUS: JAJAK PENDAPAT PEMBACA (NAVY FRAME RINGKAS) ════════════ -->
             <section
                 v-if="
+                    isContentVisible('opini_reader_poll') &&
                     selectedPoll &&
                     (!currentSubkategori || currentSubkategori === 'polling')
                 "
@@ -1196,6 +1200,7 @@ watch(
             <!-- ═══ SECTION 3: FITUR KHUSUS: KUTIPAN PUBLIK (RINGKAS) ═════════ -->
             <section
                 v-if="
+                    isContentVisible('opini_kutipan_publik') &&
                     kutipanPublik &&
                     kutipanPublik.length > 0 &&
                     (!currentSubkategori || currentSubkategori === 'kutipan')
@@ -1282,8 +1287,9 @@ watch(
             <!-- ═══ SECTION 4: KONTRIBUSI ANGGOTA & KOMUNITAS (ARTIKEL BY MEMBER TERKURASI, RINGKAS) ═══ -->
             <section
                 v-if="
-                    !currentSubkategori ||
-                    currentSubkategori === 'surat-pembaca'
+                    isContentVisible('opini_member') &&
+                    (!currentSubkategori ||
+                        currentSubkategori === 'surat-pembaca')
                 "
                 id="isf-surat-pembaca-section"
                 aria-labelledby="surat-pembaca-heading"
@@ -1468,7 +1474,7 @@ watch(
 
             <!-- ═══ SECTION 5: DAFTAR ARTIKEL TERBARU (HANYA TAMPIL SAAT SEMUA ARTIKEL) ═══ -->
             <section
-                v-if="!currentSubkategori"
+                v-if="isContentVisible('opini_artikel_terbaru') && !currentSubkategori"
                 aria-labelledby="daftar-artikel-opini"
                 class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
             >

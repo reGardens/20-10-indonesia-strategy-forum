@@ -25,6 +25,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    showHotNews: {
+        type: Boolean,
+        default: true,
+    },
     interval: {
         type: Number,
         default: 5000,
@@ -304,7 +308,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Slot Ticker Hot News -->
-        <IsfHotNewsTicker :items="hotNews" />
+        <IsfHotNewsTicker v-if="showHotNews" :items="hotNews" />
     </section>
 </template>
 

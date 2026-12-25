@@ -76,10 +76,12 @@ import { getSosok, getSosokDetail } from '@/api/services/isfPublicService'
 import { getTokohUlasan, submitTokohUlasan } from '@/api/services/isfTokohReviewService'
 import { useIsfContent } from '@/Composables/useIsfContent'
 import { useUrlTab } from '@/Composables/useUrlTab'
+import { useLandingContentVisibility } from '@/Composables/useLandingContentVisibility'
 import { formatDate } from '@/Utils/formatters'
 
 const route = useRoute()
 const router = useRouter()
+const { isContentVisible } = useLandingContentVisibility()
 
 const sectionPad = 'px-3 lg:px-4 xl:px-[30px]'
 const linkClass =
@@ -692,6 +694,7 @@ watch(
       <div v-if="activeTab === 'profil'" class="space-y-5 sm:space-y-12">
         <!-- 1.1 Narasi Biografi: Bergaya Card Editorial dengan BORDER-T-4 ISF-RED -->
         <section
+          v-if="isContentVisible('sosok_biografi')"
           aria-labelledby="biografi-tokoh-title"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
         >
@@ -714,6 +717,7 @@ watch(
 
         <!-- 1.2 Linimasa Karier & Pengabdian Strategis: BORDER-T-4 ISF-RED -->
         <section
+          v-if="isContentVisible('sosok_linimasa')"
           aria-labelledby="karier-jabatan-title"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
         >
@@ -776,7 +780,7 @@ watch(
 
         <!-- 1.3 Artikel Terkait (Auto-list artikel terbit yang menautkan tokoh ini) -->
         <section
-          v-if="tabsData.berita?.articles?.length"
+          v-if="isContentVisible('sosok_artikel_terkait') && tabsData.berita?.articles?.length"
           aria-labelledby="profil-artikel-terkait-title"
           class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
         >
@@ -835,6 +839,7 @@ watch(
       <div v-else-if="activeTab === 'analisis'" class="space-y-5 sm:space-y-12">
         <!-- 2.1 INDEKS TOKOH: RATING & ULASAN PUBLIK (#41): BORDER-T-4 ISF-RED -->
         <section
+          v-if="isContentVisible('sosok_indeks')"
           aria-labelledby="indeks-tokoh-heading"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
         >
@@ -1203,6 +1208,7 @@ watch(
       <!-- ── TAB 3: BERITA & AKTIVITAS (2 KOLOM ARTIKEL BERGARIS PERSIS POLITIK) ─ -->
       <div v-else-if="activeTab === 'berita'" class="space-y-5 sm:space-y-12">
         <section
+          v-if="isContentVisible('sosok_berita')"
           aria-labelledby="berita-aktivitas-title"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
         >
@@ -1266,7 +1272,7 @@ watch(
 
       <!-- ═══ 4.1 TOKOH EKSEKUTIF ═══════════════════════════════════════════ -->
       <section
-        v-if="tokohEksekutif.length"
+        v-if="isContentVisible('sosok_jejaring') && tokohEksekutif.length"
         aria-labelledby="tokoh-eksekutif-title"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >
@@ -1334,7 +1340,7 @@ watch(
 
       <!-- ═══ 4.2 TOKOH LEGISLATIF ════════════════════════════════════════════ -->
       <section
-        v-if="tokohLegislatif.length"
+        v-if="isContentVisible('sosok_jejaring') && tokohLegislatif.length"
         aria-labelledby="tokoh-legislatif-title"
  class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
       >

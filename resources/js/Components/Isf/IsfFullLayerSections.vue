@@ -33,6 +33,10 @@ const props = defineProps({
         type: String,
         default: "",
     },
+    visibility: {
+        type: Object,
+        default: () => ({}),
+    },
 });
 
 const fourColCardClass =
@@ -531,6 +535,7 @@ const videoData = computed(() => {
         <!-- PILAR 1: POLITIK & PARLEMEN (EU Reporter 60/40 Split)              -->
         <!-- =================================================================== -->
         <section
+            v-if="visibility?.politik !== false"
             aria-labelledby="section-politik"
             class="isf-full-layer-section isf-full-layer-section--accent"
         >
@@ -634,6 +639,7 @@ const videoData = computed(() => {
         <!-- PILAR 2: HUKUM (3 kolom 23/54/23, urut terbaru: kiri 2 → tengah 1 → kanan 4) -->
         <!-- =================================================================== -->
         <section
+            v-if="visibility?.hukum !== false"
             aria-labelledby="section-hukum"
             class="isf-full-layer-section isf-full-layer-section--navy isf-full-layer-section--accent"
         >
@@ -1013,6 +1019,7 @@ const videoData = computed(() => {
         <!-- PILAR 3: KEBIJAKAN PUBLIK (EU Reporter 3-Column Ruled Feature)      -->
         <!-- =================================================================== -->
         <section
+            v-if="visibility?.kebijakan !== false"
             aria-labelledby="section-kebijakan"
             class="isf-full-layer-section isf-full-layer-section--accent"
         >
@@ -1116,6 +1123,7 @@ const videoData = computed(() => {
         <!-- PILAR 4: MULTIMEDIA & VIDEO INVESTIGATIF (ISF Navy Editorial Band)   -->
         <!-- =================================================================== -->
         <section
+            v-if="visibility?.video !== false"
             aria-labelledby="section-video"
             class="isf-full-layer-section isf-full-layer-section--video isf-full-layer-section--accent text-white"
         >
