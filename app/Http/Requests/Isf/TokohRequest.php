@@ -241,6 +241,7 @@ class TokohRequest extends FormRequest
             'is_influential_weekly' => ['boolean'],
             'show_in_politik' => ['boolean'],
             'status' => $this->statusRules(),
+            'catatan_validasi' => ['nullable', 'string', 'max:5000'],
         ];
     }
 }

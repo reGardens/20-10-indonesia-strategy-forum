@@ -197,6 +197,12 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:infografik')->name('infografik.toggle-beranda');
     Route::apiResource('infografik', InfographicController::class)
         ->parameters(['infografik' => 'infographic'])->middleware('feature:infografik');
+    Route::get('tokoh/export-csv', [TokohController::class, 'exportCsv'])
+        ->middleware('feature:tokoh')->name('tokoh.export-csv');
+    Route::post('tokoh/import-csv/preview', [TokohController::class, 'previewImportCsv'])
+        ->middleware('feature:tokoh')->name('tokoh.import-csv.preview');
+    Route::post('tokoh/import-csv', [TokohController::class, 'importCsv'])
+        ->middleware('feature:tokoh')->name('tokoh.import-csv');
     Route::post('tokoh/batch', [TokohController::class, 'batch'])
         ->middleware('feature:tokoh')->name('tokoh.batch');
     Route::post('tokoh/{tokoh}/set-featured', [TokohController::class, 'setFeatured'])

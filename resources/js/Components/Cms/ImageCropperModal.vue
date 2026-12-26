@@ -28,6 +28,7 @@ const previewCanvasRef = ref(null)
 const naturalW = ref(0)
 const naturalH = ref(0)
 const zoom = ref(1)
+const rotation = ref(0)
 const panX = ref(0)
 const panY = ref(0)
 const dragging = ref(false)
@@ -71,6 +72,7 @@ watch(
       errorMsg.value = ''
       loadFailed.value = false
       zoom.value = 1
+      rotation.value = 0
       panX.value = 0
       panY.value = 0
       croppedPreviewUrl.value = ''
@@ -86,7 +88,7 @@ watch(zoom, () => {
   renderLivePreview()
 })
 
-watch([panX, panY, focal], () => {
+watch([panX, panY, focal, rotation], () => {
   renderLivePreview()
 }, { deep: true })
 
@@ -140,10 +142,18 @@ function onWheelZoom(e) {
 
 function resetCrop() {
   zoom.value = 1
+  rotation.value = 0
   const maxY = Math.max(0, (naturalH.value * coverScale.value - FRAME_HEIGHT.value) / 2)
   panX.value = 0
   panY.value = maxY > 0 ? Math.min(maxY, maxY * 0.5) : 0
   focal.value = { x: 50, y: 18 }
+}
+
+function rotateBy(delta) {
+  let next = rotation.value + delta
+  if (next > 180) next -= 360
+  if (next < -180) next += 360
+  rotation.value = next
 }
 
 function setFocalPreset(x, y) {
@@ -177,6 +187,19 @@ const estimatedOutput = computed(() => {
   return { width: outW, height: outH }
 })
 
+function drawTransformedCrop(ctx, img, targetW, targetH) {
+  const outScale = targetW / FRAME_WIDTH
+  ctx.save()
+  ctx.translate((FRAME_WIDTH / 2 + panX.value) * outScale, (FRAME_HEIGHT.value / 2 + panY.value) * outScale)
+  if (rotation.value !== 0) {
+    ctx.rotate((rotation.value * Math.PI) / 180)
+  }
+  const dw = renderedW.value * outScale
+  const dh = renderedH.value * outScale
+  ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh)
+  ctx.restore()
+}
+
 function renderLivePreview() {
   if (props.focalOnly) return
   const canvas = previewCanvasRef.value
@@ -184,10 +207,11 @@ function renderLivePreview() {
   if (!canvas || !img || !naturalW.value || !naturalH.value || loadFailed.value) return
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  const { sx, sy, sw, sh } = computeCropRect()
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   try {
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = '#171717'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    drawTransformedCrop(ctx, img, canvas.width, canvas.height)
     croppedPreviewUrl.value = canvas.toDataURL('image/jpeg', 0.72)
   } catch {
     croppedPreviewUrl.value = ''
@@ -199,6 +223,8 @@ const imageTransformStyle = computed(() => ({
   height: `${renderedH.value}px`,
   left: `${FRAME_WIDTH / 2 - renderedW.value / 2 + panX.value}px`,
   top: `${FRAME_HEIGHT.value / 2 - renderedH.value / 2 + panY.value}px`,
+  transform: rotation.value !== 0 ? `rotate(${rotation.value}deg)` : undefined,
+  transformOrigin: 'center center',
 }))
 
 async function handleApplyCrop() {
@@ -217,7 +243,6 @@ async function handleApplyCrop() {
 
   processing.value = true
   try {
-    const { sx, sy, sw, sh } = computeCropRect()
     const outW = estimatedOutput.value.width
     const outH = estimatedOutput.value.height
 
@@ -229,7 +254,7 @@ async function handleApplyCrop() {
 
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, outW, outH)
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH)
+    drawTransformedCrop(ctx, img, outW, outH)
 
     const mimeType = outputFormat.value === 'jpg' ? 'image/jpeg' : 'image/webp'
     const ext = outputFormat.value === 'jpg' ? 'jpg' : 'webp'
@@ -365,8 +390,40 @@ onBeforeUnmount(stopDrag)
             aria-label="Zoom crop"
             class="w-full accent-red-600 cursor-pointer"
           />
+          <div class="pt-1 space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <Label class="text-[11px] font-semibold text-muted-foreground">Rotasi: {{ rotation }}°</Label>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  @click="rotateBy(-90)"
+                  class="px-1.5 py-0.5 text-[10.5px] rounded border border-border bg-background hover:bg-accent cursor-pointer"
+                  title="Putar 90° kiri"
+                >
+                  -90°
+                </button>
+                <button
+                  type="button"
+                  @click="rotateBy(90)"
+                  class="px-1.5 py-0.5 text-[10.5px] rounded border border-border bg-background hover:bg-accent cursor-pointer"
+                  title="Putar 90° kanan"
+                >
+                  +90°
+                </button>
+              </div>
+            </div>
+            <input
+              v-model.number="rotation"
+              type="range"
+              min="-180"
+              max="180"
+              step="1"
+              aria-label="Rotasi crop"
+              class="w-full accent-red-600 cursor-pointer"
+            />
+          </div>
           <p class="text-[10.5px] text-muted-foreground text-center leading-snug">
-            Seret gambar untuk menggeser posisi, scroll/geser slider untuk zoom.
+            Seret gambar untuk menggeser posisi, scroll/geser slider untuk zoom dan rotasi.
           </p>
         </div>
       </div>

@@ -27,6 +27,7 @@ import {
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
+import TokohImportCsvModal from '@/Components/Cms/Tokoh/TokohImportCsvModal.vue'
 
 defineOptions({ layout: CmsLayout })
 
@@ -37,9 +38,12 @@ const perPage = ref(20)
 const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 20 })
 const liveId = ref(null)
 const featuredId = ref(null)
+const featuredCount = ref(0)
 const politikCount = ref(0)
 const settingFeaturedId = ref(null)
 const togglingPolitikId = ref(null)
+const downloadingTemplate = ref(false)
+const importCsvOpen = ref(false)
 const loading = ref(true)
 const errorMsg = ref('')
 
@@ -147,6 +151,16 @@ function getCategoryColor(cat) {
   }
 }
 
+function buildFilterParams() {
+  const isQueueStatus = statusFilter.value === 'belum_ada_foto' || statusFilter.value === 'perlu_review'
+  return {
+    q: search.value || undefined,
+    status: isQueueStatus ? undefined : (statusFilter.value || undefined),
+    photo_queue: isQueueStatus ? statusFilter.value : undefined,
+    role_category: kategoriFilter.value || undefined,
+  }
+}
+
 async function loadData() {
   loading.value = true
   errorMsg.value = ''
@@ -154,9 +168,7 @@ async function loadData() {
     const res = await cmsResources.tokoh.list({
       page: page.value,
       per_page: perPage.value,
-      q: search.value || undefined,
-      status: statusFilter.value || undefined,
-      role_category: kategoriFilter.value || undefined
+      ...buildFilterParams(),
     })
     items.value = res.data || []
     meta.value = {
@@ -167,6 +179,7 @@ async function loadData() {
     }
     liveId.value = res.live_id || null
     featuredId.value = res.featured_id || null
+    featuredCount.value = res.featured_count ?? items.value.filter((it) => it.is_featured).length
     politikCount.value = res.politik_count ?? 0
   } catch (err) {
     errorMsg.value = err?.response?.data?.message || 'Gagal memuat daftar sosok.'
@@ -175,13 +188,37 @@ async function loadData() {
   }
 }
 
+async function handleDownloadTemplate() {
+  if (downloadingTemplate.value) return
+  downloadingTemplate.value = true
+  try {
+    const res = await cmsResources.tokoh.exportCsv({ template: 1, format: 'xlsx' })
+    const blob = new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'template-sosok-master.xlsx'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.URL.revokeObjectURL(url)
+  } catch (err) {
+    alertError(err?.response?.data?.message || 'Gagal mengunduh template Excel sosok.')
+  } finally {
+    downloadingTemplate.value = false
+  }
+}
+
 async function handleSetFeatured(item) {
-  if (item.is_featured) return
+  if (!item.is_featured && featuredCount.value >= 2) {
+    alertError('Maksimal 2 Sosok Pekan Ini. Harap nonaktifkan salah satu yang dipilih terlebih dahulu.')
+    return
+  }
   settingFeaturedId.value = item.id
   try {
     const res = await cmsResources.tokoh.setFeatured(item.id)
     await loadData()
-    alertSuccess('"' + item.name + '" berhasil ditetapkan sebagai Sosok Pekan Ini.')
+    alertSuccess(res.message || 'Status Sosok Pekan Ini berhasil diperbarui.')
   } catch (err) {
     alertError(err?.response?.data?.message || 'Gagal mengubah Sosok Pekan Ini.')
   } finally {
@@ -318,12 +355,38 @@ onMounted(() => {
           Kelola profil figur pengambil kebijakan, skor sorotan, policy matrix, sosok pekan ini, dan widget politik.
         </p>
       </div>
-      <Link v-if="canCreate" href="/cms/tokoh/create" class="shrink-0">
-        <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5">
-          <IconComponent name="Plus" :size="15" />
-          <span>Tambah Sosok</span>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <Button
+          type="button"
+          variant="outline"
+          data-testid="tokoh-download-template-btn"
+          :disabled="downloadingTemplate"
+          class="h-8 px-2.5 text-xs sm:h-9 sm:px-3.5 sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+          @click="handleDownloadTemplate"
+        >
+          <IconComponent name="Download" :size="15" />
+          <span>{{ downloadingTemplate ? 'Mengunduh...' : 'Download Template' }}</span>
         </Button>
-      </Link>
+
+        <Button
+          v-if="canCreate"
+          type="button"
+          variant="outline"
+          data-testid="tokoh-import-csv-btn"
+          class="h-8 px-2.5 text-xs sm:h-9 sm:px-3.5 sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+          @click="importCsvOpen = true"
+        >
+          <IconComponent name="Upload" :size="15" />
+          <span>Import Excel / CSV</span>
+        </Button>
+
+        <Link v-if="canCreate" href="/cms/tokoh/create" class="shrink-0">
+          <Button class="h-8 px-2.5 text-xs sm:h-9 sm:px-4 sm:text-sm bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm inline-flex items-center gap-1.5">
+            <IconComponent name="Plus" :size="15" />
+            <span>Tambah Sosok</span>
+          </Button>
+        </Link>
+      </div>
     </div>
 
     <!-- Filter and Search -->
@@ -357,7 +420,9 @@ onMounted(() => {
           placeholder="Semua Status"
           :options="[
             { value: 'terbit', label: 'Terbit' },
-            { value: 'draf', label: 'Draf' }
+            { value: 'draf', label: 'Draf' },
+            { value: 'belum_ada_foto', label: 'Belum Ada Foto' },
+            { value: 'perlu_review', label: 'Perlu Review' }
           ]"
           @change="onStatusChange"
         />
@@ -431,7 +496,9 @@ onMounted(() => {
             <TableHead class="w-40">Kategori Sosok</TableHead>
             <TableHead class="min-w-[150px] w-[18%]">Jabatan / Posisi</TableHead>
             <TableHead class="w-20 text-center">Status</TableHead>
-            <TableHead class="w-36 text-center">Sosok Pekan Ini</TableHead>
+            <TableHead class="w-36 text-center">
+              Sosok Pekan Ini ({{ featuredCount }}/2)
+            </TableHead>
             <TableHead class="w-40 text-center">
               Widget Politik ({{ politikCount }}/4)
             </TableHead>
@@ -484,6 +551,13 @@ onMounted(() => {
               <div class="text-xs text-muted-foreground font-mono mt-0.5 truncate">
                 /sosok/{{ item.slug }}
               </div>
+              <div
+                v-if="item.catatan_validasi"
+                class="text-[11px] text-amber-700 dark:text-amber-300 mt-1 line-clamp-1"
+                :title="item.catatan_validasi"
+              >
+                Catatan: {{ item.catatan_validasi }}
+              </div>
             </TableCell>
             <TableCell>
               <div class="flex flex-wrap gap-1">
@@ -503,7 +577,7 @@ onMounted(() => {
             <TableCell class="text-center">
               <StatusBadge :status="item.status" />
             </TableCell>
-            <!-- Sosok Pekan Ini CTA (1/1) -->
+            <!-- Sosok Pekan Ini CTA (2/2) -->
             <TableCell class="text-center py-2.5">
               <div class="inline-flex flex-col items-center gap-1">
                 <Button
@@ -511,7 +585,8 @@ onMounted(() => {
                   size="sm"
                   variant="outline"
                   :disabled="settingFeaturedId === item.id"
-                  class="h-7 px-2.5 text-[11px] bg-red-600 text-white font-bold hover:bg-red-700 border-red-600 shadow-xs inline-flex items-center"
+                  class="h-7 px-2.5 text-[11px] bg-red-600 text-white font-bold hover:bg-red-700 border-red-600 shadow-xs inline-flex items-center cursor-pointer"
+                  title="Klik untuk melepas dari Sosok Pekan Ini"
                   @click="handleSetFeatured(item)"
                 >
                   <IconComponent v-if="settingFeaturedId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
@@ -522,7 +597,8 @@ onMounted(() => {
                   size="sm"
                   variant="outline"
                   :disabled="settingFeaturedId === item.id"
-                  class="h-7 px-2.5 text-[11px] border-dashed border-red-600/60 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center font-medium"
+                  class="h-7 px-2.5 text-[11px] border-dashed border-red-600/60 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center font-medium cursor-pointer"
+                  title="Pilih untuk Sosok Pekan Ini (maksimal 2)"
                   @click="handleSetFeatured(item)"
                 >
                   <IconComponent v-if="settingFeaturedId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
@@ -577,5 +653,10 @@ onMounted(() => {
         </TableBody>
       </Table>
     </div>
+
+    <TokohImportCsvModal
+      v-model:open="importCsvOpen"
+      @imported="loadData"
+    />
   </div>
 </template>

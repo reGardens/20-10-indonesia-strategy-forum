@@ -5,7 +5,7 @@ import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { useCmsForm } from '@/Composables/useCmsForm'
 import { useSlugCheck } from '@/Composables/useSlugCheck'
 import { cmsResources } from '@/api/services/isfCmsService'
-import { generateSlug } from '@/Utils/slugify'
+import { generateSlug, generateTokohSlug } from '@/Utils/slugify'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
@@ -142,7 +142,8 @@ const { form, loading, saving, loadError, err, load, save } = useCmsForm({
     teaser: '',
     is_featured: false,
     show_in_politik: false,
-    status: 'draf'
+    status: 'draf',
+    catatan_validasi: ''
   }
 })
 
@@ -166,7 +167,7 @@ onMounted(() => {
 function onNameInput(e) {
   const val = e?.target?.value ?? form.name
   if (slugManuallyEdited.value) return
-  form.slug = generateSlug(val)
+  form.slug = generateTokohSlug(val)
 }
 
 function onSlugInput(e) {
@@ -182,7 +183,7 @@ function onSlugInput(e) {
 
 async function handleSave() {
   if (!form.slug && form.name) {
-    form.slug = generateSlug(form.name)
+    form.slug = generateTokohSlug(form.name)
   } else if (form.slug) {
     form.slug = generateSlug(form.slug)
   }
@@ -372,7 +373,7 @@ const policiesModel = computed({
           </div>
 
           <div class="space-y-1.5">
-            <Label class="text-xs font-medium">URL Foto Profil <span class="text-red-500">*</span></Label>
+            <Label class="text-xs font-medium">Foto Profil 4:5 <span class="text-[11px] font-normal text-muted-foreground">(Opsional saat draf; unggah &amp; crop 4:5 sebelum terbit)</span></Label>
             <ImageUploadTab
               v-model="form.photo_url"
               v-model:focal-point="form.photo_focal"
@@ -410,7 +411,7 @@ const policiesModel = computed({
               />
               <div>
                 <div class="text-xs font-semibold text-foreground">Sosok Pekan Ini (Beranda)</div>
-                <div class="text-[11px] text-muted-foreground mt-0.5">Tampilkan sebagai 1 sosok utama di section "Pekan Ini" halaman depan Beranda (otomatis menggantikan sosok pekan sebelumnya).</div>
+                <div class="text-[11px] text-muted-foreground mt-0.5">Tampilkan pada section "Pekan Ini" halaman depan Beranda (maksimal 2 sosok aktif).</div>
               </div>
             </label>
 
@@ -463,6 +464,19 @@ const policiesModel = computed({
               Data diambil dari modul master <strong>Isu &amp; Sektor Terkait</strong> (maksimal 3 pilihan per sosok).
             </p>
             <p v-if="err('issues')" class="text-xs text-red-500 font-medium">{{ err('issues') }}</p>
+          </div>
+
+          <!-- Catatan Validasi Internal (Brief CSV Kolom 12) -->
+          <div class="space-y-1.5 pt-1">
+            <Label for="catatan_validasi" class="text-xs font-medium">Catatan Validasi (Internal Redaksi)</Label>
+            <textarea
+              id="catatan_validasi"
+              v-model="form.catatan_validasi"
+              rows="2"
+              placeholder="Catatan verifikasi sumber data atau kelengkapan jabatan sebelum dipublikasikan..."
+              class="w-full rounded-md border border-input bg-background p-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            />
+            <p v-if="err('catatan_validasi')" class="text-xs text-red-500 font-medium">{{ err('catatan_validasi') }}</p>
           </div>
         </CardContent>
       </Card>
