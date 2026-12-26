@@ -36,6 +36,11 @@ const survey = computed(() => data.value?.survey || {})
 const stats = computed(() => data.value?.stats || {})
 const userResponse = computed(() => data.value?.user_response)
 const chartData = computed(() => survey.value?.chart_data || { segments: [] })
+const canViewResults = computed(() => {
+  if (survey.value?.can_view_results === false) return false
+  if (survey.value?.mode_survei === 'member_poll' && survey.value?.result_visibility !== 'visible') return false
+  return true
+})
 </script>
 
 <template>
@@ -92,8 +97,29 @@ const chartData = computed(() => survey.value?.chart_data || { segments: [] })
       </div>
     </div>
 
-    <!-- REWARD: Tampilkan Grafik Hasil Sementara Khusus Member -->
-    <div class="space-y-6">
+    <!-- STATUS VISIBILITAS HASIL (OPSI A: Disembunyikan hingga ditutup) -->
+    <div
+      v-if="!canViewResults"
+      class="border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-6 sm:p-8 text-center space-y-3"
+    >
+      <h2 class="font-heading text-lg font-bold text-neutral-900 dark:text-neutral-100">
+        Hasil Sementara Disembunyikan (Jajak Pendapat Anggota ISF)
+      </h2>
+      <p class="font-ui text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 max-w-xl mx-auto leading-relaxed">
+        Rekapitulasi suara disembunyikan selama periode survei berlangsung. Setelah survei ditutup, hasil diolah tim redaksi menjadi artikel &amp; infografis di kanal <strong>Opini Publik</strong>.
+      </p>
+      <div class="pt-1">
+        <RouterLink
+          to="/opini-publik"
+          class="inline-flex items-center gap-1.5 font-ui text-xs font-bold text-isf-red hover:underline"
+        >
+          Kunjungi Kanal Opini Publik →
+        </RouterLink>
+      </div>
+    </div>
+
+    <!-- REWARD: Tampilkan Grafik Hasil Sementara Khusus Member (Hanya jika visibilitas aktif) -->
+    <div v-else class="space-y-6">
       <div class="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-4">
         <div>
           <div class="flex items-center gap-2">

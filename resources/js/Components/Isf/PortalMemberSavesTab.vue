@@ -9,13 +9,13 @@ import {
     IconBookmark,
     IconHeart,
     IconSearch,
+    IconX,
     IconUser,
     IconArticle,
     IconChartBar,
     IconArrowUpRight,
 } from "@tabler/icons-vue";
 import http from "@/api/http";
-import Input from "@/Components/UI/Input.vue";
 import FilterSelect from "@/Components/UI/FilterSelect.vue";
 import IsfLink from "@/Components/Isf/IsfLink.vue";
 import ImagePlaceholder from "@/Components/Isf/ImagePlaceholder.vue";
@@ -166,23 +166,42 @@ onMounted(fetchList);
                 </button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
-                <div class="relative w-full sm:w-56">
-                    <IconSearch class="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <Input
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-2.5">
+                <div class="relative flex-1 min-w-[160px] sm:flex-none sm:w-64">
+                    <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
                         v-model="searchQuery"
+                        type="text"
                         placeholder="Cari judul atau tokoh..."
-                        class="pl-9 h-9 bg-white text-neutral-900 border-neutral-300 text-xs"
+                        aria-label="Cari judul atau tokoh"
+                        class="w-full h-8 pl-8 pr-7 bg-neutral-50 border border-neutral-200 text-xs text-neutral-900 placeholder-neutral-400 outline-none focus:bg-white focus:border-isf-red focus:ring-1 focus:ring-isf-red transition-all"
                         @input="onSearchInput"
                     />
+                    <button
+                        v-if="searchQuery"
+                        type="button"
+                        @click="searchQuery = ''; fetchList()"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 p-0.5 cursor-pointer"
+                        aria-label="Hapus pencarian"
+                    >
+                        <IconX class="w-3.5 h-3.5" />
+                    </button>
                 </div>
                 <FilterSelect
                     v-model="actionFilter"
                     :options="ACTION_OPTIONS"
                     placeholder="Semua Aksi"
                     size="sm"
-                    trigger-class="w-full sm:w-48 bg-white border-neutral-300 text-neutral-800"
+                    class="w-full sm:w-48"
                 />
+                <button
+                    v-if="searchQuery || actionFilter !== 'semua'"
+                    type="button"
+                    @click="searchQuery = ''; actionFilter = 'semua'"
+                    class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
+                >
+                    Reset
+                </button>
             </div>
         </div>
 

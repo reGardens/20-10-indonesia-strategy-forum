@@ -90,6 +90,53 @@ const regionOptions = [
   { value: 'maluku_papua', label: 'Maluku & Papua' },
 ]
 
+const REGION_LABEL_MAP = {
+  nasional: 'Nasional',
+  jawa: 'Pulau Jawa',
+  sumatera: 'Sumatera',
+  kalimantan: 'Kalimantan',
+  sulawesi: 'Sulawesi',
+  bali_nusra: 'Bali & Nusa Tenggara',
+  maluku_papua: 'Maluku & Papua',
+}
+
+const TOPIC_LABEL_MAP = {
+  politik: 'Politik',
+  ekonomi: 'Ekonomi',
+  sosial: 'Sosial',
+  hukum: 'Hukum',
+}
+
+const CHANNEL_LABEL_MAP = {
+  politik: 'Kanal Politik',
+  hukum: 'Kanal Hukum',
+  ekonomi: 'Kanal Kebijakan Publik',
+  sosial: 'Kanal Kebijakan Publik',
+}
+
+function getRegionLabel(item) {
+  if (item?.region_label) return item.region_label
+  const key = String(item?.region || '').toLowerCase()
+  return REGION_LABEL_MAP[key] || item?.region || '-'
+}
+
+function getTopicLabel(item) {
+  if (item?.topic_label) return item.topic_label
+  const key = String(item?.topic || '').toLowerCase()
+  return TOPIC_LABEL_MAP[key] || item?.topic || '-'
+}
+
+function getChannelLabel(item) {
+  if (item?.channel_label) return `Kanal ${item.channel_label}`
+  const key = String(item?.topic || '').toLowerCase()
+  return CHANNEL_LABEL_MAP[key] || 'Kanal Kebijakan Publik'
+}
+
+function isMemberPoll(item) {
+  if (item?.mode_survei) return item.mode_survei === 'member_poll'
+  return Boolean(item?.is_member_active)
+}
+
 async function loadData() {
   loading.value = true
   loadError.value = ''
@@ -392,33 +439,63 @@ onMounted(() => {
             </TableCell>
 
             <TableCell>
-              <Badge variant="outline" class="text-xs capitalize font-normal">
-                {{ item.topic }}
-              </Badge>
+              <div class="space-y-1">
+                <Badge variant="outline" class="text-xs font-normal">
+                  {{ getTopicLabel(item) }}
+                </Badge>
+                <div class="text-[10px] text-muted-foreground">
+                  {{ getChannelLabel(item) }}
+                </div>
+              </div>
             </TableCell>
 
             <TableCell>
-              <span class="text-xs text-muted-foreground capitalize">
-                {{ item.region }}
+              <span class="text-xs text-muted-foreground">
+                {{ getRegionLabel(item) }}
               </span>
             </TableCell>
 
             <TableCell>
-              <div class="font-bold text-red-600 dark:text-red-400 font-mono text-base">
-                {{ item.headline_stat_value }}
-              </div>
-              <div class="text-[11px] text-muted-foreground line-clamp-1">
-                {{ item.headline_stat_label }}
-              </div>
+              <template v-if="isMemberPoll(item) && item.result_visibility !== 'visible'">
+                <span class="text-[11px] font-medium text-muted-foreground">
+                  Polling Anggota
+                </span>
+                <div class="text-[10px] text-muted-foreground/80">
+                  Hasil disembunyikan
+                </div>
+              </template>
+              <template v-else>
+                <div class="font-bold text-red-600 dark:text-red-400 font-mono text-base">
+                  {{ item.headline_stat_value || '-' }}
+                </div>
+                <div class="text-[11px] text-muted-foreground line-clamp-1">
+                  {{ item.headline_stat_label }}
+                </div>
+              </template>
             </TableCell>
 
             <TableCell class="text-xs text-muted-foreground font-mono">
-              <div>{{ item.sample_size ? `${item.sample_size.toLocaleString('id-ID')} Rsp.` : '-' }}</div>
-              <div class="text-[11px]">MoE: {{ item.margin_of_error || '-' }}</div>
+              <template v-if="isMemberPoll(item) && item.result_visibility !== 'visible'">
+                <div>Mode Polling</div>
+                <div class="text-[11px]">{{ item.is_closed ? 'Ditutup' : 'Aktif' }}</div>
+              </template>
+              <template v-else>
+                <div>{{ item.sample_size ? `${item.sample_size.toLocaleString('id-ID')} Rsp.` : '-' }}</div>
+                <div class="text-[11px]">MoE: {{ item.margin_of_error || '-' }}</div>
+              </template>
             </TableCell>
 
             <TableCell class="text-center">
-              <StatusBadge :status="item.status" />
+              <div class="flex flex-col items-center gap-1">
+                <StatusBadge :status="item.status" />
+                <Badge
+                  v-if="item.is_closed"
+                  variant="outline"
+                  class="text-[10px] bg-neutral-500/10 text-neutral-600 dark:text-neutral-300 border-neutral-500/30"
+                >
+                  Ditutup
+                </Badge>
+              </div>
             </TableCell>
 
             <TableCell class="text-right">

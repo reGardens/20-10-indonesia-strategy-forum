@@ -194,6 +194,7 @@ describe("Footer CMS Submenu, Halaman Footer Publik, dan ACL Konten Landing Page
         expect(html).toContain("/cms/footer/pedoman-media-siber");
         expect(html).toContain("/cms/footer/cookie-policy");
         expect(html).toContain("/cms/footer/contact-us");
+        expect(html).toContain("/cms/footer/hak-cipta");
     });
 
     it("CMS Footer tidak memakai tab, tidak menampilkan tombol Reset Default, dan tidak menampilkan CTA Buka Halaman Publik", async () => {
@@ -235,8 +236,10 @@ describe("Footer CMS Submenu, Halaman Footer Publik, dan ACL Konten Landing Page
             ["/dewan-pakar", "DEWAN PAKAR", "Konten dinamis Dewan Pakar"],
             ["/event", "EVENT ISF", "Konten dinamis Event"],
             ["/policy-brief", "POLICY BRIEF", "Konten dinamis Policy Brief"],
-            ["/pedoman-media-siber", "PEDOMAN MEDIA SIBER", "Konten dinamis Media Siber"],
-            ["/cookie-policy", "COOKIE POLICY", "Konten dinamis Cookie"],
+            ["/pedoman-media-siber", "PEDOMAN PEMBERITAAN MEDIA SIBER", "Konten dinamis Media Siber"],
+            ["/cookie-policy", "KEBIJAKAN COOKIE", "Konten dinamis Cookie"],
+            ["/kebijakan-cookie", "KEBIJAKAN COOKIE", "Konten dinamis Cookie"],
+            ["/kebijakan-privasi", "KEBIJAKAN PRIVASI", ""],
         ]) {
             const { root: el } = await mountWithRouter(LegalPageView, path);
             expect(el.querySelector("header")?.className).toContain("bg-isf-navy");
@@ -353,5 +356,25 @@ describe("Footer CMS Submenu, Halaman Footer Publik, dan ACL Konten Landing Page
         expect(el.querySelector('[aria-labelledby="section-hukum"]')).not.toBeNull();
         expect(el.querySelector('[aria-labelledby="pekan-ini"]')).toBeNull();
         expect(el.textContent).toContain("Top News Utama");
+    });
+
+    it("CMS Footer memisahkan submenu Hak Cipta (Copyright) dan Contact Us dengan input teks Hak Cipta", async () => {
+        mockGetFooterCms.mockResolvedValue({
+            contact_phone: "6281234567890",
+            whatsapp_label: "Contact Us",
+            whatsapp_message: "Halo",
+            copyright: "© 2027 Indonesia Strategy Forum. Hak cipta dilindungi.",
+        });
+
+        const contactEl = await mountSimple(FooterCmsIndex, { section: "contact-us" });
+        expect(contactEl.querySelector("#footer_copyright")).toBeNull();
+        app?.unmount();
+        app = undefined;
+
+        const cmsEl = await mountSimple(FooterCmsIndex, { section: "hak-cipta" });
+        expect(cmsEl.textContent).toContain("Kelola Footer — Hak Cipta (Copyright)");
+        const copyInput = cmsEl.querySelector("#footer_copyright");
+        expect(copyInput).not.toBeNull();
+        expect(copyInput.value).toContain("© 2027 Indonesia Strategy Forum");
     });
 });

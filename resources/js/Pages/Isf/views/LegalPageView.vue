@@ -143,11 +143,11 @@ const pageInfo = computed(() => {
 
   if (t === 'privacy') {
     return {
-      breadcrumb: 'Privacy Policy',
+      breadcrumb: 'Kebijakan Privasi',
       kicker: 'LEGALITAS & PRIVASI',
-      heroTitle: 'PRIVACY POLICY',
+      heroTitle: 'KEBIJAKAN PRIVASI',
       subtitle: 'Komitmen perlindungan data pribadi, kerahasiaan informasi pengguna, dan standar keamanan portal Indonesia Strategy Forum.',
-      sectionTitle: 'Kebijakan Privasi (Privacy Policy)',
+      sectionTitle: 'Kebijakan Privasi',
       body: data.privacy_policy || `
         <h2>1. Prinsip Utama</h2>
         <p><strong>Indonesia Strategy Forum (ISF)</strong> berkomitmen penuh untuk menghormati dan melindungi hak privasi setiap pengunjung situs serta anggota terdaftar.</p>
@@ -161,9 +161,9 @@ const pageInfo = computed(() => {
 
   if (t === 'media-siber') {
     return {
-      breadcrumb: 'Pedoman Media Siber',
+      breadcrumb: 'Pedoman Pemberitaan Media Siber',
       kicker: 'STANDAR REDAKSI',
-      heroTitle: 'PEDOMAN MEDIA SIBER',
+      heroTitle: 'PEDOMAN PEMBERITAAN MEDIA SIBER',
       subtitle: 'Kepatuhan standar jurnalistik dan regulasi Dewan Pers No. 1/Peraturan-DP/III/2012 dalam operasional redaksi digital ISF.',
       sectionTitle: 'Pedoman Pemberitaan Media Siber',
       body: data.pedoman_media_siber || `
@@ -179,11 +179,11 @@ const pageInfo = computed(() => {
 
   if (t === 'cookie') {
     return {
-      breadcrumb: 'Cookie Policy',
+      breadcrumb: 'Kebijakan Cookie',
       kicker: 'PENGATURAN TEKNOLOGI',
-      heroTitle: 'COOKIE POLICY',
+      heroTitle: 'KEBIJAKAN COOKIE',
       subtitle: 'Informasi penggunaan cookie dan teknologi penyimpanan lokal peramban untuk kenyamanan akses portal ISF.',
-      sectionTitle: 'Kebijakan Cookie (Cookie Policy)',
+      sectionTitle: 'Kebijakan Cookie',
       body: data.cookie_policy || `
         <h2>1. Apa itu Cookie?</h2>
         <p>Cookie adalah berkas teks kecil yang disimpan pada peramban (browser) perangkat Anda saat mengunjungi portal <strong>Indonesia Strategy Forum (ISF)</strong> untuk menyimpan preferensi dan sesi autentikasi.</p>

@@ -122,6 +122,9 @@ Route::get('/opini-publik/{subkategori}', fn (string $subkategori) => $isValidSu
     ->name('isf.opini-publik.subkategori');
 Route::get('/penulis/{slug}', [SpaController::class, 'index'])->name('isf.penulis.show');
 Route::get('/survei', [SpaController::class, 'index'])->name('isf.survei');
+Route::get('/survei/{slug}/{action}', [SpaController::class, 'index'])
+    ->whereIn('action', ['isi', 'selesai'])
+    ->name('isf.survei.action');
 Route::get('/survei/{slug}', [SpaController::class, 'index'])->name('isf.survei.show');
 // Kategori lama yang digabung (ruu → hukum, ekonomi → kebijakan): 301 ke URL kanonis.
 Route::get('/artikel/{lama}/{slug}', [ArticlePageController::class, 'legacyCategory'])->whereIn('lama', array_keys(IsfRubrik::LEGACY))->name('isf.artikel.legacy-category');
@@ -144,6 +147,7 @@ Route::get('/privacy-policy', [SpaController::class, 'index'])->name('isf.privac
 Route::get('/kebijakan-privasi', [SpaController::class, 'index'])->name('isf.kebijakan-privasi');
 Route::get('/pedoman-media-siber', [SpaController::class, 'index'])->name('isf.pedoman-media-siber');
 Route::get('/cookie-policy', [SpaController::class, 'index'])->name('isf.cookie-policy');
+Route::get('/kebijakan-cookie', [SpaController::class, 'index'])->name('isf.kebijakan-cookie');
 Route::get('/kontak', [SpaController::class, 'index'])->name('isf.kontak');
 // ISF Member Area, Anggota Portal & Survei (Auth Guard: Wajib Login)
 Route::middleware(['auth'])->group(function () {

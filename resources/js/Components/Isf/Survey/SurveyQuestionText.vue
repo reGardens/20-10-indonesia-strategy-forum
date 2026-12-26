@@ -44,9 +44,16 @@ function onInput(e) {
         {{ number }}
       </span>
       <div class="flex-1 min-w-0">
+        <div class="mb-1.5 flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center rounded bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 px-2 py-0.5 font-ui text-[11px] font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-200">
+            Esai / Jawaban Singkat
+          </span>
+          <span v-if="question.required" class="text-[11px] font-ui font-bold text-isf-red">
+            Wajib Diisi *
+          </span>
+        </div>
         <h3 class="font-heading text-lg font-bold text-neutral-900 dark:text-neutral-100 leading-snug">
           {{ question.question }}
-          <span v-if="question.required" class="text-isf-red ml-1" title="Pertanyaan Wajib">*</span>
         </h3>
 
         <!-- Konteks / Intro Editorial ISF -->
@@ -67,10 +74,6 @@ function onInput(e) {
           :placeholder="question.placeholder || 'Tuliskan tanggapan, analisis, atau usulan Anda di sini...'"
  class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/60 p-3.5 text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:border-isf-red focus:bg-white dark:focus:bg-neutral-900 focus:outline-none focus:ring-1 focus:ring-isf-red transition-all"
         ></textarea>
-        <div class="mt-2 flex items-center justify-between text-xs font-ui text-neutral-500 dark:text-neutral-400 px-1">
-          <span>Format: Teks Bebas</span>
-          <span>{{ length }} karakter</span>
-        </div>
       </div>
 
       <!-- Pesan Error Validasi -->

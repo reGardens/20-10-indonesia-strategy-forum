@@ -18,6 +18,8 @@ import {
     IconAlertTriangle,
     IconUserEdit,
     IconBookmark,
+    IconSearch,
+    IconX,
 } from "@tabler/icons-vue";
 import http from "@/api/http";
 import { getMemberActivities } from "@/api/services/isfMemberActivityService";
@@ -26,13 +28,7 @@ import Card from "@/Components/UI/Card.vue";
 import CardContent from "@/Components/UI/CardContent.vue";
 import CardHeader from "@/Components/UI/CardHeader.vue";
 import CardTitle from "@/Components/UI/CardTitle.vue";
-import Input from "@/Components/UI/Input.vue";
-import Label from "@/Components/UI/Label.vue";
-import Select from "@/Components/UI/Select.vue";
-import SelectContent from "@/Components/UI/SelectContent.vue";
-import SelectItem from "@/Components/UI/SelectItem.vue";
-import SelectTrigger from "@/Components/UI/SelectTrigger.vue";
-import SelectValue from "@/Components/UI/SelectValue.vue";
+import FilterSelect from "@/Components/UI/FilterSelect.vue";
 import Table from "@/Components/UI/Table.vue";
 import TableHeader from "@/Components/UI/TableHeader.vue";
 import TableBody from "@/Components/UI/TableBody.vue";
@@ -930,41 +926,47 @@ function dismissVerificationBanner() {
                 >
                     <h2 id="daftar-alert" class="sr-only">Daftar alert</h2>
 
-                    <!-- Toolbar: search + priority filter -->
-                    <div
-                        class="isf-hairline-top isf-hairline-bottom grid grid-cols-1 gap-4 bg-white py-4 sm:grid-cols-[minmax(0,1fr)_14rem]"
-                    >
-                        <div class="space-y-2">
-                            <Label for="cari-alert">Cari alert</Label>
-                            <Input
-                                id="cari-alert"
-                                v-model="search"
-                                type="search"
-                                placeholder="Cari alert…"
-                            />
-                        </div>
-                        <div class="space-y-2">
-                            <Label for="filter-prioritas">Prioritas</Label>
-                            <Select v-model="prioritas">
-                                <SelectTrigger
-                                    id="filter-prioritas"
-                                    aria-label="Filter prioritas"
+                    <!-- Toolbar: search + priority filter (selaras dengan halaman publik) -->
+                    <div class="border-y border-neutral-200/80 bg-white py-2.5 sm:py-3">
+                        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
+                            <div class="relative flex-1 min-w-[160px] sm:flex-none sm:w-64 md:w-72">
+                                <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                    id="cari-alert"
+                                    v-model="search"
+                                    type="search"
+                                    aria-label="Cari alert"
+                                    placeholder="Cari alert..."
+                                    class="w-full h-8 pl-8 pr-7 bg-neutral-50 border border-neutral-200 text-xs text-neutral-900 placeholder-neutral-400 outline-none focus:bg-white focus:border-isf-red focus:ring-1 focus:ring-isf-red transition-all"
+                                />
+                                <button
+                                    v-if="search"
+                                    type="button"
+                                    @click="search = ''"
+                                    class="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 p-0.5 cursor-pointer"
+                                    aria-label="Hapus pencarian"
                                 >
-                                    <SelectValue
-                                        placeholder="Semua prioritas"
-                                    />
-                                </SelectTrigger>
-                                <!-- SelectContent is teleported to <body>: pass the scoped theme class -->
-                                <SelectContent class="isf-theme">
-                                    <SelectItem
-                                        v-for="option in PRIORITAS_OPTIONS"
-                                        :key="option.value"
-                                        :value="option.value"
-                                    >
-                                        {{ option.label }}
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
+                                    <IconX class="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                                <FilterSelect
+                                    id="filter-prioritas"
+                                    v-model="prioritas"
+                                    :options="PRIORITAS_OPTIONS"
+                                    :is-dark="false"
+                                    size="sm"
+                                    aria-label="Filter prioritas"
+                                />
+                                <button
+                                    v-if="search || prioritas !== 'semua'"
+                                    type="button"
+                                    @click="search = ''; prioritas = 'semua'"
+                                    class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
+                                >
+                                    Reset
+                                </button>
+                            </div>
                         </div>
                     </div>
 

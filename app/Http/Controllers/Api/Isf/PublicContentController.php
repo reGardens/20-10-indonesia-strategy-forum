@@ -90,7 +90,7 @@ class PublicContentController extends Controller
             ]);
             $topBar = $settings['topBar'] ?? ['badge' => 'Sorotan', 'announcement' => '', 'info' => ''];
             
-            $runningArticles = Article::query()->terbit()
+            $runningArticles = Article::query()->terbit()->visiblePublic()
                 ->where('show_in_running_text', true)
                 ->orderByRaw('CASE WHEN running_text_order IS NULL THEN 99 ELSE running_text_order END ASC')
                 ->orderByDesc('created_at')
@@ -173,7 +173,7 @@ class PublicContentController extends Controller
                 fn (Article $a) => (new ArticleResource($a))->hero()
             )->all();
 
-            $terkini = Article::query()->terbit()->withPublicRelatedTokohs()->where('show_in_terkini', true)
+            $terkini = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()->where('show_in_terkini', true)
                 ->orderByDesc('created_at')->orderByDesc('id')->limit(6)->get();
 
             $selectedInfografik = Infographic::query()->terbit()
@@ -265,7 +265,7 @@ class PublicContentController extends Controller
 
             if (empty($activeHotNews)) {
                 $categoriesBySlug = Category::query()->terbit()->pluck('name', 'slug')->all();
-                $activeHotNews = Article::query()->terbit()
+                $activeHotNews = Article::query()->terbit()->visiblePublic()
                     ->orderByDesc('created_at')
                     ->orderByDesc('id')
                     ->limit(5)
@@ -310,7 +310,7 @@ class PublicContentController extends Controller
                 ];
             }
 
-            $topRankArticles = Article::query()->terbit()
+            $topRankArticles = Article::query()->terbit()->visiblePublic()
                 ->where('show_in_top_rank', true)
                 ->orderByRaw('CASE WHEN top_rank_order IS NULL THEN 99 ELSE top_rank_order END ASC')
                 ->orderByDesc('created_at')
@@ -339,7 +339,7 @@ class PublicContentController extends Controller
                     : [];
 
                 if (empty($activeTopRank)) {
-                    $activeTopRank = Article::query()->terbit()
+                    $activeTopRank = Article::query()->terbit()->visiblePublic()
                         ->orderByDesc('created_at')
                         ->orderByDesc('id')
                         ->limit(3)
@@ -640,7 +640,7 @@ class PublicContentController extends Controller
         $related = array_values(array_filter($activeMedia, fn($it) => (string) ($it['id'] ?? '') !== (string) ($item['id'] ?? '')));
         $related = array_slice($related, 0, 4);
 
-        $recentArticles = Article::query()->terbit()
+        $recentArticles = Article::query()->terbit()->visiblePublic()
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->take(4)
@@ -789,7 +789,7 @@ class PublicContentController extends Controller
      */
     public function artikel(Request $request, string $slug): JsonResponse
     {
-        $article = Article::query()->terbit()->withPublicRelatedTokohs()->withPublicTags()->where('slug', $slug)->first();
+        $article = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()->withPublicTags()->where('slug', $slug)->first();
 
         if (!$article) {
             return $this->notFound('Artikel tidak ditemukan.');
@@ -803,14 +803,14 @@ class PublicContentController extends Controller
         $relatedCategories = $categoryKey ? IsfRubrik::categories($categoryKey) : array_filter([$article->category]);
 
         $related = $relatedCategories
-            ? Article::query()->terbit()->withPublicRelatedTokohs()
+            ? Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()
                 ->whereIn('category', $relatedCategories)
                 ->whereKeyNot($article->getKey())
                 ->orderByDesc('created_at')->orderByDesc('id')
                 ->take(3)->get()
             : collect();
 
-        $recent = Article::query()->terbit()->withPublicRelatedTokohs()
+        $recent = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()
             ->whereKeyNot($article->getKey())
             ->orderByDesc('created_at')->orderByDesc('id')
             ->take(5)->get();
@@ -914,7 +914,7 @@ class PublicContentController extends Controller
         $limit = min(24, max(1, (int) $request->input('limit', 7)));
 
         $matchSlugs = $customCategory ? [$customCategory->slug] : IsfRubrik::categories($kategori);
-        $query = Article::query()->terbit()->withPublicRelatedTokohs()->whereIn('category', $matchSlugs);
+        $query = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()->whereIn('category', $matchSlugs);
         if ($subkategori && !in_array($subkategori, ['all', 'semua'], true)) {
             $strippedSub = $this->normalizeCardSubcategory($subkategori) ?? $subkategori;
             $subCandidates = array_values(array_unique([$subkategori, $strippedSub, "{$slug}-{$strippedSub}"]));
@@ -1109,7 +1109,7 @@ class PublicContentController extends Controller
         }
 
         // Query artikel politik / kategori kustom
-        $query = Article::query()->terbit()->withPublicRelatedTokohs()->where(function ($q) use ($politikSlugs, $isTruePolitik) {
+        $query = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()->where(function ($q) use ($politikSlugs, $isTruePolitik) {
             $q->whereIn('category', $politikSlugs);
             if ($isTruePolitik) {
                 $q->orWhere('category', 'like', '%politik%');
@@ -1252,6 +1252,7 @@ class PublicContentController extends Controller
                 'items' => $seatItems,
             ],
             'tokohPolitik' => $tokohPolitik,
+            'surveiTerkait' => $this->channelSurveys('politik', $request->user()),
         ]);
     }
 
@@ -1312,6 +1313,8 @@ class PublicContentController extends Controller
     public function hukum(Request $request): JsonResponse
     {
         $subkategori = $request->query('subkategori') ? strtolower(trim((string) $request->query('subkategori'))) : null;
+        $date = $request->query('date') ? trim((string) $request->query('date')) : null;
+        $search = $request->query('q') ? trim((string) $request->query('q')) : null;
         $page = max(1, (int) $request->input('page', 1));
         $limit = min(48, max(1, (int) $request->input('limit', 12)));
 
@@ -1352,7 +1355,7 @@ class PublicContentController extends Controller
         }
 
         // Query artikel kategori hukum (termasuk legacy 'ruu' dan slug hasil edit CMS)
-        $query = Article::query()->terbit()->withPublicRelatedTokohs()->whereIn('category', $hukumSlugs);
+        $query = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()->whereIn('category', $hukumSlugs);
 
         if ($subkategori && $subkategori !== 'semua' && $subkategori !== 'glosarium') {
             $strippedSub = $this->normalizeCardSubcategory($subkategori) ?? $subkategori;
@@ -1362,6 +1365,8 @@ class PublicContentController extends Controller
                     ->orWhere('category', $strippedSub);
             });
         }
+
+        $this->applyArticleDateAndSearchFilters($query, $date, $search);
 
         $total = (clone $query)->count();
         $lastPage = max(1, (int) ceil($total / $limit));
@@ -1383,6 +1388,7 @@ class PublicContentController extends Controller
         // Opini Pakar Hukum
         $opiniPakar = Article::query()
             ->terbit()
+            ->visiblePublic()
             ->whereIn('category', ['hukum', 'ruu'])
             ->where('is_expert_opinion', true)
             ->orderByDesc('created_at')
@@ -1469,6 +1475,7 @@ class PublicContentController extends Controller
             'opiniPakar' => $opiniPakar,
             'timelineKasus' => $timelines,
             'glosarium' => $glossaryTerms,
+            'surveiTerkait' => $this->channelSurveys('hukum', $request->user()),
         ]);
     }
 
@@ -1671,6 +1678,8 @@ class PublicContentController extends Controller
     public function kebijakanPublik(Request $request): JsonResponse
     {
         $subkategori = $request->query('subkategori') ? strtolower(trim((string) $request->query('subkategori'))) : null;
+        $date = $request->query('date') ? trim((string) $request->query('date')) : null;
+        $search = $request->query('q') ? trim((string) $request->query('q')) : null;
         $page = max(1, (int) $request->input('page', 1));
         $limit = min(48, max(1, (int) $request->input('limit', 12)));
 
@@ -1701,6 +1710,7 @@ class PublicContentController extends Controller
         // Query artikel kategori kebijakan (termasuk legacy 'ekonomi' dan slug hasil edit CMS)
         $query = Article::query()
             ->terbit()
+            ->visiblePublic()
             ->withPublicRelatedTokohs()
             ->whereIn('category', $kebijakanSlugs)
             ->orderByDesc('created_at')
@@ -1712,6 +1722,8 @@ class PublicContentController extends Controller
                     ->orWhere('category', $strippedSub);
             });
         }
+
+        $this->applyArticleDateAndSearchFilters($query, $date, $search);
 
         $total = (clone $query)->count();
         $lastPage = max(1, (int) ceil($total / $limit));
@@ -1843,6 +1855,7 @@ class PublicContentController extends Controller
             'dataGrafik' => $dataGrafik,
             'monitoringKebijakan' => $monitoringKebijakan,
             'databasePeraturans' => $databasePeraturans,
+            'surveiTerkait' => $this->channelSurveys('kebijakan', $request->user()),
         ]);
     }
 
@@ -2030,6 +2043,8 @@ class PublicContentController extends Controller
     public function opiniPublik(Request $request): JsonResponse
     {
         $subkategori = $request->query('subkategori') ? strtolower(trim((string) $request->query('subkategori'))) : null;
+        $date = $request->query('date') ? trim((string) $request->query('date')) : null;
+        $search = $request->query('q') ? trim((string) $request->query('q')) : null;
         $page = max(1, (int) $request->input('page', 1));
         $limit = min(48, max(1, (int) $request->input('limit', 12)));
 
@@ -2061,6 +2076,7 @@ class PublicContentController extends Controller
         // Query artikel opini (termasuk slug hasil edit CMS)
         $query = Article::query()
             ->terbit()
+            ->visiblePublic()
             ->withPublicRelatedTokohs()
             ->whereIn('category', $opiniSlugs)
             ->orderByDesc('created_at')
@@ -2072,6 +2088,8 @@ class PublicContentController extends Controller
                     ->orWhere('category', $strippedOpiniSub);
             });
         }
+
+        $this->applyArticleDateAndSearchFilters($query, $date, $search);
 
         $total = (clone $query)->count();
         $lastPage = max(1, (int) ceil($total / $limit));
@@ -2149,7 +2167,7 @@ class PublicContentController extends Controller
             ])->values()->all();
 
         // Surat Pembaca / Artikel by Member yang disetujui (max 6)
-        $letters = Letter::query()->disetujui()->terbit()
+        $letters = Letter::query()->disetujui()->terbit()->visiblePublic()
             ->orderBy('order', 'asc')
             ->orderByDesc('created_at')
             ->take(6)
@@ -2172,10 +2190,11 @@ class PublicContentController extends Controller
             ])->values()->all();
 
         // Artikel Sorotan Member (terbaru yang dibuat/disetujui member, mendukung grid 4x3 dan filter CTA subkategori)
-        $memberArticlesQuery = Article::query()->terbit()->withPublicRelatedTokohs()->where('is_by_member', true);
+        $memberArticlesQuery = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()->where('is_by_member', true);
         if ($subkategori && in_array($subkategori, $allowedOpiniSubcategories, true)) {
             $memberArticlesQuery->whereIn('subcategory', $opiniSubCandidates);
         }
+        $this->applyArticleDateAndSearchFilters($memberArticlesQuery, $date, $search);
         $memberArticles = $memberArticlesQuery
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -2193,10 +2212,21 @@ class PublicContentController extends Controller
         })->values()->all();
 
         $existingSlugs = collect($sorotanMember)->pluck('slug')->all();
-        $extraLettersQuery = Letter::query()->disetujui()->terbit()
+        $extraLettersQuery = Letter::query()->disetujui()->terbit()->visiblePublic()
             ->whereNotIn('slug', $existingSlugs);
         if ($subkategori && in_array($subkategori, $allowedOpiniSubcategories, true)) {
             $extraLettersQuery->whereIn('subcategory', $opiniSubCandidates);
+        }
+        if ($date) {
+            $extraLettersQuery->whereDate('published_at', $date);
+        }
+        if ($search) {
+            $escaped = $this->escapeLike((string) $search);
+            $extraLettersQuery->where(function ($q) use ($escaped) {
+                $q->where('title', 'like', "%{$escaped}%")
+                    ->orWhere('summary', 'like', "%{$escaped}%")
+                    ->orWhere('sender_name', 'like', "%{$escaped}%");
+            });
         }
         $extraLetters = $extraLettersQuery
             ->orderBy('order', 'asc')
@@ -2262,14 +2292,14 @@ class PublicContentController extends Controller
         $normalizedSlug = Str::slug($slug);
 
         // Cari di Letter (artikel by member)
-        $letters = Letter::query()->disetujui()->terbit()->get();
+        $letters = Letter::query()->disetujui()->terbit()->visiblePublic()->get();
         $matchingLetters = $letters->filter(function (Letter $l) use ($normalizedSlug) {
             $authorSlug = Str::slug($l->sender_name ?: '');
             return $authorSlug === $normalizedSlug || Str::contains($authorSlug, $normalizedSlug) || Str::contains($normalizedSlug, $authorSlug);
         });
 
         // Cari di Article (artikel umum / by member)
-        $articles = Article::query()->terbit()->withPublicRelatedTokohs()->get();
+        $articles = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()->get();
         $matchingArticles = $articles->filter(function (Article $a) use ($normalizedSlug) {
             $authorSlug = Str::slug($a->author_name ?: '');
             return $authorSlug === $normalizedSlug || Str::contains($authorSlug, $normalizedSlug) || Str::contains($normalizedSlug, $authorSlug);
@@ -2555,7 +2585,7 @@ class PublicContentController extends Controller
         $limit = min(20, max(1, (int) $request->input('limit', 10)));
         $q = trim((string) $request->input('q', ''));
 
-        $query = Letter::query()->disetujui()->terbit();
+        $query = Letter::query()->disetujui()->terbit()->visiblePublic();
 
         if ($q !== '') {
             $escaped = $this->escapeLike($q);
@@ -2672,7 +2702,7 @@ class PublicContentController extends Controller
         ['suggestions' => $suggestions, 'popularKeywords' => $popularKeywords] = $this->buildDynamicSearchMetadata();
 
         // 1. Artikel (termasuk pencarian berdasarkan nama/slug Tags)
-        $articleQuery = Article::query()->terbit()->withPublicRelatedTokohs()->withPublicTags();
+        $articleQuery = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()->withPublicTags();
         $tagFilter = mb_substr(trim((string) $request->input('tag', '')), 0, 100);
         if ($tagFilter !== '') {
             $tagLike = '%' . $this->escapeLike($tagFilter) . '%';
@@ -3020,7 +3050,7 @@ class PublicContentController extends Controller
     private function buildDynamicSearchMetadata(): array
     {
         $extractKeywordsForCategories = function (array $categories, int $limit = 6): array {
-            $items = Article::query()->terbit()
+            $items = Article::query()->terbit()->visiblePublic()
                 ->whereIn('category', $categories)
                 ->orderByDesc('is_popular')
                 ->orderByDesc('created_at')
@@ -3072,7 +3102,7 @@ class PublicContentController extends Controller
 
         $popularPool = [];
         // Prioritaskan artikel populer & terbaru, lalu tokoh & survei & infografik aktif
-        $popularArticles = Article::query()->terbit()
+        $popularArticles = Article::query()->terbit()->visiblePublic()
             ->orderByDesc('is_popular')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -3633,7 +3663,7 @@ HTML;
     private function getBerandaSections(Request $request, array $activeMedia): array
     {
         // 1. Politik
-        $politikArticles = Article::query()->terbit()->withPublicRelatedTokohs()
+        $politikArticles = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()
             ->whereIn('category', IsfRubrik::categories('politik'))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -3737,7 +3767,7 @@ HTML;
         // bila jatuh di slot tengah, ditukar dengan artikel berikutnya.
         // Bila artikel < 4, slot diisi konten contoh sampai 4 (perilaku lama tidak berubah).
         $heroId = Article::currentHero()?->id;
-        $hukumArticles = Article::query()->terbit()->withPublicRelatedTokohs()
+        $hukumArticles = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()
             ->whereIn('category', IsfRubrik::categories('hukum'))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -3813,7 +3843,7 @@ HTML;
         }
 
         // 3. Kebijakan (4 Cards Layout)
-        $kebijakanArticles = Article::query()->terbit()->withPublicRelatedTokohs()
+        $kebijakanArticles = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()
             ->whereIn('category', IsfRubrik::categories('kebijakan'))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -4120,6 +4150,7 @@ HTML;
         }
 
         $user = $request->user();
+        $statusFilter = strtolower(trim((string) ($request->query('status') ?? 'semua')));
         $completedSurveyIds = $user
             ? \App\Models\Isf\SurveyResponse::where('user_id', $user->id)
                 ->where('status', 'completed')
@@ -4127,19 +4158,23 @@ HTML;
                 ->all()
             : [];
 
-        if (! empty($completedSurveyIds)) {
+        // Survei yang sudah diselesaikan member dipindah ke tab "Selesai" di widget Status Pengisian Anda,
+        // sehingga tidak ditampilkan lagi di katalog utama Data Survei.
+        if (! empty($completedSurveyIds) && $statusFilter !== 'selesai') {
             $query->whereNotIn('id', $completedSurveyIds);
         }
 
         // Survei terbaru otomatis menjadi sorotan utama (tanpa flag featured manual)
         $featuredSurvey = Survey::terbit()
+            ->where(fn ($q) => $q->where('is_closed', false)->orWhereNull('is_closed'))
             ->when(! empty($completedSurveyIds), fn ($q) => $q->whereNotIn('id', $completedSurveyIds))
             ->orderBy('release_date', 'desc')
             ->orderByDesc('id')
             ->first();
 
         $total = (clone $query)->count();
-        $surveys = $query->orderBy('release_date', 'desc')
+        $surveys = $query->orderBy('is_closed', 'asc')
+            ->orderBy('release_date', 'desc')
             ->orderBy('id', 'desc')
             ->forPage($page, $limit)
             ->get();
@@ -4157,22 +4192,33 @@ HTML;
                 ->keyBy('survey_id')
             : collect();
 
-        if ($featuredSurvey) {
-            if ($featuredSurvey->is_member_active) {
-                $resp = $responsesByUser->get($featuredSurvey->id);
-                $featuredSurvey->member_status = $resp ? ($resp->status === 'completed' ? 'selesai' : 'draft') : 'belum_diisi';
+        $decorateSurvey = static function (Survey $item) use ($responsesByUser): Survey {
+            $isPoll = $item->isMemberPollMode() || (bool) $item->is_member_active;
+            if ($isPoll) {
+                $resp = $responsesByUser->get($item->id);
+                $item->member_status = $resp ? ($resp->status === 'completed' ? 'selesai' : 'draft') : 'belum_diisi';
             } else {
-                $featuredSurvey->member_status = null;
+                $item->member_status = null;
             }
+            $canView = $item->canViewResults();
+            $item->setAttribute('can_view_results', $canView);
+            if (! $canView) {
+                $item->setAttribute('headline_stat_value', null);
+                $item->setAttribute('headline_stat_label', null);
+                $item->setAttribute('headline_stat_comparison', null);
+                $item->setAttribute('sample_size', null);
+                $item->setAttribute('margin_of_error', null);
+                $item->setAttribute('confidence_level', null);
+            }
+            return $item;
+        };
+
+        if ($featuredSurvey) {
+            $decorateSurvey($featuredSurvey);
         }
 
         foreach ($surveys as $s) {
-            if ($s->is_member_active) {
-                $resp = $responsesByUser->get($s->id);
-                $s->member_status = $resp ? ($resp->status === 'completed' ? 'selesai' : 'draft') : 'belum_diisi';
-            } else {
-                $s->member_status = null;
-            }
+            $decorateSurvey($s);
         }
 
         $lastPage = max(1, (int) ceil($total / $limit));
@@ -4246,7 +4292,7 @@ HTML;
         $isCompleted = false;
         $isDraft = false;
 
-        if ($user && $survey->is_member_active) {
+        if ($user && ($survey->is_member_active || $survey->isMemberPollMode())) {
             $userResponse = \App\Models\Isf\SurveyResponse::where('survey_id', $survey->id)
                 ->where('user_id', $user->id)
                 ->first();
@@ -4258,11 +4304,26 @@ HTML;
             ->where('status', 'completed')
             ->count();
 
-        $survey->setAttribute('chart_data', $survey->resolvedChartData());
+        $canViewResults = $survey->canViewResults();
+        $survey->setAttribute('can_view_results', $canViewResults);
+
+        if ($canViewResults) {
+            $survey->setAttribute('chart_data', $survey->resolvedChartData());
+        } else {
+            $survey->setAttribute('chart_data', ['segments' => []]);
+            $survey->setAttribute('headline_stat_value', null);
+            $survey->setAttribute('headline_stat_label', null);
+            $survey->setAttribute('headline_stat_comparison', null);
+            $survey->setAttribute('sample_size', null);
+            $survey->setAttribute('margin_of_error', null);
+            $survey->setAttribute('confidence_level', null);
+        }
 
         return response()->json([
             'survey' => $survey,
             'relatedSurveys' => $relatedSurveys,
+            'can_view_results' => $canViewResults,
+            'is_closed' => (bool) $survey->is_closed,
             'user_response' => $userResponse ? [
                 'id' => $userResponse->id,
                 'status' => $userResponse->status,
@@ -4281,6 +4342,78 @@ HTML;
                 'total_member_respondents' => $totalMemberRespondents,
             ],
         ]);
+    }
+
+    /**
+     * Terapkan filter tanggal publikasi & kata kunci pencarian pada query artikel rubrik.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     */
+    private function applyArticleDateAndSearchFilters($query, ?string $date, ?string $search): void
+    {
+        if ($date) {
+            $query->whereDate('published_at', $date);
+        }
+
+        if ($search) {
+            $escaped = $this->escapeLike($search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('title', 'like', "%{$escaped}%")
+                    ->orWhere('summary', 'like', "%{$escaped}%")
+                    ->orWhere('author_name', 'like', "%{$escaped}%");
+            });
+        }
+    }
+
+    /**
+     * Kanalisasi 4 pilar ISF untuk survei aktif (tanpa field ganda di CMS).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function channelSurveys(string $channel, $user = null): array
+    {
+        $items = Survey::query()
+            ->terbit()
+            ->forChannel($channel)
+            ->where(fn ($q) => $q->where('is_closed', false)->orWhereNull('is_closed'))
+            ->orderByDesc('release_date')
+            ->orderByDesc('id')
+            ->limit(4)
+            ->get();
+
+        if ($items->isEmpty()) {
+            return [];
+        }
+
+        $responsesByUser = $user
+            ? \App\Models\Isf\SurveyResponse::where('user_id', $user->id)
+                ->whereIn('survey_id', $items->pluck('id'))
+                ->get()
+                ->keyBy('survey_id')
+            : collect();
+
+        return $items->map(function (Survey $s) use ($responsesByUser) {
+            $resp = $responsesByUser->get($s->id);
+            $memberStatus = $resp
+                ? ($resp->status === 'completed' ? 'selesai' : 'draft')
+                : 'belum_diisi';
+
+            return [
+                'id' => $s->id,
+                'title' => $s->title,
+                'slug' => $s->slug,
+                'topic' => $s->topic,
+                'topic_label' => $s->topicShortLabel(),
+                'channel_key' => $s->channelKey(),
+                'channel_label' => $s->channelLabel(),
+                'region' => $s->region,
+                'region_label' => $s->regionLabel(),
+                'estimated_minutes' => $s->estimated_minutes ?: 5,
+                'is_closed' => (bool) $s->is_closed,
+                'member_status' => $memberStatus,
+                'to' => '/survei/' . $s->slug . ($memberStatus === 'selesai' ? '/selesai' : '/isi'),
+            ];
+        })->values()->all();
     }
 
     /**
@@ -4641,7 +4774,7 @@ HTML;
 
         // 4. Tab Berita & Aktivitas (otomatis dari tautan dua arah isf_article_tokoh, kurasi related_articles, dan penyebutan nama/alias)
         $aliases = array_filter(array_merge([$tokoh->name], (array) ($tokoh->aliases ?? [])));
-        $articleQuery = Article::query()->terbit()->withPublicRelatedTokohs();
+        $articleQuery = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs();
         $articleQuery->where(function ($q) use ($aliases, $tokoh) {
             $q->whereHas('relatedTokohs', fn ($tq) => $tq->where('isf_tokohs.id', $tokoh->id));
 

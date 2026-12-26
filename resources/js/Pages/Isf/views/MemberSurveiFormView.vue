@@ -44,6 +44,7 @@ const completedAt = ref('')
 const loading = ref(true)
 const isSaving = ref(false)
 const isSubmitting = ref(false)
+const draftSavedExiting = ref(false)
 const lastSavedAt = ref('')
 const submitError = ref('')
 const validationErrors = ref({})
@@ -69,17 +70,21 @@ async function loadData() {
     survey.value = res.survey
     isCompleted.value = Boolean(res.is_completed)
 
+    const localDraft = !isCompleted.value ? readLocalDraftObject() : null
     if (res.response) {
-      answers.value = res.response.answers || {}
+      answers.value = { ...(res.response.answers || {}), ...(localDraft?.answers || {}) }
       demographics.value = {
-        age: res.response.demographics?.age || '',
-        domicile: res.response.demographics?.domicile || '',
-        profession: res.response.demographics?.profession || '',
+        age: localDraft?.demographics?.age || res.response.demographics?.age || '',
+        domicile: localDraft?.demographics?.domicile || res.response.demographics?.domicile || '',
+        profession: localDraft?.demographics?.profession || res.response.demographics?.profession || '',
       }
-      currentStep.value = res.response.current_step || 1
+      const stepVal = Number(localDraft?.current_step || res.response.current_step || 1)
+      currentStep.value =
+        stepVal === 2 && demographics.value.age && demographics.value.domicile && demographics.value.profession
+          ? 2
+          : 1
       completedAt.value = res.response.completed_at || ''
     } else {
-      // Coba load fallback dari local storage jika ada
       loadFromLocalStorage()
     }
   } catch (err) {
@@ -147,10 +152,10 @@ watch(
 )
 
 async function saveDraftSilent() {
-  if (isCompleted.value || !survey.value?.id) return
+  if (isCompleted.value || !survey.value?.id || survey.value?.is_closed) return
   isSaving.value = true
   try {
-    const res = await saveDraftSurvei(survey.value.id, {
+    const res = await saveSurveiDraft(survey.value.id, {
       answers: answers.value,
       demographics: demographics.value,
       current_step: currentStep.value,
@@ -163,11 +168,33 @@ async function saveDraftSilent() {
   }
 }
 
-// Tombol manual "Simpan Draft"
+function validateDemographicsStep() {
+  const errs = {}
+  if (!demographics.value.age) errs['demographics.age'] = 'Kelompok usia wajib dipilih.'
+  if (!demographics.value.domicile) errs['demographics.domicile'] = 'Domisili wilayah wajib dipilih.'
+  if (!demographics.value.profession) errs['demographics.profession'] = 'Latar belakang profesi wajib dipilih.'
+  validationErrors.value = errs
+  return Object.keys(errs).length === 0
+}
+
+function handleNextToQuestions() {
+  submitError.value = ''
+  if (!validateDemographicsStep()) {
+    submitError.value = 'Mohon lengkapi Data Diri Singkat sebelum melanjutkan ke pertanyaan.'
+    window.scrollTo({ top: 200, behavior: 'smooth' })
+    return
+  }
+  currentStep.value = 2
+  saveDraftSilent()
+  window.scrollTo({ top: 200, behavior: 'smooth' })
+}
+
+// Tombol "Simpan Draft & Keluar"
 async function handleManualSaveDraft() {
   if (isCompleted.value) return
   isSaving.value = true
   submitError.value = ''
+  saveToLocalStorage()
   try {
     const res = await saveSurveiDraft(survey.value.id, {
       answers: answers.value,
@@ -175,7 +202,10 @@ async function handleManualSaveDraft() {
       current_step: currentStep.value,
     })
     lastSavedAt.value = res.saved_at || new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-    alert('Draf jawaban Anda berhasil disimpan ke server. Anda dapat melanjutkannya kapan saja.')
+    draftSavedExiting.value = true
+    setTimeout(() => {
+      router.push('/member/survei')
+    }, 500)
   } catch (err) {
     submitError.value = err.response?.data?.message || 'Gagal menyimpan draf ke server.'
   } finally {
@@ -263,19 +293,36 @@ function saveToLocalStorage() {
       JSON.stringify({
         answers: answers.value,
         demographics: demographics.value,
+        current_step: currentStep.value,
         timestamp: Date.now(),
       })
     )
   } catch (_) {}
 }
 
-function loadFromLocalStorage() {
+function readLocalDraftObject() {
   try {
     const raw = localStorage.getItem(getStorageKey())
-    if (raw) {
-      const parsed = JSON.parse(raw)
+    return raw ? JSON.parse(raw) : null
+  } catch (_) {
+    return null
+  }
+}
+
+function loadFromLocalStorage() {
+  try {
+    const parsed = readLocalDraftObject()
+    if (parsed) {
       if (parsed.answers) answers.value = parsed.answers
       if (parsed.demographics) demographics.value = parsed.demographics
+      if (
+        Number(parsed.current_step) === 2 &&
+        demographics.value.age &&
+        demographics.value.domicile &&
+        demographics.value.profession
+      ) {
+        currentStep.value = 2
+      }
     }
   } catch (_) {}
 }
@@ -288,22 +335,7 @@ function clearLocalStorage() {
 </script>
 
 <template>
-  <div class="space-y-6 max-w-4xl mx-auto pb-16">
-    <!-- Tombol Kembali ke Katalog -->
-    <div class="flex items-center justify-between">
-      <RouterLink
-        to="/member/survei"
-        class="inline-flex items-center gap-1.5 font-ui text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:text-isf-red dark:hover:text-isf-red transition-colors"
-      >
-        <IconArrowLeft class="h-4 w-4" />
-        Kembali ke Katalog Survei
-      </RouterLink>
-
-      <span class="font-ui text-xs text-neutral-500">
-        ID Survei: #{{ surveyId }}
-      </span>
-    </div>
-
+  <div class="space-y-6 w-full pb-16">
     <!-- Loading State -->
     <div v-if="loading" class="space-y-4">
  <div class="h-32 animate-pulse bg-neutral-100 dark:bg-neutral-800"></div>
@@ -366,8 +398,31 @@ function clearLocalStorage() {
         </div>
       </div>
 
+      <!-- Banner Jika Survei Ditutup (belum selesai diisi) -->
+      <div
+        v-if="survey.is_closed && !isCompleted"
+        class="border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-6 sm:p-8 text-center space-y-3"
+      >
+        <h3 class="font-headline text-xl font-bold text-neutral-900 dark:text-neutral-100">
+          Periode Jajak Pendapat Telah Ditutup
+        </h3>
+        <p class="font-ui text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 max-w-lg mx-auto">
+          Pengisian untuk survei ini sudah ditutup. Ringkasan analisis &amp; infografis hasil survei dipublikasikan pada kanal Opini Publik setelah proses kurasi redaksi selesai.
+        </p>
+        <div class="pt-2">
+          <RouterLink
+            to="/opini-publik"
+            class="inline-flex items-center gap-2 rounded-lg bg-isf-red px-5 py-2.5 font-ui text-xs font-bold text-white hover:bg-red-700 transition-colors"
+          >
+            <span>Lihat Kanal Opini Publik</span>
+            →
+          </RouterLink>
+        </div>
+      </div>
+
       <!-- Sticky / Top Progress Bar -->
       <SurveyProgressBar
+        v-if="!survey.is_closed && !isCompleted"
         :current-step="currentStep"
         :total-steps="2"
         :estimated-minutes="survey.estimated_minutes || 5"
@@ -378,15 +433,27 @@ function clearLocalStorage() {
 
       <!-- Alert Pesan Error Global -->
       <div
-        v-if="submitError"
+        v-if="submitError && !survey.is_closed && !isCompleted"
  class="border border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40 p-4 text-xs sm:text-sm text-red-800 dark:text-red-300 flex items-center gap-2"
       >
         <IconAlertCircle class="h-5 w-5 shrink-0 text-red-600" />
         <span>{{ submitError }}</span>
       </div>
 
-      <!-- Form Pertanyaan -->
-      <div class="space-y-6">
+      <!-- Langkah 1 dari 2: Data Diri Singkat (Bersifat Rahasia) -->
+      <div v-if="!survey.is_closed && !isCompleted && currentStep === 1" class="space-y-6">
+        <div class="rounded border border-amber-200 dark:border-amber-900/50 bg-amber-50/70 dark:bg-amber-950/20 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+          <span class="font-bold">Jajak Pendapat Anggota ISF (Non-Representatif)</span> · Data Diri Singkat Anda bersifat rahasia dan hanya digunakan secara agregat oleh tim riset ISF.
+        </div>
+
+        <SurveyDemographicsForm
+          v-model="demographics"
+          :errors="validationErrors"
+        />
+      </div>
+
+      <!-- Langkah 2 dari 2: Daftar Pertanyaan -->
+      <div v-else-if="!survey.is_closed && !isCompleted && currentStep === 2" class="space-y-6">
         <template v-for="(q, idx) in questions" :key="q.id">
           <!-- Tipe: Skala Linier (1-10) Likert Scale -->
           <SurveyQuestionScale
@@ -424,38 +491,66 @@ function clearLocalStorage() {
             :error="validationErrors[q.id] || validationErrors[`answers.${q.id}`]"
           />
         </template>
-
-        <!-- Bagian Data Demografi (Wajib untuk analisis segmen data) -->
-        <SurveyDemographicsForm
-          v-model="demographics"
-          :errors="validationErrors"
-        />
       </div>
 
-      <!-- Sticky / Bottom Action Bar: Simpan Draft & Kirim Jawaban -->
+      <!-- Sticky / Bottom Action Bar: Langkah 1 (Lanjut ke Pertanyaan) / Langkah 2 (Kirim Jawaban) -->
       <div
-        v-if="!isCompleted"
+        v-if="!isCompleted && !survey.is_closed"
  class="sticky bottom-4 z-20 border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 p-4 sm:p-5 shadow-lg backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4"
       >
         <div class="flex items-center gap-2 text-xs font-ui text-neutral-500">
           <IconLock class="h-4 w-4 text-neutral-400" />
-          <span>Satu Akun, Satu Suara · Dilindungi Pencegahan Double-Voting</span>
+          <span>Satu Akun, Satu Suara · Data Diri Singkat Bersifat Rahasia</span>
         </div>
 
         <div class="flex items-center gap-3 w-full sm:w-auto">
-          <!-- Tombol "Simpan Draft" -->
+          <button
+            v-if="currentStep === 2"
+            type="button"
+            @click="currentStep = 1"
+            :disabled="isSubmitting || isSaving"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-4 py-2.5 font-ui text-xs sm:text-sm font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 transition-all disabled:opacity-50"
+          >
+            <span>← Data Diri</span>
+          </button>
+
+          <!-- Tombol "Simpan Draft & Keluar" -->
           <button
             type="button"
             @click="handleManualSaveDraft"
-            :disabled="isSaving || isSubmitting"
-            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-5 py-2.5 font-ui text-xs sm:text-sm font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-all disabled:opacity-50"
+            :disabled="isSaving || isSubmitting || draftSavedExiting"
+            :class="[
+              'flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-2.5 font-ui text-xs sm:text-sm font-semibold transition-all disabled:opacity-70',
+              draftSavedExiting
+                ? 'border-emerald-600 bg-emerald-600 text-white'
+                : 'border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700',
+            ]"
           >
-            <IconDeviceFloppy class="h-4 w-4 text-neutral-500" />
-            <span>{{ isSaving ? 'Menyimpan...' : 'Simpan Draft' }}</span>
+            <IconCircleCheck v-if="draftSavedExiting" class="h-4 w-4 text-white" />
+            <IconDeviceFloppy v-else class="h-4 w-4 text-neutral-500" />
+            <span>{{
+              draftSavedExiting
+                ? 'Draft Disimpan & Keluar'
+                : isSaving
+                  ? 'Menyimpan...'
+                  : 'Simpan Draft & Keluar'
+            }}</span>
           </button>
 
-          <!-- Tombol "Kirim Jawaban" (Submit) -->
+          <!-- Tombol Langkah 1: Lanjut ke Pertanyaan -->
           <button
+            v-if="currentStep === 1"
+            type="button"
+            @click="handleNextToQuestions"
+            :disabled="isSaving"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-xl bg-isf-red px-6 py-2.5 font-ui text-xs sm:text-sm font-bold text-white hover:bg-red-700 shadow-sm transition-all disabled:opacity-50"
+          >
+            <span>Lanjut ke Pertanyaan →</span>
+          </button>
+
+          <!-- Tombol Langkah 2: Kirim Jawaban (Submit) -->
+          <button
+            v-else
             type="button"
             @click="handleSubmit"
             :disabled="isSubmitting || isSaving"

@@ -12,15 +12,26 @@ import { Tabs } from "@/Components/UI";
 import { getSurveiWidget } from "@/api/services/isfMemberSurveyService";
 import { useUrlTab } from "@/Composables/useUrlTab";
 
+const props = defineProps({
+    historyOnly: {
+        type: Boolean,
+        default: false,
+    },
+});
+
 const route = useRoute();
 const router = useRouter();
 const data = ref(null);
 const loading = ref(true);
-const activeTab = useUrlTab("belum_diisi", ["belum_diisi", "draft", "selesai"], {
-    param: "survei_tab",
-    route,
-    router,
-});
+const activeTab = useUrlTab(
+    props.historyOnly ? "draft" : "belum_diisi",
+    props.historyOnly ? ["draft", "selesai"] : ["belum_diisi", "draft", "selesai"],
+    {
+        param: "survei_tab",
+        route,
+        router,
+    },
+);
 
 async function load() {
     loading.value = true;
@@ -60,11 +71,18 @@ const draftList = computed(() => {
 
 const completedList = computed(() => data.value?.survei_selesai || []);
 
-const statusTabs = computed(() => [
-    { key: "belum_diisi", label: `Belum Diisi (${summary.value.waiting_count ?? waitingList.value.length})` },
-    { key: "draft", label: `Draft (${summary.value.draft_count ?? draftList.value.length})` },
-    { key: "selesai", label: `Selesai (${summary.value.completed_count ?? completedList.value.length})` },
-]);
+const statusTabs = computed(() => {
+    const draftTab = { key: "draft", label: `Draft (${summary.value.draft_count ?? draftList.value.length})` };
+    const completedTab = { key: "selesai", label: `Selesai (${summary.value.completed_count ?? completedList.value.length})` };
+    if (props.historyOnly) {
+        return [draftTab, completedTab];
+    }
+    return [
+        { key: "belum_diisi", label: `Belum Diisi (${summary.value.waiting_count ?? waitingList.value.length})` },
+        draftTab,
+        completedTab,
+    ];
+});
 </script>
 
 <template>
@@ -86,10 +104,14 @@ const statusTabs = computed(() => [
                     <h2
                         class="font-headline text-lg font-bold text-neutral-900"
                     >
-                        Survei Menunggu Jawaban Anda
+                        {{ historyOnly ? "Riwayat & Draf Pengisian Anda" : "Survei Menunggu Jawaban Anda" }}
                     </h2>
                     <p class="text-xs text-neutral-500">
-                        Pilih tab status di bawah ini untuk mengisi, melanjutkan draft, atau melihat hasil survei.
+                        {{
+                            historyOnly
+                                ? `Tersedia ${summary.waiting_count ?? waitingList.length} survei baru pada daftar di atas. Pantau draf atau riwayat jawaban Anda di sini.`
+                                : "Pilih tab status di bawah ini untuk mengisi, melanjutkan draft, atau melihat hasil survei."
+                        }}
                     </p>
                 </div>
             </div>
@@ -201,7 +223,7 @@ const statusTabs = computed(() => [
                             :to="`/survei/${item.slug || item.id}/selesai`"
                             class="shrink-0 font-bold text-emerald-700 hover:underline"
                         >
-                            Lihat Hasil →
+                            {{ item.can_view_results === false ? "Status Pengisian →" : "Lihat Hasil →" }}
                         </RouterLink>
                     </div>
                 </div>

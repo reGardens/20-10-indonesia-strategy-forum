@@ -40,6 +40,12 @@ class IsfSurveiTest extends TestCase
 
         $resDetail = $this->get("/survei/{$survey->slug}");
         $resDetail->assertOk();
+
+        $resIsi = $this->get("/survei/{$survey->slug}/isi");
+        $resIsi->assertOk();
+
+        $resSelesai = $this->get("/survei/{$survey->slug}/selesai");
+        $resSelesai->assertOk();
     }
 
     public function test_public_survei_api_structure_and_filtering(): void
@@ -273,5 +279,280 @@ class IsfSurveiTest extends TestCase
         $deleteRes->assertNoContent();
 
         $this->assertNull(Survey::find($newId));
+    }
+
+    public function test_member_poll_mode_hides_stats_and_enforces_four_pillar_channeling_and_closing(): void
+    {
+        $pollPolitik = Survey::create([
+            'title' => 'Polling Reformasi Parlemen ' . uniqid(),
+            'slug' => 'polling-reformasi-parlemen-' . uniqid(),
+            'institution' => 'ISF Riset',
+            'is_isf' => true,
+            'topic' => 'politik',
+            'region' => 'jawa',
+            'is_member_active' => true,
+            'mode_survei' => 'member_poll',
+            'result_visibility' => 'hidden_until_closed',
+            'is_closed' => false,
+            'headline_stat_value' => '81.2%',
+            'headline_stat_label' => 'Rahasia Sebelum Ditutup',
+            'sample_size' => 500,
+            'chart_data' => [
+                'segments' => [
+                    ['key' => 'overall', 'label' => 'Overall', 'items' => [['label' => 'Setuju', 'value' => 81.2]]],
+                ],
+            ],
+            'questions' => [
+                ['id' => 'q1', 'type' => 'scale', 'question' => 'Setuju?', 'required' => true],
+            ],
+            'status' => 'terbit',
+        ]);
+
+        $pollEkonomi = Survey::create([
+            'title' => 'Polling Ekonomi Fiskal ' . uniqid(),
+            'slug' => 'polling-ekonomi-fiskal-' . uniqid(),
+            'institution' => 'ISF Riset',
+            'is_isf' => true,
+            'topic' => 'ekonomi',
+            'region' => 'nasional',
+            'is_member_active' => true,
+            'mode_survei' => 'member_poll',
+            'result_visibility' => 'hidden_until_closed',
+            'is_closed' => false,
+            'status' => 'terbit',
+        ]);
+
+        $detail = $this->getJson("/api/isf/survei/{$pollPolitik->slug}");
+        $detail->assertOk();
+        $detail->assertJsonPath('can_view_results', false);
+        $detail->assertJsonPath('survey.headline_stat_value', null);
+        $detail->assertJsonPath('survey.sample_size', null);
+        $detail->assertJsonPath('survey.chart_data.segments', []);
+        $detail->assertJsonPath('survey.region_label', 'Pulau Jawa');
+        $detail->assertJsonPath('survey.channel_key', 'politik');
+
+        // Kanal Politik memuat survei topik politik, Kanal Kebijakan Publik memuat survei topik ekonomi
+        $this->getJson('/api/isf/politik')
+            ->assertOk()
+            ->assertJsonFragment(['slug' => $pollPolitik->slug])
+            ->assertJsonMissing(['slug' => $pollEkonomi->slug]);
+
+        $this->getJson('/api/isf/kebijakan-publik')
+            ->assertOk()
+            ->assertJsonFragment(['slug' => $pollEkonomi->slug]);
+
+        // Saat polling ditutup, pengiriman jawaban baru ditolak
+        $pollPolitik->update(['is_closed' => true]);
+        $member = $this->createAdminUser([]);
+        $this->actingAs($member)
+            ->postJson("/api/isf/member/survei/{$pollPolitik->id}/submit", [
+                'answers' => ['q1' => 8],
+                'demographics' => ['age' => '28-43', 'domicile' => 'DKI Jakarta', 'profession' => 'Lainnya'],
+            ])
+            ->assertStatus(422);
+    }
+
+    public function test_super_admin_only_can_toggle_hide_member_article_and_exclude_from_public(): void
+    {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web']);
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+
+        $superAdmin = $this->createAdminUser(['surat_pembaca']);
+        $superAdmin->assignRole('super-admin');
+
+        $admin = $this->createAdminUser(['surat_pembaca']);
+        $admin->assignRole('admin');
+
+        $pendingLetter = \App\Models\Isf\Letter::create([
+            'sender_name' => 'Member Pending',
+            'sender_email' => 'pending-' . uniqid() . '@example.test',
+            'title' => 'Artikel Pending Belum Disetujui',
+            'slug' => 'artikel-pending-' . uniqid(),
+            'category' => 'opini',
+            'body' => '<p>Konten pending.</p>',
+            'moderation_status' => 'pending',
+            'status' => 'draft',
+            'is_hidden' => false,
+        ]);
+
+        // Pending tidak dapat di-toggle hide walau super-admin
+        $this->actingAs($superAdmin)
+            ->postJson("/api/cms/surat-pembaca/{$pendingLetter->id}/toggle-hide")
+            ->assertStatus(422);
+
+        $slug = 'artikel-member-hide-' . uniqid();
+        $letter = \App\Models\Isf\Letter::create([
+            'sender_name' => 'Anggota Penulis',
+            'sender_email' => 'anggota-hide-' . uniqid() . '@example.test',
+            'title' => 'Artikel Member Uji Visibilitas Unik',
+            'slug' => $slug,
+            'category' => 'opini',
+            'subcategory' => 'politik',
+            'body' => '<p>Isi artikel member.</p>',
+            'moderation_status' => 'disetujui',
+            'status' => 'terbit',
+            'is_hidden' => false,
+        ]);
+
+        $article = \App\Models\Isf\Article::create([
+            'title' => 'Artikel Member Uji Visibilitas Unik',
+            'slug' => $slug,
+            'category' => 'opini',
+            'subcategory' => 'politik',
+            'published_at' => now()->toDateString(),
+            'summary' => 'Ringkasan uji.',
+            'body' => '<p>Isi artikel member.</p>',
+            'status' => 'terbit',
+            'is_by_member' => true,
+            'is_hidden' => false,
+        ]);
+
+        // Role admin biasa tidak boleh toggle hide (403)
+        $this->actingAs($admin)
+            ->postJson("/api/cms/surat-pembaca/{$letter->id}/toggle-hide")
+            ->assertForbidden();
+
+        // Super Admin berhasil menyembunyikan
+        $this->actingAs($superAdmin)
+            ->postJson("/api/cms/surat-pembaca/{$letter->id}/toggle-hide")
+            ->assertOk()
+            ->assertJsonPath('data.is_hidden', true);
+
+        $this->assertTrue((bool) $article->fresh()->is_hidden);
+
+        // Artikel berstatus hide dan draft ditolak saat diset ke Top News, Running Text, maupun Top Artikel
+        $superAdminArtikel = $this->createAdminUser(['artikel']);
+        $superAdminArtikel->assignRole('super-admin');
+
+        $this->actingAs($superAdminArtikel)->postJson("/api/cms/artikel/{$article->id}/hero")->assertStatus(422);
+        $this->actingAs($superAdminArtikel)->postJson("/api/cms/artikel/{$article->id}/toggle-running-text")->assertStatus(422);
+        $this->actingAs($superAdminArtikel)->postJson("/api/cms/artikel/{$article->id}/toggle-top-rank")->assertStatus(422);
+
+        $draftArticle = \App\Models\Isf\Article::create([
+            'title' => 'Artikel Draf Tidak Bisa Tayang',
+            'slug' => 'artikel-draf-' . uniqid(),
+            'category' => 'politik',
+            'published_at' => now()->format('Y-m-d'),
+            'status' => 'draf',
+        ]);
+        $this->actingAs($superAdminArtikel)->postJson("/api/cms/artikel/{$draftArticle->id}/hero")->assertStatus(422);
+        $this->actingAs($superAdminArtikel)->postJson("/api/cms/artikel/{$draftArticle->id}/toggle-running-text")->assertStatus(422);
+        $this->actingAs($superAdminArtikel)->postJson("/api/cms/artikel/{$draftArticle->id}/toggle-top-rank")->assertStatus(422);
+
+        // Tidak tampil di detail, opini publik, maupun hasil pencarian (/api/isf/search)
+        $this->getJson("/api/isf/artikel/{$slug}")->assertNotFound();
+        $this->getJson('/api/isf/opini-publik')->assertJsonMissing(['slug' => $slug]);
+        $this->getJson('/api/isf/search?q=Visibilitas+Unik')->assertOk()->assertJsonMissing(['title' => 'Artikel Member Uji Visibilitas Unik']);
+
+        // Di CMS Artikel muncul pada filter status=hide dan tidak muncul pada status=terbit
+        $this->actingAs($superAdminArtikel)
+            ->getJson('/api/cms/artikel?status=hide')
+            ->assertOk()
+            ->assertJsonFragment(['slug' => $slug]);
+        $this->actingAs($superAdminArtikel)
+            ->getJson('/api/cms/artikel?status=terbit')
+            ->assertOk()
+            ->assertJsonMissing(['slug' => $slug]);
+
+        // Super Admin tampilkan kembali
+        $this->actingAs($superAdmin)
+            ->postJson("/api/cms/surat-pembaca/{$letter->id}/toggle-hide")
+            ->assertOk()
+            ->assertJsonPath('data.is_hidden', false);
+
+        $this->getJson("/api/isf/artikel/{$slug}")->assertOk();
+        $this->getJson('/api/isf/search?q=Visibilitas+Unik')->assertOk()->assertJsonFragment(['title' => 'Artikel Member Uji Visibilitas Unik']);
+    }
+
+    public function test_hukum_kebijakan_and_opini_publik_support_search_and_date_filters(): void
+    {
+        $hukumMatch = \App\Models\Isf\Article::create([
+            'title' => 'Analisis Putusan Uji Unik Hukum',
+            'slug' => 'analisis-hukum-unik-' . uniqid(),
+            'category' => 'hukum',
+            'subcategory' => 'putusan',
+            'published_at' => '2026-12-10',
+            'summary' => 'Ringkasan putusan hukum.',
+            'body' => '<p>Konten</p>',
+            'status' => 'terbit',
+        ]);
+        $kebijakanMatch = \App\Models\Isf\Article::create([
+            'title' => 'Strategi Fiskal Hijau Unik',
+            'slug' => 'strategi-fiskal-unik-' . uniqid(),
+            'category' => 'kebijakan',
+            'subcategory' => 'ekonomi',
+            'published_at' => '2026-12-11',
+            'summary' => 'Ringkasan fiskal.',
+            'body' => '<p>Konten</p>',
+            'status' => 'terbit',
+        ]);
+        $opiniMatch = \App\Models\Isf\Article::create([
+            'title' => 'Opini Korupsi Tata Kelola Unik',
+            'slug' => 'opini-korupsi-unik-' . uniqid(),
+            'category' => 'opini',
+            'subcategory' => 'korupsi',
+            'published_at' => '2026-12-12',
+            'summary' => 'Ringkasan opini.',
+            'body' => '<p>Konten</p>',
+            'status' => 'terbit',
+        ]);
+
+        $this->getJson('/api/isf/hukum?q=Putusan+Uji+Unik&date=2026-12-10')
+            ->assertOk()
+            ->assertJsonFragment(['slug' => $hukumMatch->slug]);
+        $this->getJson('/api/isf/hukum?date=2026-12-11')
+            ->assertOk()
+            ->assertJsonMissing(['slug' => $hukumMatch->slug]);
+
+        $this->getJson('/api/isf/kebijakan-publik?q=Fiskal+Hijau+Unik&date=2026-12-11')
+            ->assertOk()
+            ->assertJsonFragment(['slug' => $kebijakanMatch->slug]);
+        $this->getJson('/api/isf/opini-publik?q=Korupsi+Tata+Kelola&date=2026-12-12')
+            ->assertOk()
+            ->assertJsonFragment(['slug' => $opiniMatch->slug]);
+    }
+
+    public function test_completed_survey_is_excluded_from_public_data_survei_for_member(): void
+    {
+        $member = User::create([
+            'name' => 'Member Selesai Survei',
+            'email' => 'member-selesai-' . uniqid() . '@example.test',
+            'password' => Hash::make('secret123'),
+        ]);
+
+        $completedSurvey = Survey::create([
+            'title' => 'Survei Sudah Dijawab Unik',
+            'slug' => 'survei-sudah-dijawab-' . uniqid(),
+            'institution' => 'ISF',
+            'topic' => 'politik',
+            'region' => 'nasional',
+            'is_member_active' => true,
+            'mode_survei' => 'member_poll',
+            'status' => 'terbit',
+        ]);
+
+        $openSurvey = Survey::create([
+            'title' => 'Survei Belum Dijawab Unik',
+            'slug' => 'survei-belum-dijawab-' . uniqid(),
+            'institution' => 'ISF',
+            'topic' => 'politik',
+            'region' => 'nasional',
+            'is_member_active' => true,
+            'mode_survei' => 'member_poll',
+            'status' => 'terbit',
+        ]);
+
+        \App\Models\Isf\SurveyResponse::create([
+            'survey_id' => $completedSurvey->id,
+            'user_id' => $member->id,
+            'status' => 'completed',
+            'answers' => [],
+            'submitted_at' => now(),
+        ]);
+
+        $res = $this->actingAs($member)->getJson('/api/isf/survei');
+        $res->assertOk()
+            ->assertJsonMissing(['slug' => $completedSurvey->slug])
+            ->assertJsonFragment(['slug' => $openSurvey->slug]);
     }
 }

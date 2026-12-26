@@ -171,6 +171,8 @@ export const cmsResources = {
             http.post(`/cms/surat-pembaca/${id}/approve`, { notes }).then((r) => r.data),
         reject: (id, notes = "") =>
             http.post(`/cms/surat-pembaca/${id}/reject`, { notes }).then((r) => r.data),
+        toggleHide: (id) =>
+            http.post(`/cms/surat-pembaca/${id}/toggle-hide`).then((r) => r.data),
     },
     survei: createCmsResource("survei"),
     tags: {

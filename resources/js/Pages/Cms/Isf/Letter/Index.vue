@@ -42,6 +42,8 @@ const userRoles = computed(() => {
 const canApprove = computed(() => {
   return userRoles.value.includes('admin') || userRoles.value.includes('super-admin')
 })
+const isSuperAdmin = computed(() => userRoles.value.includes('super-admin'))
+const togglingHideId = ref(null)
 
 function isPending(item) {
   if (!item) return false
@@ -50,6 +52,11 @@ function isPending(item) {
   if (modStatus === 'disetujui' || status === 'disetujui' || status === 'terbit') return false
   if (modStatus === 'ditolak' || status === 'ditolak') return false
   return true
+}
+
+function isApproved(item) {
+  if (!item) return false
+  return item.moderation_status === 'disetujui' || item.status === 'disetujui' || item.status === 'terbit'
 }
 
 const items = ref([])
@@ -272,6 +279,24 @@ async function handleReject(item) {
   }
 }
 
+async function handleToggleHide(item) {
+  if (!isSuperAdmin.value) {
+    alertError('Hanya Super Admin yang berwenang menyembunyikan artikel member.')
+    return
+  }
+  togglingHideId.value = item.id
+  try {
+    const res = await cmsResources.suratPembaca.toggleHide(item.id)
+    const updated = res?.data || {}
+    item.is_hidden = Boolean(updated.is_hidden ?? !item.is_hidden)
+    alertSuccess(res?.message || (item.is_hidden ? 'Artikel disembunyikan dari publik.' : 'Artikel ditampilkan kembali di publik.'))
+  } catch (err) {
+    alertError(errorMessage(err, 'Gagal mengubah visibilitas artikel member.'))
+  } finally {
+    togglingHideId.value = null
+  }
+}
+
 function formatDate(val) {
   return formatCmsDate(val)
 }
@@ -444,12 +469,13 @@ onMounted(async () => {
             <TableHead class="min-w-[340px]">Artikel & Kategori</TableHead>
             <TableHead class="w-36">Waktu Masuk</TableHead>
             <TableHead class="w-28 text-center">Status</TableHead>
+            <TableHead v-if="isSuperAdmin" class="w-24 text-center">Hide</TableHead>
             <TableHead class="w-[1%] whitespace-nowrap text-center">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="items.length === 0">
-            <TableCell colspan="6" class="text-center py-10 text-muted-foreground text-sm">
+            <TableCell :colspan="isSuperAdmin ? 7 : 6" class="text-center py-10 text-muted-foreground text-sm">
               Tidak ada antrean artikel by member ditemukan.
             </TableCell>
           </TableRow>
@@ -593,6 +619,37 @@ onMounted(async () => {
               >
                 Pending
               </span>
+            </TableCell>
+
+            <!-- Kolom Toggle Hide (Khusus Super Admin & hanya jika sudah Disetujui) -->
+            <TableCell v-if="isSuperAdmin" class="text-center whitespace-nowrap">
+              <div v-if="isApproved(item)" class="inline-flex flex-col items-center gap-1">
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="!item.is_hidden"
+                  :aria-label="!item.is_hidden ? `Sembunyikan artikel ${item.title || item.judul_surat}` : `Tampilkan artikel ${item.title || item.judul_surat}`"
+                  :data-testid="`letter-toggle-hide-${item.id}`"
+                  :disabled="togglingHideId === item.id"
+                  :title="item.is_hidden ? 'Disembunyikan di publik (klik untuk tampilkan)' : 'Tampil di publik (klik untuk sembunyikan)'"
+                  :class="[
+                    'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+                    !item.is_hidden ? 'bg-emerald-500' : 'bg-muted-foreground/30',
+                  ]"
+                  @click="handleToggleHide(item)"
+                >
+                  <span
+                    :class="[
+                      'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition-transform',
+                      !item.is_hidden ? 'translate-x-4' : 'translate-x-0',
+                    ]"
+                  />
+                </button>
+                <span class="text-[10px] font-medium" :class="!item.is_hidden ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'">
+                  {{ item.is_hidden ? 'Hide' : 'Tampil' }}
+                </span>
+              </div>
+              <span v-else class="text-xs text-muted-foreground/60" title="Toggle Hide hanya aktif untuk artikel berstatus Disetujui">-</span>
             </TableCell>
 
             <!-- Aksi: CTA Detail, Setujui (Hanya jika pending), Tolak (Hanya jika pending) -->

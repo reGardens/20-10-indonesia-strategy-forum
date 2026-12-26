@@ -50,6 +50,7 @@ class Letter extends Model
         'published_at',
         'order',
         'status',
+        'is_hidden',
     ];
 
     protected $appends = [
@@ -69,6 +70,7 @@ class Letter extends Model
             'order' => 'integer',
             'reading_minutes' => 'integer',
             'fact_blocks' => 'array',
+            'is_hidden' => 'boolean',
         ];
     }
 
@@ -95,6 +97,14 @@ class Letter extends Model
     public function scopeDitolak(Builder $query): Builder
     {
         return $query->where('moderation_status', 'ditolak');
+    }
+
+    public function scopeVisiblePublic(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q) {
+            $q->where($this->qualifyColumn('is_hidden'), false)
+                ->orWhereNull($this->qualifyColumn('is_hidden'));
+        });
     }
 
     protected static function booted(): void

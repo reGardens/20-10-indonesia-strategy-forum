@@ -37,13 +37,41 @@ const props = defineProps({
 })
 
 const topicLabel = computed(() => {
+  if (props.survey?.topic_label) return props.survey.topic_label
+  const raw = String(props.survey?.topic || '').toLowerCase().trim()
   const map = {
     politik: 'Politik',
+    'politik & tata kelola': 'Politik',
     ekonomi: 'Ekonomi',
+    'ekonomi & kesejahteraan': 'Ekonomi',
     sosial: 'Sosial',
+    'sosial & budaya': 'Sosial',
     hukum: 'Hukum',
+    'hukum & ham': 'Hukum',
   }
-  return map[props.survey?.topic?.toLowerCase()] || props.survey?.topic || 'Umum'
+  return map[raw] || (raw.includes('politik') ? 'Politik' : raw.includes('hukum') ? 'Hukum' : raw.includes('ekonomi') ? 'Ekonomi' : raw.includes('sosial') ? 'Sosial' : (props.survey?.topic || 'Umum'))
+})
+
+const regionLabel = computed(() => {
+  if (props.survey?.region_label) return props.survey.region_label
+  const raw = String(props.survey?.region || '').toLowerCase().trim()
+  const map = {
+    nasional: 'Nasional',
+    jawa: 'Pulau Jawa',
+    sumatera: 'Sumatera',
+    kalimantan: 'Kalimantan',
+    sulawesi: 'Sulawesi',
+    bali_nusra: 'Bali & Nusa Tenggara',
+    maluku_papua: 'Maluku & Papua',
+  }
+  return map[raw] || props.survey?.region || 'Nasional'
+})
+
+const isPollMode = computed(() => {
+  if (!props.survey) return false
+  if (props.survey.mode_survei === 'research_archive') return false
+  if (props.survey.mode_survei === 'member_poll') return true
+  return Boolean(props.survey.is_member_active)
 })
 
 const thumbnailSrc = computed(() => {
@@ -53,7 +81,10 @@ const thumbnailSrc = computed(() => {
 })
 
 const targetRoute = computed(() => {
-  if (!props.survey?.is_member_active) {
+  if (!props.survey?.is_member_active && !isPollMode.value) {
+    return `/survei/${props.survey.slug}`
+  }
+  if (props.survey?.is_closed && props.survey?.member_status !== 'selesai') {
     return `/survei/${props.survey.slug}`
   }
   if (props.survey?.member_status === 'selesai') {
@@ -83,17 +114,28 @@ const targetRoute = computed(() => {
       <div class="flex-1 min-w-0 space-y-2">
         <!-- Baris Status & Topik -->
         <div class="flex flex-wrap items-center justify-between gap-1.5">
-          <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200">
-            {{ topicLabel }}
-          </span>
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200">
+              {{ topicLabel }}
+            </span>
+            <span v-if="regionLabel" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] sm:text-xs font-medium bg-neutral-50 text-neutral-600 border border-neutral-200">
+              {{ regionLabel }}
+            </span>
+          </div>
 
-          <template v-if="survey.is_member_active">
+          <template v-if="isPollMode || survey.is_member_active">
             <span
               v-if="survey.member_status === 'selesai'"
               class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold bg-emerald-600 text-white"
             >
               <IconCircleCheck class="w-3 h-3" />
               Selesai
+            </span>
+            <span
+              v-else-if="survey.is_closed"
+              class="inline-flex items-center px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold bg-neutral-600 text-white"
+            >
+              Ditutup
             </span>
             <span
               v-else-if="survey.member_status === 'draft'"
@@ -121,8 +163,8 @@ const targetRoute = computed(() => {
           {{ survey.editorial_intro || survey.summary }}
         </p>
 
-        <!-- Info Riset (hanya untuk laporan non-partisipatif / kompatibilitas) -->
-        <div v-if="!survey.is_member_active && survey.headline_stat_value" class="pt-1.5 flex items-center justify-between text-[11px] sm:text-xs text-neutral-500 border-t border-neutral-100">
+        <!-- Info Riset (hanya untuk arsip hasil riset non-polling) -->
+        <div v-if="!isPollMode && survey.headline_stat_value" class="pt-1.5 flex items-center justify-between text-[11px] sm:text-xs text-neutral-500 border-t border-neutral-100">
           <span class="flex items-center gap-1 truncate">
             <IconBuilding class="w-3.5 h-3.5 text-neutral-400 shrink-0" />
             {{ survey.institution || 'ISF Riset' }}
@@ -160,8 +202,9 @@ const targetRoute = computed(() => {
               : 'bg-isf-red text-white hover:bg-red-700'
         ]"
       >
-        <span v-if="!survey.is_member_active">Lihat Survei</span>
-        <span v-else-if="survey.member_status === 'selesai'">Lihat Hasil</span>
+        <span v-if="!isPollMode && !survey.is_member_active">Lihat Survei</span>
+        <span v-else-if="survey.member_status === 'selesai'">{{ survey.can_view_results === false ? 'Status Pengisian' : 'Lihat Hasil' }}</span>
+        <span v-else-if="survey.is_closed">Survei Ditutup</span>
         <span v-else-if="survey.member_status === 'draft'">Lanjutkan</span>
         <span v-else>Isi Survei</span>
         <IconArrowRight class="w-3.5 h-3.5" />

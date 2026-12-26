@@ -40,9 +40,16 @@ function select(opt) {
         {{ number }}
       </span>
       <div class="flex-1 min-w-0">
+        <div class="mb-1.5 flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center rounded bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 px-2 py-0.5 font-ui text-[11px] font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-200">
+            Pilihan Ganda (Pilih Satu)
+          </span>
+          <span v-if="question.required" class="text-[11px] font-ui font-bold text-isf-red">
+            Wajib Diisi *
+          </span>
+        </div>
         <h3 class="font-heading text-lg font-bold text-neutral-900 dark:text-neutral-100 leading-snug">
           {{ question.question }}
-          <span v-if="question.required" class="text-isf-red ml-1" title="Pertanyaan Wajib">*</span>
         </h3>
 
         <!-- Konteks / Intro Editorial ISF -->

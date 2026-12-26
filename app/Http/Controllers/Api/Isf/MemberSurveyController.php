@@ -66,6 +66,14 @@ class MemberSurveyController extends Controller
                 'region' => $survey->region,
                 'survey_period' => $survey->survey_period,
                 'estimated_minutes' => $survey->estimated_minutes ?: 5,
+                'mode_survei' => $survey->mode_survei ?: 'member_poll',
+                'result_visibility' => $survey->result_visibility ?: 'hidden_until_closed',
+                'is_closed' => (bool) $survey->is_closed,
+                'can_view_results' => $survey->canViewResults(),
+                'topic_label' => $survey->topicShortLabel(),
+                'region_label' => $survey->regionLabel(),
+                'channel_key' => $survey->channelKey(),
+                'channel_label' => $survey->channelLabel(),
                 'editorial_intro' => $survey->editorial_intro,
                 'total_questions' => $totalQuestions,
                 'answered_count' => $answeredCount,
@@ -185,11 +193,19 @@ class MemberSurveyController extends Controller
                 'region' => $survey->region,
                 'survey_period' => $survey->survey_period,
                 'estimated_minutes' => $survey->estimated_minutes ?: 5,
+                'mode_survei' => $survey->mode_survei ?: 'member_poll',
+                'result_visibility' => $survey->result_visibility ?: 'hidden_until_closed',
+                'is_closed' => (bool) $survey->is_closed,
+                'can_view_results' => $survey->canViewResults(),
+                'topic_label' => $survey->topicShortLabel(),
+                'region_label' => $survey->regionLabel(),
+                'channel_key' => $survey->channelKey(),
+                'channel_label' => $survey->channelLabel(),
                 'editorial_intro' => $survey->editorial_intro,
                 'sample_size' => $survey->sample_size,
                 'pdf_path' => $survey->pdf_path,
                 'pdf_size' => $survey->pdf_size,
-                'chart_data' => $survey->chart_data,
+                'chart_data' => $survey->canViewResults() ? $survey->chart_data : ['segments' => []],
                 'questions' => $questions,
                 'is_isf' => (bool) $survey->is_isf,
             ],
@@ -219,6 +235,12 @@ class MemberSurveyController extends Controller
         $user = $request->user();
         if (!$user) {
             return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        if ($survey->is_closed) {
+            return response()->json([
+                'message' => 'Periode pengisian survei ini telah ditutup oleh redaksi.',
+            ], 422);
         }
 
         $validated = $request->validated();
@@ -275,6 +297,12 @@ class MemberSurveyController extends Controller
         $user = $request->user();
         if (!$user) {
             return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        if ($survey->is_closed) {
+            return response()->json([
+                'message' => 'Periode pengisian survei ini telah ditutup oleh redaksi.',
+            ], 422);
         }
 
         $validated = $request->validated();
@@ -398,6 +426,10 @@ class MemberSurveyController extends Controller
                 'headline_stat_label' => $survey->headline_stat_label,
                 'summary' => $survey->summary,
                 'expert_analysis' => $survey->expert_analysis,
+                'mode_survei' => $survey->mode_survei ?: 'member_poll',
+                'result_visibility' => $survey->result_visibility ?: 'hidden_until_closed',
+                'is_closed' => (bool) $survey->is_closed,
+                'can_view_results' => $survey->canViewResults(),
                 'chart_data' => $survey->resolvedChartData(),
                 'sample_size' => $survey->sample_size,
             ],

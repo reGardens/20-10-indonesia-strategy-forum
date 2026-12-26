@@ -183,7 +183,7 @@ class IsfSeoService
         }
 
         try {
-            foreach (Article::query()->terbit()->orderByDesc('updated_at')->get(['slug', 'category', 'updated_at']) as $article) {
+            foreach (Article::query()->terbit()->visiblePublic()->orderByDesc('updated_at')->get(['slug', 'category', 'updated_at']) as $article) {
                 $detailPath = $article->detailPath();
                 if ($detailPath === '/beranda') {
                     continue;
@@ -304,7 +304,7 @@ class IsfSeoService
     private function applyArticleMetadata(array $meta, string $slug): array
     {
         try {
-            $article = Article::query()->terbit()->where('slug', $slug)->first();
+            $article = Article::query()->terbit()->visiblePublic()->where('slug', $slug)->first();
         } catch (\Throwable) {
             return $meta;
         }

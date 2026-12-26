@@ -57,16 +57,17 @@ function isSelected(opt) {
         {{ number }}
       </span>
       <div class="flex-1 min-w-0">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="font-heading text-lg font-bold text-neutral-900 dark:text-neutral-100 leading-snug">
-            {{ question.question }}
-            <span v-if="question.required" class="text-isf-red ml-1" title="Pertanyaan Wajib">*</span>
-          </h3>
+        <div class="mb-1.5 flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center rounded bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 px-2 py-0.5 font-ui text-[11px] font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-200">
+            Pilihan Majemuk (Boleh Lebih dari Satu)
+          </span>
+          <span v-if="question.required" class="text-[11px] font-ui font-bold text-isf-red">
+            Wajib Diisi *
+          </span>
         </div>
-
-        <p class="font-ui text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-          *Pilihan berganda (boleh memilih lebih dari satu opsi)
-        </p>
+        <h3 class="font-heading text-lg font-bold text-neutral-900 dark:text-neutral-100 leading-snug">
+          {{ question.question }}
+        </h3>
 
         <!-- Konteks / Intro Editorial ISF -->
  <div v-if="question.context"class="mt-2.5 border-l-3 border-isf-red bg-neutral-50 dark:bg-neutral-800/60 p-3.5 text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed font-body">
@@ -117,10 +118,6 @@ function isSelected(opt) {
         >
           Dipilih
         </span>
-      </div>
-
-      <div class="flex items-center justify-between pt-2 text-xs font-ui text-neutral-500 dark:text-neutral-400 px-1">
-        <span>Total terpilih: <strong class="text-neutral-900 dark:text-neutral-200 font-semibold">{{ selectedList.length }}</strong> opsi</span>
       </div>
 
       <!-- Pesan Error Validasi -->

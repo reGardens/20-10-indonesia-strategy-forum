@@ -165,7 +165,9 @@ class IsfFooterSettingTest extends TestCase
             'privacy-policy',
             'pedoman-media-siber',
             'cookie-policy',
+            'kebijakan-cookie',
             'contact-us',
+            'hak-cipta',
         ] as $section) {
             $this->actingAs($admin)
                 ->get(route('cms.isf.footer.index', ['section' => $section]))
@@ -216,10 +218,41 @@ class IsfFooterSettingTest extends TestCase
             '/policy-brief',
             '/syarat-ketentuan',
             '/privacy-policy',
+            '/kebijakan-privasi',
             '/pedoman-media-siber',
             '/cookie-policy',
+            '/kebijakan-cookie',
         ] as $publicRoute) {
             $this->get($publicRoute)->assertOk();
         }
+    }
+
+    public function test_footer_default_and_legacy_legal_links_are_localized_to_indonesian(): void
+    {
+        Setting::put('footer', [
+            'legal_links' => [
+                ['label' => 'Syarat & Ketentuan', 'url' => '/syarat-ketentuan', 'is_external' => false],
+                ['label' => 'Privacy Policy', 'url' => '/privacy-policy', 'is_external' => false],
+                ['label' => 'Pedoman Media Siber', 'url' => '/pedoman-media-siber', 'is_external' => false],
+                ['label' => 'Cookie Policy', 'url' => '/cookie-policy', 'is_external' => false],
+            ],
+        ]);
+
+        $public = $this->getJson(route('api.isf.footer'))->assertOk()->json('data');
+        $labels = array_column($public['legal_links'], 'label');
+        $urls = array_column($public['legal_links'], 'url');
+
+        $this->assertSame([
+            'Syarat & Ketentuan',
+            'Kebijakan Privasi',
+            'Kebijakan Cookie',
+            'Pedoman Pemberitaan Media Siber',
+        ], $labels);
+        $this->assertSame([
+            '/syarat-ketentuan',
+            '/kebijakan-privasi',
+            '/kebijakan-cookie',
+            '/pedoman-media-siber',
+        ], $urls);
     }
 }

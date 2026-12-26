@@ -43,6 +43,7 @@ import {
 } from "@/Components/Isf";
 import Pagination from "@/Components/UI/Pagination.vue";
 import DatePicker from "@/Components/UI/DatePicker.vue";
+import ChannelSurveyStrip from "@/Components/Isf/Survey/ChannelSurveyStrip.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
 import { tokohFocalPosition } from "@/Utils/tokohFocal";
@@ -1130,6 +1131,13 @@ watch(
                     </router-link>
                 </div>
             </section>
+
+            <ChannelSurveyStrip
+                v-if="isContentVisible('halaman_survei') && (data?.surveiTerkait || []).length > 0"
+                :surveys="data?.surveiTerkait || []"
+                channel-title="Politik"
+                :section-pad="sectionPad"
+            />
         </main>
     </div>
 </template>

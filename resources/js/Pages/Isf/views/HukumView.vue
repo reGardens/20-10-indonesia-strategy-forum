@@ -35,6 +35,8 @@ import {
 } from '@/Components/Isf'
 import Pagination from '@/Components/UI/Pagination.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
+import ChannelSurveyStrip from '@/Components/Isf/Survey/ChannelSurveyStrip.vue'
+import RubrikSearchDateBar from '@/Components/Isf/RubrikSearchDateBar.vue'
 import { formatDate } from '@/Utils/formatters'
 import { getSyncedRubrikTitle, getSyncedRubrikDescription, getSyncedSubkategoriName } from '@/Utils/isfNavigationTitle'
 import { getHukum } from '@/api/services/isfPublicService'
@@ -56,10 +58,16 @@ const currentSubkategori = computed(() => {
 })
 
 const currentPage = ref(1)
+const searchQuery = ref(String(route.query.q || ''))
+const selectedDate = ref(String(route.query.date || ''))
+let searchDebounce = null
 
 // Fetch data rubrik hukum
 const { data, status, load } = useIsfContent(() => {
-  return getHukum(currentSubkategori.value, currentPage.value, 12)
+  return getHukum(currentSubkategori.value, currentPage.value, 12, {
+    q: searchQuery.value || null,
+    date: selectedDate.value || null,
+  })
 })
 
 // NOTE PENTING (ANTI-BUG REGRESI HEADER KATEGORI): JANGAN PERNAH HARDCODE FALLBACK JUDUL/BREADCRUMB KATEGORI SAAT LOADING.
@@ -112,12 +120,57 @@ const basePath = computed(() => {
   return firstSeg ? `/${firstSeg}` : rubrik.value?.to || '/hukum'
 })
 
+function onSearchQueryChange(val) {
+  searchQuery.value = val
+  clearTimeout(searchDebounce)
+  searchDebounce = setTimeout(() => {
+    currentPage.value = 1
+    const query = { ...route.query }
+    delete query.page
+    if (val) {
+      query.q = val
+    } else {
+      delete query.q
+    }
+    router.push({ query })
+    load()
+  }, 350)
+}
+
+function onSelectedDateChange(val) {
+  selectedDate.value = val || ''
+  currentPage.value = 1
+  const query = { ...route.query }
+  delete query.page
+  if (selectedDate.value) {
+    query.date = selectedDate.value
+  } else {
+    delete query.date
+  }
+  router.push({ query })
+  load()
+}
+
+function resetSearchFilters() {
+  searchQuery.value = ''
+  selectedDate.value = ''
+  currentPage.value = 1
+  const query = { ...route.query }
+  delete query.q
+  delete query.date
+  delete query.page
+  router.push({ query })
+  load()
+}
+
 function navigateSubkategori(slug) {
   currentPage.value = 1
+  const query = { ...route.query }
+  delete query.page
   if (!slug) {
-    router.push({ path: basePath.value })
+    router.push({ path: basePath.value, query })
   } else {
-    router.push({ path: `${basePath.value}/${slug}` })
+    router.push({ path: `${basePath.value}/${slug}`, query })
   }
 }
 
@@ -240,8 +293,19 @@ watch(
       </div>
     </header>
 
+    <!-- ═══ FILTER PENCARIAN & TANGGAL ═════════════════════ -->
+    <RubrikSearchDateBar
+      v-if="currentSubkategori !== 'glosarium'"
+      :search-query="searchQuery"
+      :selected-date="selectedDate"
+      placeholder="Cari artikel hukum..."
+      @update:search-query="onSearchQueryChange"
+      @update:selected-date="onSelectedDateChange"
+      @reset="resetSearchFilters"
+    />
+
     <!-- ═══ 2. SKELETON LOADER (Presisi mencerminkan isi konten di Desktop & Mobile) ═══ -->
-    <main v-if="status === 'loading' && !data" class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12 animate-pulse" aria-busy="true" aria-label="Memuat konten rubrik Hukum">
+    <main v-if="status === 'loading' && !data" class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse" aria-busy="true" aria-label="Memuat konten rubrik Hukum">
       <!-- Section 1 Skeleton: List Mobile / Grid 4 Kolom Desktop -->
       <div class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden">
         <SectionHeadingSkeleton title-width="w-40 sm:w-52" eyebrow-width="w-24 sm:w-32" :class="sectionPad" />
@@ -319,7 +383,7 @@ watch(
     </div>
 
     <!-- ═══ 3. LOADED CONTENT VIEW ═════════════════════════════════════════ -->
-    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12">
+    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12">
       <!-- ═══ SECTION 1: SOROTAN HUKUM (GRID 12 CARDS 4x3 + PAGINATION) ═════════════════════ -->
       <section
         v-if="isContentVisible('hukum_artikel') && currentSubkategori !== 'glosarium'"
@@ -494,6 +558,13 @@ watch(
           />
         </div>
       </section>
+
+      <ChannelSurveyStrip
+        v-if="isContentVisible('halaman_survei') && (data?.surveiTerkait || []).length > 0"
+        :surveys="data?.surveiTerkait || []"
+        channel-title="Hukum"
+        :section-pad="sectionPad"
+      />
     </main>
   </div>
 </template>

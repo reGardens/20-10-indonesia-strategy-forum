@@ -64,14 +64,38 @@ const demographics = ref({
     domicile: "",
     profession: "",
 });
+const currentStep = ref(1);
 const isCompleted = ref(false);
 const isSaving = ref(false);
 const isSubmitting = ref(false);
+const draftSavedExiting = ref(false);
 const lastSavedAt = ref("");
 const submitError = ref("");
 const validationErrors = ref({});
 
-const questions = computed(() => survey.value?.questions || []);
+const isPollMode = computed(() => {
+    if (!survey.value) return false;
+    if (survey.value.mode_survei === "research_archive") return false;
+    if (survey.value.mode_survei === "member_poll") return true;
+    return Boolean(survey.value.is_member_active);
+});
+
+const canViewResults = computed(() => {
+    if (!survey.value) return false;
+    if (!isPollMode.value) return true;
+    if (survey.value.can_view_results === false) return false;
+    return survey.value.result_visibility === "visible" || Boolean(data.value?.can_view_results);
+});
+
+const questions = computed(() =>
+    (survey.value?.questions || []).map((q) => ({
+        ...q,
+        question: q.question || q.text || "",
+        context: q.context || q.intro || "",
+        scale_min_label: q.scale_min_label || q.min_label || "Sangat Tidak Setuju",
+        scale_max_label: q.scale_max_label || q.max_label || "Sangat Setuju",
+    })),
+);
 const totalQuestions = computed(() => questions.value.length);
 
 const progressPercentage = computed(() => {
@@ -103,33 +127,66 @@ const progressPercentage = computed(() => {
     );
 });
 
+function getDraftStorageKey() {
+    return survey.value?.id ? `isf_survey_draft_${survey.value.id}` : null;
+}
+
 function saveToLocalStorage() {
-    if (typeof localStorage === "undefined" || !survey.value?.id) return;
+    const key = getDraftStorageKey();
+    if (typeof localStorage === "undefined" || !key || isCompleted.value) return;
     try {
         localStorage.setItem(
-            `isf_survey_draft_${survey.value.id}`,
+            key,
             JSON.stringify({
                 answers: answers.value,
                 demographics: demographics.value,
+                current_step: currentStep.value,
+                updatedAt: Date.now(),
             }),
         );
     } catch {}
 }
 
-function loadFromLocalStorage() {
-    if (typeof localStorage === "undefined" || !survey.value?.id) return;
+function readFromLocalStorage() {
+    const key = getDraftStorageKey();
+    if (typeof localStorage === "undefined" || !key) return null;
     try {
-        const raw = localStorage.getItem(`isf_survey_draft_${survey.value.id}`);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed.answers && Object.keys(answers.value).length === 0) {
-                answers.value = parsed.answers;
-            }
-            if (parsed.demographics && !demographics.value.age) {
-                demographics.value = parsed.demographics;
-            }
-        }
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+function clearLocalStorage() {
+    const key = getDraftStorageKey();
+    if (typeof localStorage === "undefined" || !key) return;
+    try {
+        localStorage.removeItem(key);
     } catch {}
+}
+
+function loadFromLocalStorage() {
+    const parsed = readFromLocalStorage();
+    if (!parsed) return;
+    if (parsed.answers && typeof parsed.answers === "object") {
+        answers.value = { ...answers.value, ...parsed.answers };
+    }
+    if (parsed.demographics && typeof parsed.demographics === "object") {
+        demographics.value = {
+            age: parsed.demographics.age || demographics.value.age || "",
+            domicile: parsed.demographics.domicile || demographics.value.domicile || "",
+            profession: parsed.demographics.profession || demographics.value.profession || "",
+        };
+    }
+    if (
+        Number(parsed.current_step) === 2 &&
+        demographics.value.age &&
+        demographics.value.domicile &&
+        demographics.value.profession
+    ) {
+        currentStep.value = 2;
+    }
 }
 
 let autoSaveTimeout = null;
@@ -139,16 +196,16 @@ function triggerAutoSave() {
     if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
     autoSaveTimeout = setTimeout(() => {
         saveDraftSilent();
-    }, 1500);
+    }, 800);
 }
 
 watch(
-    () => [answers.value, demographics.value],
+    () => [answers.value, demographics.value, currentStep.value],
     () => {
         if (
             status.value === "success" &&
             !isCompleted.value &&
-            survey.value?.is_member_active
+            isPollMode.value
         ) {
             triggerAutoSave();
         }
@@ -157,12 +214,13 @@ watch(
 );
 
 async function saveDraftSilent() {
-    if (isCompleted.value || !survey.value?.id || !isLoggedIn.value) return;
+    if (isCompleted.value || !survey.value?.id || !isLoggedIn.value || survey.value?.is_closed) return;
     isSaving.value = true;
     try {
         await saveSurveiDraft(survey.value.id, {
             answers: answers.value,
             demographics: demographics.value,
+            current_step: currentStep.value,
         });
         lastSavedAt.value = new Date().toLocaleTimeString("id-ID", {
             hour: "2-digit",
@@ -174,25 +232,62 @@ async function saveDraftSilent() {
     }
 }
 
-async function saveDraftManual() {
-    if (isCompleted.value || !survey.value?.id || !isLoggedIn.value) return;
+async function saveDraftAndExit() {
+    if (isCompleted.value || !survey.value?.id || !isLoggedIn.value || survey.value?.is_closed) return;
     isSaving.value = true;
     submitError.value = "";
+    saveToLocalStorage();
     try {
         await saveSurveiDraft(survey.value.id, {
             answers: answers.value,
             demographics: demographics.value,
+            current_step: currentStep.value,
         });
         lastSavedAt.value = new Date().toLocaleTimeString("id-ID", {
             hour: "2-digit",
             minute: "2-digit",
         });
-        saveToLocalStorage();
+        draftSavedExiting.value = true;
+        setTimeout(() => {
+            router.push("/survei");
+        }, 500);
     } catch (err) {
         submitError.value =
             err.response?.data?.message || "Gagal menyimpan draft.";
     } finally {
         isSaving.value = false;
+    }
+}
+
+function validateDemographicsStep() {
+    const errs = {};
+    if (!demographics.value.age) {
+        errs["demographics.age"] = "Silakan pilih usia Anda.";
+    }
+    if (!demographics.value.domicile) {
+        errs["demographics.domicile"] = "Silakan pilih domisili Anda.";
+    }
+    if (!demographics.value.profession) {
+        errs["demographics.profession"] = "Silakan pilih pekerjaan Anda.";
+    }
+    validationErrors.value = errs;
+    return Object.keys(errs).length === 0;
+}
+
+function goToQuestionsStep() {
+    submitError.value = "";
+    if (!validateDemographicsStep()) {
+        submitError.value =
+            "Mohon lengkapi Data Diri Singkat sebelum melanjutkan ke pertanyaan.";
+        if (typeof window !== "undefined") {
+            window.scrollTo({ top: 240, behavior: "smooth" });
+        }
+        return;
+    }
+    currentStep.value = 2;
+    saveDraftSilent();
+    if (typeof window !== "undefined") {
+        window.scrollTo({ top: 240, behavior: "smooth" });
     }
 }
 
@@ -279,16 +374,35 @@ watch(
     (val) => {
         if (val) {
             isCompleted.value = Boolean(val.is_completed);
-            if (val.user_response) {
-                answers.value = { ...(val.user_response.answers || {}) };
-                demographics.value = {
-                    age: val.user_response.demographics?.age || "",
-                    domicile: val.user_response.demographics?.domicile || "",
-                    profession:
-                        val.user_response.demographics?.profession || "",
-                };
+            if (isCompleted.value) {
+                clearLocalStorage();
+            }
+            const serverResp = val.user_response;
+            const localDraft = !isCompleted.value ? readFromLocalStorage() : null;
+
+            const mergedAnswers = {
+                ...(serverResp?.answers || {}),
+                ...(localDraft?.answers || {}),
+            };
+            const mergedDemographics = {
+                age: localDraft?.demographics?.age || serverResp?.demographics?.age || "",
+                domicile: localDraft?.demographics?.domicile || serverResp?.demographics?.domicile || "",
+                profession: localDraft?.demographics?.profession || serverResp?.demographics?.profession || "",
+            };
+
+            answers.value = mergedAnswers;
+            demographics.value = mergedDemographics;
+
+            const desiredStep = Number(localDraft?.current_step || serverResp?.current_step || 1);
+            if (
+                desiredStep === 2 &&
+                mergedDemographics.age &&
+                mergedDemographics.domicile &&
+                mergedDemographics.profession
+            ) {
+                currentStep.value = 2;
             } else {
-                loadFromLocalStorage();
+                currentStep.value = 1;
             }
         }
     },
@@ -296,6 +410,7 @@ watch(
 );
 
 const topicLabel = computed(() => {
+    if (survey.value?.topic_label) return survey.value.topic_label;
     const map = {
         politik: "Politik",
         ekonomi: "Ekonomi",
@@ -305,6 +420,20 @@ const topicLabel = computed(() => {
     return (
         map[survey.value?.topic?.toLowerCase()] || survey.value?.topic || "Umum"
     );
+});
+
+const regionLabel = computed(() => {
+    if (survey.value?.region_label) return survey.value.region_label;
+    const map = {
+        nasional: "Nasional",
+        jawa: "Pulau Jawa",
+        sumatera: "Sumatera",
+        kalimantan: "Kalimantan",
+        sulawesi: "Sulawesi",
+        bali_nusra: "Bali & Nusa Tenggara",
+        maluku_papua: "Maluku & Papua",
+    };
+    return map[survey.value?.region?.toLowerCase()] || survey.value?.region || "Nasional";
 });
 
 const isExternalPdf = computed(() => {
@@ -409,6 +538,17 @@ watch(
                             {{ topicLabel }}
                         </span>
                         <span
+                            class="inline-flex items-center px-2 py-0.5 text-[10px] font-medium bg-white/10 text-neutral-200"
+                        >
+                            {{ regionLabel }}
+                        </span>
+                        <span
+                            v-if="isPollMode"
+                            class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30"
+                        >
+                            Jajak Pendapat Anggota ISF (Non-Representatif)
+                        </span>
+                        <span
                             class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium bg-white/10 text-neutral-200"
                         >
                             <IconClock class="w-3 h-3" />
@@ -459,21 +599,11 @@ watch(
             v-else-if="survey"
             class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-8"
         >
-            <!-- 1. JIKA SURVEI PARTISIPATIF AKTIF -->
+            <!-- 1. JIKA SURVEI PARTISIPATIF / POLLING ANGGOTA -->
             <div
-                v-if="survey.is_member_active"
-                class="max-w-3xl mx-auto space-y-6"
+                v-if="isPollMode"
+                class="w-full space-y-6"
             >
-                <!-- Tombol Kembali -->
-                <div>
-                    <RouterLink
-                        to="/survei"
-                        class="inline-flex items-center gap-1.5 text-sm font-semibold text-neutral-600 hover:text-isf-red transition-colors"
-                    >
-                        <IconArrowLeft class="w-4 h-4" />
-                        <span>Kembali ke Daftar Survei</span>
-                    </RouterLink>
-                </div>
 
                 <!-- A. AUTH GUARD: JIKA BELUM LOGIN -->
                 <div
@@ -515,7 +645,7 @@ watch(
                     </div>
                 </div>
 
-                <!-- B. HALAMAN TERIMA KASIH & HASIL SEMENTARA (JIKA SUDAH SELESAI) -->
+                <!-- B. HALAMAN TERIMA KASIH (JIKA SUDAH SELESAI) -->
                 <div v-else-if="isCompleted" class="space-y-6">
                     <div
                         class="border border-neutral-300 bg-white p-8 text-center shadow-xs space-y-4"
@@ -537,7 +667,7 @@ watch(
                             <strong>"{{ survey.title }}"</strong> sudah kami
                             terima dan simpan.
                         </p>
-                        <div class="pt-2">
+                        <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
                             <RouterLink
                                 to="/survei"
                                 class="inline-flex items-center gap-2 px-6 py-2.5 rounded-md bg-isf-red hover:bg-red-700 text-white font-bold text-sm transition-colors"
@@ -545,12 +675,32 @@ watch(
                                 <IconArrowLeft class="w-4 h-4" />
                                 <span>Kembali ke Daftar Survei</span>
                             </RouterLink>
+                            <RouterLink
+                                v-if="!canViewResults"
+                                to="/opini-publik"
+                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 font-semibold text-sm transition-colors"
+                            >
+                                <span>Kunjungi Kanal Opini Publik</span>
+                            </RouterLink>
                         </div>
                     </div>
 
-                    <!-- Hasil Sementara (Reward Member) -->
+                    <!-- Notice Visibilitas Opsi A: Hasil Disembunyikan Sampai Ditutup -->
                     <div
-                        v-if="
+                        v-if="!canViewResults"
+                        class="border border-neutral-300 bg-neutral-50 p-6 shadow-xs text-center space-y-2"
+                    >
+                        <h3 class="font-headline text-base sm:text-lg font-bold text-neutral-900">
+                            Hasil Sementara Disembunyikan Hingga Survei Ditutup
+                        </h3>
+                        <p class="text-xs sm:text-sm text-neutral-600 max-w-xl mx-auto leading-relaxed">
+                            Rekapitulasi hasil jajak pendapat anggota disembunyikan selama periode survei berlangsung. Setelah survei ditutup oleh admin, hasil diolah redaksi menjadi artikel dan infografis analisis di kanal <strong>Opini Publik</strong>.
+                        </p>
+                    </div>
+
+                    <!-- Hasil Sementara (Hanya tampil jika result_visibility === 'visible' / mode arsip) -->
+                    <div
+                        v-else-if="
                             survey.chart_data?.segments?.length > 0 ||
                             survey.headline_stat_value
                         "
@@ -595,9 +745,9 @@ watch(
                         />
                     </div>
 
-                    <!-- Dokumen Laporan PDF (otomatis menyertakan grafik ECharts & analisis) -->
+                    <!-- Dokumen Laporan PDF (hanya jika hasil tampil) -->
                     <div
-                        v-if="canDownloadPdf"
+                        v-if="canViewResults && canDownloadPdf"
                         class="border border-neutral-300 bg-white p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                         <div class="flex items-center gap-3">
@@ -623,116 +773,218 @@ watch(
                     </div>
                 </div>
 
-                <!-- C. FORMULIR PENGISIAN SURVEI -->
-                <div v-else class="space-y-6">
-                    <SurveyProgressBar
-                        :estimated-minutes="survey.estimated_minutes || 5"
-                        :progress="progressPercentage"
-                        :is-saving="isSaving"
-                        :last-saved-at="lastSavedAt"
-                        :current-step="1"
-                        :total-steps="2"
-                    />
-
-                    <!-- Pengantar / Intro Singkat -->
-                    <div
-                        v-if="survey.editorial_intro"
-                        class="border-l-4 border-isf-red bg-[#FBF9F4] p-5 border border-neutral-200"
-                    >
-                        <p
-                            class="text-xs font-bold uppercase tracking-wider text-isf-red mb-1"
+                <!-- B2. JIKA SURVEI SUDAH DITUTUP & USER BELUM MENGISI -->
+                <div
+                    v-else-if="survey.is_closed"
+                    class="border border-neutral-300 bg-white p-8 text-center shadow-xs space-y-4"
+                >
+                    <h2 class="font-headline text-2xl font-bold text-neutral-900">
+                        Jajak Pendapat Telah Ditutup
+                    </h2>
+                    <p class="text-sm sm:text-base text-neutral-600 max-w-lg mx-auto leading-relaxed">
+                        Periode pengisian survei <strong>"{{ survey.title }}"</strong> telah berakhir. Hasil jajak pendapat sedang diolah tim redaksi menjadi artikel/infografis di kanal <strong>Opini Publik</strong>.
+                    </p>
+                    <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+                        <RouterLink
+                            to="/survei"
+                            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 font-semibold text-sm transition-colors"
                         >
-                            Pengantar
-                        </p>
-                        <p
-                            class="text-sm sm:text-base text-neutral-800 leading-relaxed"
+                            <IconArrowLeft class="w-4 h-4" />
+                            <span>Daftar Survei</span>
+                        </RouterLink>
+                        <RouterLink
+                            to="/opini-publik"
+                            class="inline-flex items-center gap-2 px-6 py-2.5 rounded-md bg-isf-red hover:bg-red-700 text-white font-bold text-sm transition-colors"
                         >
-                            {{ survey.editorial_intro }}
-                        </p>
-                    </div>
-
-                    <!-- Pesan Error Validasi -->
-                    <div
-                        v-if="submitError"
-                        class="border border-red-300 bg-red-50 p-4 text-red-900 flex items-start gap-3"
-                    >
-                        <IconAlertCircle
-                            class="h-5 w-5 shrink-0 text-isf-red mt-0.5"
-                        />
-                        <p class="text-sm font-semibold">{{ submitError }}</p>
-                    </div>
-
-                    <!-- Daftar Pertanyaan -->
-                    <div v-if="questions.length > 0" class="space-y-5">
-                        <template v-for="(q, idx) in questions" :key="q.id">
-                            <SurveyQuestionScale
-                                v-if="q.type === 'scale'"
-                                :question="q"
-                                :number="idx + 1"
-                                :error="validationErrors[q.id]"
-                                v-model="answers[q.id]"
-                            />
-                            <SurveyQuestionRadio
-                                v-else-if="q.type === 'radio'"
-                                :question="q"
-                                :number="idx + 1"
-                                :error="validationErrors[q.id]"
-                                v-model="answers[q.id]"
-                            />
-                            <SurveyQuestionCheckbox
-                                v-else-if="q.type === 'checkbox'"
-                                :question="q"
-                                :number="idx + 1"
-                                :error="validationErrors[q.id]"
-                                v-model="answers[q.id]"
-                            />
-                            <SurveyQuestionText
-                                v-else
-                                :question="q"
-                                :number="idx + 1"
-                                :error="validationErrors[q.id]"
-                                v-model="answers[q.id]"
-                            />
-                        </template>
-                    </div>
-
-                    <!-- Data Diri / Demografi -->
-                    <SurveyDemographicsForm
-                        v-model="demographics"
-                        :errors="validationErrors"
-                    />
-
-                    <!-- Tombol Simpan Draft & Kirim Jawaban -->
-                    <div
-                        class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-neutral-200"
-                    >
-                        <button
-                            type="button"
-                            @click="saveDraftManual"
-                            :disabled="isSaving || isSubmitting"
-                            class="inline-flex items-center justify-center gap-2 border border-neutral-300 bg-white px-5 py-3 text-sm font-semibold text-neutral-800 hover:bg-neutral-50 transition-colors disabled:opacity-50 cursor-pointer"
-                        >
-                            <IconDeviceFloppy
-                                class="h-4 w-4 text-neutral-500"
-                            />
-                            <span>{{
-                                isSaving ? "Menyimpan..." : "Simpan Draft"
-                            }}</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            @click="handleSubmit"
-                            :disabled="isSubmitting || isSaving"
-                            class="inline-flex items-center justify-center gap-2 rounded-md bg-isf-red px-8 py-3 text-sm font-bold text-white shadow-sm hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer"
-                        >
-                            <IconSend class="h-4 w-4" />
-                            <span>{{
-                                isSubmitting ? "Mengirim..." : "Kirim Jawaban"
-                            }}</span>
-                        </button>
+                            <span>Lihat Kanal Opini Publik</span>
+                            <IconArrowRight class="w-4 h-4" />
+                        </RouterLink>
                     </div>
                 </div>
+
+                <!-- C. FORMULIR PENGISIAN SURVEI (2 LANGKAH, TERSTRUKTUR STANDAR RUBRIK ISF) -->
+                <section v-else class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs">
+                    <div class="border-b border-neutral-200 px-4 py-3 sm:px-6 sm:py-4">
+                        <SectionHeading
+                            :title="currentStep === 1 ? 'Langkah 1: Data Diri Singkat' : 'Langkah 2: Pertanyaan Survei'"
+                            size="lg"
+                        >
+                            <template #eyebrow>
+                                <span>Jajak Pendapat Anggota ISF (Non-Representatif)</span>
+                            </template>
+                        </SectionHeading>
+                    </div>
+
+                    <div class="p-4 sm:p-6 space-y-6">
+                        <SurveyProgressBar
+                            :estimated-minutes="survey.estimated_minutes || 5"
+                            :progress="progressPercentage"
+                            :is-saving="isSaving"
+                            :last-saved-at="lastSavedAt"
+                            :current-step="currentStep"
+                            :total-steps="2"
+                        />
+
+                        <!-- Pengantar / Intro Singkat -->
+                        <div
+                            v-if="survey.editorial_intro"
+                            class="border-l-4 border-isf-red bg-[#FBF9F4] p-4 sm:p-5 border border-neutral-200"
+                        >
+                            <p
+                                class="text-xs font-bold uppercase tracking-wider text-isf-red mb-1"
+                            >
+                                Pengantar
+                            </p>
+                            <p
+                                class="text-sm sm:text-base text-neutral-800 leading-relaxed"
+                            >
+                                {{ survey.editorial_intro }}
+                            </p>
+                        </div>
+
+                        <!-- Pesan Error Validasi -->
+                        <div
+                            v-if="submitError"
+                            class="border border-red-300 bg-red-50 p-4 text-red-900 flex items-start gap-3"
+                        >
+                            <IconAlertCircle
+                                class="h-5 w-5 shrink-0 text-isf-red mt-0.5"
+                            />
+                            <p class="text-sm font-semibold">{{ submitError }}</p>
+                        </div>
+
+                        <!-- Langkah 1 dari 2: Data Diri Singkat (Bersifat Rahasia) -->
+                        <template v-if="currentStep === 1">
+                            <SurveyDemographicsForm
+                                v-model="demographics"
+                                :errors="validationErrors"
+                            />
+
+                            <!-- Tombol Langkah 1: Simpan Draft & Keluar + Lanjut ke Pertanyaan -->
+                            <div
+                                class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-neutral-200"
+                            >
+                                <button
+                                    type="button"
+                                    @click="saveDraftAndExit"
+                                    :disabled="isSaving || isSubmitting || draftSavedExiting"
+                                    :class="[
+                                        'inline-flex items-center justify-center gap-2 border px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-70 cursor-pointer',
+                                        draftSavedExiting
+                                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                                            : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50',
+                                    ]"
+                                >
+                                    <IconCircleCheck v-if="draftSavedExiting" class="h-4 w-4 text-white" />
+                                    <IconDeviceFloppy v-else class="h-4 w-4 text-neutral-500" />
+                                    <span>{{
+                                        draftSavedExiting
+                                            ? "Draft Disimpan & Keluar"
+                                            : isSaving
+                                              ? "Menyimpan..."
+                                              : "Simpan Draft & Keluar"
+                                    }}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    @click="goToQuestionsStep"
+                                    :disabled="isSaving || draftSavedExiting"
+                                    class="inline-flex items-center justify-center gap-2 rounded-md bg-isf-red px-8 py-3 text-sm font-bold text-white shadow-sm hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer"
+                                >
+                                    <span>Lanjut ke Pertanyaan</span>
+                                    <IconArrowRight class="h-4 w-4" />
+                                </button>
+                            </div>
+                        </template>
+
+                        <!-- Langkah 2 dari 2: Daftar Pertanyaan -->
+                        <template v-else>
+                            <div v-if="questions.length > 0" class="space-y-5">
+                                <template v-for="(q, idx) in questions" :key="q.id">
+                                    <SurveyQuestionScale
+                                        v-if="q.type === 'scale'"
+                                        :question="q"
+                                        :number="idx + 1"
+                                        :error="validationErrors[q.id]"
+                                        v-model="answers[q.id]"
+                                    />
+                                    <SurveyQuestionRadio
+                                        v-else-if="q.type === 'radio'"
+                                        :question="q"
+                                        :number="idx + 1"
+                                        :error="validationErrors[q.id]"
+                                        v-model="answers[q.id]"
+                                    />
+                                    <SurveyQuestionCheckbox
+                                        v-else-if="q.type === 'checkbox'"
+                                        :question="q"
+                                        :number="idx + 1"
+                                        :error="validationErrors[q.id]"
+                                        v-model="answers[q.id]"
+                                    />
+                                    <SurveyQuestionText
+                                        v-else
+                                        :question="q"
+                                        :number="idx + 1"
+                                        :error="validationErrors[q.id]"
+                                        v-model="answers[q.id]"
+                                    />
+                                </template>
+                            </div>
+
+                            <!-- Tombol Langkah 2: Data Diri, Simpan Draft & Keluar, Kirim Jawaban -->
+                            <div
+                                class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-neutral-200"
+                            >
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        @click="currentStep = 1"
+                                        :disabled="isSaving || isSubmitting || draftSavedExiting"
+                                        class="inline-flex items-center justify-center gap-1.5 border border-neutral-300 bg-white px-4 py-3 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-50 cursor-pointer"
+                                    >
+                                        <IconArrowLeft class="h-4 w-4" />
+                                        <span>Data Diri</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        @click="saveDraftAndExit"
+                                        :disabled="isSaving || isSubmitting || draftSavedExiting"
+                                        :class="[
+                                            'inline-flex items-center justify-center gap-2 border px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-70 cursor-pointer',
+                                            draftSavedExiting
+                                                ? 'border-emerald-600 bg-emerald-600 text-white'
+                                                : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50',
+                                        ]"
+                                    >
+                                        <IconCircleCheck v-if="draftSavedExiting" class="h-4 w-4 text-white" />
+                                        <IconDeviceFloppy v-else class="h-4 w-4 text-neutral-500" />
+                                        <span>{{
+                                            draftSavedExiting
+                                                ? "Draft Disimpan & Keluar"
+                                                : isSaving
+                                                  ? "Menyimpan..."
+                                                  : "Simpan Draft & Keluar"
+                                        }}</span>
+                                    </button>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    @click="handleSubmit"
+                                    :disabled="isSubmitting || isSaving || draftSavedExiting"
+                                    class="inline-flex items-center justify-center gap-2 rounded-md bg-isf-red px-8 py-3 text-sm font-bold text-white shadow-sm hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer"
+                                >
+                                    <IconSend class="h-4 w-4" />
+                                    <span>{{
+                                        isSubmitting ? "Mengirim..." : "Kirim Jawaban"
+                                    }}</span>
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+                </section>
             </div>
 
             <!-- 2. FALLBACK LAPORAN RISET (Jika bukan kuisioner partisipatif) -->
