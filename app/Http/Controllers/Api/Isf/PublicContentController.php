@@ -205,7 +205,7 @@ class PublicContentController extends Controller
             $chart = $charts->first();
 
             $pekanIniItems = [];
-            if ($tokoh = Tokoh::currentFeatured()) {
+            foreach (Tokoh::currentFeaturedList(2) as $tokoh) {
                 $pekanIniItems[] = (new TokohResource($tokoh))->pekanIniItem();
             }
 

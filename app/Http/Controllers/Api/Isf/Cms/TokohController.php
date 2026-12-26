@@ -6,6 +6,7 @@ use App\Http\Requests\Isf\TokohRequest;
 use App\Models\Isf\Tokoh;
 use App\Services\Isf\ArticleTokohSyncService;
 use App\Services\Isf\IsfCacheService;
+use App\Services\Isf\TokohCsvService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,15 +20,18 @@ class TokohController extends CmsResourceController
 {
     protected string $model = Tokoh::class;
 
-    protected array $listColumns = ['id', 'slug', 'name', 'position', 'role_category', 'role_categories', 'photo_url', 'photo_focal', 'influence_score', 'is_featured', 'is_influential_weekly', 'show_in_politik', 'status', 'updated_at'];
+    protected array $listColumns = ['id', 'slug', 'name', 'position', 'role_category', 'role_categories', 'issues', 'summary_analysis', 'catatan_validasi', 'photo_url', 'photo_focal', 'influence_score', 'is_featured', 'is_influential_weekly', 'show_in_politik', 'status', 'updated_at'];
 
     protected array $searchColumns = ['name', 'slug', 'position', 'summary_analysis'];
 
-    protected array $filterColumns = ['status', 'role_category', 'show_in_politik', 'is_influential_weekly'];
+    protected array $filterColumns = ['status', 'role_category', 'show_in_politik', 'is_influential_weekly', 'photo_queue'];
 
     protected function applyFilters(Builder $query, Request $request): void
     {
         foreach ($this->filterColumns as $column) {
+            if ($column === 'photo_queue') {
+                continue;
+            }
             $value = $request->query($column);
             if ($value === null || $value === '') {
                 continue;
@@ -37,6 +41,17 @@ class TokohController extends CmsResourceController
                 continue;
             }
             $query->where($column, $value);
+        }
+
+        $photoQueue = strtolower(trim((string) $request->query('photo_queue', '')));
+        if ($photoQueue === 'belum_ada_foto') {
+            $query->where(function (Builder $q) {
+                $q->whereNull('photo_url')->orWhere('photo_url', '');
+            });
+        } elseif ($photoQueue === 'perlu_review') {
+            $query->where('status', 'draf')
+                ->whereNotNull('photo_url')
+                ->where('photo_url', '!=', '');
         }
     }
 
@@ -58,9 +73,131 @@ class TokohController extends CmsResourceController
         $response = parent::index($request);
         $data = $response->getData(true);
         $data['politik_count'] = Tokoh::where('show_in_politik', true)->count();
+        $data['featured_count'] = Tokoh::where('is_featured', true)->count();
         $data['featured_id'] = Tokoh::where('is_featured', true)->value('id');
+        $data['missing_photo_count'] = Tokoh::where(function (Builder $q) {
+            $q->whereNull('photo_url')->orWhere('photo_url', '');
+        })->count();
+        $data['needs_review_count'] = Tokoh::where('status', 'draf')
+            ->whereNotNull('photo_url')
+            ->where('photo_url', '!=', '')
+            ->count();
 
         return response()->json($data);
+    }
+
+    /**
+     * Export daftar / template master 12 kolom (`.csv` atau `.xlsx` dengan lebar kolom rapi).
+     */
+    public function exportCsv(Request $request, TokohCsvService $csvService): Response
+    {
+        $templateOnly = $request->boolean('template');
+        $format = strtolower(trim((string) $request->query('format', 'csv')));
+        $query = Tokoh::query();
+
+        if (! $templateOnly) {
+            if ($keyword = trim((string) $request->query('q', ''))) {
+                $like = '%'.addcslashes($keyword, '\\%_').'%';
+                $query->where(function (Builder $q) use ($like) {
+                    foreach ($this->searchColumns as $column) {
+                        $q->orWhere($column, 'like', $like);
+                    }
+                });
+            }
+
+            if ($status = $request->query('status')) {
+                $query->where('status', $status);
+            }
+
+            $this->applyFilters($query, $request);
+
+            foreach ($this->order as $column => $direction) {
+                $query->orderBy($column, $direction);
+            }
+        }
+
+        if ($format === 'xlsx') {
+            $xlsx = $csvService->exportXlsx($query, $templateOnly);
+            $filename = $templateOnly
+                ? 'template-sosok-master.xlsx'
+                : 'sosok-master-' . date('Y-m-d') . '.xlsx';
+
+            return response($xlsx, 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Cache-Control' => 'no-store, no-cache',
+            ]);
+        }
+
+        $csv = $csvService->exportCsv($query, $templateOnly);
+        $filename = $templateOnly
+            ? 'template-sosok-master.csv'
+            : 'sosok-master-' . date('Y-m-d') . '.csv';
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control' => 'no-store, no-cache',
+        ]);
+    }
+
+    /**
+     * Validasi & Dry-Run Preview Bulk Import CSV/Excel (.csv / .xlsx) atau rows JSON Sosok tanpa menulis ke database.
+     */
+    public function previewImportCsv(Request $request, TokohCsvService $csvService): JsonResponse
+    {
+        $request->validate([
+            'file' => ['nullable', 'required_without:rows', 'file', 'mimes:csv,txt,xlsx', 'max:5120'],
+            'rows' => ['nullable', 'required_without:file', 'array', 'min:1'],
+        ]);
+
+        if ($request->hasFile('file')) {
+            $uploaded = $request->file('file');
+            $result = $csvService->previewImportFile(
+                $uploaded->getRealPath(),
+                (string) $uploaded->getClientOriginalExtension(),
+            );
+        } else {
+            $result = $csvService->previewRowsArray((array) $request->input('rows', []));
+        }
+        unset($result['_internal_rows']);
+
+        return response()->json($result);
+    }
+
+    /**
+     * Eksekusi Bulk Import CSV/Excel (.csv / .xlsx) atau rows JSON Sosok (Upsert berdasarkan slug).
+     */
+    public function importCsv(Request $request, TokohCsvService $csvService): JsonResponse
+    {
+        $request->validate([
+            'file' => ['nullable', 'required_without:rows', 'file', 'mimes:csv,txt,xlsx', 'max:5120'],
+            'rows' => ['nullable', 'required_without:file', 'array', 'min:1'],
+        ]);
+
+        if ($request->hasFile('file')) {
+            $uploaded = $request->file('file');
+            $result = $csvService->executeImportFile(
+                $uploaded->getRealPath(),
+                (string) $uploaded->getClientOriginalExtension(),
+            );
+        } else {
+            $result = $csvService->executeRowsArray((array) $request->input('rows', []));
+        }
+        unset($result['_internal_rows']);
+
+        if (! ($result['valid'] ?? false)) {
+            return response()->json($result, 422);
+        }
+
+        return response()->json([
+            ...$result,
+            'message' => sprintf(
+                'Bulk import selesai: %d tokoh baru ditambahkan, %d tokoh diperbarui.',
+                (int) ($result['created'] ?? 0),
+                (int) ($result['updated'] ?? 0),
+            ),
+        ]);
     }
 
     public function show(Tokoh $tokoh): JsonResponse
@@ -86,10 +223,16 @@ class TokohController extends CmsResourceController
         unset($data['policy_ids']);
 
         if (!empty($data['is_featured'])) {
-            Tokoh::query()->update([
-                'is_featured' => false,
-                'is_influential_weekly' => false,
-            ]);
+            $featuredCount = Tokoh::where('is_featured', true)->count();
+            if ($featuredCount >= 2) {
+                $oldestFeatured = Tokoh::where('is_featured', true)->orderBy('updated_at', 'asc')->orderBy('id', 'asc')->first();
+                if ($oldestFeatured) {
+                    $oldestFeatured->update([
+                        'is_featured' => false,
+                        'is_influential_weekly' => false,
+                    ]);
+                }
+            }
             $data['is_influential_weekly'] = true;
             IsfCacheService::clearBeranda();
             IsfCacheService::clearAll();
@@ -129,14 +272,28 @@ class TokohController extends CmsResourceController
         unset($data['policy_ids']);
 
         if (!empty($data['is_featured'])) {
-            Tokoh::query()->where('id', '!=', $tokoh->id)->update([
-                'is_featured' => false,
-                'is_influential_weekly' => false,
-            ]);
+            $featuredCount = Tokoh::where('id', '!=', $tokoh->id)->where('is_featured', true)->count();
+            if ($featuredCount >= 2) {
+                $oldestFeatured = Tokoh::where('id', '!=', $tokoh->id)
+                    ->where('is_featured', true)
+                    ->orderBy('updated_at', 'asc')
+                    ->orderBy('id', 'asc')
+                    ->first();
+                if ($oldestFeatured) {
+                    $oldestFeatured->update([
+                        'is_featured' => false,
+                        'is_influential_weekly' => false,
+                    ]);
+                }
+            }
             $data['is_influential_weekly'] = true;
             IsfCacheService::clearBeranda();
             IsfCacheService::clearAll();
             Cache::flush();
+        } elseif (array_key_exists('is_featured', $data) && ! $data['is_featured']) {
+            $data['is_influential_weekly'] = false;
+            IsfCacheService::clearBeranda();
+            IsfCacheService::clearAll();
         }
 
         if (!empty($data['show_in_politik'])) {
@@ -222,14 +379,37 @@ class TokohController extends CmsResourceController
     }
 
     /**
-     * Jadikan satu-satunya sosok sebagai Sosok Pekan Ini.
+     * Toggle penempatan pada Sosok Pekan Ini (maksimal 2).
      */
     public function setFeatured(Tokoh $tokoh): JsonResponse
     {
-        Tokoh::query()->where('id', '!=', $tokoh->id)->update([
-            'is_featured' => false,
-            'is_influential_weekly' => false,
-        ]);
+        if ($tokoh->is_featured) {
+            $tokoh->update([
+                'is_featured' => false,
+                'is_influential_weekly' => false,
+            ]);
+
+            IsfCacheService::clearBeranda();
+            IsfCacheService::clearAll();
+            Cache::flush();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Sosok berhasil dilepas dari Sosok Pekan Ini.',
+                'data' => $tokoh->fresh(),
+                'featured_id' => Tokoh::where('is_featured', true)->value('id'),
+                'featured_count' => Tokoh::where('is_featured', true)->count(),
+                'politik_count' => Tokoh::where('show_in_politik', true)->count(),
+            ]);
+        }
+
+        $currentCount = Tokoh::where('is_featured', true)->count();
+        if ($currentCount >= 2) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Maksimal 2 Sosok Pekan Ini. Harap nonaktifkan salah satu sosok yang dipilih terlebih dahulu.',
+            ], 422);
+        }
 
         $tokoh->update([
             'is_featured' => true,
@@ -246,6 +426,7 @@ class TokohController extends CmsResourceController
             'message' => 'Sosok berhasil ditetapkan sebagai Sosok Pekan Ini.',
             'data' => $tokoh->fresh(),
             'featured_id' => $tokoh->id,
+            'featured_count' => Tokoh::where('is_featured', true)->count(),
             'politik_count' => Tokoh::where('show_in_politik', true)->count(),
         ]);
     }
@@ -264,6 +445,7 @@ class TokohController extends CmsResourceController
                 'message' => 'Sosok berhasil dilepas dari Profil Tokoh Politik.',
                 'data' => $tokoh->fresh(),
                 'featured_id' => Tokoh::where('is_featured', true)->value('id'),
+                'featured_count' => Tokoh::where('is_featured', true)->count(),
                 'politik_count' => Tokoh::where('show_in_politik', true)->count(),
             ]);
         }
@@ -284,6 +466,7 @@ class TokohController extends CmsResourceController
             'message' => 'Sosok berhasil dipilih untuk Profil Tokoh Politik.',
             'data' => $tokoh->fresh(),
             'featured_id' => Tokoh::where('is_featured', true)->value('id'),
+            'featured_count' => Tokoh::where('is_featured', true)->count(),
             'politik_count' => Tokoh::where('show_in_politik', true)->count(),
         ]);
     }

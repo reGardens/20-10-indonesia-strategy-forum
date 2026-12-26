@@ -62,6 +62,34 @@ export const cmsResources = {
             http.post(`/cms/tokoh/${id}/set-featured`).then((r) => r.data),
         togglePolitik: (id) =>
             http.post(`/cms/tokoh/${id}/toggle-politik`).then((r) => r.data),
+        exportCsv: (params = {}) =>
+            http.get("/cms/tokoh/export-csv", { params, responseType: "blob" }),
+        previewImportCsv: (file) => {
+            const fd = new FormData();
+            fd.append("file", file);
+            return http
+                .post("/cms/tokoh/import-csv/preview", fd, {
+                    headers: { "Content-Type": "multipart/form-data" },
+                })
+                .then((r) => r.data);
+        },
+        previewImportRows: (rows) =>
+            http
+                .post("/cms/tokoh/import-csv/preview", { rows })
+                .then((r) => r.data),
+        importCsv: (file) => {
+            const fd = new FormData();
+            fd.append("file", file);
+            return http
+                .post("/cms/tokoh/import-csv", fd, {
+                    headers: { "Content-Type": "multipart/form-data" },
+                })
+                .then((r) => r.data);
+        },
+        importRows: (rows) =>
+            http
+                .post("/cms/tokoh/import-csv", { rows })
+                .then((r) => r.data),
     },
     kategoriSosok: {
         ...createCmsResource("kategori-sosok"),

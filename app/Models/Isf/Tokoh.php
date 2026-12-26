@@ -6,6 +6,7 @@ use App\Models\Concerns\CleansUpLocalMedia;
 use App\Models\Concerns\HasPublishStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /**
  * Tokoh — "Profil & Tokoh Pekan Ini" serta Rubrik Sosok (/sosok).
@@ -27,6 +28,22 @@ class Tokoh extends Model
         'ekonom-pelaku-usaha' => 'Ekonom & Pelaku Usaha',
         'aktivis-masyarakat-sipil' => 'Aktivis & Masyarakat Sipil',
         'tokoh-masyarakat-agama' => 'Tokoh Masyarakat & Agama',
+    ];
+
+    /**
+     * 9 taksonomi isu resmi ISF (Brief Teknis Direktori SOSOK ISF)
+     * beserta kandidat slug pada tabel master `isf_sosok_issues`.
+     */
+    public const OFFICIAL_ISSUE_TAXONOMY = [
+        'Politik' => ['politik'],
+        'Hukum' => ['hukum', 'hukum-up'],
+        'Ekonomi' => ['ekonomi'],
+        'Kebijakan Publik' => ['kebijakan-publik', 'kebijakan'],
+        'Pertahanan & Keamanan' => ['pertahanan-keamanan', 'pertahanan', 'keamanan'],
+        'Energi & SDA' => ['energi-sda', 'energi'],
+        'Pendidikan' => ['pendidikan'],
+        'Digital & Teknologi' => ['digital-teknologi', 'digital'],
+        'Sosial' => ['sosial'],
     ];
 
     public const RESERVED_CATEGORIES = [
@@ -100,6 +117,7 @@ class Tokoh extends Model
         'is_influential_weekly',
         'show_in_politik',
         'status',
+        'catatan_validasi',
         'is_quick_created',
     ];
 
@@ -146,6 +164,79 @@ class Tokoh extends Model
     {
         return $this->belongsToMany(Article::class, 'isf_article_tokoh', 'tokoh_id', 'article_id')
             ->withTimestamps();
+    }
+
+    /**
+     * Normalisasi slug URL bersih dari gelar akademik, militer, dan kehormatan.
+     */
+    public static function normalizePersonSlug(string $nameOrSlug): string
+    {
+        $raw = trim($nameOrSlug);
+        if ($raw === '') {
+            return '';
+        }
+
+        // Hapus gelar pasca-nama setelah koma (e.g. ", S.E., M.Sc., Ph.D.")
+        $beforeComma = explode(',', $raw, 2)[0];
+        // Hapus keterangan dalam kurung (e.g. "(Purn.)", "(H.C.)", "(arsip/legasi)")
+        $cleaned = preg_replace('/\([^)]*\)/u', ' ', $beforeComma) ?? $beforeComma;
+        $tokens = preg_split('/\s+/u', trim($cleaned), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        $prefixTitles = [
+            'prof', 'dr', 'dr-ing', 'dring', 'drg', 'drs', 'dra', 'ir',
+            'h', 'hj', 'kh', 'tgk', 'ust', 'ustadz', 'ustadzah',
+            'rm', 'ra', 'r', 'dt', 'datuk', 'tengku', 'sultan', 'tuan', 'kyai', 'habib',
+            'jenderal', 'letjen', 'mayjen', 'brigjen', 'komjen', 'irjen',
+            'laksamana', 'laksdya', 'laksda', 'laksma',
+            'marsekal', 'marsdya', 'marsda', 'marsma',
+            'kolonel', 'letkol', 'kapten', 'tni', 'pol', 'purn', 'hc',
+        ];
+
+        while (! empty($tokens)) {
+            $head = strtolower(str_replace(['.', '·'], '', (string) $tokens[0]));
+            if (in_array($head, $prefixTitles, true)) {
+                array_shift($tokens);
+                continue;
+            }
+            break;
+        }
+
+        $base = trim(implode(' ', $tokens));
+        $slug = Str::slug($base !== '' ? $base : $raw);
+        if ($slug !== '' && in_array($slug, self::RESERVED_CATEGORIES, true)) {
+            $slug .= '-tokoh';
+        }
+
+        return $slug;
+    }
+
+    /**
+     * Hasilkan slug unik (auto-increment -2, -3, dst. jika bertabrakan).
+     *
+     * @return array{slug: string, base_slug: string, collided: bool}
+     */
+    public static function uniqueSlugFromName(string $nameOrSlug, ?int $ignoreId = null): array
+    {
+        $baseSlug = self::normalizePersonSlug($nameOrSlug) ?: 'sosok';
+        $candidate = $baseSlug;
+        $suffix = 2;
+        $collided = false;
+
+        while (self::query()
+            ->where('slug', $candidate)
+            ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->exists()
+        ) {
+            $collided = true;
+            $candidate = "{$baseSlug}-{$suffix}";
+            $suffix++;
+        }
+
+        return [
+            'slug' => $candidate,
+            'base_slug' => $baseSlug,
+            'collided' => $collided,
+        ];
     }
 
     /**
@@ -316,14 +407,45 @@ class Tokoh extends Model
     }
 
     /**
-     * The published "Sosok Pekan Ini".
+     * The published "Sosok Pekan Ini" (single primary helper).
      */
     public static function currentFeatured(): ?self
     {
-        return static::query()->terbit()
+        return static::currentFeaturedList(1)->first();
+    }
+
+    /**
+     * Up to 2 published "Sosok Pekan Ini" items for Beranda 2-column section.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, self>
+     */
+    public static function currentFeaturedList(int $limit = 2): \Illuminate\Database\Eloquent\Collection
+    {
+        $featured = static::query()->terbit()
             ->where('is_featured', true)
-            ->first()
-            ?? static::query()->terbit()->where('is_influential_weekly', true)->orderByDesc('id')->first()
-            ?? static::query()->terbit()->orderByDesc('influence_score')->first();
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+
+        if ($featured->isNotEmpty()) {
+            return $featured;
+        }
+
+        $weekly = static::query()->terbit()
+            ->where('is_influential_weekly', true)
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+
+        if ($weekly->isNotEmpty()) {
+            return $weekly;
+        }
+
+        return static::query()->terbit()
+            ->orderByDesc('influence_score')
+            ->orderByDesc('id')
+            ->limit(1)
+            ->get();
     }
 }
