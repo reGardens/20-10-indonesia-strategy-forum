@@ -57,6 +57,7 @@ class Article extends Model
         'popular_rank',
         'status',
         'is_by_member',
+        'is_hidden',
     ];
 
     protected function casts(): array
@@ -77,6 +78,7 @@ class Article extends Model
             'is_popular' => 'boolean',
             'popular_rank' => 'integer',
             'is_by_member' => 'boolean',
+            'is_hidden' => 'boolean',
         ];
     }
 
@@ -86,6 +88,14 @@ class Article extends Model
     public function authorUser(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(\App\Models\User::class, 'user_id');
+    }
+
+    public function scopeVisiblePublic(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query->where(function (\Illuminate\Database\Eloquent\Builder $q) {
+            $q->where($this->qualifyColumn('is_hidden'), false)
+                ->orWhereNull($this->qualifyColumn('is_hidden'));
+        });
     }
 
     /**
@@ -226,6 +236,7 @@ class Article extends Model
     {
         return static::query()
             ->terbit()
+            ->visiblePublic()
             ->where('is_hero', true)
             ->orderByRaw('CASE WHEN hero_order IS NULL THEN 99 ELSE hero_order END ASC')
             ->orderByDesc('updated_at')

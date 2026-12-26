@@ -398,7 +398,15 @@ const routes = [
   },
   {
     path: '/kebijakan-privasi',
-    redirect: '/privacy-policy'
+    component: IsfPublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'isf-kebijakan-privasi',
+        component: () => import('../Pages/Isf/views/LegalPageView.vue'),
+        meta: { title: 'Kebijakan Privasi · Indonesia Strategy Forum' }
+      }
+    ]
   },
   {
     path: '/pedoman-media-siber',
@@ -419,6 +427,18 @@ const routes = [
       {
         path: '',
         name: 'isf-cookie-policy',
+        component: () => import('../Pages/Isf/views/LegalPageView.vue'),
+        meta: { title: 'Kebijakan Cookie · Indonesia Strategy Forum' }
+      }
+    ]
+  },
+  {
+    path: '/kebijakan-cookie',
+    component: IsfPublicLayout,
+    children: [
+      {
+        path: '',
+        name: 'isf-kebijakan-cookie',
         component: () => import('../Pages/Isf/views/LegalPageView.vue'),
         meta: { title: 'Kebijakan Cookie · Indonesia Strategy Forum' }
       }

@@ -3,6 +3,10 @@ import { createApp, h, nextTick } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import SurveiCard from "@/Components/Isf/SurveiCard.vue";
 import SurveiChart from "@/Components/Isf/SurveiChart.vue";
+import SurveyProgressBar from "@/Components/Isf/Survey/SurveyProgressBar.vue";
+import SurveyQuestionScale from "@/Components/Isf/Survey/SurveyQuestionScale.vue";
+import SurveyQuestionCheckbox from "@/Components/Isf/Survey/SurveyQuestionCheckbox.vue";
+import SurveyQuestionText from "@/Components/Isf/Survey/SurveyQuestionText.vue";
 import SurveiView from "@/Pages/Isf/views/SurveiView.vue";
 import SurveiDetailView from "@/Pages/Isf/views/SurveiDetailView.vue";
 import appRouter from "@/router/index.js";
@@ -320,5 +324,115 @@ describe("Survei Opini Publik Components & Views", () => {
         expect(root.textContent).toContain("Analisis Pakar & Implikasi Strategis Kebijakan");
         expect(root.textContent).toContain("Unduh Dokumen Laporan (PDF)");
         expect(root.textContent).toContain("Unduh PDF");
+    });
+
+    it("SurveiDetailView mode polling member memakai 2 langkah (Lanjut ke Pertanyaan) & menyembunyikan hasil sebelum ditutup", async () => {
+        const pollItem = {
+            ...mockSurveiItem,
+            id: 99,
+            is_member_active: true,
+            mode_survei: "member_poll",
+            result_visibility: "hidden_until_closed",
+            is_closed: false,
+            region: "jawa",
+            region_label: "Pulau Jawa",
+            questions: [
+                { id: "q1", type: "scale", question: "Bagaimana kepuasan Anda?", required: true },
+            ],
+        };
+
+        // 1. User sudah selesai mengisi -> statistik & chart disembunyikan
+        vi.spyOn(isfPublicService, "getSurveiDetail").mockResolvedValue({
+            survey: { ...pollItem, chart_data: { segments: [] } },
+            relatedSurveys: [],
+            is_completed: true,
+            can_view_results: false,
+        });
+
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: appRouter.options.routes,
+        });
+
+        await router.push(`/survei/${pollItem.slug}/selesai`);
+        await router.isReady();
+
+        app = createApp({
+            render() {
+                return h(SurveiDetailView);
+            },
+        });
+        app.use(router);
+        app.mount(root);
+
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 50));
+        await nextTick();
+
+        expect(root.textContent).toContain("Jajak Pendapat Anggota ISF (Non-Representatif)");
+        expect(root.textContent).toContain("Pulau Jawa");
+        expect(root.textContent).not.toContain("Unduh Dokumen Laporan (PDF)");
+        expect(root.textContent).not.toContain("Hasil Sementara Disembunyikan Hingga Survei Ditutup");
+        expect(root.textContent).not.toContain("1. Data Diri");
+        expect(root.textContent).toContain("Masuk Terlebih Dahulu");
+    });
+
+    it("SurveiView memposisikan bar filter di atas main (garis merah) dan mengecualikan survei yang sudah selesai dari Data Survei", async () => {
+        vi.spyOn(isfPublicService, "getSurvei").mockResolvedValue({
+            ...mockSurveiDashboardData,
+            surveys: [
+                { ...mockSurveiItem, id: 1, title: "Survei Belum Diisi", member_status: "belum_diisi" },
+                { ...mockSurveiItem, id: 2, slug: "survei-selesai", title: "Survei Sudah Selesai", member_status: "selesai" },
+            ],
+            meta: { currentPage: 1, lastPage: 1, total: 2, perPage: 6 },
+        });
+
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: appRouter.options.routes,
+        });
+        await router.push("/survei");
+        await router.isReady();
+
+        app = createApp({ render: () => h(SurveiView) });
+        app.use(router);
+        app.mount(root);
+
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 50));
+        await nextTick();
+
+        const searchInput = root.querySelector('input[placeholder="Cari survei..."]');
+        const mainEl = root.querySelector("main");
+        expect(searchInput).toBeTruthy();
+        expect(mainEl).toBeTruthy();
+        expect(mainEl.contains(searchInput)).toBe(false);
+        expect(mainEl.textContent).toContain("Survei Belum Diisi");
+        expect(mainEl.textContent).not.toContain("Survei Sudah Selesai");
+    });
+
+    it("SurveyProgressBar bersifat sticky, tanpa Kelengkapan Pengisian, dan kartu soal menampilkan tipe soal jelas tanpa teks bantuan di bawah", async () => {
+        app = createApp({
+            render() {
+                return h("div", [
+                    h(SurveyProgressBar, { currentStep: 2, totalSteps: 2, estimatedMinutes: 4, progress: 50 }),
+                    h(SurveyQuestionScale, { question: { id: "s1", question: "Soal skala?", required: true }, number: 1, modelValue: 7 }),
+                    h(SurveyQuestionCheckbox, { question: { id: "c1", question: "Soal ceklis?", options: ["A", "B"] }, number: 2, modelValue: ["A"] }),
+                    h(SurveyQuestionText, { question: { id: "t1", question: "Soal esai?" }, number: 3, modelValue: "Uji" }),
+                ]);
+            },
+        });
+        app.mount(root);
+        await nextTick();
+
+        expect(root.textContent).toContain("Langkah 2 dari 2");
+        expect(root.textContent).toContain("Auto-save aktif");
+        expect(root.textContent).not.toContain("Kelengkapan Pengisian");
+        expect(root.textContent).toContain("Skala Penilaian");
+        expect(root.textContent).toContain("Pilihan Majemuk");
+        expect(root.textContent).toContain("Esai / Jawaban Singkat");
+        expect(root.textContent).not.toContain("Pilihan Anda:");
+        expect(root.textContent).not.toContain("Total terpilih:");
+        expect(root.textContent).not.toContain("Format: Teks Bebas");
     });
 });

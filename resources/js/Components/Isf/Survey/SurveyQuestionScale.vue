@@ -55,9 +55,16 @@ function select(val) {
         {{ number }}
       </span>
       <div class="flex-1 min-w-0">
+        <div class="mb-1.5 flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center rounded bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 px-2 py-0.5 font-ui text-[11px] font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-200">
+            Skala Penilaian ({{ min }}–{{ max }})
+          </span>
+          <span v-if="question.required" class="text-[11px] font-ui font-bold text-isf-red">
+            Wajib Diisi *
+          </span>
+        </div>
         <h3 class="font-heading text-lg font-bold text-neutral-900 dark:text-neutral-100 leading-snug">
           {{ question.question }}
-          <span v-if="question.required" class="text-isf-red ml-1" title="Pertanyaan Wajib">*</span>
         </h3>
 
         <!-- Konteks / Intro Editorial ISF (Pembeda dari polling biasa) -->
@@ -103,14 +110,6 @@ function select(val) {
             {{ val === 1 ? 'Min' : 'Max' }}
           </span>
         </button>
-      </div>
-
-      <!-- Keterangan Pilihan Saat Ini -->
-      <div v-if="modelValue !== null && modelValue !== undefined" class="mt-3.5 text-center text-xs font-ui text-neutral-600 dark:text-neutral-400">
-        Pilihan Anda: <strong class="text-isf-red font-bold text-sm">{{ modelValue }}</strong> dari 10
-        <span class="text-neutral-500">
-          ({{ modelValue <= 3 ? minLabel : modelValue >= 8 ? maxLabel : 'Netral / Cukup Setuju' }})
-        </span>
       </div>
 
       <!-- Pesan Error Validasi -->

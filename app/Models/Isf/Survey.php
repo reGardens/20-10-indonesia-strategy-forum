@@ -6,6 +6,7 @@ use App\Models\Concerns\CleansUpLocalMedia;
 use App\Models\Concerns\HasPublishStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -49,7 +50,17 @@ class Survey extends Model
         'order',
         'is_featured',
         'is_member_active',
+        'mode_survei',
+        'result_visibility',
+        'is_closed',
         'status',
+    ];
+
+    protected $appends = [
+        'channel_key',
+        'channel_label',
+        'topic_label',
+        'region_label',
     ];
 
     protected function casts(): array
@@ -58,6 +69,7 @@ class Survey extends Model
             'is_isf' => 'boolean',
             'is_featured' => 'boolean',
             'is_member_active' => 'boolean',
+            'is_closed' => 'boolean',
             'release_date' => 'date',
             'sample_size' => 'integer',
             'estimated_minutes' => 'integer',
@@ -75,7 +87,115 @@ class Survey extends Model
             if (empty($survey->slug)) {
                 $survey->slug = Str::slug($survey->title);
             }
+            $table = $survey->getTable();
+            if (Schema::hasColumn($table, 'mode_survei') && empty($survey->mode_survei)) {
+                $hasLegacyArchiveShape = ! $survey->is_member_active && (int) ($survey->sample_size ?? 0) > 0;
+                $survey->mode_survei = $hasLegacyArchiveShape ? 'research_archive' : 'member_poll';
+            }
+            if (Schema::hasColumn($table, 'result_visibility') && empty($survey->result_visibility)) {
+                $resolvedMode = $survey->mode_survei
+                    ?? (! $survey->is_member_active && (int) ($survey->sample_size ?? 0) > 0 ? 'research_archive' : 'member_poll');
+                $survey->result_visibility = $resolvedMode === 'research_archive'
+                    ? 'visible'
+                    : 'hidden_until_closed';
+            }
         });
+    }
+
+    /**
+     * Pemetaan 4 pilar ISF tanpa field ganda:
+     * Politik & Tata Kelola -> Politik
+     * Hukum & HAM -> Hukum
+     * Ekonomi & Kesejahteraan / Sosial & Budaya -> Kebijakan Publik
+     */
+    public function channelKey(): string
+    {
+        return match (strtolower((string) $this->topic)) {
+            'politik' => 'politik',
+            'hukum' => 'hukum',
+            default => 'kebijakan',
+        };
+    }
+
+    public function channelLabel(): string
+    {
+        return match ($this->channelKey()) {
+            'politik' => 'Politik',
+            'hukum' => 'Hukum',
+            default => 'Kebijakan Publik',
+        };
+    }
+
+    public function topicShortLabel(): string
+    {
+        return match (strtolower((string) $this->topic)) {
+            'politik' => 'Politik',
+            'ekonomi' => 'Ekonomi',
+            'sosial' => 'Sosial',
+            'hukum' => 'Hukum',
+            default => 'Umum',
+        };
+    }
+
+    public function regionLabel(): string
+    {
+        return match (strtolower((string) $this->region)) {
+            'nasional' => 'Nasional',
+            'jawa' => 'Pulau Jawa',
+            'sumatera' => 'Sumatera',
+            'kalimantan' => 'Kalimantan',
+            'sulawesi' => 'Sulawesi',
+            'bali_nusra' => 'Bali & Nusa Tenggara',
+            'maluku_papua' => 'Maluku & Papua',
+            default => $this->region ? ucwords(str_replace('_', ' ', (string) $this->region)) : 'Nasional',
+        };
+    }
+
+    public function getChannelKeyAttribute(): string
+    {
+        return $this->channelKey();
+    }
+
+    public function getChannelLabelAttribute(): string
+    {
+        return $this->channelLabel();
+    }
+
+    public function getTopicLabelAttribute(): string
+    {
+        return $this->topicShortLabel();
+    }
+
+    public function getRegionLabelAttribute(): string
+    {
+        return $this->regionLabel();
+    }
+
+    public function isMemberPollMode(): bool
+    {
+        $mode = $this->mode_survei ?: ($this->is_member_active ? 'member_poll' : 'research_archive');
+
+        return $mode === 'member_poll';
+    }
+
+    public function canViewResults(): bool
+    {
+        if (! $this->isMemberPollMode()) {
+            return true;
+        }
+
+        return ($this->result_visibility ?? 'hidden_until_closed') === 'visible';
+    }
+
+    public function scopeForChannel(Builder $query, string $channel): Builder
+    {
+        $topics = match (strtolower($channel)) {
+            'politik' => ['politik'],
+            'hukum' => ['hukum'],
+            default => ['ekonomi', 'sosial'],
+        };
+
+        return $query->whereIn('topic', $topics);
     }
 
     public function scopeFeatured(Builder $query): Builder

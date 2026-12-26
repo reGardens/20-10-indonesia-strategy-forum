@@ -119,9 +119,14 @@ const form = ref({
   status: 'terbit',
   editorial_intro: '',
   estimated_minutes: 5,
-  is_member_active: false,
+  is_member_active: true,
+  mode_survei: 'member_poll',
+  result_visibility: 'hidden_until_closed',
+  is_closed: false,
   questions: [],
 })
+
+const isArchiveMode = computed(() => form.value.mode_survei === 'research_archive')
 
 function autoPaletteColor(index, existingColor = '') {
   if (existingColor && typeof existingColor === 'string' && existingColor.trim()) {
@@ -368,6 +373,9 @@ async function loadData() {
       editorial_intro: data.editorial_intro || '',
       estimated_minutes: data.estimated_minutes !== null && data.estimated_minutes !== undefined ? Number(data.estimated_minutes) : 5,
       is_member_active: Boolean(data.is_member_active),
+      mode_survei: data.mode_survei || (data.is_member_active ? 'member_poll' : 'research_archive'),
+      result_visibility: data.result_visibility || (data.mode_survei === 'research_archive' ? 'visible' : 'hidden_until_closed'),
+      is_closed: Boolean(data.is_closed),
       questions: Array.isArray(data.questions) ? JSON.parse(JSON.stringify(data.questions)) : [],
     }
     activeChartTemplateTab.value = 'custom'
@@ -511,7 +519,8 @@ async function handleSubmit() {
 
   const payload = {
     ...form.value,
-    sample_size: form.value.sample_size ? Number(form.value.sample_size) : 0,
+    is_member_active: form.value.mode_survei === 'member_poll' ? true : Boolean(form.value.is_member_active),
+    sample_size: isArchiveMode.value ? (form.value.sample_size ? Number(form.value.sample_size) : 0) : Number(form.value.sample_size || 0),
     margin_of_error: form.value.margin_of_error ? Number(form.value.margin_of_error) : null,
     confidence_level: form.value.confidence_level ? Number(form.value.confidence_level) : null,
     chart_data: parsedChart,
@@ -716,11 +725,73 @@ onMounted(() => {
             </p>
             <p v-if="errors.thumbnail_url" class="text-xs text-red-500 mt-1">{{ errors.thumbnail_url[0] }}</p>
           </div>
+
+          <!-- Pengaturan Mode Survei & Visibilitas Hasil -->
+          <div class="rounded-lg border border-border bg-muted/30 p-4 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label for="mode_survei" class="text-xs font-semibold">Mode Survei <span class="text-red-500">*</span></Label>
+                <Select
+                  :model-value="form.mode_survei"
+                  @update:model-value="(val) => {
+                    form.mode_survei = val
+                    if (val === 'member_poll') {
+                      form.is_member_active = true
+                    }
+                  }"
+                >
+                  <SelectTrigger id="mode_survei" class="mt-1 h-9 text-xs font-medium bg-background border-input">
+                    <SelectValue placeholder="Pilih Mode Survei..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="member_poll" class="text-xs font-medium cursor-pointer">
+                      Polling Anggota (Wajib Login · Default)
+                    </SelectItem>
+                    <SelectItem value="research_archive" class="text-xs font-medium cursor-pointer">
+                      Arsip Hasil Riset Lembaga (Statistik Publik)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <p class="text-[11px] text-muted-foreground mt-1">
+                  Mode Polling Anggota menyembunyikan blok Statistik Utama, Sampel/MoE, dan Visualisasi Grafik di halaman publik.
+                </p>
+              </div>
+
+              <div>
+                <Label for="result_visibility" class="text-xs font-semibold">Visibilitas Hasil</Label>
+                <Select v-model="form.result_visibility">
+                  <SelectTrigger id="result_visibility" class="mt-1 h-9 text-xs font-medium bg-background border-input">
+                    <SelectValue placeholder="Pilih Visibilitas..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="hidden_until_closed" class="text-xs font-medium cursor-pointer">
+                      Sembunyikan Hingga Ditutup
+                    </SelectItem>
+                    <SelectItem value="visible" class="text-xs font-medium cursor-pointer">
+                      Tampilkan di Halaman Survei
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1 border-t border-border/60">
+              <input
+                id="is_closed"
+                v-model="form.is_closed"
+                type="checkbox"
+                class="h-4 w-4 rounded border-gray-300 text-red-700 focus:ring-red-600"
+              />
+              <Label for="is_closed" class="text-xs cursor-pointer select-none font-medium">
+                Tutup Periode Survei (hentikan penerimaan jawaban member baru)
+              </Label>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
-      <!-- Section 2: Headline Statistic -->
-      <Card>
+      <!-- Section 2: Headline Statistic (Hanya Arsip Riset) -->
+      <Card v-if="isArchiveMode">
         <CardHeader class="pb-3">
           <CardTitle class="text-base flex items-center gap-2">
             <IconComponent name="TrendingUp" :size="18" class="text-red-700" />
@@ -765,8 +836,8 @@ onMounted(() => {
         </CardContent>
       </Card>
 
-      <!-- Section 3: Parameter Metodologi -->
-      <Card>
+      <!-- Section 3: Parameter Metodologi (Hanya Arsip Riset) -->
+      <Card v-if="isArchiveMode">
         <CardHeader class="pb-3">
           <CardTitle class="text-base flex items-center gap-2">
             <IconComponent name="ShieldCheck" :size="18" class="text-red-700" />
@@ -840,8 +911,8 @@ onMounted(() => {
         </CardContent>
       </Card>
 
-      <!-- Section 4: Visualisasi Grafik Interaktif (Editor Visual Tanpa Koding) -->
-      <Card>
+      <!-- Section 4: Visualisasi Grafik Interaktif (Hanya Arsip Riset) -->
+      <Card v-if="isArchiveMode">
         <CardHeader class="pb-3 border-b border-border/60">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="space-y-1">

@@ -20,12 +20,13 @@ class SurveyController extends CmsResourceController
     protected array $listColumns = [
         'id', 'title', 'slug', 'institution', 'thumbnail_url', 'is_isf', 'topic', 'region',
         'survey_period', 'release_date', 'sample_size', 'margin_of_error',
-        'headline_stat_value', 'headline_stat_label', 'is_featured', 'is_member_active', 'estimated_minutes', 'order', 'status', 'created_at', 'updated_at',
+        'headline_stat_value', 'headline_stat_label', 'is_featured', 'is_member_active',
+        'mode_survei', 'result_visibility', 'is_closed', 'estimated_minutes', 'order', 'status', 'created_at', 'updated_at',
     ];
 
     protected array $searchColumns = ['title', 'institution', 'summary', 'expert_analysis', 'headline_stat_label'];
 
-    protected array $filterColumns = ['topic', 'region', 'is_isf', 'is_featured', 'status'];
+    protected array $filterColumns = ['topic', 'region', 'is_isf', 'is_featured', 'status', 'mode_survei', 'is_closed'];
 
     protected array $order = ['release_date' => 'desc', 'id' => 'desc'];
 

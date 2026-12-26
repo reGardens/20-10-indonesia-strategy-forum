@@ -46,6 +46,7 @@ import {
     CardSaveLikeActions,
 } from "@/Components/Isf";
 import Pagination from "@/Components/UI/Pagination.vue";
+import RubrikSearchDateBar from "@/Components/Isf/RubrikSearchDateBar.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
 import { getSyncedRubrikTitle, getSyncedRubrikDescription, getSyncedSubkategoriName } from "@/Utils/isfNavigationTitle";
@@ -75,13 +76,19 @@ const expandedLetterId = ref(null);
 const showingAllArticles = ref(false);
 const loadingAllArticles = ref(false);
 const loadedAllArticles = ref([]);
+const searchQuery = ref(String(route.query.q || ""));
+const selectedDate = ref(String(route.query.date || ""));
+let searchDebounce = null;
 
 // Fetch data rubrik opini publik
 const { data, status, load } = useIsfContent(() => {
     const param = ["polling", "kutipan"].includes(currentSubkategori.value)
         ? null
         : currentSubkategori.value;
-    return getOpiniPublik(param, 1, 12);
+    return getOpiniPublik(param, 1, 12, {
+        q: searchQuery.value || null,
+        date: selectedDate.value || null,
+    });
 });
 
 // NOTE PENTING (ANTI-BUG REGRESI HEADER KATEGORI): JANGAN PERNAH HARDCODE FALLBACK JUDUL/BREADCRUMB KATEGORI SAAT LOADING.
@@ -363,14 +370,65 @@ const basePath = computed(() => {
     return firstSeg ? `/${firstSeg}` : rubrik.value?.to || "/opini-publik";
 });
 
+function onSearchQueryChange(val) {
+    searchQuery.value = val;
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+        sorotanCurrentPage.value = 1;
+        showingAllArticles.value = false;
+        loadedAllArticles.value = [];
+        const query = { ...route.query };
+        delete query.page;
+        if (val) {
+            query.q = val;
+        } else {
+            delete query.q;
+        }
+        router.push({ query });
+        load();
+    }, 350);
+}
+
+function onSelectedDateChange(val) {
+    selectedDate.value = val || "";
+    sorotanCurrentPage.value = 1;
+    showingAllArticles.value = false;
+    loadedAllArticles.value = [];
+    const query = { ...route.query };
+    delete query.page;
+    if (selectedDate.value) {
+        query.date = selectedDate.value;
+    } else {
+        delete query.date;
+    }
+    router.push({ query });
+    load();
+}
+
+function resetSearchFilters() {
+    searchQuery.value = "";
+    selectedDate.value = "";
+    sorotanCurrentPage.value = 1;
+    showingAllArticles.value = false;
+    loadedAllArticles.value = [];
+    const query = { ...route.query };
+    delete query.q;
+    delete query.date;
+    delete query.page;
+    router.push({ query });
+    load();
+}
+
 function navigateSubkategori(slug) {
     sorotanCurrentPage.value = 1;
     showingAllArticles.value = false;
     loadedAllArticles.value = [];
+    const query = { ...route.query };
+    delete query.page;
     if (!slug) {
-        router.push({ path: basePath.value });
+        router.push({ path: basePath.value, query });
     } else {
-        router.push({ path: `${basePath.value}/${slug}` });
+        router.push({ path: `${basePath.value}/${slug}`, query });
     }
 }
 
@@ -388,14 +446,20 @@ async function handleLihatSemuaArticles() {
     ) {
         loadingAllArticles.value = true;
         try {
-            const firstRes = await getOpiniPublik(param, 1, 48);
+            const firstRes = await getOpiniPublik(param, 1, 48, {
+                q: searchQuery.value || null,
+                date: selectedDate.value || null,
+            });
             const collected = [...(firstRes?.articles || [])];
             const lastPage = Math.min(
                 Number(firstRes?.meta?.lastPage || 1),
                 10,
             );
             for (let p = 2; p <= lastPage; p += 1) {
-                const nextRes = await getOpiniPublik(param, p, 48);
+                const nextRes = await getOpiniPublik(param, p, 48, {
+                    q: searchQuery.value || null,
+                    date: selectedDate.value || null,
+                });
                 collected.push(...(nextRes?.articles || []));
             }
             if (collected.length > 0) {
@@ -575,10 +639,20 @@ watch(
             </div>
         </header>
 
+        <!-- ═══ FILTER PENCARIAN & TANGGAL ═════════════════════ -->
+        <RubrikSearchDateBar
+            :search-query="searchQuery"
+            :selected-date="selectedDate"
+            placeholder="Cari artikel opini publik..."
+            @update:search-query="onSearchQueryChange"
+            @update:selected-date="onSelectedDateChange"
+            @reset="resetSearchFilters"
+        />
+
         <!-- ═══ 2. SKELETON LOADER (Presisi 1:1 mencerminkan bentuk asli setiap section di Desktop & Mobile) ═══ -->
         <main
             v-if="status === 'loading' && !data"
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12 animate-pulse"
+            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
             aria-busy="true"
             aria-label="Memuat konten rubrik Opini Publik"
         >
@@ -814,7 +888,7 @@ watch(
         <!-- ═══ 3. LOADED CONTENT VIEW ═════════════════════════════════════════ -->
         <main
             v-else
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12"
+            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12"
         >
             <!-- ═══ SECTION 1: SOROTAN UTAMA (GRID 2 KOLOM MOBILE / 4 KOLOM DESKTOP) ═════════════════════ -->
             <section

@@ -108,12 +108,20 @@ class IsfPageController extends Controller
             'policy-brief',
             'syarat-ketentuan',
             'privacy-policy',
+            'kebijakan-privasi',
             'pedoman-media-siber',
             'cookie-policy',
+            'kebijakan-cookie',
             'contact-us',
+            'hak-cipta',
         ];
         $resolved = $section ? strtolower(trim($section)) : 'tentang-isf';
         abort_unless(in_array($resolved, $allowedSections, true), 404);
+        if ($resolved === 'kebijakan-privasi') {
+            $resolved = 'privacy-policy';
+        } elseif ($resolved === 'kebijakan-cookie') {
+            $resolved = 'cookie-policy';
+        }
 
         return Inertia::render('Cms/Isf/Footer/Index', [
             'section' => $resolved,

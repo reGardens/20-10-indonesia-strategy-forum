@@ -88,17 +88,17 @@ const SECTION_META = {
     placeholder: 'Tuliskan naskah lengkap syarat & ketentuan penggunaan di sini...',
   },
   'privacy-policy': {
-    title: 'Privacy Policy',
+    title: 'Kebijakan Privasi',
     icon: 'ShieldLock',
     field: 'privacy_policy',
-    cardTitle: 'Naskah Kebijakan Privasi (Privacy Policy)',
-    cardDescription: 'Dokumen perlindungan data pribadi dan privasi pengunjung yang dapat dibaca publik pada halaman /privacy-policy.',
+    cardTitle: 'Naskah Kebijakan Privasi',
+    cardDescription: 'Dokumen perlindungan data pribadi dan privasi pengunjung yang dapat dibaca publik pada halaman /kebijakan-privasi.',
     headerDescription: 'Kelola dokumen Kebijakan Privasi untuk footer landing page publik.',
-    publicUrl: '/privacy-policy',
+    publicUrl: '/kebijakan-privasi',
     placeholder: 'Tuliskan naskah lengkap kebijakan privasi dan perlindungan data di sini...',
   },
   'pedoman-media-siber': {
-    title: 'Pedoman Media Siber',
+    title: 'Pedoman Pemberitaan Media Siber',
     icon: 'Book',
     field: 'pedoman_media_siber',
     cardTitle: 'Naskah Pedoman Pemberitaan Media Siber',
@@ -108,14 +108,14 @@ const SECTION_META = {
     placeholder: 'Tuliskan naskah lengkap Pedoman Media Siber...',
   },
   'cookie-policy': {
-    title: 'Cookie Policy',
+    title: 'Kebijakan Cookie',
     icon: 'Shield',
     field: 'cookie_policy',
-    cardTitle: 'Naskah Kebijakan Cookie (Cookie Policy)',
-    cardDescription: 'Informasi penggunaan cookie dan teknologi penyimpanan lokal yang tampil pada halaman publik /cookie-policy.',
+    cardTitle: 'Naskah Kebijakan Cookie',
+    cardDescription: 'Informasi penggunaan cookie dan teknologi penyimpanan lokal yang tampil pada halaman publik /kebijakan-cookie.',
     headerDescription: 'Kelola dokumen Kebijakan Cookie untuk footer landing page publik.',
-    publicUrl: '/cookie-policy',
-    placeholder: 'Tuliskan naskah lengkap Cookie Policy...',
+    publicUrl: '/kebijakan-cookie',
+    placeholder: 'Tuliskan naskah lengkap Kebijakan Cookie...',
   },
   'contact-us': {
     title: 'Contact Us (WhatsApp)',
@@ -124,6 +124,16 @@ const SECTION_META = {
     cardTitle: 'Tombol Contact Us (WhatsApp) di Footer',
     cardDescription: 'Pengaturan nomor WhatsApp dan pesan pembuka otomatis ketika pengunjung mengklik tombol Contact Us di footer landing page.',
     headerDescription: 'Kelola tombol Contact Us (WhatsApp) pada footer landing page publik.',
+    publicUrl: null,
+    placeholder: '',
+  },
+  'hak-cipta': {
+    title: 'Hak Cipta (Copyright)',
+    icon: 'ShieldCheck',
+    field: null,
+    cardTitle: 'Teks Hak Cipta (Copyright) Footer',
+    cardDescription: 'Kalimat hak cipta yang tampil pada Baris 1 footer landing page publik.',
+    headerDescription: 'Kelola teks hak cipta (copyright) pada footer landing page publik.',
     publicUrl: null,
     placeholder: '',
   },
@@ -149,6 +159,7 @@ const form = ref({
   contact_phone: '+62 812-3456-7890',
   whatsapp_label: 'Contact Us',
   whatsapp_message: 'Halo Tim Indonesia Strategy Forum (ISF), saya ingin menghubungi redaksi / berkonsultasi.',
+  copyright: '',
 })
 
 const whatsappPreviewUrl = computed(() => {
@@ -180,6 +191,7 @@ async function fetchFooter() {
         contact_phone: data.contact_phone ?? '+62 812-3456-7890',
         whatsapp_label: data.whatsapp_label ?? 'Contact Us',
         whatsapp_message: data.whatsapp_message ?? 'Halo Tim Indonesia Strategy Forum (ISF), saya ingin menghubungi redaksi / berkonsultasi.',
+        copyright: data.copyright ?? '',
       }
     }
   } catch (err) {
@@ -320,6 +332,28 @@ onMounted(() => {
               <span>Uji Tautan WA</span>
             </a>
           </div>
+        </CardContent>
+      </Card>
+
+      <!-- Hak Cipta (Copyright) Submenu Form -->
+      <Card v-else-if="activeSectionKey === 'hak-cipta'" class="border border-border/80 shadow-xs">
+        <CardHeader class="pb-3">
+          <CardTitle class="text-base font-semibold">{{ currentMeta.cardTitle }}</CardTitle>
+          <CardDescription class="text-xs">
+            {{ currentMeta.cardDescription }}
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="space-y-1.5">
+          <Label for="footer_copyright" class="text-xs font-medium">Teks Hak Cipta</Label>
+          <Input
+            id="footer_copyright"
+            v-model="form.copyright"
+            placeholder="© 2027 Indonesia Strategy Forum. Hak cipta dilindungi."
+            class="h-9 text-xs"
+          />
+          <p class="text-[11px] text-muted-foreground">
+            Kosongkan untuk menggunakan format standar tahun berjalan secara otomatis.
+          </p>
         </CardContent>
       </Card>
 

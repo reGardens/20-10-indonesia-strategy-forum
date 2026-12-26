@@ -60,9 +60,9 @@ class FooterSettingController extends Controller
             ],
             'legal_links' => [
                 ['label' => 'Syarat & Ketentuan', 'url' => '/syarat-ketentuan', 'is_external' => false],
-                ['label' => 'Privacy Policy', 'url' => '/privacy-policy', 'is_external' => false],
-                ['label' => 'Pedoman Media Siber', 'url' => '/pedoman-media-siber', 'is_external' => false],
-                ['label' => 'Cookie Policy', 'url' => '/cookie-policy', 'is_external' => false],
+                ['label' => 'Kebijakan Privasi', 'url' => '/kebijakan-privasi', 'is_external' => false],
+                ['label' => 'Kebijakan Cookie', 'url' => '/kebijakan-cookie', 'is_external' => false],
+                ['label' => 'Pedoman Pemberitaan Media Siber', 'url' => '/pedoman-media-siber', 'is_external' => false],
             ],
             'social_links' => [
                 ['platform' => 'twitter', 'label' => 'X (Twitter)', 'url' => 'https://twitter.com/isf_forum'],
@@ -70,7 +70,7 @@ class FooterSettingController extends Controller
                 ['platform' => 'youtube', 'label' => 'YouTube', 'url' => 'https://youtube.com/@indonesiastrategyforum'],
                 ['platform' => 'instagram', 'label' => 'Instagram', 'url' => 'https://instagram.com/indonesiastrategyforum'],
             ],
-            'copyright' => '© ' . date('Y') . ' Indonesia Strategy Forum. Hak Cipta Dilindungi Undang-Undang.',
+            'copyright' => '© ' . date('Y') . ' Indonesia Strategy Forum. Hak cipta dilindungi.',
             'disclaimer' => 'Seluruh analisis, opini, dan data yang disajikan di Indonesia Strategy Forum (ISF) bertujuan untuk referensi strategis dan edukasi publik, bukan merupakan nasihat investasi atau hukum resmi.',
         ];
     }
@@ -105,6 +105,18 @@ class FooterSettingController extends Controller
             if ($hasLegacyDefaultsOnly) {
                 $merged['nav_links'] = $default['nav_links'];
             }
+        }
+
+        // Backfill legal_links bawaan Bahasa Inggris ke label dan rute Bahasa Indonesia (Brief Revisi Footer).
+        if (isset($footer['legal_links']) && is_array($footer['legal_links'])) {
+            $legalUrls = array_map(fn ($item) => strtolower(trim((string) ($item['url'] ?? ''))), $footer['legal_links']);
+            if (in_array('/privacy-policy', $legalUrls, true) && in_array('/cookie-policy', $legalUrls, true)) {
+                $merged['legal_links'] = $default['legal_links'];
+            }
+        }
+
+        if (! isset($merged['copyright']) || trim((string) $merged['copyright']) === '') {
+            $merged['copyright'] = $default['copyright'];
         }
 
         return $merged;
@@ -192,7 +204,9 @@ class FooterSettingController extends Controller
             'nav_links' => $validated['nav_links'] ?? ($existing['nav_links'] ?? $default['nav_links']),
             'legal_links' => $validated['legal_links'] ?? ($existing['legal_links'] ?? $default['legal_links']),
             'social_links' => $validated['social_links'] ?? ($existing['social_links'] ?? $default['social_links']),
-            'copyright' => $validated['copyright'] ?? ($existing['copyright'] ?? $default['copyright']),
+            'copyright' => (array_key_exists('copyright', $validated) && trim((string) $validated['copyright']) !== '')
+                ? trim((string) $validated['copyright'])
+                : (trim((string) ($existing['copyright'] ?? '')) !== '' ? $existing['copyright'] : $default['copyright']),
             'disclaimer' => $validated['disclaimer'] ?? ($existing['disclaimer'] ?? $default['disclaimer']),
         ];
 

@@ -27,7 +27,7 @@ class LetterController extends CmsResourceController
         'category', 'subcategory', 'summary', 'body', 'author_role', 'author_avatar',
         'reading_minutes', 'image_url', 'image_alt', 'link_url', 'fact_blocks',
         'moderation_status', 'moderated_at', 'moderated_by', 'published_at',
-        'order', 'status', 'created_at', 'updated_at',
+        'order', 'status', 'is_hidden', 'created_at', 'updated_at',
     ];
 
     protected array $searchColumns = ['sender_name', 'sender_email', 'title', 'body', 'summary', 'sender_city', 'author_role', 'category'];
@@ -83,6 +83,7 @@ class LetterController extends CmsResourceController
                     'moderation_status' => $modStatus,
                     'published_at' => $art->status === 'terbit' ? ($art->published_at ?? $art->created_at ?? now()) : null,
                     'status' => $art->status === 'terbit' ? 'terbit' : 'draft',
+                    'is_hidden' => (bool) ($art->is_hidden ?? false),
                 ]);
                 $existingLookup[$slug] = true;
             } catch (\Throwable $e) {
@@ -341,6 +342,7 @@ class LetterController extends CmsResourceController
                 'fact_blocks' => $suratPembaca->fact_blocks,
                 'status' => 'terbit',
                 'is_by_member' => true,
+                'is_hidden' => (bool) $suratPembaca->is_hidden,
             ]
         );
 
@@ -468,6 +470,63 @@ class LetterController extends CmsResourceController
         return response()->json([
             'success' => true,
             'message' => 'Artikel by member ditolak dan catatan evaluasi telah dikirimkan ke email penulis.',
+            'data' => $suratPembaca->fresh(),
+        ]);
+    }
+
+    /**
+     * Toggle sembunyikan / tampilkan artikel by member di landing page (khusus role super-admin).
+     */
+    public function toggleHide(Request $request, Letter $suratPembaca): JsonResponse
+    {
+        if (! $request->user()?->hasRole('super-admin')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya Super Admin yang berwenang menyembunyikan atau menampilkan artikel member.',
+            ], 403);
+        }
+
+        if ($suratPembaca->moderation_status !== 'disetujui') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Toggle Hide hanya dapat digunakan pada artikel member yang sudah disetujui.',
+            ], 422);
+        }
+
+        $newHidden = ! (bool) $suratPembaca->is_hidden;
+        $suratPembaca->update(['is_hidden' => $newHidden]);
+
+        $articleUpdates = ['is_hidden' => $newHidden];
+        if ($newHidden) {
+            $articleUpdates = array_merge($articleUpdates, [
+                'is_hero' => false,
+                'hero_order' => null,
+                'show_in_running_text' => false,
+                'running_text_order' => null,
+                'show_in_top_rank' => false,
+                'top_rank_order' => null,
+            ]);
+        }
+
+        Article::query()
+            ->where('is_by_member', true)
+            ->where(function ($q) use ($suratPembaca) {
+                if ($suratPembaca->slug) {
+                    $q->where('slug', $suratPembaca->slug);
+                }
+                if ($suratPembaca->title) {
+                    $q->orWhere('title', $suratPembaca->title);
+                }
+            })
+            ->update($articleUpdates);
+
+        IsfCacheService::clearAll();
+
+        return response()->json([
+            'success' => true,
+            'message' => $newHidden
+                ? 'Artikel member disembunyikan dari halaman publik.'
+                : 'Artikel member ditampilkan kembali di halaman publik.',
             'data' => $suratPembaca->fresh(),
         ]);
     }

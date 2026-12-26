@@ -281,6 +281,8 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:surat_pembaca')->name('api.cms.surat-pembaca.approve');
     Route::post('/surat-pembaca/{suratPembaca}/reject', [LetterController::class, 'reject'])
         ->middleware('feature:surat_pembaca')->name('api.cms.surat-pembaca.reject');
+    Route::post('/surat-pembaca/{suratPembaca}/toggle-hide', [LetterController::class, 'toggleHide'])
+        ->middleware('feature:surat_pembaca')->name('api.cms.surat-pembaca.toggle-hide');
     Route::post('survei/batch', [SurveyController::class, 'batch'])
         ->middleware('feature:survei')->name('survei.batch');
     Route::apiResource('survei', SurveyController::class)

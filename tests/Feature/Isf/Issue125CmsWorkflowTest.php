@@ -203,6 +203,7 @@ class Issue125CmsWorkflowTest extends TestCase
             'sample_size' => 2,
             'status' => 'terbit',
             'is_member_active' => true,
+            'result_visibility' => 'visible',
             'chart_data' => null,
             'questions' => [
                 [

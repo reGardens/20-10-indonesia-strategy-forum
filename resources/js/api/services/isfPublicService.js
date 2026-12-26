@@ -112,11 +112,13 @@ export function getPetaKursi(lembaga = 'DPR', periode = '2024-2029') {
   return get('/isf/peta-kursi?' + qs.toString())
 }
 
-export function getHukum(subkategori = null, page = 1, limit = 12) {
+export function getHukum(subkategori = null, page = 1, limit = 12, params = {}) {
   const qs = new URLSearchParams()
   if (subkategori) qs.set('subkategori', subkategori)
   if (page) qs.set('page', String(page))
   if (limit) qs.set('limit', String(limit))
+  if (params.q) qs.set('q', params.q)
+  if (params.date) qs.set('date', params.date)
   const queryString = qs.toString()
   return get('/isf/hukum' + (queryString ? `?${queryString}` : ''))
 }
@@ -136,11 +138,13 @@ export function getTimelineKasus(slug = null) {
   return get('/isf/timeline-kasus' + (queryString ? `?${queryString}` : ''))
 }
 
-export function getKebijakanPublik(subkategori = null, page = 1, limit = 12) {
+export function getKebijakanPublik(subkategori = null, page = 1, limit = 12, params = {}) {
   const qs = new URLSearchParams()
   if (subkategori) qs.set('subkategori', subkategori)
   if (page) qs.set('page', String(page))
   if (limit) qs.set('limit', String(limit))
+  if (params.q) qs.set('q', params.q)
+  if (params.date) qs.set('date', params.date)
   const queryString = qs.toString()
   return get('/isf/kebijakan-publik' + (queryString ? `?${queryString}` : ''))
 }
@@ -162,12 +166,14 @@ export function getMonitoringKebijakan(params = {}) {
   return get('/isf/monitoring-kebijakan' + (queryString ? `?${queryString}` : ''))
 }
 
-export function getOpiniPublik(subkategori = null, page = 1, limit = 12) {
-  const params = new URLSearchParams()
-  if (subkategori) params.set('subkategori', subkategori)
-  if (page > 1) params.set('page', String(page))
-  if (limit !== 12) params.set('limit', String(limit))
-  const qs = params.toString()
+export function getOpiniPublik(subkategori = null, page = 1, limit = 12, params = {}) {
+  const qsParams = new URLSearchParams()
+  if (subkategori) qsParams.set('subkategori', subkategori)
+  if (page > 1) qsParams.set('page', String(page))
+  if (limit !== 12) qsParams.set('limit', String(limit))
+  if (params.q) qsParams.set('q', params.q)
+  if (params.date) qsParams.set('date', params.date)
+  const qs = qsParams.toString()
   return get('/isf/opini-publik' + (qs ? `?${qs}` : ''))
 }
 

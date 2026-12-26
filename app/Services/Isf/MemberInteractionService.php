@@ -92,7 +92,7 @@ class MemberInteractionService
 
         $articleIds = array_values(array_unique($idsByType[MemberInteraction::ITEM_ARTIKEL]));
         if (! empty($articleIds)) {
-            $articles = Article::query()->whereIn('id', $articleIds)->get([
+            $articles = Article::query()->visiblePublic()->whereIn('id', $articleIds)->get([
                 'id', 'slug', 'title', 'category', 'subcategory', 'summary', 'author_name', 'image_url', 'published_at', 'link_url',
             ]);
             foreach ($articles as $a) {

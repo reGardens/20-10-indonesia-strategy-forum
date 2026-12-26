@@ -40,7 +40,7 @@ class ArticlePageController extends Controller
             ->whereNull('parent_id')
             ->where('slug', strtolower(trim($slug)))
             ->first();
-        if ($cmsRoot && ! Article::query()->terbit()->where('slug', $slug)->exists()) {
+        if ($cmsRoot && ! Article::query()->terbit()->visiblePublic()->where('slug', $slug)->exists()) {
             return redirect()->to('/' . ltrim((string) $cmsRoot->slug, '/'), 301);
         }
 
@@ -63,7 +63,7 @@ class ArticlePageController extends Controller
 
     private function canonical(Request $request, string $slug): ?RedirectResponse
     {
-        $article = Article::query()->terbit()->where('slug', $slug)->first();
+        $article = Article::query()->terbit()->visiblePublic()->where('slug', $slug)->first();
         if (!$article) {
             return null;
         }

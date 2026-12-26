@@ -33,6 +33,8 @@ import {
 } from "@/Components/Isf";
 import Pagination from "@/Components/UI/Pagination.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
+import ChannelSurveyStrip from "@/Components/Isf/Survey/ChannelSurveyStrip.vue";
+import RubrikSearchDateBar from "@/Components/Isf/RubrikSearchDateBar.vue";
 import { formatDate } from "@/Utils/formatters";
 import { getSyncedRubrikTitle, getSyncedRubrikDescription, getSyncedSubkategoriName } from "@/Utils/isfNavigationTitle";
 import { getKebijakanPublik } from "@/api/services/isfPublicService";
@@ -54,6 +56,9 @@ const currentSubkategori = computed(() => {
 });
 
 const currentPage = ref(1);
+const searchQuery = ref(String(route.query.q || ""));
+const selectedDate = ref(String(route.query.date || ""));
+let searchDebounce = null;
 
 const SPECIAL_WIDGET_SUBKATEGORI = [
     "policy-brief",
@@ -68,7 +73,10 @@ const { data, status, load } = useIsfContent(() => {
     const param = SPECIAL_WIDGET_SUBKATEGORI.includes(currentSubkategori.value)
         ? null
         : currentSubkategori.value;
-    return getKebijakanPublik(param, currentPage.value, 12);
+    return getKebijakanPublik(param, currentPage.value, 12, {
+        q: searchQuery.value || null,
+        date: selectedDate.value || null,
+    });
 });
 
 // NOTE PENTING (ANTI-BUG REGRESI HEADER KATEGORI): JANGAN PERNAH HARDCODE FALLBACK JUDUL/BREADCRUMB KATEGORI SAAT LOADING.
@@ -197,12 +205,57 @@ const basePath = computed(() => {
     return firstSeg ? `/${firstSeg}` : rubrik.value?.to || "/kebijakan-publik";
 });
 
+function onSearchQueryChange(val) {
+    searchQuery.value = val;
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+        currentPage.value = 1;
+        const query = { ...route.query };
+        delete query.page;
+        if (val) {
+            query.q = val;
+        } else {
+            delete query.q;
+        }
+        router.push({ query });
+        load();
+    }, 350);
+}
+
+function onSelectedDateChange(val) {
+    selectedDate.value = val || "";
+    currentPage.value = 1;
+    const query = { ...route.query };
+    delete query.page;
+    if (selectedDate.value) {
+        query.date = selectedDate.value;
+    } else {
+        delete query.date;
+    }
+    router.push({ query });
+    load();
+}
+
+function resetSearchFilters() {
+    searchQuery.value = "";
+    selectedDate.value = "";
+    currentPage.value = 1;
+    const query = { ...route.query };
+    delete query.q;
+    delete query.date;
+    delete query.page;
+    router.push({ query });
+    load();
+}
+
 function navigateSubkategori(slug) {
     currentPage.value = 1;
+    const query = { ...route.query };
+    delete query.page;
     if (!slug) {
-        router.push({ path: basePath.value });
+        router.push({ path: basePath.value, query });
     } else {
-        router.push({ path: `${basePath.value}/${slug}` });
+        router.push({ path: `${basePath.value}/${slug}`, query });
     }
 }
 
@@ -339,10 +392,20 @@ watch(
             </div>
         </header>
 
+        <!-- ═══ FILTER PENCARIAN & TANGGAL ═════════════════════ -->
+        <RubrikSearchDateBar
+            :search-query="searchQuery"
+            :selected-date="selectedDate"
+            placeholder="Cari artikel kebijakan publik..."
+            @update:search-query="onSearchQueryChange"
+            @update:selected-date="onSelectedDateChange"
+            @reset="resetSearchFilters"
+        />
+
         <!-- ═══ 2. SKELETON LOADER (Presisi mencerminkan isi konten di Desktop & Mobile) ═══ -->
         <main
             v-if="status === 'loading' && !data"
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12 animate-pulse"
+            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
             aria-busy="true"
             aria-label="Memuat konten rubrik Kebijakan Publik"
         >
@@ -460,7 +523,7 @@ watch(
         <!-- ═══ 3. LOADED CONTENT VIEW ═════════════════════════════════════════ -->
         <main
             v-else
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-3 sm:mt-8 space-y-5 sm:space-y-12"
+            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12"
         >
             <!-- ═══ SECTION 1: SOROTAN KEBIJAKAN PUBLIK (GRID 12 CARDS 4x3 + PAGINATION) ═════════════════════ -->
             <section
@@ -775,6 +838,13 @@ watch(
                     </div>
                 </div>
             </section>
+
+            <ChannelSurveyStrip
+                v-if="isContentVisible('halaman_survei') && (data?.surveiTerkait || []).length > 0"
+                :surveys="data?.surveiTerkait || []"
+                channel-title="Kebijakan Publik"
+                :section-pad="sectionPad"
+            />
         </main>
     </div>
 </template>

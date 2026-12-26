@@ -34,6 +34,7 @@ const { isLoggedIn, ensureLoaded } = useIsfSession()
 const { isContentVisible } = useLandingContentVisibility()
 
 const currentIsu = computed(() => (route.query.isu || route.query.topic || 'semua').toLowerCase())
+const currentWilayah = computed(() => (route.query.wilayah || route.query.region || 'semua').toLowerCase())
 const currentStatus = computed(() => (route.query.status || 'semua').toLowerCase())
 const currentSearch = ref(route.query.q || '')
 
@@ -60,6 +61,7 @@ async function load() {
     const [res] = await Promise.all([
       getSurvei({
         isu: currentIsu.value,
+        wilayah: currentWilayah.value,
         q: currentSearch.value,
         page: 1,
         limit: PAGE_LIMIT,
@@ -74,15 +76,28 @@ async function load() {
   }
 }
 
-const rubrik = computed(() => data.value?.rubrik || {
-  title: 'Survei',
-  topics: [
-    { slug: 'semua', name: 'Semua Topik' },
-    { slug: 'politik', name: 'Politik' },
-    { slug: 'ekonomi', name: 'Ekonomi' },
-    { slug: 'sosial', name: 'Sosial' },
-    { slug: 'hukum', name: 'Hukum' },
-  ],
+const rubrik = computed(() => {
+  const apiRubrik = data.value?.rubrik || {}
+  return {
+    title: apiRubrik.title || 'Survei',
+    topics: apiRubrik.topics || [
+      { slug: 'semua', name: 'Semua Isu' },
+      { slug: 'politik', name: 'Politik' },
+      { slug: 'ekonomi', name: 'Ekonomi' },
+      { slug: 'sosial', name: 'Sosial' },
+      { slug: 'hukum', name: 'Hukum' },
+    ],
+    regions: apiRubrik.regions || [
+      { slug: 'semua', name: 'Semua Wilayah' },
+      { slug: 'nasional', name: 'Nasional' },
+      { slug: 'jawa', name: 'Pulau Jawa' },
+      { slug: 'sumatera', name: 'Sumatera' },
+      { slug: 'kalimantan', name: 'Kalimantan' },
+      { slug: 'sulawesi', name: 'Sulawesi' },
+      { slug: 'bali_nusra', name: 'Bali & Nusa Tenggara' },
+      { slug: 'maluku_papua', name: 'Maluku & Papua' },
+    ],
+  }
 })
 
 const surveys = computed(() => {
@@ -100,12 +115,14 @@ const surveys = computed(() => {
 })
 const meta = computed(() => extraMeta.value || data.value?.meta || { currentPage: 1, lastPage: 1, total: 0, perPage: PAGE_LIMIT })
 
-const activeDataSurveys = computed(() => {
-  return (surveys.value || []).filter((s) => s.member_status !== 'selesai')
-})
-
 const filteredSurveys = computed(() => {
-  return activeDataSurveys.value
+  // Survei yang sudah selesai diisi tidak ditampilkan di section Data Survei;
+  // tetap tersedia di widget Status Pengisian Anda pada tab Selesai.
+  let list = (surveys.value || []).filter((s) => s.member_status !== 'selesai')
+  if (currentStatus.value !== 'semua') {
+    list = list.filter((s) => (s.member_status || 'belum_diisi') === currentStatus.value)
+  }
+  return list
 })
 
 const visibleSurveys = computed(() => filteredSurveys.value.slice(0, visibleLimit.value))
@@ -137,6 +154,7 @@ async function loadMore() {
   try {
     const res = await getSurvei({
       isu: currentIsu.value,
+      wilayah: currentWilayah.value,
       q: currentSearch.value,
       page: nextPage,
       limit: PAGE_LIMIT,
@@ -157,6 +175,7 @@ async function loadMore() {
 function updateUrlQuery(updates = {}) {
   const query = { ...route.query, ...updates }
   if (!query.isu || query.isu === 'semua') delete query.isu
+  if (!query.wilayah || query.wilayah === 'semua') delete query.wilayah
   if (!query.status || query.status === 'semua') delete query.status
   if (!query.q || query.q.trim() === '') delete query.q
   delete query.page
@@ -172,6 +191,10 @@ function selectIsu(slug) {
   updateUrlQuery({ isu: slug })
 }
 
+function selectWilayah(slug) {
+  updateUrlQuery({ wilayah: slug })
+}
+
 function onSearchInput() {
   clearTimeout(searchDebounce)
   searchDebounce = setTimeout(() => {
@@ -185,17 +208,17 @@ function clearSearch() {
 }
 
 const hasActiveFilter = computed(() => {
-  return currentIsu.value !== 'semua' || currentStatus.value !== 'semua' || Boolean(currentSearch.value?.trim())
+  return currentIsu.value !== 'semua' || currentWilayah.value !== 'semua' || currentStatus.value !== 'semua' || Boolean(currentSearch.value?.trim())
 })
 
 function resetAllFilters() {
   currentSearch.value = ''
   visibleLimit.value = PAGE_LIMIT
-  updateUrlQuery({ isu: undefined, status: undefined, q: undefined })
+  updateUrlQuery({ isu: undefined, wilayah: undefined, status: undefined, q: undefined })
 }
 
 watch(
-  () => [route.query.isu, route.query.q],
+  () => [route.query.isu, route.query.wilayah, route.query.q],
   () => {
     currentSearch.value = route.query.q || ''
     load()
@@ -225,32 +248,85 @@ watch(
           <span class="text-white font-bold">{{ rubrik.title || 'Survei' }}</span>
         </nav>
 
-        <div class="flex items-center gap-2 text-[10px] sm:text-xs font-ui tabular-nums font-bold tracking-widest text-isf-red uppercase mb-1">
+        <div class="flex flex-wrap items-center gap-2 text-[10px] sm:text-xs font-ui tabular-nums font-bold tracking-widest text-isf-red uppercase mb-1">
           <span class="isf-dot-outline" style="width: 0.5rem; height: 0.5rem" aria-hidden="true"></span>
-          <span>SURVEI OPINI PUBLIK</span>
+          <span>JAJAK PENDAPAT ANGGOTA ISF (NON-REPRESENTATIF)</span>
         </div>
         <h1 class="isf-rubrik-hero-title font-headline text-2xl sm:text-4xl lg:text-[42px] font-black tracking-[0.04em] leading-none text-white uppercase">
           {{ (rubrik.title || 'Survei').toUpperCase() }}
         </h1>
         <p class="text-xs sm:text-sm text-neutral-300 mt-1 sm:mt-1.5 max-w-2xl leading-relaxed line-clamp-3">
-          Pilih survei yang tersedia di bawah ini untuk memberikan pendapat Anda.
+          Jajak pendapat eksklusif anggota terdaftar ISF. Masuk ke akun Anda untuk berpartisipasi dan menyimpan progres jawaban.
         </p>
       </div>
     </header>
 
+    <!-- ═══ FILTER BAR (DI ATAS GARIS MERAH, SELARAS DENGAN RUBRIK LAIN) ═══ -->
+    <div class="bg-white py-2 sm:py-3.5 border-b border-neutral-200/70 sm:border-b-0">
+      <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
+          <div class="relative flex-1 min-w-[140px] sm:flex-none sm:w-64 md:w-72">
+            <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              v-model="currentSearch"
+              type="text"
+              placeholder="Cari survei..."
+              aria-label="Cari survei"
+              @input="onSearchInput"
+              class="w-full h-8 pl-8 pr-7 bg-neutral-50 border border-neutral-200 text-xs text-neutral-900 placeholder-neutral-400 outline-none focus:bg-white focus:border-isf-red focus:ring-1 focus:ring-isf-red transition-all"
+            />
+            <button
+              v-if="currentSearch"
+              type="button"
+              @click="clearSearch"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 p-0.5 cursor-pointer"
+              aria-label="Hapus pencarian"
+            >
+              <IconX class="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+            <FilterSelect
+              :model-value="currentIsu"
+              :options="rubrik.topics"
+              :is-dark="false"
+              size="sm"
+              aria-label="Filter Isu Survei"
+              class="min-w-[140px]"
+              @update:model-value="selectIsu"
+            />
+            <FilterSelect
+              :model-value="currentWilayah"
+              :options="rubrik.regions"
+              :is-dark="false"
+              size="sm"
+              aria-label="Filter Wilayah Survei"
+              class="min-w-[150px]"
+              @update:model-value="selectWilayah"
+            />
+            <button
+              v-if="hasActiveFilter"
+              type="button"
+              @click="resetAllFilters"
+              class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
+              title="Reset semua filter pencarian"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ═══ SKELETON LOADER ═══ -->
     <main
       v-if="loading && !data"
-      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-8 space-y-5 animate-pulse"
+      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 animate-pulse"
     >
       <div class="border border-neutral-200 border-t border-t-isf-red bg-white">
-        <div class="border-b border-neutral-200 px-4 py-3 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+        <div class="border-b border-neutral-200 px-4 py-3 sm:px-5 sm:py-4">
           <SectionHeadingSkeleton title-width="w-36" :with-eyebrow="false" size="lg" />
-          <div class="flex flex-wrap gap-2">
-            <div class="h-9 w-full sm:w-56 bg-neutral-200"></div>
-            <div class="h-9 w-28 bg-neutral-200"></div>
-            <div class="h-9 w-28 bg-neutral-200"></div>
-          </div>
         </div>
         <div class="p-3 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-5">
           <div v-for="n in 6" :key="n" class="border border-neutral-200 bg-white overflow-hidden">
@@ -293,60 +369,19 @@ watch(
     </div>
 
     <!-- ═══ KONTEN UTAMA ═══ -->
-    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-8 space-y-5 sm:space-y-8">
+    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-8">
       <!-- 1. DATA SURVEI -->
  <section v-if="isContentVisible('halaman_survei')" class="border border-neutral-300 border-t border-t-isf-red bg-white shadow-xs overflow-hidden">
-        <div class="border-b border-neutral-200 px-4 py-3 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+        <div class="border-b border-neutral-200 px-4 py-3 sm:px-5 sm:py-4">
           <SectionHeading
             title="Data Survei"
             size="lg"
           >
             <template #eyebrow>
-              <span class="sm:hidden">({{ meta.total }})</span>
-              <span class="hidden sm:inline">{{ meta.total }} Survei</span>
+              <span class="sm:hidden">({{ visibleSurveys.length }})</span>
+              <span class="hidden sm:inline">{{ visibleSurveys.length }} Survei</span>
             </template>
           </SectionHeading>
-
-          <!-- Filter Topik & Pencarian -->
-          <div class="flex flex-wrap items-center gap-2.5 text-xs">
-            <FilterSelect
-              :model-value="currentIsu"
-              :options="rubrik.topics"
-              :is-dark="false"
-              size="sm"
-              aria-label="Filter Topik Survei"
-              class="min-w-[140px]"
-              @update:model-value="selectIsu"
-            />
-            <div class="relative w-full sm:w-56">
-              <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                v-model="currentSearch"
-                type="text"
-                placeholder="Cari survei..."
-                @input="onSearchInput"
- class="w-full h-8 pl-8 pr-7 bg-neutral-50 border border-neutral-300 text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-isf-red focus:border-isf-red"
-              />
-              <button
-                v-if="currentSearch"
-                type="button"
-                @click="clearSearch"
-                class="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 text-xs px-1 cursor-pointer"
-                aria-label="Hapus pencarian"
-              >
-                ✕
-              </button>
-            </div>
-            <button
-              v-if="hasActiveFilter"
-              type="button"
-              @click="resetAllFilters"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-isf-red bg-red-50 hover:bg-red-100 border border-red-200 cursor-pointer"
-            >
-              <IconX class="w-3.5 h-3.5" />
-              <span>Reset</span>
-            </button>
-          </div>
         </div>
 
         <!-- Grid Kartu Survei (2 Kolom x 3 Baris awal + Load More) -->
@@ -401,9 +436,9 @@ watch(
         </div>
       </section>
 
-      <!-- 2. WIDGET SURVEI MENUNGGU JAWABAN -->
+      <!-- 2. RINGKASAN & RIWAYAT JAWABAN ANGGOTA -->
       <section aria-label="Survei Menunggu Jawaban Anda">
-        <MemberSurveyWidget v-if="isLoggedIn" />
+        <MemberSurveyWidget v-if="isLoggedIn" :history-only="true" />
 
         <div
           v-else

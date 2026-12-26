@@ -21,12 +21,17 @@ class SurveyRequest extends FormRequest
         if (empty($this->slug) && !empty($this->title)) {
             $this->merge(['slug' => Str::slug($this->title)]);
         }
+
+        if ($this->input('mode_survei', 'member_poll') === 'member_poll' && $this->sample_size === null) {
+            $this->merge(['sample_size' => 0]);
+        }
     }
 
     public function rules(): array
     {
         $param = $this->route('survey') ?? $this->route('survei');
         $id = is_object($param) ? $param->id : (is_numeric($param) ? (int) $param : null);
+        $isArchive = $this->input('mode_survei') === 'research_archive';
 
         return [
             'title' => ['required', 'string', 'max:255'],
@@ -38,7 +43,7 @@ class SurveyRequest extends FormRequest
             'region' => ['required', 'string', 'max:50'],
             'survey_period' => ['nullable', 'string', 'max:150'],
             'release_date' => ['nullable', 'date'],
-            'sample_size' => ['required', 'integer', 'min:1'],
+            'sample_size' => $isArchive ? ['required', 'integer', 'min:1'] : ['nullable', 'integer', 'min:0'],
             'margin_of_error' => ['nullable'],
             'confidence_level' => ['nullable'],
             'sampling_method' => ['nullable', 'string', 'max:255'],
@@ -50,6 +55,9 @@ class SurveyRequest extends FormRequest
             'estimated_minutes' => ['nullable', 'integer', 'min:1'],
             'questions' => ['nullable', 'array'],
             'is_member_active' => ['nullable', 'boolean'],
+            'mode_survei' => ['nullable', Rule::in(['member_poll', 'research_archive'])],
+            'result_visibility' => ['nullable', Rule::in(['hidden_until_closed', 'visible'])],
+            'is_closed' => ['nullable', 'boolean'],
             'summary' => ['nullable', 'string'],
             'expert_analysis' => ['nullable', 'string'],
             'chart_data' => ['nullable', 'array'],

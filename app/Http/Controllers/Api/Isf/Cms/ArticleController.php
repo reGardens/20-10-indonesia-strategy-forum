@@ -25,7 +25,7 @@ class ArticleController extends CmsResourceController
     protected array $listColumns = [
         'id', 'user_id', 'slug', 'title', 'category', 'subcategory', 'image_url', 'published_at',
         'is_hero', 'hero_order', 'show_in_terkini', 'show_in_running_text', 'running_text_order',
-        'show_in_top_rank', 'top_rank_order', 'is_popular', 'status', 'is_by_member', 'updated_at',
+        'show_in_top_rank', 'top_rank_order', 'is_popular', 'status', 'is_by_member', 'is_hidden', 'updated_at',
     ];
 
     protected array $searchColumns = ['title', 'slug'];
@@ -90,7 +90,7 @@ class ArticleController extends CmsResourceController
 
         $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:'.implode(',', \App\Support\IsfOptions::STATUSES)],
+            'status' => ['nullable', 'in:'.implode(',', array_merge(\App\Support\IsfOptions::STATUSES, ['hide']))],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:500'],
             'category' => ['nullable', 'string', 'max:100'],
             'subcategory' => ['nullable', 'string', 'max:100'],
@@ -143,7 +143,15 @@ class ArticleController extends CmsResourceController
         }
 
         if ($status = $request->query('status')) {
-            $query->where('status', $status);
+            if ($status === 'hide') {
+                $query->where('is_hidden', true);
+            } elseif ($status === 'terbit') {
+                $query->where('status', 'terbit')->where(function ($q) {
+                    $q->where('is_hidden', false)->orWhereNull('is_hidden');
+                });
+            } else {
+                $query->where('status', $status);
+            }
         }
 
         if ($category = $request->query('category')) {
@@ -627,9 +635,13 @@ class ArticleController extends CmsResourceController
             : null;
         unset($data['send_push_notification'], $data['related_tokoh_ids'], $data['tag_ids'], $data['new_tags']);
 
-        if ($newStatus === 'ditolak' && $article->is_hero) {
+        if ($newStatus !== 'terbit') {
             $data['is_hero'] = false;
             $data['hero_order'] = null;
+            $data['show_in_running_text'] = false;
+            $data['running_text_order'] = null;
+            $data['show_in_top_rank'] = false;
+            $data['top_rank_order'] = null;
         }
 
         $res = $this->updateModel($article, $data);
@@ -716,11 +728,10 @@ class ArticleController extends CmsResourceController
         $action = $request->input('action');
         $order = $request->input('order');
 
-        if ($action !== 'off' && $article->status === 'ditolak') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Artikel yang berstatus ditolak tidak dapat ditayangkan sebagai Top News Beranda.',
-            ], 422);
+        if ($action !== 'off') {
+            if ($rejected = $this->ensureArticleCanBeFeatured($article, 'Top News Beranda')) {
+                return $rejected;
+            }
         }
 
         if ($action === 'off') {
@@ -836,6 +847,21 @@ class ArticleController extends CmsResourceController
     }
 
     /**
+     * Tolak penayangan Top News / Running Text / Top Artikel untuk artikel berstatus hide, draf/draft, atau ditolak.
+     */
+    protected function ensureArticleCanBeFeatured(Article $article, string $featureLabel): ?JsonResponse
+    {
+        if ($article->is_hidden || $article->status !== 'terbit') {
+            return response()->json([
+                'success' => false,
+                'message' => "Artikel yang berstatus draft, ditolak, atau disembunyikan (hide) tidak dapat ditayangkan pada {$featureLabel}.",
+            ], 422);
+        }
+
+        return null;
+    }
+
+    /**
      * Resequence Top News order sequentially (1..N, max 3) without any gaps.
      */
     protected function resequenceTopNews(): void
@@ -933,11 +959,10 @@ class ArticleController extends CmsResourceController
         $action = $request->input('action');
         $order = $request->input('order');
 
-        if ($action !== 'off' && $article->status === 'ditolak') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Artikel yang berstatus ditolak tidak dapat ditambahkan ke Running Text.',
-            ], 422);
+        if ($action !== 'off') {
+            if ($rejected = $this->ensureArticleCanBeFeatured($article, 'Running Text')) {
+                return $rejected;
+            }
         }
 
         if ($action === 'off') {
@@ -1043,11 +1068,10 @@ class ArticleController extends CmsResourceController
         $action = $request->input('action');
         $order = $request->input('order');
 
-        if ($action !== 'off' && $article->status === 'ditolak') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Artikel yang berstatus ditolak tidak dapat ditambahkan ke Top Artikel.',
-            ], 422);
+        if ($action !== 'off') {
+            if ($rejected = $this->ensureArticleCanBeFeatured($article, 'Top Artikel')) {
+                return $rejected;
+            }
         }
 
         if ($action === 'off') {

@@ -141,10 +141,15 @@ const subcategoryFilterOptions = computed(() => {
 const statusDropdownValue = computed(() =>
     byMemberFilter.value ? "by_member" : statusFilter.value,
 );
+
+function canFeatureOnHomepage(item) {
+    return !item?.is_hidden && item?.status === "terbit";
+}
 const statusDropdownOptions = computed(() => [
     { value: "terbit", label: "Terbit" },
     { value: "draf", label: "Draf" },
     { value: "ditolak", label: "Ditolak" },
+    { value: "hide", label: "Hide" },
     ...(!props.isMember ? [{ value: "by_member", label: "By Member" }] : []),
 ]);
 
@@ -860,16 +865,16 @@ onMounted(() => {
                             <span v-else class="text-xs text-muted-foreground">-</span>
                         </TableCell>
                         <TableCell>
-                            <StatusBadge :status="item.status" />
+                            <StatusBadge :status="item.is_hidden ? 'hide' : item.status" />
                         </TableCell>
                         <TableCell class="text-xs text-muted-foreground whitespace-nowrap">
                             {{ formatDate(item.published_at) }}
                         </TableCell>
                         <TableCell v-if="!isMember" class="text-center whitespace-nowrap py-2.5">
                             <span
-                                v-if="item.status === 'ditolak'"
+                                v-if="!canFeatureOnHomepage(item)"
                                 class="text-xs text-muted-foreground/50"
-                                title="Artikel berstatus ditolak tidak dapat ditayangkan"
+                                title="Artikel berstatus draft, ditolak, atau hide tidak dapat ditayangkan"
                                 >-</span
                             >
                             <div v-else class="inline-flex flex-col items-center gap-1">
@@ -913,8 +918,9 @@ onMounted(() => {
                         </TableCell>
                         <TableCell v-if="!isMember" class="text-center whitespace-nowrap py-2.5">
                             <span
-                                v-if="item.status === 'ditolak'"
+                                v-if="!canFeatureOnHomepage(item)"
                                 class="text-xs text-muted-foreground/50"
+                                title="Artikel berstatus draft, ditolak, atau hide tidak dapat ditayangkan"
                                 >-</span
                             >
                             <div v-else class="inline-flex flex-col items-center gap-1">
@@ -956,8 +962,9 @@ onMounted(() => {
                         </TableCell>
                         <TableCell v-if="!isMember" class="text-center whitespace-nowrap py-2.5">
                             <span
-                                v-if="item.status === 'ditolak'"
+                                v-if="!canFeatureOnHomepage(item)"
                                 class="text-xs text-muted-foreground/50"
+                                title="Artikel berstatus draft, ditolak, atau hide tidak dapat ditayangkan"
                                 >-</span
                             >
                             <div v-else class="inline-flex flex-col items-center gap-1">

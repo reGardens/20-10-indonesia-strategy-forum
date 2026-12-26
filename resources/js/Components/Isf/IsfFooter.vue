@@ -24,9 +24,9 @@ const DEFAULT_NAV_LINKS = [
 
 const DEFAULT_LEGAL_LINKS = [
     { label: 'Syarat & Ketentuan', url: '/syarat-ketentuan' },
-    { label: 'Privacy Policy', url: '/privacy-policy' },
-    { label: 'Pedoman Media Siber', url: '/pedoman-media-siber' },
-    { label: 'Cookie Policy', url: '/cookie-policy' },
+    { label: 'Kebijakan Privasi', url: '/kebijakan-privasi' },
+    { label: 'Kebijakan Cookie', url: '/kebijakan-cookie' },
+    { label: 'Pedoman Pemberitaan Media Siber', url: '/pedoman-media-siber' },
 ];
 
 const footerData = ref(null);
@@ -53,9 +53,27 @@ const navLinks = computed(() => {
     });
 });
 
+const LEGAL_LINK_LOCALIZATION = {
+    '/privacy-policy': { label: 'Kebijakan Privasi', url: '/kebijakan-privasi' },
+    '/cookie-policy': { label: 'Kebijakan Cookie', url: '/kebijakan-cookie' },
+    '/pedoman-media-siber': { label: 'Pedoman Pemberitaan Media Siber', url: '/pedoman-media-siber' },
+};
+
 const legalLinks = computed(() => {
     const raw = footerData.value?.legal_links;
-    return Array.isArray(raw) && raw.length > 0 ? raw : DEFAULT_LEGAL_LINKS;
+    const list = Array.isArray(raw) && raw.length > 0 ? raw : DEFAULT_LEGAL_LINKS;
+    return list.map((item) => {
+        const url = String(item?.url || '').trim().toLowerCase();
+        if (LEGAL_LINK_LOCALIZATION[url]) {
+            return { ...item, ...LEGAL_LINK_LOCALIZATION[url] };
+        }
+        return item;
+    });
+});
+
+const copyrightText = computed(() => {
+    const custom = String(footerData.value?.copyright || '').trim();
+    return custom || `© ${currentYear} Indonesia Strategy Forum. Hak cipta dilindungi.`;
 });
 
 const contactPhone = computed(() => footerData.value?.contact_phone || '+62 812-3456-7890');
@@ -77,7 +95,7 @@ const whatsappUrl = computed(() => {
 <template>
     <footer
         v-if="isContentVisible('footer_section')"
-        class="mt-8 border-t border-neutral-800 bg-neutral-950 text-neutral-400"
+        class="mt-8 border-t border-neutral-800 bg-neutral-950 text-white"
     >
         <!-- Row 1: Main nav links -->
         <div
@@ -91,16 +109,16 @@ const whatsappUrl = computed(() => {
                     class="flex flex-wrap items-center gap-x-0 gap-y-1.5 text-[10px]"
                 >
                     <template v-for="(link, idx) in navLinks" :key="idx">
-                        <span v-if="idx > 0" class="text-neutral-700 select-none">|</span>
+                        <span v-if="idx > 0" class="text-neutral-600 select-none">|</span>
                         <IsfLink
                             :to="link.url"
-                            class="px-2 py-1 text-neutral-400 hover:text-white transition-colors first:pl-0 inline-block"
+                            class="px-2 py-1 text-white hover:text-neutral-300 transition-colors first:pl-0 inline-block"
                         >
                             {{ link.label }}
                         </IsfLink>
                     </template>
                     <template v-if="whatsappUrl">
-                        <span v-if="navLinks.length > 0" class="text-neutral-700 select-none mr-2">|</span>
+                        <span v-if="navLinks.length > 0" class="text-neutral-600 select-none mr-2">|</span>
                         <a
                             :href="whatsappUrl"
                             target="_blank"
@@ -120,8 +138,8 @@ const whatsappUrl = computed(() => {
                         </a>
                     </template>
                 </nav>
-                <p class="text-[10px] text-neutral-500">
-                    © {{ currentYear }} Indonesia Strategy Forum
+                <p class="text-[10px] text-white" data-testid="footer-copyright">
+                    {{ copyrightText }}
                 </p>
             </div>
         </div>
@@ -136,10 +154,10 @@ const whatsappUrl = computed(() => {
                     class="flex flex-wrap items-center gap-x-0 text-[10px]"
                 >
                     <template v-for="(link, idx) in legalLinks" :key="idx">
-                        <span v-if="idx > 0" class="text-neutral-700 select-none">|</span>
+                        <span v-if="idx > 0" class="text-neutral-600 select-none">|</span>
                         <IsfLink
                             :to="link.url"
-                            class="px-2 py-0.5 text-neutral-500 hover:text-white transition-colors first:pl-0 inline-block"
+                            class="px-2 py-0.5 text-white hover:text-neutral-300 transition-colors first:pl-0 inline-block"
                         >
                             {{ link.label }}
                         </IsfLink>
