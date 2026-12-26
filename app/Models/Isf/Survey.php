@@ -6,6 +6,7 @@ use App\Models\Concerns\CleansUpLocalMedia;
 use App\Models\Concerns\HasPublishStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -86,12 +87,15 @@ class Survey extends Model
             if (empty($survey->slug)) {
                 $survey->slug = Str::slug($survey->title);
             }
-            if (empty($survey->mode_survei)) {
+            $table = $survey->getTable();
+            if (Schema::hasColumn($table, 'mode_survei') && empty($survey->mode_survei)) {
                 $hasLegacyArchiveShape = ! $survey->is_member_active && (int) ($survey->sample_size ?? 0) > 0;
                 $survey->mode_survei = $hasLegacyArchiveShape ? 'research_archive' : 'member_poll';
             }
-            if (empty($survey->result_visibility)) {
-                $survey->result_visibility = $survey->mode_survei === 'research_archive'
+            if (Schema::hasColumn($table, 'result_visibility') && empty($survey->result_visibility)) {
+                $resolvedMode = $survey->mode_survei
+                    ?? (! $survey->is_member_active && (int) ($survey->sample_size ?? 0) > 0 ? 'research_archive' : 'member_poll');
+                $survey->result_visibility = $resolvedMode === 'research_archive'
                     ? 'visible'
                     : 'hidden_until_closed';
             }
