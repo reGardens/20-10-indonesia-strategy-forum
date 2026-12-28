@@ -213,12 +213,17 @@ Route::middleware(['auth', 'role:super-admin|admin'])->prefix('cms/acl')->group(
 
 // Authenticated General Routes (Accessible by all roles)
 Route::middleware('auth')->group(function () {
-    // Dashboard (accessible to all — data is filtered server-side by feature access)
-    Route::get('/cms/dashboard', [\App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])->name('cms.dashboard');
+    // Dashboard (dilarang untuk role 'user' non-CMS)
+    Route::get('/cms/dashboard', [\App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])
+        ->middleware('role:super-admin|admin|editor|member')
+        ->name('cms.dashboard');
 
-    // /cms root redirects to dashboard (atau /cms/artikel untuk role member)
+    // /cms root redirects to dashboard (atau /anggota untuk role user, /cms/artikel untuk role member)
     Route::get('/cms', function () {
         $user = auth()->user();
+        if ($user && $user->isOnlyUser()) {
+            return redirect('/anggota');
+        }
         if ($user && $user->hasRole('member') && ! $user->hasAnyRole(['admin', 'editor', 'super-admin'])) {
             return redirect()->route('cms.isf.artikel.index');
         }
@@ -278,8 +283,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/{id}/edit', [IsfPageController::class, 'edit'])->defaults('module', 'hot-news')->whereNumber('id')->name('cms.isf.hot-news.edit');
     });
 
-    // Menu Aktifitas di CMS (Role-scoped: member=sendiri, admin=sendiri+member, super-admin=semua)
+    // Menu Aktifitas di CMS (Role-scoped: member=sendiri, admin=sendiri+member, super-admin=semua; ditolak untuk role user)
     Route::get('cms/aktifitas', [IsfPageController::class, 'index'])
+        ->middleware('role:super-admin|admin|editor|member')
         ->defaults('module', 'aktifitas')
         ->name('cms.isf.aktifitas.index');
 
@@ -289,8 +295,8 @@ Route::middleware('auth')->group(function () {
         ->defaults('module', 'simpan-suka')
         ->name('cms.isf.simpan-suka.index');
 
-    // Menu Report / Laporan Member (Bisa diisi oleh member, dikelola oleh admin/editor/super-admin)
-    Route::prefix('cms/laporan-member')->group(function () {
+    // Menu Report / Laporan Member (Bisa diisi oleh member, dikelola oleh admin/editor/super-admin; ditolak untuk role user)
+    Route::prefix('cms/laporan-member')->middleware('role:super-admin|admin|editor|member')->group(function () {
         Route::get('/', [IsfPageController::class, 'index'])->defaults('module', 'laporan-member')->name('cms.isf.laporan-member.index');
         Route::get('/create', [IsfPageController::class, 'create'])->defaults('module', 'laporan-member')->name('cms.isf.laporan-member.create');
         Route::get('/{id}', [IsfPageController::class, 'show'])->defaults('module', 'laporan-member')->whereNumber('id')->name('cms.isf.laporan-member.show');
@@ -299,8 +305,9 @@ Route::middleware('auth')->group(function () {
     Route::redirect('/cms/reports', '/cms/laporan-member');
     Route::redirect('/cms/reports/create', '/cms/laporan-member/create');
 
-    // Menu Test Push Notification di CMS
+    // Menu Test Push Notification di CMS (hanya staf admin/super-admin/member, bukan role user)
     Route::get('/cms/test-notifikasi', [IsfPageController::class, 'index'])
+        ->middleware('role:super-admin|admin')
         ->defaults('module', 'test-notifikasi')
         ->name('cms.isf.test-notifikasi.index');
 

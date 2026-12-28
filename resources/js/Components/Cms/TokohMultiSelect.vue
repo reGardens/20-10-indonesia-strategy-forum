@@ -24,10 +24,14 @@ const props = defineProps({
   perPage: {
     type: Number,
     default: 10
+  },
+  optionsResource: {
+    type: String,
+    default: 'artikel'
   }
 })
 
-const emit = defineEmits(['update:modelValue', 'edit-tokoh', 'delete-tokoh'])
+const emit = defineEmits(['update:modelValue', 'edit-tokoh', 'delete-tokoh', 'selection-change'])
 
 const tokohList = ref([])
 const tokohMetaById = ref({})
@@ -40,6 +44,19 @@ const loadingMore = ref(false)
 const loadError = ref('')
 
 let searchTimer = null
+let tokohFetchSeq = 0
+
+function deduplicateTokohById(rows = []) {
+  const seen = new Set()
+  const out = []
+  for (const row of rows) {
+    const id = Number(row?.id)
+    if (!Number.isInteger(id) || id <= 0 || seen.has(id)) continue
+    seen.add(id)
+    out.push(row)
+  }
+  return out
+}
 
 const selectedIds = computed(() =>
   Array.isArray(props.modelValue)
@@ -67,6 +84,9 @@ function rememberTokohRows(rows = []) {
 }
 
 async function fetchOptionsRequest(params) {
+  if (typeof cmsResources?.[props.optionsResource]?.tokohOptions === 'function') {
+    return cmsResources[props.optionsResource].tokohOptions(params)
+  }
   if (typeof cmsResources?.artikel?.tokohOptions === 'function') {
     return cmsResources.artikel.tokohOptions(params)
   }
@@ -75,6 +95,14 @@ async function fetchOptionsRequest(params) {
   }
   return { data: [], total: 0, last_page: 1 }
 }
+
+watch(
+  selectedItems,
+  (items) => {
+    emit('selection-change', items)
+  },
+  { immediate: true }
+)
 
 async function hydrateMissingSelectedIds() {
   const missing = selectedIds.value.filter((id) => !tokohMetaById.value[id])
@@ -110,6 +138,7 @@ function removeSelected(id) {
 }
 
 async function fetchTokoh({ reset = false } = {}) {
+  const reqSeq = ++tokohFetchSeq
   if (reset) {
     currentPage.value = 1
     loading.value = true
@@ -125,7 +154,10 @@ async function fetchTokoh({ reset = false } = {}) {
       q: searchQuery.value.trim() || undefined
     })
 
-    const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+    if (reqSeq !== tokohFetchSeq) return
+
+    const rawRows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+    const rows = deduplicateTokohById(rawRows)
     const meta = res?.meta || {}
     lastPage.value = Number(meta.last_page ?? res?.last_page) || 1
     totalTokoh.value = Number(meta.total ?? res?.total) || rows.length
@@ -140,10 +172,13 @@ async function fetchTokoh({ reset = false } = {}) {
       tokohList.value = [...tokohList.value, ...appended]
     }
   } catch {
+    if (reqSeq !== tokohFetchSeq) return
     loadError.value = 'Gagal memuat daftar master Sosok.'
   } finally {
-    loading.value = false
-    loadingMore.value = false
+    if (reqSeq === tokohFetchSeq) {
+      loading.value = false
+      loadingMore.value = false
+    }
   }
 }
 

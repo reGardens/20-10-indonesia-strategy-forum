@@ -71,6 +71,11 @@ const articleTotal = ref(0)
 const articleLoading = ref(false)
 const articleLoadingMore = ref(false)
 let articleSearchTimer = null
+let articleFetchSeq = 0
+
+function normalizePath(val) {
+  return String(val || '').trim().toLowerCase().replace(/\/+$/, '')
+}
 
 const { form, err, loading, loadError, saving, save, load } = useCmsForm({
   resource: cmsResources.banner,
@@ -105,6 +110,7 @@ function buildArticleUrl(article) {
 }
 
 async function fetchArticles({ reset = false } = {}) {
+  const reqSeq = ++articleFetchSeq
   if (reset) {
     articlePage.value = 1
     articleLoading.value = true
@@ -118,7 +124,14 @@ async function fetchArticles({ reset = false } = {}) {
       status: 'terbit',
       q: articleSearch.value.trim() || undefined
     })
-    const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+    if (reqSeq !== articleFetchSeq) return
+    const rawRows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+    const seenIds = new Set()
+    const rows = rawRows.filter((r) => {
+      if (!r?.id || seenIds.has(r.id)) return false
+      seenIds.add(r.id)
+      return true
+    })
     const meta = res?.meta || {}
     articleLastPage.value = Number(meta.last_page ?? res?.last_page) || 1
     articleTotal.value = Number(meta.total ?? res?.total) || rows.length
@@ -133,10 +146,12 @@ async function fetchArticles({ reset = false } = {}) {
       ]
     }
   } catch {
-    if (reset) articleOptions.value = []
+    if (reqSeq === articleFetchSeq && reset) articleOptions.value = []
   } finally {
-    articleLoading.value = false
-    articleLoadingMore.value = false
+    if (reqSeq === articleFetchSeq) {
+      articleLoading.value = false
+      articleLoadingMore.value = false
+    }
   }
 }
 
@@ -155,7 +170,8 @@ function onArticleSearchInput() {
 
 const hasSelectedArticleInList = computed(() => {
   if (!form.to) return true
-  return articleOptions.value.some((a) => buildArticleUrl(a) === form.to)
+  const currentNorm = normalizePath(form.to)
+  return articleOptions.value.some((a) => normalizePath(buildArticleUrl(a)) === currentNorm)
 })
 
 // Default selalu di tab Pilih Artikel; user dapat beralih ke tab URL kapan saja.
@@ -226,7 +242,7 @@ onMounted(async () => {
 
           <!-- Title / Banner Name -->
           <div class="space-y-1.5">
-            <Label for="title" class="text-xs font-medium text-foreground">Nama / Judul Banner</Label>
+            <Label for="title" class="text-xs font-medium text-foreground">Nama / Judul Banner <span class="text-red-500">*</span></Label>
             <Input
               id="title"
               v-model="form.title"

@@ -156,11 +156,11 @@ watch(
 </script>
 
 <template>
-    <div class="isf-theme font-ui isf-search-page w-full bg-neutral-50/40 min-h-screen">
+    <div class="isf-content-layer font-ui isf-search-page w-full bg-neutral-50/40 min-h-screen">
         <!-- Top Heading & Search Bar -->
         <div class="border-b border-neutral-300 bg-white">
-            <div class="isf-mobile-gutter w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-8">
-                <div class="max-w-4xl">
+            <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 py-6 sm:py-8">
+                <div class="w-full">
                     <h1
                         class="isf-headline font-headline text-2xl sm:text-3xl lg:text-4xl leading-tight text-neutral-950 font-bold"
                     >
@@ -176,7 +176,7 @@ watch(
                 </div>
 
                 <!-- Main Search Input Bar -->
-                <div class="mt-6 max-w-4xl">
+                <div class="mt-6 w-full">
                     <form
                         role="search"
                         class="flex flex-col sm:flex-row gap-2.5"
@@ -287,7 +287,7 @@ watch(
         </div>
 
         <!-- Content Section -->
-        <main class="isf-mobile-gutter w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-8 space-y-6 sm:space-y-8">
+        <main class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 py-6 sm:py-8 space-y-6 sm:space-y-8">
             <!-- Rekomendasi Kata Kunci Populer -->
             <section
                 v-if="hasSuggestions"
@@ -461,7 +461,7 @@ watch(
                 <article
                     v-for="item in displayedResults"
                     :key="item.id + item.type"
- class="group border border-neutral-200 bg-white p-5 shadow-xs hover:border-neutral-400 hover:shadow-sm transition-all"
+                    class="isf-card-hover group border border-neutral-200 bg-white p-5 shadow-xs"
                 >
                     <div class="flex flex-row gap-3 sm:gap-5 items-start">
                         <!-- Thumbnail Image (kotak di kiri pada layout list) -->

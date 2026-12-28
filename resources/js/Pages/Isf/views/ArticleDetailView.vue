@@ -56,6 +56,292 @@ const hasBody = computed(() =>
     ),
 );
 
+const bacaJugaItems = computed(() =>
+    Array.isArray(article.value?.bacaJuga) ? article.value.bacaJuga : [],
+);
+
+/**
+ * Pisahkan HTML naskah artikel tepat setelah paragraf ke-2 untuk menyisipkan komponen "Baca juga".
+ * Mendukung struktur <p> terpisah, wrapper tunggal (<div>/<article>), serta baris <br> tunggal (1x Enter / Shift+Enter)
+ * maupun ganda (<br><br>) di dalam <p> atau <div> tanpa merusak tag inline seperti <span style="font-family: ...">.
+ */
+function splitHtmlAfterParagraph(html, paragraphCount = 2) {
+    const clean = String(html || "");
+    if (!clean) return { before: "", after: "" };
+
+    const isMeaningfulNode = (node) => {
+        if (!node) return false;
+        if (node.nodeType === 3) return (node.textContent || "").trim() !== "";
+        if (node.nodeType !== 1) return false;
+        const text = (node.textContent || "").replace(/\u00a0/g, " ").trim();
+        return text !== "" || Boolean(node.querySelector("img, video, iframe, table"));
+    };
+
+    const serializeNodes = (nodes) =>
+        nodes
+            .filter((n, idx) => {
+                // Pangkas node kosong / spasi-only di awal dan akhir agar tidak menambah jarak kosong di sekitar Baca Juga.
+                if (idx === 0 || idx === nodes.length - 1) {
+                    return isMeaningfulNode(n);
+                }
+                if (n.nodeType === 1 && n.tagName.toLowerCase() === "p" && !isMeaningfulNode(n)) {
+                    return false;
+                }
+                return true;
+            })
+            .map((n) => (n.nodeType === 1 ? n.outerHTML : n.textContent || ""))
+            .join("");
+
+    // Pecah elemen <p>/<div> yang mengandung <br> hanya saat menyisipkan Baca Juga,
+    // lalu satukan kembali fragmen dengan <br> agar jeda baris asli tidak berubah menjadi margin paragraf penuh.
+    const splitSingleBlockAtBr = (doc, node, remainingNeeded) => {
+        const chunks = [[]];
+
+        const walk = (child, wrappers) => {
+            if (!child) return;
+            if (child.nodeType === 1 && child.tagName.toLowerCase() === "br") {
+                chunks.push([]);
+                return;
+            }
+            if (child.nodeType === 1 && child.querySelector("br")) {
+                const cloneShell = child.cloneNode(false);
+                Array.from(child.childNodes).forEach((grandChild) => walk(grandChild, [...wrappers, cloneShell]));
+                return;
+            }
+            let wrappedNode = child.cloneNode(true);
+            for (let w = wrappers.length - 1; w >= 0; w--) {
+                const wrapperClone = wrappers[w].cloneNode(false);
+                wrapperClone.appendChild(wrappedNode);
+                wrappedNode = wrapperClone;
+            }
+            chunks[chunks.length - 1].push(wrappedNode);
+        };
+
+        Array.from(node.childNodes).forEach((c) => walk(c, []));
+
+        const nonEmptyChunks = chunks.filter((partNodes) => partNodes.some(isMeaningfulNode));
+        if (nonEmptyChunks.length <= remainingNeeded) {
+            return { chunksCount: nonEmptyChunks.length, split: null };
+        }
+
+        const buildContainer = (chunkSlice) => {
+            const block = doc.createElement(node.tagName.toLowerCase() === "div" ? "p" : node.tagName.toLowerCase());
+            Array.from(node.attributes || []).forEach((attr) => {
+                block.setAttribute(attr.name, attr.value);
+            });
+            chunkSlice.forEach((partNodes, cIdx) => {
+                if (cIdx > 0) block.appendChild(doc.createElement("br"));
+                partNodes.forEach((pn) => block.appendChild(pn));
+            });
+            return block;
+        };
+
+        return {
+            chunksCount: nonEmptyChunks.length,
+            split: {
+                beforeNode: buildContainer(nonEmptyChunks.slice(0, remainingNeeded)),
+                afterNode: buildContainer(nonEmptyChunks.slice(remainingNeeded)),
+            },
+        };
+    };
+
+    if (typeof DOMParser !== "undefined") {
+        try {
+            const doc = new DOMParser().parseFromString(clean, "text/html");
+            let nodes = Array.from(doc.body.childNodes);
+
+            // Jika seluruh naskah terbungkus 1 container tunggal (<div>/<section>/<article>), buka ke dalam.
+            while (
+                nodes.filter((n) => n.nodeType === 1 || (n.nodeType === 3 && (n.textContent || "").trim() !== "")).length === 1
+            ) {
+                const onlyEl = nodes.find((n) => n.nodeType === 1);
+                if (!onlyEl || !["div", "section", "article", "main"].includes(onlyEl.tagName.toLowerCase())) break;
+                const inner = Array.from(onlyEl.childNodes);
+                if (inner.filter((n) => n.nodeType === 1).length < 2 && !onlyEl.querySelector("br")) break;
+                nodes = inner;
+            }
+
+            let pSeen = 0;
+            let splitIdx = -1;
+            const contentBlockTags = ["p", "blockquote", "ul", "ol", "pre", "div"];
+            for (let i = 0; i < nodes.length; i++) {
+                const node = nodes[i];
+                if (
+                    node.nodeType === 1 &&
+                    contentBlockTags.includes(node.tagName.toLowerCase()) &&
+                    isMeaningfulNode(node)
+                ) {
+                    if (
+                        ["p", "div"].includes(node.tagName.toLowerCase()) &&
+                        node.querySelector("br") &&
+                        !node.querySelector("p, div, ul, ol, blockquote, table, h1, h2, h3, h4, h5, h6")
+                    ) {
+                        const brResult = splitSingleBlockAtBr(doc, node, paragraphCount - pSeen);
+                        if (brResult.split) {
+                            const beforeList = [...nodes.slice(0, i), brResult.split.beforeNode];
+                            const afterList = [brResult.split.afterNode, ...nodes.slice(i + 1)];
+                            return {
+                                before: serializeNodes(beforeList),
+                                after: serializeNodes(afterList),
+                            };
+                        }
+                        pSeen += brResult.chunksCount;
+                    } else {
+                        pSeen++;
+                    }
+                    if (pSeen >= paragraphCount) {
+                        const hasTrailingContent = nodes.slice(i + 1).some(isMeaningfulNode);
+                        if (hasTrailingContent) {
+                            splitIdx = i;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            if (splitIdx !== -1) {
+                return {
+                    before: serializeNodes(nodes.slice(0, splitIdx + 1)),
+                    after: serializeNodes(nodes.slice(splitIdx + 1)),
+                };
+            }
+
+            // Fallback: blok non-empty apa pun (div/blockquote/list) jika tidak memakai <p> terpisah.
+            const meaningfulIndices = [];
+            for (let i = 0; i < nodes.length; i++) {
+                const node = nodes[i];
+                if (node.nodeType === 1 && !/^h[1-6]$/i.test(node.tagName) && isMeaningfulNode(node)) {
+                    meaningfulIndices.push(i);
+                }
+            }
+            if (meaningfulIndices.length >= paragraphCount + 1) {
+                const idx = meaningfulIndices[paragraphCount - 1];
+                return {
+                    before: serializeNodes(nodes.slice(0, idx + 1)),
+                    after: serializeNodes(nodes.slice(idx + 1)),
+                };
+            }
+        } catch {
+            // Fallback ke regex jika DOMParser tidak tersedia
+        }
+    }
+
+    const closingRegex = /<\/p>/gi;
+    let match;
+    let count = 0;
+    while ((match = closingRegex.exec(clean)) !== null) {
+        count++;
+        if (count === paragraphCount) {
+            const idx = match.index + match[0].length;
+            if (clean.slice(idx).replace(/<[^>]+>/g, "").trim() !== "") {
+                return {
+                    before: clean.slice(0, idx),
+                    after: clean.slice(idx),
+                };
+            }
+        }
+    }
+
+    // Fallback terakhir jika naskah disimpan sebagai 1 blok dengan pemisah <br> (tunggal maupun ganda)
+    const brSplitRegex = /(<br\s*\/?>\s*)+/gi;
+    let brMatch;
+    let brCount = 0;
+    while ((brMatch = brSplitRegex.exec(clean)) !== null) {
+        const beforeText = clean.slice(0, brMatch.index).replace(/<[^>]+>/g, "").trim();
+        if (!beforeText) continue;
+        brCount++;
+        if (brCount === paragraphCount) {
+            const idx = brMatch.index + brMatch[0].length;
+            if (clean.slice(idx).replace(/<[^>]+>/g, "").trim() !== "") {
+                return {
+                    before: clean.slice(0, brMatch.index),
+                    after: clean.slice(idx),
+                };
+            }
+        }
+    }
+
+    return { before: clean, after: "" };
+}
+
+/**
+ * Hapus marker sisipan `[data-baca-juga]` dari HTML jika artikel belum menautkan artikel Baca Juga.
+ */
+function stripBacaJugaMarker(html) {
+    return String(html || "").replace(/<div\b[^>]*data-baca-juga\b[^>]*>[\s\S]*?<\/div>/gi, "");
+}
+
+/**
+ * Jika penulis menempatkan marker eksplisit `<div data-baca-juga="true">` di dalam RichTextEditor (Opsi B),
+ * belah HTML persis pada posisi marker tersebut tanpa bergantung pada hitungan paragraf.
+ */
+function splitHtmlOnBacaJugaMarker(html) {
+    const clean = String(html || "");
+    if (!clean || !/data-baca-juga/i.test(clean)) return null;
+
+    if (typeof DOMParser !== "undefined") {
+        try {
+            const doc = new DOMParser().parseFromString(clean, "text/html");
+            const marker = doc.body.querySelector("[data-baca-juga]");
+            if (marker) {
+                let nodes = Array.from(doc.body.childNodes);
+                while (nodes.length === 1 && nodes[0].nodeType === 1 && nodes[0] !== marker) {
+                    const onlyEl = nodes[0];
+                    if (!["div", "section", "article", "main"].includes(onlyEl.tagName.toLowerCase())) break;
+                    nodes = Array.from(onlyEl.childNodes);
+                }
+                const markerIdx = nodes.findIndex(
+                    (n) => n === marker || (n.nodeType === 1 && n.contains(marker)),
+                );
+                if (markerIdx !== -1) {
+                    const serialize = (list) =>
+                        list
+                            .map((n) => (n.nodeType === 1 ? n.outerHTML : n.textContent || ""))
+                            .join("");
+                    let beforeHtml = serialize(nodes.slice(0, markerIdx));
+                    let afterHtml = serialize(nodes.slice(markerIdx + 1));
+                    const targetNode = nodes[markerIdx];
+                    if (targetNode !== marker && targetNode.nodeType === 1) {
+                        const markerRegex = /<div\b[^>]*data-baca-juga\b[^>]*>[\s\S]*?<\/div>/i;
+                        const innerMatch = targetNode.outerHTML.match(markerRegex);
+                        if (innerMatch && innerMatch.index !== undefined) {
+                            beforeHtml += targetNode.outerHTML.slice(0, innerMatch.index);
+                            afterHtml =
+                                targetNode.outerHTML.slice(innerMatch.index + innerMatch[0].length) +
+                                afterHtml;
+                        }
+                    }
+                    return {
+                        before: stripBacaJugaMarker(beforeHtml),
+                        after: stripBacaJugaMarker(afterHtml),
+                    };
+                }
+            }
+        } catch {
+            // Lanjut ke fallback regex
+        }
+    }
+
+    const match = clean.match(/<div\b[^>]*data-baca-juga\b[^>]*>[\s\S]*?<\/div>/i);
+    if (!match || match.index === undefined) return null;
+    return {
+        before: stripBacaJugaMarker(clean.slice(0, match.index)),
+        after: stripBacaJugaMarker(clean.slice(match.index + match[0].length)),
+    };
+}
+
+const bodyParts = computed(() => {
+    const safeHtml = sanitizeHtml(article.value?.body || "");
+    if (!bacaJugaItems.value.length) {
+        return { before: stripBacaJugaMarker(safeHtml), after: "" };
+    }
+    const markerSplit = splitHtmlOnBacaJugaMarker(safeHtml);
+    if (markerSplit) {
+        return markerSplit;
+    }
+    return splitHtmlAfterParagraph(safeHtml, 2);
+});
+
 // Kategori artikel {key, title, to} untuk breadcrumb; arahkan langsung ke rubrik utama agar klik tidak kembali ke Beranda.
 const kategori = computed(() => {
     const k = article.value?.kategori ?? null;
@@ -114,7 +400,7 @@ watch(
 
 <template>
     <div
-        class="isf-mobile-gutter w-full px-4 py-3 sm:px-6 sm:py-8 lg:py-10 md:px-8 xl:px-12"
+        class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-3 sm:px-6 sm:py-8 lg:py-10 md:px-8 xl:px-12"
     >
         <ArtikelSkeleton v-if="status === 'loading'" variant="artikel" />
 
@@ -269,7 +555,7 @@ watch(
                             />
                         </header>
 
-                        <figure v-if="article.imageUrl" class="m-0">
+                        <figure v-if="article.imageUrl" :class="['m-0', sectionPad]">
                             <ImagePlaceholder
                                 :label="article.imageAlt"
                                 :src="article.imageUrl"
@@ -281,10 +567,45 @@ watch(
                         <div :class="['py-6 lg:py-8', sectionPad]">
                             <div
                                 v-if="hasBody"
-                                class="isf-article-body w-full"
+                                class="w-full"
                                 data-testid="artikel-body"
-                                v-html="sanitizeHtml(article.body)"
-                            ></div>
+                            >
+                                <div
+                                    class="isf-article-body w-full"
+                                    v-html="bodyParts.before"
+                                ></div>
+
+                                <!-- Komponen Baca Juga di antara paragraf ke-2 & ke-3 (gaya DetikNews + merah identitas ISF) -->
+                                <aside
+                                    v-if="bacaJugaItems.length > 0"
+                                    aria-label="Baca juga"
+                                    data-testid="artikel-baca-juga"
+                                    class="my-4 border-l-4 border-isf-red bg-neutral-50/90 px-4 py-3"
+                                >
+                                    <p class="font-ui text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-600 mb-1.5">
+                                        Baca juga:
+                                    </p>
+                                    <ul class="space-y-1.5">
+                                        <li
+                                            v-for="bj in bacaJugaItems.slice(0, 1)"
+                                            :key="bj.id || bj.slug"
+                                        >
+                                            <IsfLink
+                                                :to="bj.to"
+                                                :class="[linkClass, 'font-headline text-[16px] sm:text-[18px] font-bold leading-snug text-isf-red hover:text-isf-red-dark hover:underline inline-block']"
+                                            >
+                                                {{ bj.title }}
+                                            </IsfLink>
+                                        </li>
+                                    </ul>
+                                </aside>
+
+                                <div
+                                    v-if="bodyParts.after"
+                                    class="isf-article-body w-full"
+                                    v-html="bodyParts.after"
+                                ></div>
+                            </div>
                             <p
                                 v-else
                                 class="font-serif text-[17px] leading-[1.6] text-neutral-600"
@@ -304,6 +625,7 @@ watch(
                                     :hide-title-link="true"
                                     :hide-read-more-link="true"
                                     :hide-footer-link="true"
+                                    :detailed="true"
                                     cell-pad="px-0"
                                 />
                             </div>
@@ -375,7 +697,7 @@ watch(
                             <article
                                 v-for="item in related"
                                 :key="item.slug"
-                                class="group flex flex-col min-w-0 border-b border-neutral-300 px-3 py-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0 lg:px-4 lg:py-5 xl:px-[30px]"
+                                class="isf-card-hover group flex flex-col min-w-0 border-b border-neutral-300 px-3 py-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0 lg:px-4 lg:py-5 xl:px-[30px]"
                             >
                                 <IsfLink :to="item.to" :class="[linkClass, 'block']">
                                     <ImagePlaceholder
@@ -459,7 +781,7 @@ watch(
                                     :to="item.to"
                                     :class="[
                                         linkClass,
-                                        'group grid grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[6.75rem_minmax(0,1fr)] items-start gap-3.5 py-3',
+                                        'isf-card-hover group grid grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[6.75rem_minmax(0,1fr)] items-start gap-3.5 py-3 px-2 -mx-2',
                                     ]"
                                 >
                                     <ImagePlaceholder

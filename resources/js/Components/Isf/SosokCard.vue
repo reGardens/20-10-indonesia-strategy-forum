@@ -53,7 +53,7 @@ const roleCategoryBadges = computed(() => {
 <template>
   <div
     :class="[
-'group border border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden flex flex-col transition-all duration-300 sm:hover:shadow-lg hover:border-neutral-400 dark:hover:border-neutral-700',
+'isf-card-hover group border border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden flex flex-col',
       featured ? 'md:flex-row' : ''
     ]"
   >

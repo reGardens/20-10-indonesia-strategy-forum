@@ -158,14 +158,16 @@ class IsfTokohReviewTest extends TestCase
 
     public function test_login_redirects_back_only_to_safe_internal_path(): void
     {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'member', 'guard_name' => 'web']);
         $user = $this->makeUser();
+        $user->assignRole('member');
         $credentials = ['email' => $user->email, 'password' => 'rahasia-123'];
 
         $this->post('/login', $credentials + ['redirect' => '/tokoh/budi-santoso'])->assertRedirect('/tokoh/budi-santoso');
         $this->post('/logout');
 
         foreach (['//evil.example', 'https://evil.example', '/\\evil.example', '/login'] as $unsafe) {
-            $this->post('/login', $credentials + ['redirect' => $unsafe])->assertRedirect('/cms/dashboard');
+            $this->post('/login', $credentials + ['redirect' => $unsafe])->assertRedirect('/cms/artikel');
             $this->post('/logout');
         }
 
@@ -176,8 +178,8 @@ class IsfTokohReviewTest extends TestCase
         $this->flushHeaders();
         $this->post('/logout');
 
-        // Tanpa redirect: perilaku lama tidak berubah.
-        $this->post('/login', $credentials)->assertRedirect('/cms/dashboard');
+        // Tanpa redirect: member diarahkan ke /cms/artikel, dan tetap bisa membuka /cms/dashboard (bukan 403).
+        $this->post('/login', $credentials)->assertRedirect('/cms/artikel');
         // Member biasa (tanpa role admin) bisa membuka dashboard CMS, bukan 403.
         $this->get('/cms/dashboard')->assertOk();
     }

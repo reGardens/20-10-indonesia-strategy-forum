@@ -66,8 +66,10 @@ export function getMediaSorotan(params = {}) {
 export function getInsight(params = {}) {
   const qs = new URLSearchParams()
   if (params.sector && params.sector !== 'semua') qs.set('sector', params.sector)
+  if (params.aspek && params.aspek !== 'semua') qs.set('aspek', params.aspek)
   if (params.source_type && params.source_type !== 'semua') qs.set('source_type', params.source_type)
   if (params.q) qs.set('q', params.q)
+  if (params.date) qs.set('date', params.date)
   if (params.page) qs.set('page', String(params.page))
   if (params.per_page) qs.set('per_page', String(params.per_page))
   const queryString = qs.toString()
@@ -300,9 +302,13 @@ export function getNavigation() {
   return get('/isf/navigation')
 }
 
+export function getIhsg() {
+  return get('/isf/ihsg')
+}
+
 /** True when the error is an API "not found" (missing or unpublished content). */
 export function isNotFound(error) {
   return error?.response?.status === 404
 }
 
-export default { getBeranda, getTokoh, getAnggota, getInfografik, getMediaDetail, getArtikel, getInfografikDetail, getKategori, getPolitik, getPetaKursi, getHukum, getGlosariumHukum, getTimelineKasus, getKebijakanPublik, getPolicyBriefs, getMonitoringKebijakan, getOpiniPublik, getReaderPoll, voteReaderPoll, getKutipanPublik, getSuratPembaca, submitSuratPembaca, getSurvei, getSurveiDetail, getSosok, getSosokDetail, searchContent, getAds, trackAdImpression, trackAdClick, getFooter, getNavigation, isNotFound }
+export default { getBeranda, getTokoh, getAnggota, getInfografik, getMediaDetail, getArtikel, getInfografikDetail, getKategori, getPolitik, getPetaKursi, getHukum, getGlosariumHukum, getTimelineKasus, getKebijakanPublik, getPolicyBriefs, getMonitoringKebijakan, getOpiniPublik, getReaderPoll, voteReaderPoll, getKutipanPublik, getSuratPembaca, submitSuratPembaca, getSurvei, getSurveiDetail, getSosok, getSosokDetail, searchContent, getAds, trackAdImpression, trackAdClick, getFooter, getNavigation, getIhsg, isNotFound }

@@ -264,7 +264,7 @@ onMounted(() => {
           <!-- Slug Kasus (Col 6) -->
           <div class="md:col-span-6 space-y-1.5">
             <Label for="slug" class="font-medium text-xs">
-              Slug URL / Anchor
+              Slug URL / Anchor <span class="text-red-500">*</span>
             </Label>
             <Input
               id="slug"
@@ -284,7 +284,7 @@ onMounted(() => {
           <!-- Status Publikasi Kasus (Col 6) -->
           <div class="md:col-span-6 space-y-1.5">
             <Label for="status" class="font-medium text-xs">
-              Status Publikasi
+              Status Publikasi <span class="text-red-500">*</span>
             </Label>
             <StatusSelectWithBadge
               id="status"

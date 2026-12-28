@@ -151,10 +151,10 @@ const statusTabs = computed(() => {
                         </div>
 
                         <RouterLink
-                            :to="`/survei/${item.slug || item.id}/isi`"
+                            :to="`/survei/${item.slug || item.id}`"
                             class="inline-flex items-center justify-center gap-1.5 rounded-md px-4 py-2 text-xs font-bold bg-isf-red text-white hover:bg-red-700 transition-colors shrink-0"
                         >
-                            <span>Isi Survei</span>
+                            <span>Detail Survei</span>
                             <IconArrowRight class="h-3.5 w-3.5" />
                         </RouterLink>
                     </div>
@@ -191,7 +191,7 @@ const statusTabs = computed(() => {
                         </div>
 
                         <RouterLink
-                            :to="`/survei/${item.slug || item.id}/isi`"
+                            :to="`/survei/${item.slug || item.id}`"
                             class="inline-flex items-center justify-center gap-1.5 rounded-md px-4 py-2 text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 transition-colors shrink-0"
                         >
                             <span>Lanjutkan</span>

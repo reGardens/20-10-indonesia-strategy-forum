@@ -40,14 +40,19 @@ afterEach(() => {
 });
 
 describe("IsfHeader", () => {
-    it("merender format Row 3 secara permanen dengan wordmark inline dan background dark navy", async () => {
+    it("merender wordmark Indonesia Strategy Forum, icon ISF terpisah di kiri di atas tanggal, divider kiri kanan, dan border merah 4px", async () => {
         const { root } = await renderHeader();
         const wordmark = root.querySelector(".isf-wordmark");
         expect(wordmark).not.toBeNull();
         expect(wordmark.textContent.replace(/\s+/g, " ").trim()).toBe(
-            "ISF Indonesia Strategy Forum",
+            "Indonesia Strategy Forum",
         );
         expect(root.querySelector(".isf-masthead--row3")).not.toBeNull();
+        expect(root.querySelector(".isf-wordmark-name")?.className || "").toContain("5rem");
+        const leftSide = root.querySelector(".isf-side--left");
+        expect(leftSide?.querySelector('img[src="/images/isf/ISF-Logo-Header.png"]')).not.toBeNull();
+        expect(root.querySelectorAll(".isf-masthead-divider").length).toBe(2);
+        expect(root.querySelector('[data-testid="isf-header-red-border"]')?.className || "").toContain("h-[4px]");
         // Memastikan varian Row 2 (font Anton 8rem) sudah di-takeout
         expect(root.querySelector(".font-anton")).toBeNull();
         expect(root.querySelector("header").classList.contains("w-full")).toBe(
@@ -110,8 +115,8 @@ describe("IsfHeader", () => {
             s.textContent.trim().length > 0,
         );
         expect(spans.length).toBeGreaterThanOrEqual(2);
+        expect(spans.some((s) => s.classList.contains("font-dinish"))).toBe(true);
         spans.forEach((span) => {
-            expect(span.classList.contains("font-dinish")).toBe(true);
             expect(span.classList.contains("font-montserrat")).toBe(false);
         });
     });
@@ -134,5 +139,68 @@ describe("IsfHeader", () => {
         await nextTick();
         expect(searchBtn.getAttribute("aria-expanded")).toBe("true");
         expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("menyembunyikan burger di desktop (lg:hidden), mendukung scroll mobile & reset sub-menu saat ditutup, dan menyembunyikan dropdown sampai di-hover", async () => {
+        const { root } = await renderHeader();
+
+        const burgerWrapper = root.querySelector('button[aria-controls="isf-menu-panel"]')?.parentElement;
+        expect(burgerWrapper?.className || "").toContain("lg:hidden");
+
+        const panel = root.querySelector("#isf-menu-panel");
+        expect(panel?.className || "").toContain("overflow-y-auto");
+        expect(panel?.className || "").toContain("overscroll-y-contain");
+
+        // Buka burger, expand submenu Politik, lalu tutup & buka lagi -> submenu harus kembali tertutup
+        const menuBtn = root.querySelector('button[aria-controls="isf-menu-panel"]');
+        menuBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        await nextTick();
+        const subToggle = panel.querySelector('button[aria-controls="submenu-Politik"]');
+        expect(subToggle).not.toBeNull();
+        subToggle.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        await nextTick();
+        expect(subToggle.getAttribute("aria-expanded")).toBe("true");
+
+        menuBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        await nextTick();
+        menuBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        await nextTick();
+        expect(panel.querySelector('button[aria-controls="submenu-Politik"]')?.getAttribute("aria-expanded")).toBe("false");
+
+        // Desktop hover dropdown HARUS tersembunyi (display: none) sebelum di-hover, baru muncul saat mouseenter
+        const desktopDropdown = root.querySelector('[data-testid="desktop-dropdown-Politik"]');
+        expect(desktopDropdown).not.toBeNull();
+        expect(desktopDropdown.getAttribute("aria-hidden")).toBe("true");
+        expect(desktopDropdown.style.display).toBe("none");
+        const navItemLi = desktopDropdown.parentElement;
+        navItemLi.dispatchEvent(new MouseEvent("mouseenter", { bubbles: false }));
+        await nextTick();
+        expect(desktopDropdown.getAttribute("aria-hidden")).toBe("false");
+        expect(desktopDropdown.style.display).not.toBe("none");
+
+        // Data IHSG & kurs statis pada header kanan
+        expect(root.textContent).toContain("IHSG");
+        expect(root.textContent).toContain("USD/IDR 15.620");
+
+        // Wordmark uppercase di semua viewport & icon ISF diperbesar
+        const wordmarkName = root.querySelector(".isf-wordmark-name");
+        expect(wordmarkName?.className || "").toContain("uppercase");
+        expect(wordmarkName?.className || "").not.toContain("sm:normal-case");
+        const iconImg = root.querySelector('.isf-side--left img[src="/images/isf/ISF-Logo-Header.png"]');
+        expect(iconImg?.className || "").toContain("xl:h-9");
+        const mobileIcon = root.querySelector('.isf-mobile-wordmark-icon');
+        expect(mobileIcon?.className || "").toContain("h-10");
+        expect(root.textContent).not.toContain("Jakarta, Indonesia");
+
+        // Tutup menu burger agar handleScroll tidak ditahan, lalu scroll untuk cek border merah mengecil ke h-[2px], mobile 1-row, dan tanggal tetap ada
+        menuBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        await nextTick();
+        Object.defineProperty(window, "scrollY", { value: 150, writable: true, configurable: true });
+        window.dispatchEvent(new Event("scroll"));
+        await new Promise((r) => setTimeout(r, 60));
+        await nextTick();
+        expect(root.querySelector('[data-testid="isf-header-red-border"]')?.className || "").toContain("h-[2px]");
+        expect(root.querySelector('.isf-side--left')?.textContent?.trim().length).toBeGreaterThan(0);
+        expect(root.querySelector('.isf-wordmark-name')?.className || "").toContain("flex-row");
     });
 });

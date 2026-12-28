@@ -305,7 +305,7 @@ onMounted(() => {
         <CardContent class="py-4">
           <div class="flex items-center justify-between">
             <div>
-              <Label class="text-xs font-medium text-foreground">Status Publikasi</Label>
+              <Label class="text-xs font-medium text-foreground">Status Publikasi <span class="text-red-500">*</span></Label>
               <p class="text-[11px] text-muted-foreground">Hanya istilah berstatus "Terbit" yang ditampilkan di landing page Glosarium Hukum.</p>
             </div>
             <StatusSelectWithBadge v-model="form.status" />

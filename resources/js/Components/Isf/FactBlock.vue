@@ -48,7 +48,7 @@ const hostname = computed(() => {
 const hasSource = computed(() => Boolean(props.sourceUrl?.trim()));
 
 const classes = computed(() =>
-    cn("isf-editorial-compact block bg-white", props.class),
+    cn("isf-editorial-compact isf-card-hover block bg-white", props.class),
 );
 </script>
 

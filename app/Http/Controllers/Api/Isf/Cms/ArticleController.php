@@ -257,6 +257,37 @@ class ArticleController extends CmsResourceController
             'is_quick_created' => (bool) $t->is_quick_created,
         ])->values()->all();
 
+        $bacaJugaIds = collect(is_array($article->baca_juga_article_ids) ? $article->baca_juga_article_ids : [])
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+        $bacaJugaArticlesMap = ! empty($bacaJugaIds)
+            ? Article::query()
+                ->whereIn('id', $bacaJugaIds)
+                ->get(['id', 'title', 'slug', 'category', 'published_at', 'link_url'])
+                ->keyBy('id')
+            : collect();
+        $payload['baca_juga_article_ids'] = $bacaJugaIds;
+        $payload['baca_juga_articles'] = collect($bacaJugaIds)
+            ->map(function (int $id) use ($bacaJugaArticlesMap) {
+                $ref = $bacaJugaArticlesMap->get($id);
+                if (! $ref) {
+                    return null;
+                }
+
+                return [
+                    'id' => (int) $ref->id,
+                    'title' => $ref->title,
+                    'to' => $ref->publicUrl(),
+                    'publishedAt' => $ref->published_at?->format('Y-m-d') ?? '',
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+
         return response()->json(['data' => $payload]);
     }
 
@@ -644,13 +675,15 @@ class ArticleController extends CmsResourceController
             $data['top_rank_order'] = null;
         }
 
+        // Tangkap slug & judul sebelum updateModel() memanggil update()/syncOriginal() agar
+        // sinkronisasi ke isf_letters tidak gagal mencari record lama dan tidak menduplikasi artikel saat slug diubah.
+        $oldSlug = $article->slug;
         $res = $this->updateModel($article, $data);
         $articleWasChanged = $article->wasChanged();
         $this->resequenceTopNews();
         $this->resequenceRunningTexts();
         $this->resequenceTopRanks();
 
-        $oldSlug = $article->getOriginal('slug') ?: $article->slug;
         $article->refresh();
 
         ArticleTokohSyncService::syncFromArticle($article, $tokohIds);

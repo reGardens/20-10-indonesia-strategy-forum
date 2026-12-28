@@ -71,8 +71,12 @@ class AuthenticatedSessionController extends Controller
             return Inertia::location($target);
         }
 
-        // Login murni dari /login atau /register → arahkan ke modul CMS yang relevan
+        // Login murni dari /login atau /register → arahkan ke Portal Anggota (user) atau CMS sesuai peran
+        // Pakai Inertia::location karena /anggota adalah rute SPA blade (bukan komponen Inertia).
         $user = Auth::user();
+        if ($user && $user->isOnlyUser()) {
+            return Inertia::location(route('isf.anggota.dashboard'));
+        }
         if ($user && $user->hasRole('member') && ! $user->hasAnyRole(['admin', 'editor', 'super-admin'])) {
             return redirect()->route('cms.isf.artikel.index');
         }

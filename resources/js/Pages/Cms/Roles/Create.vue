@@ -64,7 +64,7 @@ function submit() {
                 </CardHeader>
                 <CardContent class="space-y-4">
                     <div class="space-y-1.5">
-                        <Label for="name" class="text-xs font-medium text-foreground">{{ t("role.name") }} *</Label>
+                        <Label for="name" class="text-xs font-medium text-foreground">{{ t("role.name") }} <span class="text-red-500">*</span></Label>
                         <Input
                             id="name"
                             v-model="form.name"

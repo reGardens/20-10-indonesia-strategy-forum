@@ -261,7 +261,7 @@ async function downloadPdf() {
 
 <template>
     <div
-        class="isf-mobile-gutter w-full px-4 py-3 sm:px-6 sm:py-8 lg:py-10 md:px-8 xl:px-12"
+        class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-3 sm:px-6 sm:py-8 lg:py-10 md:px-8 xl:px-12"
     >
         <ArtikelSkeleton v-if="status === 'loading'" variant="infografik" />
 
@@ -565,7 +565,7 @@ async function downloadPdf() {
                                         v-for="tk in item.relatedTokohs"
                                         :key="tk.slug"
                                         :to="tk.to || `/sosok/${tk.slug}`"
-                                        class="flex items-center gap-3 p-2.5 border border-neutral-200 rounded-md hover:border-neutral-400 transition-colors"
+                                        class="isf-card-hover flex items-center gap-3 p-2.5 border border-neutral-200 rounded-md"
                                     >
                                         <div class="w-10 aspect-[4/5] shrink-0 overflow-hidden bg-neutral-100 border border-neutral-200 rounded-xs">
                                             <img
@@ -621,7 +621,7 @@ async function downloadPdf() {
                                     :to="other.to"
                                     :class="[
                                         linkClass,
-                                        'group grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 py-3',
+                                        'isf-card-hover group grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 py-3 px-2 -mx-2',
                                     ]"
                                 >
                                     <ImagePlaceholder

@@ -162,7 +162,7 @@ function onNameInput(e) {
             <!-- Nama Kategori -->
             <div class="space-y-1.5">
               <Label for="name" class="text-xs font-medium text-foreground">
-                {{ isSubcategoryMode ? 'Nama Sub-Kategori *' : 'Nama Kategori *' }}
+                {{ isSubcategoryMode ? 'Nama Sub-Kategori' : 'Nama Kategori' }} <span class="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
@@ -176,7 +176,7 @@ function onNameInput(e) {
 
             <!-- Slug -->
             <div class="space-y-1.5">
-              <Label for="slug" class="text-xs font-medium text-foreground">Slug Identifikasi *</Label>
+              <Label for="slug" class="text-xs font-medium text-foreground">Slug Identifikasi <span class="text-red-500">*</span></Label>
               <Input
                 id="slug"
                 v-model="form.slug"

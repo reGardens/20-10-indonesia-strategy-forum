@@ -520,6 +520,10 @@ class LetterController extends CmsResourceController
             })
             ->update($articleUpdates);
 
+        if ($newHidden) {
+            Article::resequencePrioritySlots();
+        }
+
         IsfCacheService::clearAll();
 
         return response()->json([

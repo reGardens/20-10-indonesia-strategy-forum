@@ -22,6 +22,7 @@ class MemberArticleCmsWorkflowTest extends TestCase
     {
         Article::where('slug', 'like', 'artikel-member-%')
             ->orWhere('slug', 'like', 'artikel-rahasia-%')
+            ->orWhere('slug', 'like', 'artikel-baru-%')
             ->delete();
         User::where('email', 'like', 'user-%@example.test')->delete();
         parent::tearDown();

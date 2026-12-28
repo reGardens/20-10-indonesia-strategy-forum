@@ -40,7 +40,7 @@ const props = defineProps({
 });
 
 const fourColCardClass =
-    "group flex flex-row items-start gap-3 min-w-0 px-3 py-3 lg:flex-col lg:gap-0 lg:border-r lg:border-neutral-300 lg:px-4 lg:py-3.5 lg:last:border-r-0 xl:px-[30px]";
+    "isf-card-hover group flex flex-row items-start gap-3 min-w-0 px-3 py-3 lg:flex-col lg:gap-0 lg:border-r lg:border-neutral-300 lg:px-4 lg:py-3.5 lg:last:border-r-0 xl:px-[30px]";
 
 // ─── Formatters ─────────────────────────────────────────────────────────────
 function formatDate(dateStr) {
@@ -206,6 +206,54 @@ const hukumItems = computed(() => {
                           "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=800&auto=format&fit=crop",
                       to: "/beranda",
                   },
+                  {
+                      title: "Evaluasi Reformasi Peradilan Niaga dalam Penyelesaian Sengketa Investasi",
+                      kicker: "PERADILAN NIAGA",
+                      publishedAt: new Date(
+                          Date.now() - 345600000,
+                      ).toISOString(),
+                      summary:
+                          "Modernisasi mekanisme eksekusi putusan niaga untuk memperkuat kepastian hukum iklim investasi nasional.",
+                      imageUrl:
+                          "https://images.unsplash.com/photo-1589391886645-d51941baf7fb?q=80&w=800&auto=format&fit=crop",
+                      to: "/beranda",
+                  },
+                  {
+                      title: "Harmonisasi Sanksi Administratif dan Pidana Sektor Sumber Daya Alam",
+                      kicker: "PENEGAKAN HUKUM",
+                      publishedAt: new Date(
+                          Date.now() - 432000000,
+                      ).toISOString(),
+                      summary:
+                          "Sinkronisasi kewenangan penindakan lintas kementerian guna mempercepat pemulihan kerugian negara dan lingkungan.",
+                      imageUrl:
+                          "https://images.unsplash.com/photo-1479142506502-19b3a3b7ff33?q=80&w=800&auto=format&fit=crop",
+                      to: "/beranda",
+                  },
+                  {
+                      title: "Digitalisasi Berkas Perkara dan Transparansi Akses Putusan Pengadilan",
+                      kicker: "PUTUSAN PERADILAN",
+                      publishedAt: new Date(
+                          Date.now() - 518400000,
+                      ).toISOString(),
+                      summary:
+                          "Standarisasi keterbukaan dokumen peradilan mendorong akuntabilitas hakim dan kemudahan riset praktisi hukum.",
+                      imageUrl:
+                          "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?q=80&w=800&auto=format&fit=crop",
+                      to: "/beranda",
+                  },
+                  {
+                      title: "Kepatuhan Perlindungan Data Pribadi bagi Penyelenggara Sistem Elektronik",
+                      kicker: "REGULASI DIGITAL",
+                      publishedAt: new Date(
+                          Date.now() - 604800000,
+                      ).toISOString(),
+                      summary:
+                          "Tantangan kesiapan tata kelola keamanan siber serta penunjukan pejabat pelindung data menjelang penerapan penuh aturan UU PDP.",
+                      imageUrl:
+                          "https://images.unsplash.com/photo-1563986768494-4dee2763ff3f?q=80&w=800&auto=format&fit=crop",
+                      to: "/beranda",
+                  },
               ];
 
     return rawItems.map((item) => ({
@@ -217,10 +265,10 @@ const hukumItems = computed(() => {
 });
 
 // Hukum 3 kolom, urut terbaru dari kiri: [0..1] = kiri (2 baris), [2] = tengah (utama),
-// [3..6] = kanan (4 baris). Backend memastikan artikel Top News tidak berada di slot tengah.
+// [3..7] = kanan (maksimal 5 item). Backend memastikan artikel Top News tidak berada di slot tengah.
 const hukumLeft = computed(() => hukumItems.value.slice(0, 2));
 const hukumLead = computed(() => hukumItems.value[2] || null);
-const hukumRight = computed(() => hukumItems.value.slice(3, 7));
+const hukumRight = computed(() => hukumItems.value.slice(3, 8));
 
 const defaultKebijakanCards = [
     {
@@ -671,7 +719,7 @@ const videoData = computed(() => {
                 <article
                     v-if="hukumLead"
                     :class="[
-                        'order-1 min-w-0 px-3 py-3.5 lg:order-2 lg:border-x lg:border-neutral-300 lg:py-4',
+                        'isf-card-hover order-1 min-w-0 px-3 py-3.5 lg:order-2 lg:border-x lg:border-neutral-300 lg:py-4',
                         cellPad,
                     ]"
                 >
@@ -764,16 +812,16 @@ const videoData = computed(() => {
                     </template>
                 </article>
 
-                <!-- KANAN: 4 baris (list 1 kolom di mobile, 1 kolom di desktop) -->
+                <!-- KANAN: 5-6 baris (flex-col rapat dengan garis pemisah jelas di antara setiap kartu) -->
                 <div
                     v-if="hukumRight.length"
-                    class="order-2 grid grid-cols-1 divide-y divide-neutral-300 min-w-0 border-t border-neutral-300 lg:divide-y-0 lg:order-3 lg:border-t-0"
+                    class="order-2 flex flex-col min-w-0 border-t border-white/15 lg:order-3 lg:border-t-0"
                 >
                     <article
                         v-for="(item, idx) in hukumRight"
                         :key="item.id || idx"
                         :class="[
-                            'group px-3 py-2.5 lg:border-b lg:border-neutral-300 lg:last:border-b-0 lg:py-3.5',
+                            'isf-card-hover group px-3 py-2.5 border-b border-white/15 last:border-b-0 lg:py-3',
                             cellPad,
                         ]"
                     >
@@ -805,7 +853,7 @@ const videoData = computed(() => {
                                 >
                                 <h3
                                     :class="[
-                                        'isf-headline line-clamp-3 text-[17px] leading-[1.18] sm:text-[18px] lg:line-clamp-none xl:text-[18px]',
+                                        'isf-headline line-clamp-3 text-[15px] leading-snug sm:text-[16px] lg:line-clamp-none lg:text-[14px]',
                                         item.displayKicker ? 'mt-0.5 lg:mt-1' : '',
                                     ]"
                                 >
@@ -819,12 +867,6 @@ const videoData = computed(() => {
                                         {{ item.title }}
                                     </IsfLink>
                                 </h3>
-                                <SosokTerkaitLinks
-                                    :items="item.relatedTokoh"
-                                    variant="compact"
-                                    :max-items="2"
-                                    class="hidden lg:flex mt-1"
-                                />
                                 <div class="mt-1 flex items-center justify-between gap-2">
                                     <time
                                         :datetime="item.publishedAt"
@@ -833,11 +875,6 @@ const videoData = computed(() => {
                                         {{ formatDate(item.publishedAt) }}
                                     </time>
                                     <div class="flex items-center gap-1.5 shrink-0">
-                                        <SosokTerkaitLinks
-                                            :items="item.relatedTokoh"
-                                            mode="icon"
-                                            class="lg:hidden"
-                                        />
                                         <CardSaveLikeActions
                                             item-type="artikel"
                                             :item-id="item.id"
@@ -855,13 +892,13 @@ const videoData = computed(() => {
                 <!-- KIRI: 2 baris (Mobile: list 1 kolom kotak/persegi; Desktop: overlay tanpa description) -->
                 <div
                     v-if="hukumLeft.length"
-                    class="order-3 grid grid-cols-1 divide-y divide-neutral-300 min-w-0 border-t border-neutral-300 lg:divide-y-0 lg:order-1 lg:border-t-0"
+                    class="order-3 flex flex-col divide-y divide-neutral-300 min-w-0 border-t border-neutral-300 lg:divide-y-0 lg:order-1 lg:border-t-0"
                 >
                     <article
                         v-for="(item, idx) in hukumLeft"
                         :key="item.id || idx"
                         :class="[
-                            'group px-3 py-2.5 lg:border-b lg:border-neutral-300 lg:last:border-b-0 lg:py-3.5',
+                            'isf-card-hover group px-3 py-2.5 lg:border-b lg:border-neutral-300 lg:last:border-b-0 lg:py-3.5',
                             cellPad,
                         ]"
                     >
@@ -911,10 +948,6 @@ const videoData = computed(() => {
                                         {{ formatDate(item.publishedAt) }}
                                     </time>
                                     <div class="flex items-center gap-1.5 shrink-0">
-                                        <SosokTerkaitLinks
-                                            :items="item.relatedTokoh"
-                                            mode="icon"
-                                        />
                                         <CardSaveLikeActions
                                             item-type="artikel"
                                             :item-id="item.id"
@@ -1154,7 +1187,7 @@ const videoData = computed(() => {
             >
                 <!-- Sisi Kiri: Featured Video Showcase (7 cols di lg, 8 cols di xl) -->
                 <article
-                    class="lg:col-span-7 xl:col-span-8 py-4 lg:py-6 flex flex-col justify-between"
+                    class="isf-card-hover lg:col-span-7 xl:col-span-8 py-4 lg:py-6 flex flex-col justify-between"
                     :class="cellPad"
                 >
                     <IsfLink
@@ -1219,7 +1252,7 @@ const videoData = computed(() => {
                     <article
                         v-for="(item, idx) in videoData.playlist"
                         :key="item.id || idx"
-                        class="py-3 first:pt-2 last:pb-2"
+                        class="isf-card-hover py-3 px-2 -mx-2 first:pt-2 last:pb-2"
                     >
                         <IsfLink
                             :to="item.to || '#'"

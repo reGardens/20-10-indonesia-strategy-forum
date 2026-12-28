@@ -21,16 +21,21 @@ describe('sanitizeHtml & safeHref', () => {
     expect(clean).not.toContain('onload')
   })
 
-  it('preserves TipTap safe formatting and enforces safe href/src schemes', () => {
+  it('preserves TipTap safe formatting including font-family DINish & Georgia and enforces safe href/src schemes', () => {
     const html =
-      '<p><span style="font-size: 16px; color: #111827" data-weight="bold" class="font-bold">Teks</span> ' +
+      '<p><span style="font-family: DINish, Helvetica Neue, sans-serif; font-size: 16px; color: #111827" data-weight="bold" class="font-bold">Teks</span> ' +
+      '<span style="font-family: Georgia, serif">Teks Serif</span> ' +
       '<a href="https://indonesiastrategyforum.id/artikel" target="_blank">Baca</a> ' +
       '<a href="javascript:alert(1)">Bad Link</a> ' +
-      '<img src="data:image/svg+xml;base64,PHN2Zz4=" alt="bad"></p>'
+      '<img src="data:image/svg+xml;base64,PHN2Zz4=" alt="bad"></p>' +
+      '<div data-baca-juga="true" class="isf-baca-juga-marker">Marker</div>'
 
     const clean = sanitizeHtml(html)
 
+    expect(clean).toContain('font-family: DINish, Helvetica Neue, sans-serif')
+    expect(clean).toContain('font-family: Georgia, serif')
     expect(clean).toContain('font-size: 16px')
+    expect(clean).toContain('data-baca-juga="true"')
     expect(clean).toContain('href="https://indonesiastrategyforum.id/artikel"')
     expect(clean).toContain('rel="noopener noreferrer"')
     expect(clean).not.toContain('javascript:')

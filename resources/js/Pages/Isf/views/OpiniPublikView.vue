@@ -513,13 +513,13 @@ watch(
 
 <template>
     <div
-        class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20"
+        class="isf-content-layer font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20"
     >
         <!-- ═══ 1. HEADER HERO RUBRIK OPINI PUBLIK (Gaya Editorial Navy Ringkas) ═══ -->
         <header
             class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6"
         >
-            <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+            <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
                 <!-- Breadcrumb Nav -->
                 <nav
                     aria-label="Breadcrumb"
@@ -620,19 +620,15 @@ watch(
                             </button>
                         </div>
 
-                        <!-- CTA Buat Artikel (hidden only untuk admin & super-admin) -->
+                        <!-- CTA Buat Artikel (hanya tampil bagi member yang sudah login) -->
                         <button
-                            v-if="!isAdminOrSuperAdmin"
+                            v-if="isLoggedIn && !isAdminOrSuperAdmin"
                             type="button"
                             @click="handleBuatArtikelClick"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold bg-isf-red hover:bg-red-700 text-white transition-all shrink-0 shadow-xs cursor-pointer"
                         >
                             <IconFileText class="w-3.5 h-3.5" />
-                            <span>{{
-                                isLoggedIn
-                                    ? "Buat Artikel"
-                                    : "Login untuk Buat Artikel"
-                            }}</span>
+                            <span>Buat Artikel</span>
                         </button>
                     </div>
                 </div>
@@ -652,7 +648,7 @@ watch(
         <!-- ═══ 2. SKELETON LOADER (Presisi 1:1 mencerminkan bentuk asli setiap section di Desktop & Mobile) ═══ -->
         <main
             v-if="status === 'loading' && !data"
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
+            class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
             aria-busy="true"
             aria-label="Memuat konten rubrik Opini Publik"
         >
@@ -888,7 +884,7 @@ watch(
         <!-- ═══ 3. LOADED CONTENT VIEW ═════════════════════════════════════════ -->
         <main
             v-else
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12"
+            class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12"
         >
             <!-- ═══ SECTION 1: SOROTAN UTAMA (GRID 2 KOLOM MOBILE / 4 KOLOM DESKTOP) ═════════════════════ -->
             <section
@@ -945,7 +941,7 @@ watch(
                     <article
                         v-for="(card, cIdx) in paginatedSorotanCards"
                         :key="`mob-${card.slug || cIdx}`"
-                        class="group px-3 py-3 hover:bg-neutral-50/80 transition-colors"
+                        class="isf-card-hover group px-3 py-3 bg-white"
                     >
                         <div class="flex items-start gap-3">
                             <IsfLink
@@ -1046,7 +1042,7 @@ watch(
                         <article
                             v-for="(card, cIdx) in paginatedSorotanCards"
                             :key="card.slug || cIdx"
-                            class="group flex flex-col justify-between bg-neutral-50 hover:bg-neutral-100/90 border border-neutral-200/90 overflow-hidden transition-all duration-300 hover:shadow-md hover:border-isf-red/40"
+                            class="isf-card-hover group flex flex-col justify-between bg-neutral-50 border border-neutral-200/90 overflow-hidden"
                         >
                             <!-- Card Image / Thumbnail (Aspect 16:10) -->
                             <IsfLink
@@ -1386,7 +1382,7 @@ watch(
                         </template>
                         <template #action>
                             <button
-                                v-if="!isAdminOrSuperAdmin"
+                                v-if="isLoggedIn && !isAdminOrSuperAdmin"
                                 type="button"
                                 @click="handleBuatArtikelClick"
                                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-neutral-900 hover:bg-neutral-800 text-white text-[10px] sm:text-xs font-bold font-ui transition-colors shrink-0 cursor-pointer"
@@ -1394,9 +1390,7 @@ watch(
                                 <IconFileText
                                     class="w-3.5 h-3.5 text-isf-red"
                                 />
-                                <span>{{
-                                    isLoggedIn ? "Buat Artikel" : "Login"
-                                }}</span>
+                                <span>Buat Artikel</span>
                             </button>
                         </template>
                     </SectionHeading>
@@ -1419,7 +1413,7 @@ watch(
                         <article
                             v-for="letter in suratPembacaList"
                             :key="letter.id"
-                            class="p-3 sm:p-4 hover:bg-neutral-50/70 transition-colors"
+                            class="isf-card-hover p-3 sm:p-4 bg-white"
                         >
                             <div
                                 class="flex items-start justify-between gap-2.5"
@@ -1531,16 +1525,12 @@ watch(
                             gagasan Anda untuk dipublikasikan di ISF.
                         </p>
                         <button
-                            v-if="!isAdminOrSuperAdmin"
+                            v-if="isLoggedIn && !isAdminOrSuperAdmin"
                             type="button"
                             @click="handleBuatArtikelClick"
                             class="mt-3 px-3.5 py-1.5 rounded bg-isf-red text-white text-xs font-bold font-ui hover:bg-red-700 transition-colors cursor-pointer"
                         >
-                            {{
-                                isLoggedIn
-                                    ? "Buat Artikel"
-                                    : "Login untuk Buat Artikel"
-                            }}
+                            Buat Artikel
                         </button>
                     </div>
                 </div>

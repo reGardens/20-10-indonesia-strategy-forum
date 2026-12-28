@@ -41,6 +41,7 @@ class Article extends Model
         'image_alt',
         'image_url',
         'link_url',
+        'baca_juga_article_ids',
         'fact_blocks',
         'is_hero',
         'hero_order',
@@ -66,6 +67,7 @@ class Article extends Model
             'user_id' => 'integer',
             'published_at' => 'date:Y-m-d',
             'reading_minutes' => 'integer',
+            'baca_juga_article_ids' => 'array',
             'fact_blocks' => 'array',
             'is_hero' => 'boolean',
             'hero_order' => 'integer',
@@ -80,6 +82,68 @@ class Article extends Model
             'is_by_member' => 'boolean',
             'is_hidden' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $article): void {
+            if ($article->is_hidden || $article->status !== 'terbit') {
+                $article->is_hero = false;
+                $article->hero_order = null;
+                $article->show_in_running_text = false;
+                $article->running_text_order = null;
+                $article->show_in_top_rank = false;
+                $article->top_rank_order = null;
+            }
+        });
+    }
+
+    /**
+     * Rapikan nomor urut 1..N pada Top News, Running Text, dan Top Artikel setelah ada pelepasan/hide/draf.
+     */
+    public static function resequencePrioritySlots(): void
+    {
+        $heroIds = static::query()
+            ->where('is_hero', true)
+            ->orderByRaw('CASE WHEN hero_order IS NULL THEN 99 ELSE hero_order END ASC')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->pluck('id');
+        foreach ($heroIds as $idx => $id) {
+            if ($idx < 3) {
+                static::query()->whereKey($id)->update(['hero_order' => $idx + 1]);
+            } else {
+                static::query()->whereKey($id)->update(['is_hero' => false, 'hero_order' => null]);
+            }
+        }
+
+        $rtIds = static::query()
+            ->where('show_in_running_text', true)
+            ->orderByRaw('CASE WHEN running_text_order IS NULL THEN 999 ELSE running_text_order END ASC')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->pluck('id');
+        foreach ($rtIds as $idx => $id) {
+            if ($idx < 5) {
+                static::query()->whereKey($id)->update(['running_text_order' => $idx + 1]);
+            } else {
+                static::query()->whereKey($id)->update(['show_in_running_text' => false, 'running_text_order' => null]);
+            }
+        }
+
+        $trIds = static::query()
+            ->where('show_in_top_rank', true)
+            ->orderByRaw('CASE WHEN top_rank_order IS NULL THEN 999 ELSE top_rank_order END ASC')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->pluck('id');
+        foreach ($trIds as $idx => $id) {
+            if ($idx < 3) {
+                static::query()->whereKey($id)->update(['top_rank_order' => $idx + 1]);
+            } else {
+                static::query()->whereKey($id)->update(['show_in_top_rank' => false, 'top_rank_order' => null]);
+            }
+        }
     }
 
     /**
@@ -171,6 +235,52 @@ class Article extends Model
             'photoUrl' => $t->photo_url ?: null,
             'to' => '/sosok/' . $t->slug,
         ])->values()->all();
+    }
+
+    /**
+     * Daftar ringkas artikel "Baca Juga" (disisipkan di antara paragraf 2 dan 3 pada detail artikel).
+     *
+     * @return array<int, array{id: int, title: string, slug: string, category: string, to: string}>
+     */
+    public function publicBacaJugaPayload(): array
+    {
+        $ids = collect(is_array($this->baca_juga_article_ids) ? $this->baca_juga_article_ids : [])
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0 && $id !== (int) $this->id)
+            ->unique()
+            ->take(1)
+            ->values();
+
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        $articles = static::query()
+            ->terbit()
+            ->visiblePublic()
+            ->whereIn('id', $ids->all())
+            ->get(['id', 'slug', 'title', 'category', 'link_url'])
+            ->keyBy('id');
+
+        return $ids
+            ->map(function (int $id) use ($articles) {
+                /** @var Article|null $item */
+                $item = $articles->get($id);
+                if (! $item) {
+                    return null;
+                }
+
+                return [
+                    'id' => (int) $item->id,
+                    'title' => $item->title,
+                    'slug' => $item->slug,
+                    'category' => $item->category,
+                    'to' => $item->publicUrl(),
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 
     /**

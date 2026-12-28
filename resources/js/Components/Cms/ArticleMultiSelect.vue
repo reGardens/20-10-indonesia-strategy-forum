@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { Input } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
@@ -26,6 +26,10 @@ const props = defineProps({
   maxSelected: {
     type: Number,
     default: 0
+  },
+  category: {
+    type: String,
+    default: ''
   }
 })
 
@@ -41,6 +45,20 @@ const loadingMore = ref(false)
 const loadError = ref('')
 
 let searchTimer = null
+let fetchRequestSeq = 0
+
+function deduplicateArticlesById(rows = []) {
+  const seen = new Set()
+  const out = []
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue
+    const key = row.id !== undefined && row.id !== null ? `id:${row.id}` : `url:${buildArticleLink(row)}|${String(row.title || '').trim().toLowerCase()}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(row)
+  }
+  return out
+}
 
 const selectedList = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : []))
 
@@ -98,6 +116,7 @@ function removeSelected(index) {
 }
 
 async function fetchArticles({ reset = false } = {}) {
+  const reqSeq = ++fetchRequestSeq
   if (reset) {
     currentPage.value = 1
     loading.value = true
@@ -108,6 +127,7 @@ async function fetchArticles({ reset = false } = {}) {
 
   try {
     if (typeof cmsResources?.artikel?.list !== 'function') {
+      if (reqSeq !== fetchRequestSeq) return
       articles.value = []
       totalArticles.value = 0
       lastPage.value = 1
@@ -117,10 +137,14 @@ async function fetchArticles({ reset = false } = {}) {
       page: currentPage.value,
       per_page: props.perPage,
       status: 'terbit',
+      category: props.category ? String(props.category).trim().toLowerCase() : undefined,
       q: searchQuery.value.trim() || undefined
     })
 
-    const rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+    if (reqSeq !== fetchRequestSeq) return
+
+    const rawRows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+    const rows = deduplicateArticlesById(rawRows)
     const meta = res?.meta || {}
     lastPage.value = Number(meta.last_page ?? res?.last_page) || 1
     totalArticles.value = Number(meta.total ?? res?.total) || rows.length
@@ -133,10 +157,13 @@ async function fetchArticles({ reset = false } = {}) {
       articles.value = [...articles.value, ...appended]
     }
   } catch (err) {
+    if (reqSeq !== fetchRequestSeq) return
     loadError.value = 'Gagal memuat daftar artikel.'
   } finally {
-    loading.value = false
-    loadingMore.value = false
+    if (reqSeq === fetchRequestSeq) {
+      loading.value = false
+      loadingMore.value = false
+    }
   }
 }
 
@@ -177,6 +204,13 @@ function formatDateDisplay(val) {
 onMounted(() => {
   fetchArticles({ reset: true })
 })
+
+watch(
+  () => props.category,
+  () => {
+    fetchArticles({ reset: true })
+  }
+)
 </script>
 
 <template>

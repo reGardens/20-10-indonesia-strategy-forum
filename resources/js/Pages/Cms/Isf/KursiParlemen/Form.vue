@@ -81,7 +81,7 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Lembaga -->
             <div class="space-y-1.5">
-              <Label for="lembaga" class="text-xs font-medium text-foreground">Lembaga Parlemen *</Label>
+              <Label for="lembaga" class="text-xs font-medium text-foreground">Lembaga Parlemen <span class="text-red-500">*</span></Label>
               <Select v-model="form.lembaga">
                 <SelectTrigger id="lembaga" class="h-9 text-xs font-medium bg-background border-input">
                   <SelectValue placeholder="Pilih Lembaga..." />
@@ -96,7 +96,7 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
 
             <!-- Periode -->
             <div class="space-y-1.5">
-              <Label for="periode" class="text-xs font-medium text-foreground">Periode Masa Jabatan *</Label>
+              <Label for="periode" class="text-xs font-medium text-foreground">Periode Masa Jabatan <span class="text-red-500">*</span></Label>
               <Input
                 id="periode"
                 v-model="form.periode"
@@ -120,7 +120,7 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Nama Partai -->
             <div class="space-y-1.5">
-              <Label for="partai" class="text-xs font-medium text-foreground">Nama Partai / Fraksi *</Label>
+              <Label for="partai" class="text-xs font-medium text-foreground">Nama Partai / Fraksi <span class="text-red-500">*</span></Label>
               <Input
                 id="partai"
                 v-model="form.partai"
@@ -146,7 +146,7 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Jumlah Kursi -->
             <div class="space-y-1.5">
-              <Label for="jumlah_kursi" class="text-xs font-medium text-foreground">Jumlah Perolehan Kursi *</Label>
+              <Label for="jumlah_kursi" class="text-xs font-medium text-foreground">Jumlah Perolehan Kursi <span class="text-red-500">*</span></Label>
               <Input
                 id="jumlah_kursi"
                 type="number"

@@ -247,7 +247,7 @@ defineExpose({
 
           <!-- Judul Iklan / Kampanye -->
           <div class="space-y-1.5">
-            <Label for="title" class="text-xs font-medium text-foreground">Judul Iklan / Kampanye *</Label>
+            <Label for="title" class="text-xs font-medium text-foreground">Judul Iklan / Kampanye <span class="text-red-500">*</span></Label>
             <Input
               id="title"
               v-model="form.title"
@@ -260,7 +260,7 @@ defineExpose({
           <!-- Kategori Penempatan (Select Option di bawah judul iklan) -->
           <div class="space-y-1.5 pt-1">
             <Label for="placement" class="text-xs font-semibold text-foreground">
-              Kategori Penempatan Iklan *
+              Kategori Penempatan Iklan <span class="text-red-500">*</span>
             </Label>
             <Select
               :model-value="form.placement || '__NONE__'"
@@ -383,7 +383,7 @@ defineExpose({
               <!-- Konfigurasi Skip Iklan YouTube-Style (Issue #72) -->
               <div class="space-y-3">
                 <div class="space-y-1.5">
-                  <Label class="text-xs font-semibold text-foreground">Opsi Tombol Lewati Iklan (Skip) *</Label>
+                  <Label class="text-xs font-semibold text-foreground">Opsi Tombol Lewati Iklan (Skip) <span class="text-red-500">*</span></Label>
                   <div class="inline-flex items-center gap-1 p-1 bg-muted/60 rounded-lg border border-border">
                     <button
                       type="button"
@@ -419,7 +419,7 @@ defineExpose({
 
                 <!-- Opsi A: Waktu Jeda Tombol Skip (Hanya jika Bisa di-skip) -->
                 <div v-if="form.is_skippable" class="space-y-1.5 max-w-md">
-                  <Label for="skip_delay_seconds" class="text-xs font-medium text-foreground">Waktu Jeda Tombol Skip (Detik) *</Label>
+                  <Label for="skip_delay_seconds" class="text-xs font-medium text-foreground">Waktu Jeda Tombol Skip (Detik) <span class="text-red-500">*</span></Label>
                   <div class="flex items-center gap-2">
                     <Input
                       id="skip_delay_seconds"
@@ -440,7 +440,7 @@ defineExpose({
 
                 <!-- Opsi B: Durasi Video (Hanya jika Wajib ditonton) -->
                 <div v-else class="space-y-1.5 max-w-md">
-                  <Label for="video_duration" class="text-xs font-medium text-foreground">Durasi Video (Detik) *</Label>
+                  <Label for="video_duration" class="text-xs font-medium text-foreground">Durasi Video (Detik) <span class="text-red-500">*</span></Label>
                   <div class="flex items-center gap-2">
                     <Input
                       id="video_duration"
@@ -490,7 +490,7 @@ defineExpose({
               </div>
               <div class="space-y-1.5 max-w-md">
                 <Label for="banner_skip_delay" class="text-xs font-medium text-foreground">
-                  Waktu Jeda Tombol Tutup (Detik) *
+                  Waktu Jeda Tombol Tutup (Detik) <span class="text-red-500">*</span>
                 </Label>
                 <div class="flex items-center gap-2">
                   <Input
@@ -512,7 +512,7 @@ defineExpose({
             </div>
 
             <div class="space-y-2">
-              <Label class="text-xs font-medium text-foreground">Aset Gambar Iklan *</Label>
+              <Label class="text-xs font-medium text-foreground">Aset Gambar Iklan <span class="text-red-500">*</span></Label>
               <ImageUploadTab
                 v-model="form.image_url"
                 :aspect-class="form.placement === 'spanduk' ? 'aspect-[4/3]' : 'aspect-[16/10]'"

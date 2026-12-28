@@ -44,7 +44,7 @@ const canViewResults = computed(() => {
 </script>
 
 <template>
-  <div class="space-y-8 max-w-4xl mx-auto pb-16">
+  <div class="space-y-8 w-full pb-16">
     <!-- Tombol Navigasi Atas -->
     <div class="flex items-center justify-between">
       <RouterLink

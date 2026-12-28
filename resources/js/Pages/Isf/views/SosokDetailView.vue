@@ -455,10 +455,10 @@ watch(
 </script>
 
 <template>
-  <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
+  <div class="isf-content-layer font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- ═══ 1. HEADER HERO RUBRIK SOSOK (GAYA EDITORIAL NAVY KONSISTEN) ═════ -->
     <header class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-0">
-      <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+      <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
         <!-- Breadcrumb Nav: Responsive with anti-breaking letter classes -->
         <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-2.5 sm:mb-5 select-none min-w-0 leading-none">
           <router-link to="/beranda" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Beranda</router-link>
@@ -667,7 +667,7 @@ watch(
     <!-- ═══ 2. SKELETON LOADER (Presisi mencerminkan struktur detail konten) ═══ -->
     <main
       v-if="status === 'loading' && !data"
-      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-8 space-y-5 sm:space-y-12 animate-pulse"
+      class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-8 space-y-5 sm:space-y-12 animate-pulse"
       aria-busy="true"
       aria-label="Memuat data profil tokoh"
     >
@@ -689,7 +689,7 @@ watch(
     </div>
 
     <!-- ═══ 3. LOADED CONTENT VIEW (STANDAR POLITIS KONSISTEN) ═══════════════ -->
-    <main v-else-if="tokoh" class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-8 space-y-5 sm:space-y-12">
+    <main v-else-if="tokoh" class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-8 space-y-5 sm:space-y-12">
       <!-- ── TAB 1: PROFIL & REKAM JEJAK ───────────────────────────────── -->
       <div v-if="activeTab === 'profil'" class="space-y-5 sm:space-y-12">
         <!-- 1.1 Narasi Biografi: Bergaya Card Editorial dengan BORDER-T-4 ISF-RED -->
@@ -765,7 +765,7 @@ watch(
                   Belum ada catatan pendidikan formal.
                 </div>
                 <div v-else class="space-y-2.5">
- <div v-for="(edu, idx) in tabsData.profil.education":key="idx"class="flex items-start justify-between p-3 bg-neutral-50 border border-neutral-200">
+ <div v-for="(edu, idx) in tabsData.profil.education" :key="idx" class="isf-card-hover flex items-start justify-between p-3 bg-neutral-50 border border-neutral-200">
                     <div>
                       <div class="text-xs font-bold text-neutral-900">{{ edu.degree }}</div>
                       <div class="text-[10px] text-neutral-600 font-ui">{{ edu.institution }}</div>
@@ -805,7 +805,7 @@ watch(
               :to="item.to || `/artikel/${item.slug}`"
               :class="[
                 linkClass,
-                'group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-200 px-3 py-3 sm:px-4 sm:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0'
+                'isf-card-hover bg-white group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-200 px-3 py-3 sm:px-4 sm:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0'
               ]"
             >
               <ImagePlaceholder
@@ -920,7 +920,7 @@ watch(
                 <div
                   v-for="(pol, pIdx) in selectedPolicies"
                   :key="pol.id || pol.slug || pIdx"
-                  class="border border-neutral-200 bg-neutral-50/70 p-3.5 rounded-xs flex flex-col gap-1"
+                  class="isf-card-hover border border-neutral-200 bg-neutral-50/70 p-3.5 rounded-xs flex flex-col gap-1"
                 >
                   <div class="flex items-start gap-2">
                     <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-isf-red/10 text-isf-red font-ui text-[10px] font-bold tabular-nums">
@@ -1240,7 +1240,7 @@ watch(
               :to="item.to || `/artikel/${item.slug}`"
               :class="[
                 linkClass,
-                'group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-200 px-3 py-3 sm:px-4 sm:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0'
+                'isf-card-hover bg-white group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-3 sm:gap-5 border-b border-neutral-200 px-3 py-3 sm:px-4 sm:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0'
               ]"
             >
               <ImagePlaceholder
@@ -1288,11 +1288,11 @@ watch(
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200">
-          <router-link
+            <router-link
             v-for="rel in tokohEksekutif"
             :key="rel.id"
             :to="rel.to || ('/sosok/' + rel.slug)"
-            class="group p-3 sm:p-5 flex flex-col justify-between hover:bg-neutral-50/80 transition-colors block cursor-pointer"
+            class="isf-card-hover bg-white group p-3 sm:p-5 flex flex-col justify-between block cursor-pointer"
           >
             <div>
               <div class="flex items-start gap-3 sm:block mb-2 sm:mb-3">
@@ -1360,7 +1360,7 @@ watch(
             v-for="rel in tokohLegislatif"
             :key="rel.id"
             :to="rel.to || ('/sosok/' + rel.slug)"
-            class="group p-3 sm:p-5 flex flex-col justify-between hover:bg-neutral-50/80 transition-colors block cursor-pointer"
+            class="isf-card-hover bg-white group p-3 sm:p-5 flex flex-col justify-between block cursor-pointer"
           >
             <div>
               <div class="flex items-start gap-3 sm:block mb-2 sm:mb-3">

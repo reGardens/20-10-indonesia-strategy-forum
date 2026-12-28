@@ -91,7 +91,7 @@ async function handleSave() {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Nama Istilah -->
             <div class="space-y-1.5">
-              <Label for="nama" class="text-xs font-medium text-foreground">Nama Istilah / Kategori *</Label>
+              <Label for="nama" class="text-xs font-medium text-foreground">Nama Istilah / Kategori <span class="text-red-500">*</span></Label>
               <Input
                 id="nama"
                 v-model="form.nama"
@@ -142,7 +142,7 @@ async function handleSave() {
         <CardContent class="py-4">
           <div class="flex items-center justify-between">
             <div>
-              <Label class="text-xs font-medium text-foreground">Status Istilah</Label>
+              <Label class="text-xs font-medium text-foreground">Status Istilah <span class="text-red-500">*</span></Label>
               <p class="text-[11px] text-muted-foreground">Tentukan apakah kategori istilah ini aktif digunakan di sistem.</p>
             </div>
             <StatusSelectWithBadge v-model="form.status" />

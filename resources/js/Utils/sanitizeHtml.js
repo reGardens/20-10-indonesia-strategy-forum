@@ -24,6 +24,7 @@ const TAG_ATTRS = {
   a: new Set(['href', 'target', 'rel', 'title']),
   img: new Set(['src', 'alt', 'title', 'width', 'height']),
   span: new Set(['data-weight']),
+  div: new Set(['data-baca-juga']),
   mark: new Set(['data-color']),
   td: new Set(['colspan', 'rowspan']),
   th: new Set(['colspan', 'rowspan']),
@@ -32,6 +33,7 @@ const TAG_ATTRS = {
 const ALLOWED_CSS_PROPS = new Set([
   'color',
   'background-color',
+  'font-family',
   'font-size',
   'font-weight',
   'font-style',
@@ -91,6 +93,12 @@ function sanitizeStyle(style) {
     const prop = decl.slice(0, colonIdx).trim().toLowerCase()
     const val = decl.slice(colonIdx + 1).trim()
     if (!ALLOWED_CSS_PROPS.has(prop)) continue
+    if (prop === 'font-family') {
+      if (/^[a-zA-Z0-9,\s'"\-]+$/.test(val)) {
+        out.push(`${prop}: ${val}`)
+      }
+      continue
+    }
     if (/^[#a-zA-Z0-9.,()% \-_]+$/.test(val)) {
       out.push(`${prop}: ${val}`)
     }

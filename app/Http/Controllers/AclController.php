@@ -545,8 +545,9 @@ class AclController extends Controller
         // Hierarki ACL:
         // - Super Admin dapat mengedit Admin & Member
         // - Admin hanya dapat mengedit role di bawahnya (Member)
+        // - Role 'user' adalah pembaca non-CMS sehingga tidak memiliki toggle modul CMS
         $rolesQuery = Role::where('guard_name', 'web')
-            ->where('name', '!=', 'super-admin');
+            ->whereNotIn('name', ['super-admin', 'user']);
 
         if (! $isSuperAdmin) {
             $rolesQuery->where('name', '!=', 'admin');

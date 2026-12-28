@@ -131,7 +131,7 @@ const filterTabs = computed(() => [
             <div
                 v-for="survey in filteredSurveys"
                 :key="survey.id"
-                class="flex flex-col justify-between border p-6 transition-all shadow-xs hover:shadow-md"
+                class="isf-card-hover flex flex-col justify-between border p-6 shadow-xs"
                 :class="[
                     survey.member_status === 'selesai'
                         ? 'border-emerald-500/30 bg-emerald-50/10 dark:border-emerald-900/30 dark:bg-emerald-950/5'

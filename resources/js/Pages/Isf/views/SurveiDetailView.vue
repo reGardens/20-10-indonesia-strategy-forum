@@ -22,6 +22,7 @@ import {
 } from "@tabler/icons-vue";
 import {
     SectionHeading,
+    ImagePlaceholder,
     SurveiCard,
     SurveiChart,
     TimelineMetodologi,
@@ -40,11 +41,21 @@ import {
 } from "@/api/services/isfMemberSurveyService";
 import { useIsfContent } from "@/Composables/useIsfContent";
 import { useIsfSession } from "@/Composables/useIsfSession";
+import { useMemberInteractions } from "@/Composables/useMemberInteractions";
 import { generateSurveyReportPdf } from "@/Utils/surveyPdfGenerator";
 
 const route = useRoute();
 const router = useRouter();
 const { isLoggedIn } = useIsfSession();
+const { canFillSurvey, isOnlyUser, ensureLoaded: ensureInteractionsLoaded } =
+    useMemberInteractions();
+
+const canParticipateSurvey = computed(
+    () =>
+        data.value?.can_participate !== false &&
+        canFillSurvey.value &&
+        !isOnlyUser.value,
+);
 
 const sectionPad = "px-3 lg:px-4 xl:px-[30px]";
 const slug = computed(() => route.params.slug);
@@ -79,6 +90,8 @@ const isPollMode = computed(() => {
     if (survey.value.mode_survei === "member_poll") return true;
     return Boolean(survey.value.is_member_active);
 });
+
+const isDescriptionPage = computed(() => route.name === "isf-survei-detail");
 
 const canViewResults = computed(() => {
     if (!survey.value) return false;
@@ -479,6 +492,7 @@ watch(
     () => route.params.slug,
     () => {
         load();
+        ensureInteractionsLoaded();
         if (typeof window !== "undefined") {
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -501,13 +515,13 @@ watch(
 
 <template>
     <div
-        class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20"
+        class="isf-content-layer font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20"
     >
         <!-- ═══ HEADER HERO ═══ -->
         <header
             class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 pb-3.5 sm:pb-6"
         >
-            <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+            <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
                 <nav
                     aria-label="Breadcrumb"
                     class="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 leading-none"
@@ -526,28 +540,15 @@ watch(
                     <IconChevronRight class="w-3 h-3 opacity-60" />
                     <span
                         class="text-white font-bold truncate max-w-[200px] sm:max-w-md"
-                        >{{ survey?.title || "Survei" }}</span
+                        >{{ isDescriptionPage ? "Detail Survei" : (survey?.title || "Detail Survei") }}</span
                     >
                 </nav>
 
                 <div v-if="survey">
-                    <div class="flex flex-wrap items-center gap-1.5 mb-2">
-                        <span
-                            class="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase bg-isf-red text-white"
-                        >
-                            {{ topicLabel }}
-                        </span>
-                        <span
-                            class="inline-flex items-center px-2 py-0.5 text-[10px] font-medium bg-white/10 text-neutral-200"
-                        >
-                            {{ regionLabel }}
-                        </span>
-                        <span
-                            v-if="isPollMode"
-                            class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30"
-                        >
-                            Jajak Pendapat Anggota ISF (Non-Representatif)
-                        </span>
+                    <div
+                        v-if="!isDescriptionPage"
+                        class="flex flex-wrap items-center gap-1.5 mb-2"
+                    >
                         <span
                             class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium bg-white/10 text-neutral-200"
                         >
@@ -559,11 +560,11 @@ watch(
                     <h1
                         class="font-headline text-xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white leading-tight max-w-4xl"
                     >
-                        {{ survey.title }}
+                        {{ isDescriptionPage ? "Detail Survei" : survey.title }}
                     </h1>
 
                     <p
-                        v-if="survey.summary"
+                        v-if="!isDescriptionPage && survey.summary"
                         class="text-neutral-300 text-xs sm:text-sm mt-1.5 max-w-3xl leading-relaxed line-clamp-3"
                     >
                         {{ survey.summary }}
@@ -575,7 +576,7 @@ watch(
         <!-- ═══ SKELETON LOADER ═══ -->
         <main
             v-if="status === 'loading' && !data"
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-8 space-y-6 animate-pulse max-w-4xl mx-auto"
+            class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-8 space-y-6 animate-pulse"
         >
             <div class="h-24 bg-neutral-100 border border-neutral-200"></div>
             <div class="h-64 bg-neutral-100 border border-neutral-200"></div>
@@ -597,17 +598,110 @@ watch(
         <!-- ═══ KONTEN UTAMA ═══ -->
         <main
             v-else-if="survey"
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-8"
+            class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-8"
         >
             <!-- 1. JIKA SURVEI PARTISIPATIF / POLLING ANGGOTA -->
             <div
                 v-if="isPollMode"
                 class="w-full space-y-6"
             >
+                <!-- A0. HALAMAN DESKRIPSI SURVEI (/survei/:slug saat card diklik) -->
+                <section
+                    v-if="isDescriptionPage"
+                    data-testid="survei-description-page"
+                    class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
+                >
+                    <div class="border-b border-neutral-200 px-4 py-3 sm:px-6 sm:py-4">
+                        <SectionHeading title="Deskripsi Survei" size="lg" />
+                    </div>
+
+                    <div class="p-4 sm:p-6 space-y-6">
+                        <div class="flex flex-col sm:flex-row items-start gap-5">
+                            <div class="w-full sm:w-44 shrink-0 aspect-square border border-neutral-200 overflow-hidden bg-neutral-100">
+                                <ImagePlaceholder
+                                    :src="survey.thumbnail_url || `/images/survei/survei-${(survey.topic || 'politik').toLowerCase()}.jpg`"
+                                    :label="survey.title || 'Thumbnail Survei'"
+                                    aspect="square"
+                                    bare
+                                    class="w-full h-full"
+                                />
+                            </div>
+
+                            <div class="flex-1 min-w-0 space-y-4">
+                                <div class="space-y-2">
+                                    <h2 class="font-headline text-xl sm:text-2xl font-bold text-neutral-950 leading-snug">
+                                        {{ survey.title }}
+                                    </h2>
+                                    <p v-if="survey.summary" class="text-sm sm:text-base text-neutral-700 leading-relaxed">
+                                        {{ survey.summary }}
+                                    </p>
+                                    <p v-if="survey.editorial_intro" class="text-sm text-neutral-600 leading-relaxed border-l-4 border-isf-red bg-[#FBF9F4] p-3.5">
+                                        {{ survey.editorial_intro }}
+                                    </p>
+                                </div>
+
+                                <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 border border-neutral-200 bg-neutral-50/70 p-3.5 text-xs">
+                                    <div>
+                                        <dt class="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Kanal Topik</dt>
+                                        <dd class="font-semibold text-neutral-900 mt-0.5">{{ topicLabel }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Cakupan Wilayah</dt>
+                                        <dd class="font-semibold text-neutral-900 mt-0.5">{{ regionLabel }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Estimasi Waktu</dt>
+                                        <dd class="font-semibold text-neutral-900 mt-0.5">{{ survey.estimated_minutes || 5 }} Menit</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Jumlah Pertanyaan</dt>
+                                        <dd class="font-semibold text-neutral-900 mt-0.5">{{ totalQuestions }} Pertanyaan</dd>
+                                    </div>
+                                </dl>
+
+                                <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-neutral-200">
+                                    <RouterLink
+                                        v-if="isCompleted"
+                                        :to="`/survei/${survey.slug}/selesai`"
+                                        class="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-6 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-emerald-700 transition-colors"
+                                    >
+                                        <span>Lihat Status Pengisian</span>
+                                        <IconArrowRight class="w-4 h-4" />
+                                    </RouterLink>
+                                    <RouterLink
+                                        v-else-if="survey.is_closed"
+                                        to="/opini-publik"
+                                        class="inline-flex items-center gap-2 rounded-md bg-neutral-700 px-6 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-neutral-800 transition-colors"
+                                    >
+                                        <span>Survei Ditutup · Lihat Opini Publik</span>
+                                        <IconArrowRight class="w-4 h-4" />
+                                    </RouterLink>
+                                    <div
+                                        v-else-if="isLoggedIn && !canParticipateSurvey"
+                                        data-testid="survei-user-restricted-cta"
+                                        class="inline-flex items-center gap-2 rounded-md border border-neutral-300 bg-neutral-100 px-4 py-2 text-xs font-semibold text-neutral-700"
+                                    >
+                                        <IconLock class="w-4 h-4 text-isf-red shrink-0" />
+                                        <span>Khusus Member ISF · Akun User tidak dapat mengisi survei</span>
+                                    </div>
+                                    <RouterLink
+                                        v-else
+                                        :to="`/survei/${survey.slug}/isi`"
+                                        data-testid="survei-start-btn"
+                                        class="inline-flex items-center gap-2 rounded-md bg-isf-red px-6 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-red-700 transition-colors"
+                                    >
+                                        <span>{{ data?.is_draft ? 'Lanjutkan Mengisi Survei' : 'Mulai Isi Survei' }}</span>
+                                        <IconArrowRight class="w-4 h-4" />
+                                    </RouterLink>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
                 <!-- A. AUTH GUARD: JIKA BELUM LOGIN -->
                 <div
-                    v-if="!isLoggedIn"
+                    v-else-if="!isLoggedIn"
                     class="border border-neutral-300 bg-white p-8 text-center shadow-xs space-y-4"
                 >
                     <div
@@ -642,6 +736,46 @@ watch(
                         >
                             Daftar Akun
                         </a>
+                    </div>
+                </div>
+
+                <!-- A2. RESTRIKSI ROLE USER (HANYA MEMBER YANG BOLEH MENGISI SURVEI) -->
+                <div
+                    v-else-if="!canParticipateSurvey"
+                    data-testid="survei-user-restricted"
+                    class="border border-neutral-300 bg-white p-8 text-center shadow-xs space-y-4"
+                >
+                    <div
+                        class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-isf-red/10 text-isf-red"
+                    >
+                        <IconLock class="h-7 w-7" />
+                    </div>
+                    <h2
+                        class="font-headline text-2xl font-bold text-neutral-900"
+                    >
+                        Pengisian Survei Khusus Member ISF
+                    </h2>
+                    <p
+                        class="text-sm sm:text-base text-neutral-600 max-w-lg mx-auto leading-relaxed"
+                    >
+                        Akun dengan peran <strong>User</strong> tidak memiliki akses untuk mengisi jajak pendapat / survei. Anda tetap dapat menyimpan &amp; menyukai konten serta memberi rating atau ulasan tokoh di Direktori Sosok.
+                    </p>
+                    <div
+                        class="pt-2 flex flex-wrap items-center justify-center gap-3"
+                    >
+                        <RouterLink
+                            to="/survei"
+                            class="inline-flex items-center gap-2 px-6 py-2.5 rounded-md bg-isf-red hover:bg-red-700 text-white font-bold text-sm transition-colors"
+                        >
+                            <IconArrowLeft class="w-4 h-4" />
+                            <span>Kembali ke Daftar Survei</span>
+                        </RouterLink>
+                        <RouterLink
+                            to="/sosok"
+                            class="inline-flex items-center px-5 py-2.5 rounded-md border border-neutral-300 bg-neutral-50 hover:bg-neutral-100 text-neutral-800 font-semibold text-sm transition-colors"
+                        >
+                            <span>Buka Direktori Sosok</span>
+                        </RouterLink>
                     </div>
                 </div>
 

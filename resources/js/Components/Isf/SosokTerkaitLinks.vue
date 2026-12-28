@@ -28,6 +28,10 @@ const props = defineProps({
         type: Number,
         default: 2,
     },
+    showLabel: {
+        type: Boolean,
+        default: true,
+    },
 });
 
 const containerRef = ref(null);
@@ -205,6 +209,7 @@ onBeforeUnmount(() => {
                         ? 'text-[11px] text-neutral-600'
                         : 'text-[10px] text-neutral-500',
             ]"
+            :title="!showLabel ? 'Sosok Terkait' : undefined"
         >
             <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -214,7 +219,7 @@ onBeforeUnmount(() => {
                 stroke-width="2"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                :class="[isCompact ? 'w-2.5 h-2.5' : 'w-3 h-3', 'text-isf-red']"
+                :class="[isCompact || isDark ? 'w-3 h-3' : 'w-3 h-3', 'text-isf-red shrink-0']"
                 aria-hidden="true"
             >
                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -222,7 +227,7 @@ onBeforeUnmount(() => {
                 <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
-            <span>Sosok Terkait:</span>
+            <span v-if="showLabel">Sosok Terkait:</span>
         </span>
 
         <IsfLink

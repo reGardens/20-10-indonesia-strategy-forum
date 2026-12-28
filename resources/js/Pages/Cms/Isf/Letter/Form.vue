@@ -229,7 +229,7 @@ onMounted(() => {
         <!-- Submitter Details -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <Label for="nama_pengirim">Nama Lengkap Pengirim *</Label>
+            <Label for="nama_pengirim">Nama Lengkap Pengirim <span class="text-red-500">*</span></Label>
             <Input
               id="nama_pengirim"
               v-model="form.nama_pengirim"
@@ -242,7 +242,7 @@ onMounted(() => {
           </div>
 
           <div>
-            <Label for="email_pengirim">Alamat Email *</Label>
+            <Label for="email_pengirim">Alamat Email <span class="text-red-500">*</span></Label>
             <Input
               id="email_pengirim"
               v-model="form.email_pengirim"
@@ -256,7 +256,7 @@ onMounted(() => {
           </div>
 
           <div>
-            <Label for="kota_domisili">Kota / Domisili *</Label>
+            <Label for="kota_domisili">Kota / Domisili <span class="text-red-500">*</span></Label>
             <Input
               id="kota_domisili"
               v-model="form.kota_domisili"
@@ -271,7 +271,7 @@ onMounted(() => {
 
         <!-- Judul Surat -->
         <div>
-          <Label for="judul_surat">Judul Surat Pembaca *</Label>
+          <Label for="judul_surat">Judul Surat Pembaca <span class="text-red-500">*</span></Label>
           <Input
             id="judul_surat"
             v-model="form.judul_surat"
@@ -286,7 +286,7 @@ onMounted(() => {
         <!-- Isi Surat -->
         <div>
           <div class="flex items-center justify-between mb-1">
-            <Label for="isi_surat">Isi Naskah Surat Pembaca *</Label>
+            <Label for="isi_surat">Isi Naskah Surat Pembaca <span class="text-red-500">*</span></Label>
             <span class="text-xs text-muted-foreground font-mono">
               {{ form.isi_surat.length }} karakter
             </span>
@@ -308,7 +308,7 @@ onMounted(() => {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border">
           <!-- Status -->
           <div>
-            <Label for="status">Status Moderasi *</Label>
+            <Label for="status">Status Moderasi <span class="text-red-500">*</span></Label>
             <Select v-model="form.status">
               <SelectTrigger id="status" class="h-10 text-sm font-medium bg-background border-input">
                 <SelectValue placeholder="Pilih Status..." />

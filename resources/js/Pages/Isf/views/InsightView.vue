@@ -1,9 +1,9 @@
 <script setup>
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { IconChevronRight, IconSearch, IconX } from "@tabler/icons-vue";
 import { getInsight } from "@/api/services/isfPublicService";
-import { IsfInsightSlider, SectionHeading } from "@/Components/Isf";
+import { IsfInsightSlider, SectionHeading, FilterSelect } from "@/Components/Isf";
 import Pagination from "@/Components/UI/Pagination.vue";
 import DatePicker from "@/Components/UI/DatePicker.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
@@ -20,6 +20,18 @@ const loading = ref(true);
 const error = ref(false);
 
 const selectedSource = ref(String(route.query.source || "semua").toLowerCase());
+const selectedAspek = ref(String(route.query.aspek || "semua"));
+const aspekOptionsRaw = ref([
+    "Komunikasi Pemerintah",
+    "Kinerja",
+    "Program Strategis",
+    "Pelayanan Publik",
+    "Capaian",
+]);
+const aspekFilterOptions = computed(() => [
+    { value: "semua", label: "Semua Aspek" },
+    ...aspekOptionsRaw.value.map((a) => ({ value: a, label: a })),
+]);
 const searchQuery = ref(String(route.query.q || ""));
 const selectedDate = ref(String(route.query.date || ""));
 const currentPage = ref(Math.max(1, Number(route.query.page) || 1));
@@ -38,6 +50,7 @@ async function fetchInsights(page = currentPage.value) {
     try {
         const res = await getInsight({
             source_type: selectedSource.value !== "semua" ? selectedSource.value : undefined,
+            aspek: selectedAspek.value !== "semua" ? selectedAspek.value : undefined,
             q: searchQuery.value.trim() || undefined,
             date: selectedDate.value.trim() || undefined,
             page,
@@ -45,6 +58,9 @@ async function fetchInsights(page = currentPage.value) {
         });
         items.value = Array.isArray(res?.data) ? res.data : [];
         if (res?.meta) meta.value = res.meta;
+        if (Array.isArray(res?.aspekOptions) && res.aspekOptions.length > 0) {
+            aspekOptionsRaw.value = res.aspekOptions;
+        }
     } catch {
         error.value = true;
     } finally {
@@ -55,9 +71,10 @@ async function fetchInsights(page = currentPage.value) {
 onMounted(() => fetchInsights(currentPage.value));
 
 watch(
-    () => [route.query.source, route.query.q, route.query.date, route.query.page],
-    ([src, q, d, p]) => {
+    () => [route.query.source, route.query.aspek, route.query.q, route.query.date, route.query.page],
+    ([src, asp, q, d, p]) => {
         selectedSource.value = String(src || "semua").toLowerCase();
+        selectedAspek.value = String(asp || "semua");
         searchQuery.value = String(q || "");
         selectedDate.value = String(d || "");
         currentPage.value = Math.max(1, Number(p) || 1);
@@ -69,6 +86,7 @@ function updateQuery(updates) {
     const query = { ...route.query, ...updates };
     delete query.sector;
     if (!query.source || query.source === "semua") delete query.source;
+    if (!query.aspek || query.aspek === "semua") delete query.aspek;
     if (!query.q || !String(query.q).trim()) delete query.q;
     if (!query.date || !String(query.date).trim()) delete query.date;
     if (!query.page || Number(query.page) <= 1) delete query.page;
@@ -78,6 +96,11 @@ function updateQuery(updates) {
 function selectSource(val) {
     selectedSource.value = val;
     updateQuery({ source: val, page: 1 });
+}
+
+function selectAspek(val) {
+    selectedAspek.value = val || "semua";
+    updateQuery({ aspek: selectedAspek.value, page: 1 });
 }
 
 function onDateChange() {
@@ -98,6 +121,7 @@ function clearSearch() {
 
 function resetFilters() {
     selectedSource.value = "semua";
+    selectedAspek.value = "semua";
     searchQuery.value = "";
     selectedDate.value = "";
     currentPage.value = 1;
@@ -113,10 +137,10 @@ function onPageChange(page) {
 </script>
 
 <template>
-    <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
+    <div class="isf-content-layer font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
         <!-- Header Hero Editorial Navy seragam dengan rubrik ISF lain -->
         <header class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6">
-            <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+            <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
                 <nav
                     aria-label="Breadcrumb"
                     class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 select-none min-w-0 leading-none"
@@ -163,7 +187,7 @@ function onPageChange(page) {
 
         <!-- Filter & Search Bar (rata kanan, seragam dengan /artikel & /politik) -->
         <div class="bg-white py-2 sm:py-3.5 border-b border-neutral-200/70 sm:border-b-0">
-            <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+            <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
                 <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
                     <div class="relative flex-1 min-w-[140px] sm:flex-none sm:w-64 md:w-72">
                         <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -186,7 +210,17 @@ function onPageChange(page) {
                         </button>
                     </div>
 
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <FilterSelect
+                            :model-value="selectedAspek"
+                            :options="aspekFilterOptions"
+                            :is-dark="false"
+                            size="sm"
+                            aria-label="Filter Aspek Evaluasi ISF Insight"
+                            class="min-w-[155px]"
+                            @update:model-value="selectAspek"
+                        />
+
                         <div class="flex items-center gap-1.5 text-xs text-neutral-600 bg-neutral-50 h-8 pl-2 sm:pl-2.5 pr-1 border border-neutral-200">
                             <span class="font-medium text-[10px] text-neutral-500 hidden sm:inline">Tanggal:</span>
                             <DatePicker
@@ -199,7 +233,7 @@ function onPageChange(page) {
                         </div>
 
                         <button
-                            v-if="searchQuery || selectedDate || selectedSource !== 'semua'"
+                            v-if="searchQuery || selectedDate || selectedSource !== 'semua' || selectedAspek !== 'semua'"
                             type="button"
                             @click="resetFilters"
                             class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
@@ -211,7 +245,7 @@ function onPageChange(page) {
             </div>
         </div>
 
-        <main class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4">
+        <main class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4">
             <!-- Loading Skeleton -->
             <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 animate-pulse">
                 <div v-for="n in 6" :key="n" class="border border-neutral-200 bg-neutral-50 p-5 h-72"></div>
@@ -251,7 +285,7 @@ function onPageChange(page) {
                         Belum ada data ISF Insight yang cocok dengan pencarian atau filter Anda.
                     </p>
                     <button
-                        v-if="searchQuery || selectedDate || selectedSource !== 'semua'"
+                        v-if="searchQuery || selectedDate || selectedSource !== 'semua' || selectedAspek !== 'semua'"
                         type="button"
                         @click="resetFilters"
                         class="mt-3 text-xs font-bold text-isf-red hover:underline cursor-pointer"

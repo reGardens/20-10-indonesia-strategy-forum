@@ -150,7 +150,7 @@ onMounted(() => {
         <CardContent class="space-y-4">
           <!-- Judul Regulasi -->
           <div class="space-y-1.5">
-            <Label for="judul" class="text-xs font-medium text-foreground">Judul Lengkap Dokumen / Regulasi *</Label>
+            <Label for="judul" class="text-xs font-medium text-foreground">Judul Lengkap Dokumen / Regulasi <span class="text-red-500">*</span></Label>
             <Input
               id="judul"
               v-model="form.judul"
@@ -164,7 +164,7 @@ onMounted(() => {
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <!-- Kategori -->
             <div class="space-y-1.5">
-              <Label for="kategori" class="text-xs font-medium text-foreground">Kategori Bentuk Regulasi *</Label>
+              <Label for="kategori" class="text-xs font-medium text-foreground">Kategori Bentuk Regulasi <span class="text-red-500">*</span></Label>
               <Select v-model="form.kategori">
                 <SelectTrigger id="kategori" class="h-9 text-xs font-medium">
                   <SelectValue placeholder="Pilih Kategori Bentuk Regulasi..." />
@@ -227,7 +227,7 @@ onMounted(() => {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- URL Dokumen / Sumber Resmi -->
             <div class="space-y-1.5">
-              <Label for="url_dokumen" class="text-xs font-medium text-foreground">Tautan Dokumen Resmi (PDF / peraturan.bpk.go.id)</Label>
+              <Label for="url_dokumen" class="text-xs font-medium text-foreground">Tautan Dokumen Resmi (PDF / peraturan.bpk.go.id) <span class="text-red-500">*</span></Label>
               <Input
                 id="url_dokumen"
                 v-model="form.url_dokumen"
@@ -266,7 +266,7 @@ onMounted(() => {
 
             <!-- Status Publikasi -->
             <div class="space-y-1.5">
-              <Label for="status" class="text-xs font-medium text-foreground">Status Publikasi *</Label>
+              <Label for="status" class="text-xs font-medium text-foreground">Status Publikasi <span class="text-red-500">*</span></Label>
               <StatusSelectWithBadge
                 id="status"
                 v-model="form.status"

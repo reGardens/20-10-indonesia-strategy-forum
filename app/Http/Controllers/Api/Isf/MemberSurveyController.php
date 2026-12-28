@@ -86,6 +86,7 @@ class MemberSurveyController extends Controller
 
         return response()->json([
             'data' => $data,
+            'can_participate' => $user ? $user->canFillSurvey() : true,
         ]);
     }
 
@@ -144,6 +145,7 @@ class MemberSurveyController extends Controller
         }
 
         return response()->json([
+            'can_participate' => $user ? $user->canFillSurvey() : true,
             'summary' => [
                 'total_active' => $surveys->count(),
                 'waiting_count' => count($waitingList),
@@ -219,6 +221,7 @@ class MemberSurveyController extends Controller
             ] : null,
             'is_completed' => $response?->status === 'completed',
             'is_draft' => $response?->status === 'draft',
+            'can_participate' => $user ? $user->canFillSurvey() : true,
         ]);
     }
 
@@ -235,6 +238,12 @@ class MemberSurveyController extends Controller
         $user = $request->user();
         if (!$user) {
             return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        if (! $user->canFillSurvey()) {
+            return response()->json([
+                'message' => 'Akun pengguna (User) tidak memiliki izin mengisi survei. Fitur pengisian survei hanya tersedia untuk Member ISF.',
+            ], 403);
         }
 
         if ($survey->is_closed) {
@@ -297,6 +306,12 @@ class MemberSurveyController extends Controller
         $user = $request->user();
         if (!$user) {
             return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        if (! $user->canFillSurvey()) {
+            return response()->json([
+                'message' => 'Akun pengguna (User) tidak memiliki izin mengisi survei. Fitur pengisian survei hanya tersedia untuk Member ISF.',
+            ], 403);
         }
 
         if ($survey->is_closed) {

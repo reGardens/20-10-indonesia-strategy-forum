@@ -193,7 +193,7 @@ class PublicContentController extends Controller
                     ->get();
 
             $charts = Chart::query()
-                ->with('article')
+                ->with(['article', 'sosoks'])
                 ->terbit()
                 ->where('is_sample', false)
                 ->where('is_beranda', true)
@@ -721,13 +721,18 @@ class PublicContentController extends Controller
     public function insight(Request $request): JsonResponse
     {
         $query = Chart::query()
-            ->with('article')
+            ->with(['article', 'sosoks'])
             ->terbit()
             ->where('is_sample', false);
 
         $sector = strtolower(trim((string) $request->query('sector', '')));
         if ($sector !== '' && $sector !== 'semua') {
             $query->where('sector', $sector);
+        }
+
+        $aspek = trim((string) $request->query('aspek', ''));
+        if ($aspek !== '' && strtolower($aspek) !== 'semua') {
+            $query->where('aspek_evaluasi', 'like', '%' . $this->escapeLike($aspek) . '%');
         }
 
         $sourceType = strtolower(trim((string) $request->query('source_type', '')));
@@ -740,6 +745,7 @@ class PublicContentController extends Controller
             $like = '%' . addcslashes($keyword, '\\%_') . '%';
             $query->where(function ($q) use ($like) {
                 $q->where('title', 'like', $like)
+                    ->orWhere('aspek_evaluasi', 'like', $like)
                     ->orWhere('description', 'like', $like)
                     ->orWhere('author_name', 'like', $like);
             });
@@ -769,6 +775,24 @@ class PublicContentController extends Controller
             ->values()
             ->all();
 
+        $dbAspek = Chart::query()
+            ->terbit()
+            ->where('is_sample', false)
+            ->whereNotNull('aspek_evaluasi')
+            ->where('aspek_evaluasi', '!=', '')
+            ->distinct()
+            ->pluck('aspek_evaluasi')
+            ->values()
+            ->all();
+
+        $aspekOptions = collect(Chart::OFFICIAL_ASPEK_OPTIONS)
+            ->merge($dbAspek)
+            ->map(fn ($v) => trim((string) $v))
+            ->filter(fn ($v) => $v !== '')
+            ->unique()
+            ->values()
+            ->all();
+
         return response()->json([
             'data' => ChartResource::collection($paginator->getCollection())->resolve($request),
             'meta' => [
@@ -778,6 +802,7 @@ class PublicContentController extends Controller
                 'total' => $paginator->total(),
             ],
             'sectors' => $sectors,
+            'aspekOptions' => $aspekOptions,
         ]);
     }
 
@@ -848,7 +873,7 @@ class PublicContentController extends Controller
             ] : null);
 
         $matchedInsight = Chart::query()
-            ->with('article')
+            ->with(['article', 'sosoks'])
             ->terbit()
             ->where('is_sample', false)
             ->where('article_id', $article->id)
@@ -877,6 +902,7 @@ class PublicContentController extends Controller
                     'role' => $article->author_role ?? '',
                 ],
                 'factBlocks' => $factBlocks,
+                'bacaJuga' => $article->publicBacaJugaPayload(),
                 'relatedTokoh' => $article->publicRelatedTokohsPayload(),
                 'tags' => $article->publicTagsPayload(),
                 'insight' => $matchedInsight ? (new ChartResource($matchedInsight))->resolve($request) : null,
@@ -1767,7 +1793,10 @@ class PublicContentController extends Controller
             ])->values()->all();
 
         // Data & Statistik (Charts)
-        $chartQuery = Chart::query()->terbit();
+        $chartQuery = Chart::query()
+            ->with(['article', 'sosoks'])
+            ->terbit()
+            ->where('is_sample', false);
         if ($subkategori && in_array($subkategori, $allowedSubcategories, true)) {
             $chartQuery->where(function ($q) use ($subMatchCandidates) {
                 $q->whereIn('sector', $subMatchCandidates)->orWhereNull('sector');
@@ -1777,18 +1806,9 @@ class PublicContentController extends Controller
             ->orderByDesc('id')
             ->take(5)
             ->get()
-            ->map(fn (Chart $c) => [
-                'id' => $c->id,
-                'title' => $c->title,
-                'description' => $c->description,
-                'unit' => $c->unit,
-                'sector' => $c->sector,
-                'data' => is_array($c->data) ? $c->data : json_decode($c->data, true),
-                'source_title' => $c->source_title,
-                'source_url' => $c->source_url,
-                'author_name' => $c->author_name,
-                'author_role' => $c->author_role,
-            ])->values()->all();
+            ->map(fn (Chart $c) => (new ChartResource($c))->resolve($request))
+            ->values()
+            ->all();
 
         // Monitoring Kebijakan (Policy Trackers)
         $trackerQuery = PolicyTracker::query()->terbit();
@@ -3762,16 +3782,15 @@ HTML;
             }
         }
 
-        // 2. Hukum (3 kolom, maks. 7 artikel): semua artikel Hukum terbit, urut terbaru,
-        // diisi kiri (2) → tengah (1) → kanan (4). Artikel Top News (hero) tidak boleh di tengah:
+        // 2. Hukum (3 kolom, maks. 8 artikel): semua artikel Hukum terbit, urut terbaru,
+        // diisi kiri (2) → tengah (1) → kanan (maks. 5). Artikel Top News (hero) tidak boleh di tengah:
         // bila jatuh di slot tengah, ditukar dengan artikel berikutnya.
-        // Bila artikel < 4, slot diisi konten contoh sampai 4 (perilaku lama tidak berubah).
         $heroId = Article::currentHero()?->id;
         $hukumArticles = Article::query()->terbit()->visiblePublic()->withPublicRelatedTokohs()
             ->whereIn('category', IsfRubrik::categories('hukum'))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->take(7)
+            ->take(8)
             ->get()
             ->values();
         $centerIndex = 2;
@@ -3796,7 +3815,7 @@ HTML;
             ];
         }
 
-        if (count($hukumItems) < 4) {
+        if (count($hukumItems) < 8) {
             $defaultHukum = [
                 [
                     'id' => 'huk-1',
@@ -3834,9 +3853,45 @@ HTML;
                     'imageUrl' => 'https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=800&auto=format&fit=crop',
                     'to' => '/beranda',
                 ],
+                [
+                    'id' => 'huk-5',
+                    'title' => 'Evaluasi Reformasi Peradilan Niaga dalam Penyelesaian Sengketa Investasi',
+                    'kicker' => 'PERADILAN NIAGA',
+                    'publishedAt' => date('Y-m-d', strtotime('-4 days')),
+                    'summary' => 'Modernisasi mekanisme eksekusi putusan niaga untuk memperkuat kepastian hukum iklim investasi nasional.',
+                    'imageUrl' => 'https://images.unsplash.com/photo-1589391886645-d51941baf7fb?q=80&w=800&auto=format&fit=crop',
+                    'to' => '/beranda',
+                ],
+                [
+                    'id' => 'huk-6',
+                    'title' => 'Harmonisasi Sanksi Administratif dan Pidana Sektor Sumber Daya Alam',
+                    'kicker' => 'PENEGAKAN HUKUM',
+                    'publishedAt' => date('Y-m-d', strtotime('-5 days')),
+                    'summary' => 'Sinkronisasi kewenangan penindakan lintas kementerian guna mempercepat pemulihan kerugian negara dan lingkungan.',
+                    'imageUrl' => 'https://images.unsplash.com/photo-1479142506502-19b3a3b7ff33?q=80&w=800&auto=format&fit=crop',
+                    'to' => '/beranda',
+                ],
+                [
+                    'id' => 'huk-7',
+                    'title' => 'Digitalisasi Berkas Perkara dan Transparansi Akses Putusan Pengadilan',
+                    'kicker' => 'PUTUSAN PERADILAN',
+                    'publishedAt' => date('Y-m-d', strtotime('-6 days')),
+                    'summary' => 'Standarisasi keterbukaan dokumen peradilan mendorong akuntabilitas hakim dan kemudahan riset praktisi hukum.',
+                    'imageUrl' => 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?q=80&w=800&auto=format&fit=crop',
+                    'to' => '/beranda',
+                ],
+                [
+                    'id' => 'huk-8',
+                    'title' => 'Kepatuhan Perlindungan Data Pribadi bagi Penyelenggara Sistem Elektronik',
+                    'kicker' => 'REGULASI DIGITAL',
+                    'publishedAt' => date('Y-m-d', strtotime('-7 days')),
+                    'summary' => 'Tantangan kesiapan tata kelola keamanan siber serta penunjukan pejabat pelindung data menjelang penerapan penuh aturan UU PDP.',
+                    'imageUrl' => 'https://images.unsplash.com/photo-1563986768494-4dee2763ff3f?q=80&w=800&auto=format&fit=crop',
+                    'to' => '/beranda',
+                ],
             ];
             foreach ($defaultHukum as $def) {
-                if (count($hukumItems) < 4) {
+                if (count($hukumItems) < 8) {
                     $hukumItems[] = $def;
                 }
             }
@@ -4411,7 +4466,7 @@ HTML;
                 'estimated_minutes' => $s->estimated_minutes ?: 5,
                 'is_closed' => (bool) $s->is_closed,
                 'member_status' => $memberStatus,
-                'to' => '/survei/' . $s->slug . ($memberStatus === 'selesai' ? '/selesai' : '/isi'),
+                'to' => '/survei/' . $s->slug . ($memberStatus === 'selesai' ? '/selesai' : ''),
             ];
         })->values()->all();
     }
@@ -4950,6 +5005,17 @@ HTML;
     {
         return response()->json([
             'data' => AclController::landingContentVisibility(),
+        ]);
+    }
+
+    /**
+     * GET /api/isf/ihsg
+     * Data IHSG real dari Sectors Financial API (https://sectors.app/api-for-idx).
+     */
+    public function ihsg(): JsonResponse
+    {
+        return response()->json([
+            'data' => app(\App\Services\Isf\SectorsIhsgService::class)->getLatest(),
         ]);
     }
 

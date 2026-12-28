@@ -201,7 +201,7 @@ onMounted(() => {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="space-y-1.5">
               <Label for="slug" class="font-medium text-xs">
-                Slug URL / Identifier
+                Slug URL / Identifier <span class="text-red-500">*</span>
               </Label>
               <Input
                 id="slug"

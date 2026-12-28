@@ -204,11 +204,11 @@ class WhatsAppVerificationTest extends TestCase
         (new FonnteSender('SALAH'))->send('6281234567890', 'Halo');
     }
 
-    public function test_roles_member_and_admin_exist_and_acl_lists_all_non_super_admin(): void
+    public function test_roles_member_admin_and_user_exist_and_acl_lists_all_non_super_admin(): void
     {
         $this->assertTrue(Role::where('name', 'member')->where('guard_name', 'web')->exists());
         $this->assertTrue(Role::where('name', 'admin')->where('guard_name', 'web')->exists());
-        $this->assertFalse(Role::where('name', 'user')->where('guard_name', 'web')->exists());
+        $this->assertTrue(Role::where('name', 'user')->where('guard_name', 'web')->exists());
 
         // DB CI kosong (tanpa seeder): super-admin dibuat di test; member & admin dibuat oleh migrasi #42.
         Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web']);

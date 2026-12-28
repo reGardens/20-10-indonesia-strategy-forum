@@ -99,10 +99,10 @@ const whatsappUrl = computed(() => {
     >
         <!-- Row 1: Main nav links -->
         <div
-            class="isf-mobile-gutter mx-auto max-w-[1400px] px-4 py-4 lg:px-6"
+            class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-4 sm:px-6 md:px-8 xl:px-12"
         >
             <div
-                class="flex flex-wrap items-center justify-between gap-y-2"
+                class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 w-full"
             >
                 <nav
                     aria-label="Footer utama"
@@ -138,31 +138,35 @@ const whatsappUrl = computed(() => {
                         </a>
                     </template>
                 </nav>
-                <p class="text-[10px] text-white" data-testid="footer-copyright">
-                    {{ copyrightText }}
-                </p>
             </div>
         </div>
 
-        <!-- Row 2: Legal links -->
+        <!-- Row 2: Legal links + Copyright sejajar di pojok kanan -->
         <div class="border-t border-neutral-800">
             <div
-                class="isf-mobile-gutter mx-auto max-w-[1400px] px-4 py-3 lg:px-6"
+                class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-3 sm:px-6 md:px-8 xl:px-12"
             >
-                <nav
-                    aria-label="Footer legal"
-                    class="flex flex-wrap items-center gap-x-0 text-[10px]"
+                <div
+                    class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 w-full"
                 >
-                    <template v-for="(link, idx) in legalLinks" :key="idx">
-                        <span v-if="idx > 0" class="text-neutral-600 select-none">|</span>
-                        <IsfLink
-                            :to="link.url"
-                            class="px-2 py-0.5 text-white hover:text-neutral-300 transition-colors first:pl-0 inline-block"
-                        >
-                            {{ link.label }}
-                        </IsfLink>
-                    </template>
-                </nav>
+                    <nav
+                        aria-label="Footer legal"
+                        class="flex flex-wrap items-center gap-x-0 text-[10px]"
+                    >
+                        <template v-for="(link, idx) in legalLinks" :key="idx">
+                            <span v-if="idx > 0" class="text-neutral-600 select-none">|</span>
+                            <IsfLink
+                                :to="link.url"
+                                class="px-2 py-0.5 text-white hover:text-neutral-300 transition-colors first:pl-0 inline-block"
+                            >
+                                {{ link.label }}
+                            </IsfLink>
+                        </template>
+                    </nav>
+                    <p class="text-[10px] text-white shrink-0" data-testid="footer-copyright">
+                        {{ copyrightText }}
+                    </p>
+                </div>
             </div>
         </div>
     </footer>

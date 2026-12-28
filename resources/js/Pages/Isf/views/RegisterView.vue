@@ -160,8 +160,8 @@ async function handleSubmit() {
 </script>
 
 <template>
-    <div class="min-h-[80vh] bg-neutral-50/60 py-10 px-4 sm:px-6 md:px-8 xl:px-12">
-        <div class="w-full">
+    <div class="min-h-[80vh] bg-neutral-50/60 py-10">
+        <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
             <!-- Form Card Container -->
  <div class="border border-neutral-300 bg-white p-6 shadow-sm sm:p-10">
                 <!-- ============================================================= -->

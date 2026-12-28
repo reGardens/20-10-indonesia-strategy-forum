@@ -238,7 +238,7 @@ describe("Rubrik Opini Publik ISF", () => {
         }
 
         expect(el.textContent).toContain("OPINI PUBLIK");
-        expect(el.textContent).toContain("Login untuk Buat Artikel");
+        expect(el.textContent).not.toContain("Login untuk Buat Artikel");
         expect(el.textContent).not.toContain("Daftar untuk Buat Artikel");
         const tablist = el.querySelector('[role="tablist"]');
         expect(tablist).not.toBeNull();

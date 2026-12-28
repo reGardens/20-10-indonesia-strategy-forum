@@ -145,10 +145,10 @@ function onPageChange(page) {
 </script>
 
 <template>
-    <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
+    <div class="isf-content-layer font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
         <!-- Header Hero Editorial Navy seragam dengan rubrik ISF lain -->
         <header class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6">
-            <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+            <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
                 <nav
                     aria-label="Breadcrumb"
                     class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 select-none min-w-0 leading-none"
@@ -198,7 +198,7 @@ function onPageChange(page) {
 
         <!-- Search & Date Filter Bar (rata kanan, seragam dengan /politik & /artikel) -->
         <div class="bg-white py-2 sm:py-3.5 border-b border-neutral-200/70 sm:border-b-0">
-            <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+            <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
                 <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
                     <div class="relative flex-1 min-w-[140px] sm:flex-none sm:w-64 md:w-72">
                         <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -246,7 +246,7 @@ function onPageChange(page) {
             </div>
         </div>
 
-        <main class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4">
+        <main class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4">
             <!-- Loading Skeleton -->
             <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-pulse">
                 <div v-for="n in 8" :key="n" class="border border-neutral-200 bg-white overflow-hidden">
@@ -307,7 +307,7 @@ function onPageChange(page) {
                         <article
                             v-for="item in visibleItems"
                             :key="item.id || item.title"
-                            class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 border border-neutral-200/90 overflow-hidden transition-all duration-300 hover:shadow-md hover:border-isf-red/40"
+                            class="isf-card-hover group flex flex-col justify-between bg-white border border-neutral-200/90 overflow-hidden"
                         >
                             <IsfLink :to="item.to || `/media/${item.id}`" class="block relative aspect-video bg-neutral-900 overflow-hidden">
                                 <ImagePlaceholder

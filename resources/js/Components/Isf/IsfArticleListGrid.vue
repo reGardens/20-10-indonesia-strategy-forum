@@ -30,7 +30,7 @@ defineProps({
             <article
                 v-for="(item, idx) in items"
                 :key="item.slug || item.id || idx"
-                class="group px-3 py-3 hover:bg-neutral-50/80 transition-colors"
+                class="isf-card-hover group px-3 py-3 bg-white"
             >
                 <div class="flex items-start gap-3">
                     <IsfLink
@@ -101,7 +101,7 @@ defineProps({
                 <article
                     v-for="(item, idx) in items"
                     :key="`desk-${item.slug || item.id || idx}`"
-                    class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 border border-neutral-200/90 overflow-hidden transition-all duration-300 hover:shadow-md hover:border-isf-red/40"
+                    class="isf-card-hover group flex flex-col justify-between bg-white border border-neutral-200/90 overflow-hidden"
                 >
                     <IsfLink
                         :to="item.to"

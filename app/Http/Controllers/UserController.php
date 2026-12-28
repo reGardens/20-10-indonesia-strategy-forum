@@ -14,7 +14,7 @@ use Spatie\Permission\Models\Role;
 class UserController extends Controller
 {
     /** Role yang boleh dipilih melalui form Tambah/Edit Pengguna (super-admin dikecualikan). */
-    private const FORM_ROLES = ['admin', 'member'];
+    private const FORM_ROLES = ['admin', 'member', 'user'];
 
     /**
      * Aturan validasi bersama untuk atribut avatar_url pengguna (CMS Tambah/Edit).
@@ -36,6 +36,11 @@ class UserController extends Controller
 
         return $trimmed !== '' ? $trimmed : null;
     }
+    private function isSuperAdminRecord(User $user): bool
+    {
+        return $user->email === 'superadmin@gmail.com' || $user->hasRole('super-admin');
+    }
+
     /**
      * Display a paginated list of users.
      */
@@ -53,6 +58,7 @@ class UserController extends Controller
 
         return Inertia::render('Cms/Users/Index', [
             'users' => $users,
+            'canEditSuperAdmin' => $request->user()?->hasRole('super-admin') ?? false,
         ]);
     }
 
@@ -133,9 +139,10 @@ class UserController extends Controller
     /**
      * Show the form for editing a user.
      */
-    public function edit(User $user)
+    public function edit(Request $request, User $user)
     {
-        if ($user->email === 'superadmin@gmail.com' || $user->hasRole('super-admin')) {
+        $isSuperAdminTarget = $this->isSuperAdminRecord($user);
+        if ($isSuperAdminTarget && ! ($request->user()?->hasRole('super-admin') ?? false)) {
             return redirect()->route('cms.users.index')
                 ->with('error', 'Super Admin tidak dapat diubah.');
         }
@@ -148,6 +155,7 @@ class UserController extends Controller
         return Inertia::render('Cms/Users/Edit', [
             'user' => $user,
             'roles' => $roles,
+            'isSuperAdminTarget' => $isSuperAdminTarget,
         ]);
     }
 
@@ -156,9 +164,37 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        if ($user->email === 'superadmin@gmail.com' || $user->hasRole('super-admin')) {
+        if ($this->isSuperAdminRecord($user)) {
+            if (! ($request->user()?->hasRole('super-admin') ?? false)) {
+                return redirect()->route('cms.users.index')
+                    ->with('error', 'Super Admin tidak dapat diubah.');
+            }
+
+            $passwordRules = [
+                'nullable',
+                'string',
+                'min:8',
+                'regex:/^(?=.*[a-zA-Z])(?=.*\d)/',
+            ];
+            if ($request->filled('password') && $request->has('password_confirmation')) {
+                $passwordRules[] = 'confirmed';
+            }
+
+            $validated = $request->validate([
+                'password' => $passwordRules,
+            ], [
+                'password.regex' => 'Password harus mengandung huruf dan angka',
+                'password.confirmed' => 'Verifikasi password tidak cocok.',
+            ]);
+
+            if (! empty($validated['password'])) {
+                $user->update([
+                    'password' => Hash::make($validated['password']),
+                ]);
+            }
+
             return redirect()->route('cms.users.index')
-                ->with('error', 'Super Admin tidak dapat diubah.');
+                ->with('success', 'Password Super Admin berhasil diperbarui.');
         }
 
         $passwordRules = [

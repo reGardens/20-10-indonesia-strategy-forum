@@ -99,7 +99,7 @@ function formatDate(val) {
 </script>
 
 <template>
-  <div class="isf-mobile-gutter w-full px-4 py-8 sm:px-6 sm:py-10 md:px-8 xl:px-12">
+  <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-8 sm:px-6 sm:py-10 md:px-8 xl:px-12">
     <!-- Back to Opini Publik Link -->
     <div class="mb-6 flex items-center justify-between">
       <IsfLink
@@ -279,7 +279,7 @@ function formatDate(val) {
           <article
             v-for="(card, cIdx) in paginatedArticles"
             :key="card.slug || cIdx"
- class="group flex flex-col justify-between bg-white hover:bg-neutral-50/80 border border-neutral-200/90 overflow-hidden transition-all duration-300 hover:shadow-md hover:border-isf-red/40"
+            class="isf-card-hover group flex flex-col justify-between bg-white border border-neutral-200/90 overflow-hidden"
           >
             <!-- Card Image (Aspect 16:10, full-bleed without black bar) -->
             <IsfLink :to="card.to || `/artikel/${card.slug}`" class="block relative aspect-[16/10] overflow-hidden bg-neutral-200">

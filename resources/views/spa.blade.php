@@ -61,6 +61,12 @@
             report($e);
             $isfLandingVisibility = null;
         }
+        try {
+            $isfIhsg = app(\App\Services\Isf\SectorsIhsgService::class)->getLatest();
+        } catch (\Throwable $e) {
+            report($e);
+            $isfIhsg = \App\Services\Isf\SectorsIhsgService::defaultData();
+        }
         $isfSessionPayload = $isfSessionUser
             ? array_filter([
                 'authenticated' => true,
@@ -77,6 +83,8 @@
         window.__ISF_NAVIGATION__ = @json($isfNavigation);
         {{-- Visibilitas blok konten Landing Page dari ACL → langsung akurat saat refresh tanpa kedip. --}}
         window.__ISF_LANDING_VISIBILITY__ = @json($isfLandingVisibility);
+        {{-- Data IHSG real dari Sectors API → langsung akurat saat refresh tanpa bergeser. --}}
+        window.__ISF_IHSG__ = @json($isfIhsg);
         (function() {
             try {
                 var font = 'montserrat';

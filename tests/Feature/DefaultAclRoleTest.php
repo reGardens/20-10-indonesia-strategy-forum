@@ -106,6 +106,7 @@ class DefaultAclRoleTest extends TestCase
     public function test_new_registered_member_inherits_configured_default_acl_role(): void
     {
         Mail::fake();
+        Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
 
         // Admin configures Default ACL for member role
         $this->actingAs($this->adminUser)
@@ -114,7 +115,8 @@ class DefaultAclRoleTest extends TestCase
             ])
             ->assertRedirect(route('cms.acl.index'));
 
-        $email = 'new_member_' . uniqid() . '@example.com';
+        // 1. Registrasi publik (/api/isf/register) mendapat role 'user' tanpa akses fitur CMS
+        $email = 'new_user_' . uniqid() . '@example.com';
 
         $response = $this->postJson('/api/isf/register', [
             'first_name' => 'Budi',
@@ -130,13 +132,29 @@ class DefaultAclRoleTest extends TestCase
 
         $response->assertCreated();
 
-        $newUser = User::where('email', $email)->firstOrFail();
-        $this->assertTrue($newUser->hasRole('member'));
-        $this->assertEqualsCanonicalizing(['artikel', 'survei'], $newUser->features());
-        $this->assertTrue($newUser->hasFeature('artikel'));
-        $this->assertTrue($newUser->hasFeature('survei'));
-        $this->assertFalse($newUser->hasFeature('banner'));
-        $this->assertFalse($newUser->hasFeature('tokoh'));
+        $registeredUser = User::where('email', $email)->firstOrFail();
+        $this->assertTrue($registeredUser->hasRole('user'));
+        $this->assertSame([], $registeredUser->features());
+        $this->assertFalse($registeredUser->hasFeature('artikel'));
+
+        // 2. Akun role 'member' yang dibuat lewat CMS Users mewarisi Default ACL role 'member'
+        $memberEmail = 'new_member_' . uniqid() . '@example.com';
+        $this->actingAs($this->superAdmin)->post(route('cms.users.store'), [
+            'first_name' => 'Siti',
+            'last_name' => 'Penulis',
+            'email' => $memberEmail,
+            'password' => 'SecretPass123',
+            'password_confirmation' => 'SecretPass123',
+            'role' => 'member',
+        ])->assertRedirect(route('cms.users.index'));
+
+        $newMember = User::where('email', $memberEmail)->firstOrFail();
+        $this->assertTrue($newMember->hasRole('member'));
+        $this->assertEqualsCanonicalizing(['artikel', 'survei'], $newMember->features());
+        $this->assertTrue($newMember->hasFeature('artikel'));
+        $this->assertTrue($newMember->hasFeature('survei'));
+        $this->assertFalse($newMember->hasFeature('banner'));
+        $this->assertFalse($newMember->hasFeature('tokoh'));
     }
 
     public function test_user_created_via_cms_inherits_role_default_acl(): void

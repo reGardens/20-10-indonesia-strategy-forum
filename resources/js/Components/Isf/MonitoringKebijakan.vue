@@ -242,10 +242,10 @@ const filteredTrackers = computed(() => {
         v-for="item in filteredTrackers"
         :key="item.id"
         :class="[
-'border p-5 sm:p-6 flex flex-col justify-between transition-all duration-200 shadow-2xs hover:shadow-md',
+          'isf-card-hover border p-5 sm:p-6 flex flex-col justify-between shadow-2xs',
           isDark
-            ? 'bg-neutral-900/90 border-neutral-800 hover:border-neutral-700 text-neutral-100'
-            : 'bg-white border-neutral-200/90 hover:border-neutral-300 text-neutral-900'
+            ? 'bg-neutral-900/90 border-neutral-800 text-neutral-100'
+            : 'bg-white border-neutral-200/90 text-neutral-900'
         ]"
       >
         <div>

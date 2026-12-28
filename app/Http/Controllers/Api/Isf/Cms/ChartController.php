@@ -20,10 +20,14 @@ class ChartController extends CmsResourceController
     protected array $listColumns = [
         'id',
         'title',
+        'aspek_evaluasi',
         'source_type',
         'article_id',
         'author_name',
         'unit',
+        'is_share_mode',
+        'overall_verdict',
+        'verdict_mode',
         'sector',
         'order',
         'is_beranda',
@@ -32,7 +36,7 @@ class ChartController extends CmsResourceController
         'updated_at',
     ];
 
-    protected array $searchColumns = ['title', 'author_name'];
+    protected array $searchColumns = ['title', 'author_name', 'aspek_evaluasi'];
 
     protected array $order = ['is_beranda' => 'desc', 'order' => 'asc', 'id' => 'asc'];
 
@@ -54,13 +58,17 @@ class ChartController extends CmsResourceController
             'status' => ['nullable', 'in:terbit,draf'],
             'slider' => ['nullable', 'in:in_slider,non_slider'],
             'source_type' => ['nullable', 'in:internal,eksternal'],
+            'aspek' => ['nullable', 'string', 'max:120'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 
         /** @var Builder $query */
         $query = Chart::query()
             ->select($this->listColumns)
-            ->with(['article:id,title,slug,category']);
+            ->with([
+                'article:id,title,slug,category',
+                'sosoks:id,slug,name,position,photo_url,status',
+            ]);
 
         if ($keyword = trim((string) $request->query('q', ''))) {
             $like = '%' . addcslashes($keyword, '\\%_') . '%';
@@ -87,6 +95,10 @@ class ChartController extends CmsResourceController
             $query->where('source_type', $sourceType);
         }
 
+        if ($aspek = trim((string) $request->query('aspek', ''))) {
+            $query->where('aspek_evaluasi', 'like', '%' . addcslashes($aspek, '\\%_') . '%');
+        }
+
         foreach ($this->order as $column => $direction) {
             $query->orderBy($column, $direction);
         }
@@ -107,26 +119,51 @@ class ChartController extends CmsResourceController
 
     public function show(Chart $chart): JsonResponse
     {
-        $chart->load(['article:id,title,slug,category,author_name,author_role,author_avatar,published_at']);
+        $chart->load([
+            'article:id,title,slug,category,author_name,author_role,author_avatar,published_at',
+            'sosoks:id,slug,name,position,photo_url,photo_focal,status',
+        ]);
 
-        return $this->showModel($chart);
+        $payload = $chart->toArray();
+        $payload['sosok_ids'] = $chart->sosoks->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+        return response()->json(['data' => $payload]);
     }
 
     public function store(ChartRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $sosokIds = $data['sosok_ids'] ?? [];
+        unset($data['sosok_ids']);
+
         $data['is_beranda'] = false; // Pemilihan slider dilakukan dari CTA tabel (maks 3).
 
         if (! isset($data['order']) || $data['order'] === null || (int) $data['order'] < 1) {
             $data['order'] = max(1, ((int) Chart::max('order')) + 1);
         }
 
-        return $this->storeModel($data);
+        $this->syncComputedVerdict($data);
+
+        $chart = Chart::query()->create($data);
+        if (! empty($sosokIds)) {
+            $chart->sosoks()->sync(array_values(array_unique(array_map('intval', $sosokIds))));
+        }
+
+        IsfCacheService::clearAll();
+
+        $chart->load(['article:id,title,slug,category', 'sosoks:id,slug,name,position,photo_url,photo_focal,status']);
+        $payload = $chart->toArray();
+        $payload['sosok_ids'] = $chart->sosoks->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+        return response()->json(['data' => $payload], 201);
     }
 
     public function update(ChartRequest $request, Chart $chart): JsonResponse
     {
+        $hasSosokIds = $request->has('sosok_ids');
         $data = $request->validated();
+        $sosokIds = $data['sosok_ids'] ?? [];
+        unset($data['sosok_ids']);
 
         if (! empty($data['is_sample'])) {
             $data['is_beranda'] = false;
@@ -138,10 +175,36 @@ class ChartController extends CmsResourceController
             $data['order'] = max(1, (int) $chart->order);
         }
 
-        $response = $this->updateModel($chart, $data);
-        $this->resequenceSliderOrders();
+        $this->syncComputedVerdict($data);
 
-        return $response;
+        $chart->update($data);
+        if ($hasSosokIds) {
+            $chart->sosoks()->sync(array_values(array_unique(array_map('intval', $sosokIds))));
+        }
+
+        $this->resequenceSliderOrders();
+        IsfCacheService::clearAll();
+
+        $chart->load(['article:id,title,slug,category', 'sosoks:id,slug,name,position,photo_url,photo_focal,status']);
+        $payload = $chart->toArray();
+        $payload['sosok_ids'] = $chart->sosoks->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+        return response()->json(['data' => $payload]);
+    }
+
+    private function syncComputedVerdict(array &$data): void
+    {
+        if (($data['verdict_mode'] ?? 'auto') !== 'auto') {
+            return;
+        }
+
+        $temp = new Chart($data);
+        $resolved = $temp->resolveHierarchicalVerdict($data['data'] ?? []);
+        if ($resolved && ! empty($resolved['label'])) {
+            $data['overall_verdict'] = $resolved['label'];
+        } elseif (! isset($data['overall_verdict'])) {
+            $data['overall_verdict'] = null;
+        }
     }
 
     public function toggleBeranda(Request $request, Chart $chart): JsonResponse

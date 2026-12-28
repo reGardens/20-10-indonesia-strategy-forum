@@ -23,6 +23,7 @@ const props = defineProps({
     form: { type: Object, required: true },
     roles: { type: Array, required: true },
     isEdit: { type: Boolean, default: false },
+    isSuperAdminTarget: { type: Boolean, default: false },
     subtitle: { type: String, default: "" },
 });
 
@@ -74,6 +75,14 @@ function validateEmailOnBlur() {
             </CardDescription>
         </CardHeader>
         <CardContent class="space-y-6">
+            <div
+                v-if="isSuperAdminTarget"
+                data-testid="super-admin-password-only-notice"
+                class="rounded-md border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+                Akun <strong>Super Admin</strong> dilindungi. Hanya <strong>Password Baru</strong> yang dapat diubah oleh Super Admin; data identitas, WhatsApp, email, dan peran tetap terkunci.
+            </div>
+
             <!-- General Information (sama dengan Landing Page Register) -->
             <fieldset class="space-y-4">
                 <legend class="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground pb-2 border-b border-border w-full">
@@ -92,7 +101,8 @@ function validateEmailOnBlur() {
                             autocomplete="off"
                             placeholder="Enter First Name"
                             class="text-xs bg-background text-foreground"
-                            required
+                            :disabled="isSuperAdminTarget"
+                            :required="!isSuperAdminTarget"
                         />
                         <p v-if="form.errors.first_name" class="text-xs text-destructive mt-1">
                             {{ form.errors.first_name }}
@@ -110,6 +120,7 @@ function validateEmailOnBlur() {
                             autocomplete="off"
                             placeholder="Enter Last Name"
                             class="text-xs bg-background text-foreground"
+                            :disabled="isSuperAdminTarget"
                         />
                         <p v-if="form.errors.last_name" class="text-xs text-destructive mt-1">
                             {{ form.errors.last_name }}
@@ -133,6 +144,7 @@ function validateEmailOnBlur() {
                             autocomplete="off"
                             placeholder="0812xxxxxxxx"
                             class="text-xs bg-background text-foreground"
+                            :disabled="isSuperAdminTarget"
                             @keydown="blockNonNumericKeydown"
                             @update:model-value="(val) => { form.whatsapp = sanitizeDigitsOnly(val) }"
                             @input="handleNumericInput($event, (val) => { form.whatsapp = val })"
@@ -149,7 +161,14 @@ function validateEmailOnBlur() {
                         <Label for="user-role" class="text-xs font-medium text-foreground">
                             Peran (Role) <span class="text-red-500">*</span>
                         </Label>
-                        <Select v-model="form.role">
+                        <Input
+                            v-if="isSuperAdminTarget"
+                            id="user-role"
+                            model-value="Super Admin"
+                            disabled
+                            class="text-xs bg-muted text-muted-foreground border-input"
+                        />
+                        <Select v-else v-model="form.role">
                             <SelectTrigger id="user-role" class="text-xs bg-background text-foreground border-input">
                                 <SelectValue placeholder="Pilih Peran" />
                             </SelectTrigger>
@@ -171,7 +190,7 @@ function validateEmailOnBlur() {
             </fieldset>
 
             <!-- Foto Profil Pengguna -->
-            <fieldset class="space-y-4">
+            <fieldset v-if="!isSuperAdminTarget" class="space-y-4">
                 <legend class="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground pb-2 border-b border-border w-full">
                     Foto Profil (Opsional)
                 </legend>
@@ -209,7 +228,8 @@ function validateEmailOnBlur() {
                         spellcheck="false"
                         placeholder="Enter Email Address"
                         class="text-xs bg-background text-foreground border-input dark:bg-background dark:text-foreground"
-                        required
+                        :disabled="isSuperAdminTarget"
+                        :required="!isSuperAdminTarget"
                         @input="emailBlurError = ''"
                         @blur="validateEmailOnBlur"
                     />

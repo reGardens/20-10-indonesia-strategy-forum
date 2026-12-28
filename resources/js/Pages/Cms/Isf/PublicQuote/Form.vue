@@ -179,7 +179,7 @@ onMounted(() => {
         <CardContent class="space-y-5">
         <!-- Quote Text -->
         <div>
-          <Label for="kutipan">Isi Kutipan *</Label>
+          <Label for="kutipan">Isi Kutipan <span class="text-red-500">*</span></Label>
           <textarea
             id="kutipan"
             v-model="form.kutipan"
@@ -197,7 +197,7 @@ onMounted(() => {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <!-- Tipe Tokoh -->
           <div>
-            <Label for="tokoh_tipe">Kategori Penutur *</Label>
+            <Label for="tokoh_tipe">Kategori Penutur <span class="text-red-500">*</span></Label>
             <Select v-model="form.tokoh_tipe">
               <SelectTrigger id="tokoh_tipe" class="h-10 text-sm font-medium bg-background border-input">
                 <SelectValue placeholder="Pilih Kategori Penutur..." />
@@ -246,7 +246,7 @@ onMounted(() => {
         <!-- Author Name & Title -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label for="tokoh_nama">Nama Penutur *</Label>
+            <Label for="tokoh_nama">Nama Penutur <span class="text-red-500">*</span></Label>
             <Input
               id="tokoh_nama"
               v-model="form.tokoh_nama"
@@ -272,7 +272,7 @@ onMounted(() => {
         <!-- Topic & Date -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label for="isu_terkait">Topik / Isu Terkait *</Label>
+            <Label for="isu_terkait">Topik / Isu Terkait <span class="text-red-500">*</span></Label>
             <Input
               id="isu_terkait"
               v-model="form.isu_terkait"
@@ -285,7 +285,7 @@ onMounted(() => {
           </div>
 
           <div>
-            <Label for="tanggal_kutipan">Tanggal Pernyataan *</Label>
+            <Label for="tanggal_kutipan">Tanggal Pernyataan <span class="text-red-500">*</span></Label>
             <DatePicker
               id="tanggal_kutipan"
               v-model="form.tanggal_kutipan"
@@ -300,7 +300,7 @@ onMounted(() => {
         <!-- Source Name & URL -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label for="sumber_nama">Nama Media / Forum Sumber *</Label>
+            <Label for="sumber_nama">Nama Media / Forum Sumber <span class="text-red-500">*</span></Label>
             <Input
               id="sumber_nama"
               v-model="form.sumber_nama"
@@ -340,7 +340,7 @@ onMounted(() => {
           </div>
 
           <div>
-            <Label for="status">Status Publikasi</Label>
+            <Label for="status">Status Publikasi <span class="text-red-500">*</span></Label>
             <Select v-model="form.status">
               <SelectTrigger id="status" class="h-10 text-sm font-medium bg-background border-input">
                 <SelectValue placeholder="Pilih Status..." />

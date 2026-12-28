@@ -208,7 +208,7 @@ onMounted(() => {
           <!-- Judul -->
           <div class="space-y-1.5">
             <Label for="title" class="text-xs font-medium text-foreground">
-              Judul Riset / Policy Brief *
+              Judul Riset / Policy Brief <span class="text-red-500">*</span>
             </Label>
             <Input
               id="title"
@@ -225,7 +225,7 @@ onMounted(() => {
             <!-- Slug -->
             <div class="space-y-1.5">
               <Label for="slug" class="text-xs font-medium text-foreground">
-                Slug URL / Identifikasi Dokumen
+                Slug URL / Identifikasi Dokumen <span class="text-red-500">*</span>
               </Label>
               <Input
                 id="slug"
@@ -243,7 +243,7 @@ onMounted(() => {
             <!-- Sektor (Dynamic) -->
             <div class="space-y-1.5">
               <Label for="sector" class="text-xs font-medium text-foreground">
-                Sektor Kebijakan *
+                Sektor Kebijakan <span class="text-red-500">*</span>
               </Label>
               <Select v-model="form.sector">
                 <SelectTrigger id="sector" class="h-9 text-xs font-medium">
@@ -268,7 +268,7 @@ onMounted(() => {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="space-y-1.5">
               <Label for="author" class="text-xs font-medium text-foreground">
-                Penulis Utama / Tim Peneliti
+                Penulis Utama / Tim Peneliti <span class="text-red-500">*</span>
               </Label>
               <Input
                 id="author"
@@ -307,7 +307,7 @@ onMounted(() => {
           <!-- Executive Summary -->
           <div class="space-y-1.5">
             <Label for="executive_summary" class="text-xs font-medium text-foreground">
-              Ringkasan Eksekutif (Executive Summary) *
+              Ringkasan Eksekutif (Executive Summary) <span class="text-red-500">*</span>
             </Label>
             <textarea
               id="executive_summary"
@@ -381,7 +381,7 @@ onMounted(() => {
           <!-- Dokumen PDF (Hanya Link Google Drive) -->
           <div class="space-y-1.5">
             <Label for="pdf_path" class="text-xs font-medium text-foreground">
-              Link Google Drive Dokumen PDF *
+              Link Google Drive Dokumen PDF <span class="text-red-500">*</span>
             </Label>
             <Input
               id="pdf_path"
@@ -400,7 +400,7 @@ onMounted(() => {
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-border">
             <div class="space-y-1.5">
               <Label for="published_at" class="text-xs font-medium text-foreground">
-                Tanggal Terbit *
+                Tanggal Terbit
               </Label>
               <DatePicker
                 id="published_at"
@@ -428,7 +428,7 @@ onMounted(() => {
 
             <div class="space-y-1.5">
               <Label for="status" class="text-xs font-medium text-foreground">
-                Status Publikasi *
+                Status Publikasi <span class="text-red-500">*</span>
               </Label>
               <StatusSelectWithBadge
                 id="status"

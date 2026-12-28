@@ -343,7 +343,7 @@ describe("ISF alur E2E (frontend)", () => {
             'figure[data-testid="insight-chart"]',
         );
         expect(insightChart).not.toBeNull();
-        expect(insightChart.classList.contains("isf-chart-compact")).toBe(true);
+        expect(insightChart.classList.contains("isf-insight-card")).toBe(true);
         expect(insightChart.textContent).toContain(beranda.chart.title);
         const insightTable = insightChart.querySelector("table");
         expect(insightTable).not.toBeNull();
@@ -426,13 +426,16 @@ describe("ISF alur E2E (frontend)", () => {
         expect(root.querySelector("#hero-title").textContent).toContain(
             beranda.hero.title,
         );
-        expect(text()).toContain("ISF Indonesia Strategy Forum");
+        expect(text()).toContain("Indonesia Strategy Forum");
+        expect(
+            root.querySelector('.isf-side--left img[alt="ISF"]'),
+        ).not.toBeNull();
         expect(
             root
                 .querySelector(".isf-wordmark")
                 .textContent.replace(/\s+/g, " ")
                 .trim(),
-        ).toBe("ISF Indonesia Strategy Forum");
+        ).toBe("Indonesia Strategy Forum");
     });
 
     it("(4) slug tidak dikenal → state not found untuk tokoh, dan rute isu tidak ada", async () => {

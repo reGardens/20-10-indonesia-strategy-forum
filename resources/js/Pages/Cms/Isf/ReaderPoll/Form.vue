@@ -247,7 +247,7 @@ onMounted(() => {
         <CardContent class="space-y-5">
         <!-- Question -->
         <div>
-          <Label for="question">Pertanyaan Polling *</Label>
+          <Label for="question">Pertanyaan Polling <span class="text-red-500">*</span></Label>
           <Input
             id="question"
             v-model="form.question"
@@ -262,7 +262,7 @@ onMounted(() => {
 
         <!-- Slug -->
         <div>
-          <Label for="slug">Slug URL *</Label>
+          <Label for="slug">Slug URL <span class="text-red-500">*</span></Label>
           <Input
             id="slug"
             v-model="form.slug"
@@ -293,7 +293,7 @@ onMounted(() => {
         <!-- Dynamic Options -->
         <div class="space-y-3 pt-2 border-t border-border">
           <div class="flex items-center justify-between">
-            <Label>Opsi Jawaban Polling * (Minimal 2 Opsi)</Label>
+            <Label>Opsi Jawaban Polling <span class="text-red-500">*</span> (Minimal 2 Opsi)</Label>
             <Button
               type="button"
               variant="outline"
@@ -358,7 +358,7 @@ onMounted(() => {
 
           <!-- Status -->
           <div>
-            <Label for="status">Status Publikasi</Label>
+            <Label for="status">Status Publikasi <span class="text-red-500">*</span></Label>
             <Select v-model="form.status">
               <SelectTrigger id="status" class="h-10 text-sm font-medium bg-background border-input">
                 <SelectValue placeholder="Pilih Status..." />

@@ -256,7 +256,7 @@ onMounted(fetchList);
             <article
                 v-for="item in items"
                 :key="item.key"
-                class="group border border-neutral-300 bg-white p-4 hover:border-neutral-400 transition-all flex gap-3.5 items-start"
+                class="isf-card-hover group border border-neutral-300 bg-white p-4 flex gap-3.5 items-start"
             >
                 <IsfLink
                     :to="item.to"

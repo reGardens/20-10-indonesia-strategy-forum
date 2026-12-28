@@ -305,7 +305,7 @@ watch(
 
 <template>
     <div
-        class="isf-mobile-gutter w-full px-4 py-8 sm:px-6 sm:py-10 md:px-8 xl:px-12"
+        class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-8 sm:px-6 sm:py-10 md:px-8 xl:px-12"
     >
         <ArtikelSkeleton v-if="status === 'loading'" variant="tokoh" />
 
