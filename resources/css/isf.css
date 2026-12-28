@@ -1571,6 +1571,9 @@ html, body {
 }
 
 /* NOTE PENTING: JANGAN PINDAHKAN RULE .isf-header / .isf-masthead / .isf-wordmark-* KE <style scoped> IsfHeader.vue ATAU MENARUH RULE .isf-initial-shell DI ATAS UTILITY LAMA. BIARKAN TETAP DI PALING BAWAH resources/css/isf.css BAGIAN 5 AGAR SSR DAN VUE 100% IDENTIK TANPA GLITCH SAAT REFRESH. */
+.isf-header {
+    box-shadow: 0 -32px 0 0 #0b1220;
+}
 .isf-header .isf-masthead {
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;

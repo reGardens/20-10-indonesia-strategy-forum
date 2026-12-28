@@ -202,5 +202,15 @@ describe("IsfHeader", () => {
         expect(root.querySelector('[data-testid="isf-header-red-border"]')?.className || "").toContain("h-[2px]");
         expect(root.querySelector('.isf-side--left')?.textContent?.trim().length).toBeGreaterThan(0);
         expect(root.querySelector('.isf-wordmark-name')?.className || "").toContain("flex-row");
+
+        // Spacer memakai bg-isf-navy dan state scroll langsung reset saat scroll cepat mentok ke atas (y = 0)
+        const spacer = root.querySelector(".isf-header-spacer");
+        expect(spacer?.className || "").toContain("bg-isf-navy");
+        Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
+        window.dispatchEvent(new Event("scroll"));
+        await nextTick();
+        const headerEl = root.querySelector("header.isf-header");
+        expect(headerEl?.classList.contains("isf-header--scrolled")).toBe(false);
+        expect(headerEl?.classList.contains("isf-header--nav-hidden")).toBe(false);
     });
 });

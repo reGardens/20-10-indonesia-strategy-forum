@@ -35,6 +35,9 @@ const { isLoggedIn, ensureLoaded } = useIsfSession()
 const { isOnlyUser, ensureLoaded: ensureInteractionsLoaded } = useMemberInteractions()
 const { isContentVisible } = useLandingContentVisibility()
 
+// Disembunyikan untuk tamu seperti CTA login Opini Publik (markup tetap dipertahankan jika sewaktu-waktu diaktifkan)
+const showGuestLoginCta = false
+
 const currentIsu = computed(() => (route.query.isu || route.query.topic || 'semua').toLowerCase())
 const currentWilayah = computed(() => (route.query.wilayah || route.query.region || 'semua').toLowerCase())
 const currentStatus = computed(() => (route.query.status || 'semua').toLowerCase())
@@ -440,7 +443,10 @@ watch(
       </section>
 
       <!-- 2. RINGKASAN & RIWAYAT JAWABAN ANGGOTA -->
-      <section aria-label="Survei Menunggu Jawaban Anda">
+      <section
+        aria-label="Survei Menunggu Jawaban Anda"
+        :class="{ hidden: !isLoggedIn && !showGuestLoginCta }"
+      >
         <div
           v-if="isLoggedIn && isOnlyUser"
           data-testid="survei-view-user-restricted"
@@ -466,7 +472,8 @@ watch(
         <MemberSurveyWidget v-else-if="isLoggedIn" :history-only="true" />
 
         <div
-          v-else
+          v-else-if="showGuestLoginCta"
+          data-testid="survei-view-guest-login-cta"
  class="border border-neutral-300 border-t border-t-isf-red bg-white px-4 py-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
         >
           <div class="space-y-1">

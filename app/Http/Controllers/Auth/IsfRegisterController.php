@@ -22,7 +22,8 @@ class IsfRegisterController extends Controller
     /**
      * Handle an incoming registration request from the public landing page.
      *
-     * Saves user to database with default role 'member' (Issue #42).
+     * Default role adalah 'user' (Portal Anggota / halaman umum). Jika registrasi dipicu
+     * dari CTA Opini Publik (/opini-publik, /cms/artikel) atau Survei (/survei), berikan role 'member'.
      * Sends cryptographic email verification link to user's inbox (Issue #74).
      * Nomor WhatsApp disimpan belum terverifikasi; verifikasi OTP dilakukan setelah login.
      */
@@ -32,9 +33,11 @@ class IsfRegisterController extends Controller
             $validated = $request->validated();
 
             $fullName = trim($validated['first_name'] . ' ' . $validated['last_name']);
+            $safeRedirect = SafeRedirect::path($validated['redirect'] ?? null);
+            $assignedRole = $this->resolveRegistrationRole($safeRedirect);
 
-            $user = DB::transaction(function () use ($validated, $fullName) {
-                $defaultUserFeatures = User::defaultFeaturesForRole('user') ?? User::defaultFeatures('user');
+            $user = DB::transaction(function () use ($validated, $fullName, $assignedRole) {
+                $defaultFeatures = User::defaultFeaturesForRole($assignedRole) ?? User::defaultFeatures($assignedRole);
 
                 $newUser = User::create([
                     'name' => $fullName,
@@ -44,12 +47,11 @@ class IsfRegisterController extends Controller
                     'age_verified' => true,
                     'email' => strtolower($validated['email']),
                     'password' => Hash::make($validated['password']),
-                    'allowed_features' => $defaultUserFeatures,
+                    'allowed_features' => $defaultFeatures,
                 ]);
 
-                // Assign standard 'user' role (akses pembaca/portal non-CMS, tidak bisa buat artikel maupun isi survei)
                 app(PermissionRegistrar::class)->forgetCachedPermissions();
-                $role = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
+                $role = Role::firstOrCreate(['name' => $assignedRole, 'guard_name' => 'web']);
                 $newUser->assignRole($role);
 
                 return $newUser;
@@ -61,7 +63,7 @@ class IsfRegisterController extends Controller
                     'id' => $user->id,
                     'hash' => sha1($user->getEmailForVerification()),
                 ];
-                if ($safeRedirect = SafeRedirect::path($request->input('redirect'))) {
+                if ($safeRedirect) {
                     $routeParams['redirect'] = $safeRedirect;
                 }
 
@@ -100,5 +102,35 @@ class IsfRegisterController extends Controller
                 'message' => 'Terjadi kendala saat pendaftaran. Silakan coba lagi beberapa saat.',
             ], 500);
         }
+    }
+
+    /**
+     * Tentukan role awal berdasar asal CTA registrasi yang aman; selain Opini Publik & Survei menjadi 'user'.
+     */
+    private function resolveRegistrationRole(?string $safeRedirect): string
+    {
+        if ($safeRedirect === null) {
+            return 'user';
+        }
+
+        $path = parse_url($safeRedirect, PHP_URL_PATH);
+        if (! is_string($path) || $path === '') {
+            return 'user';
+        }
+
+        $normalized = '/' . trim($path, '/');
+
+        if (
+            $normalized === '/survei'
+            || str_starts_with($normalized, '/survei/')
+            || $normalized === '/opini-publik'
+            || str_starts_with($normalized, '/opini-publik/')
+            || $normalized === '/cms/artikel'
+            || str_starts_with($normalized, '/cms/artikel/')
+        ) {
+            return 'member';
+        }
+
+        return 'user';
     }
 }
