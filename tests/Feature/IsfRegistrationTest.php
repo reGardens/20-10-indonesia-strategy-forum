@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -180,6 +181,53 @@ class IsfRegistrationTest extends TestCase
             $response->assertStatus(422)
                 ->assertJsonValidationErrors(['email']);
             $this->assertDatabaseMissing('users', ['email' => $invalidEmail]);
+        }
+    }
+
+    /**
+     * Registrasi dari CTA Opini Publik & Survei mendapat role 'member',
+     * sedangkan registrasi dari Portal Anggota atau halaman landing umum mendapat role 'user'.
+     */
+    public function test_registration_assigns_member_only_for_opini_publik_and_survei_triggers(): void
+    {
+        Mail::fake();
+        Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'member', 'guard_name' => 'web']);
+
+        $cases = [
+            '/anggota' => 'user',
+            '/tokoh/budi-santoso' => 'user',
+            '/survei' => 'member',
+            '/survei/evaluasi-kinerja/isi' => 'member',
+            '/opini-publik' => 'member',
+            '/cms/artikel' => 'member',
+        ];
+
+        foreach ($cases as $redirectPath => $expectedRole) {
+            $email = 'role_check_' . md5($redirectPath . uniqid()) . '@example.com';
+
+            $response = $this->postJson('/api/isf/register', [
+                'first_name' => 'Uji',
+                'last_name' => 'Peran',
+                'whatsapp' => '081234567890',
+                'age_requirement' => true,
+                'email' => $email,
+                'password' => 'Katasandi123',
+                'password_confirmation' => 'Katasandi123',
+                'captcha_key' => 'test-key',
+                'captcha_answer' => 'TEST_CAPTCHA',
+                'redirect' => $redirectPath,
+            ]);
+
+            $response->assertStatus(201);
+
+            $user = User::where('email', $email)->firstOrFail();
+            $this->assertTrue(
+                $user->hasRole($expectedRole),
+                "Expected role '{$expectedRole}' for redirect '{$redirectPath}'"
+            );
+            $otherRole = $expectedRole === 'member' ? 'user' : 'member';
+            $this->assertFalse($user->hasRole($otherRole));
         }
     }
 }

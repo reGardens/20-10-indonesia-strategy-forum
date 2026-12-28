@@ -215,6 +215,9 @@ describe("Survei Opini Publik Components & Views", () => {
         expect(sections.length).toBe(2);
         expect(sections[0].textContent).toContain("Data Survei");
         expect(sections[1].getAttribute("aria-label")).toBe("Survei Menunggu Jawaban Anda");
+        expect(sections[1].className).toContain("hidden");
+        expect(root.querySelector('[data-testid="survei-view-guest-login-cta"]')).toBeFalsy();
+        expect(root.textContent).not.toContain("Masuk untuk Mengisi Survei");
     });
 
     it("SurveiView renders 2-column 3-row (6 cards) grid initially and appends via Load More CTA", async () => {

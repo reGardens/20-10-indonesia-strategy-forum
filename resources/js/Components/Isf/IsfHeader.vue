@@ -141,6 +141,8 @@ const isScrolled = ref(false);
 const isNavHidden = ref(false);
 let lastScrollY = 0;
 let scrollTicking = false;
+let isTransitioningToExpanded = false;
+let expandSettleTimer = null;
 
 // NOTE PENTING: THRESHOLD HARUS MEMENUHI expandThreshold >= (spacerHeight - compactHeight) DAN navHideThreshold >= spacerHeight - 34
 // AGAR SAAT SCROLL NAIK ATAU TURUN HEADER TIDAK PERNAH LEBIH PENDEK DARI SISA SPACER (MENCEGAH GAP PUTIH DI BAWAH MENU).
@@ -148,10 +150,31 @@ const collapseThreshold = 110;
 const navHideThreshold = 120;
 const expandThreshold = 56;
 
+function markExpandTransition() {
+    isTransitioningToExpanded = true;
+    if (expandSettleTimer) clearTimeout(expandSettleTimer);
+    expandSettleTimer = setTimeout(() => {
+        isTransitioningToExpanded = false;
+        expandSettleTimer = null;
+        updateSpacerHeight();
+    }, 420);
+}
+
 function handleScroll() {
-    if (typeof window === "undefined" || scrollTicking) return;
+    if (typeof window === "undefined") return;
     // Jangan tutup menu hamburger atau ubah header saat drawer menu sedang terbuka
     if (menuOpen.value) return;
+
+    const immediateY = Math.max(0, window.scrollY || 0);
+    // Saat scroll cepat hingga mentok ke atas, langsung kembalikan state header tanpa menunggu frame rAF berikutnya
+    if (immediateY <= expandThreshold && (isScrolled.value || isNavHidden.value)) {
+        markExpandTransition();
+        isScrolled.value = false;
+        isNavHidden.value = false;
+        lastScrollY = immediateY;
+    }
+
+    if (scrollTicking) return;
     scrollTicking = true;
     window.requestAnimationFrame(() => {
         if (menuOpen.value) {
@@ -162,20 +185,28 @@ function handleScroll() {
         const delta = y - lastScrollY;
 
         if (!isScrolled.value && y > collapseThreshold) {
+            if (expandSettleTimer) {
+                clearTimeout(expandSettleTimer);
+                expandSettleTimer = null;
+            }
+            isTransitioningToExpanded = false;
             isScrolled.value = true;
             searchOpen.value = false;
         } else if (isScrolled.value && y <= expandThreshold) {
+            markExpandTransition();
             isScrolled.value = false;
         }
 
         // Scroll ke bawah menyembunyikan nav row (setelah y > navHideThreshold agar tidak ada gap putih);
         // scroll ke atas memunculkannya kembali seketika
         if (y <= expandThreshold) {
+            if (isNavHidden.value) markExpandTransition();
             isNavHidden.value = false;
         } else if (y > navHideThreshold && delta > 4) {
             isNavHidden.value = true;
             searchOpen.value = false;
         } else if (delta < -4) {
+            if (isNavHidden.value) markExpandTransition();
             isNavHidden.value = false;
         }
 
@@ -212,7 +243,15 @@ const spacerHeight = ref(
 let headerResizeObserver = null;
 
 function updateSpacerHeight() {
-    if (isScrolled.value || isNavHidden.value || menuOpen.value || searchOpen.value) return;
+    if (
+        isScrolled.value ||
+        isNavHidden.value ||
+        isTransitioningToExpanded ||
+        menuOpen.value ||
+        searchOpen.value
+    ) {
+        return;
+    }
     if (headerRef.value) {
         const rectHeight = Math.floor(headerRef.value.getBoundingClientRect().height);
         if (rectHeight > 60) {
@@ -543,6 +582,10 @@ onBeforeUnmount(() => {
         clearTimeout(desktopHoverTimer);
         desktopHoverTimer = null;
     }
+    if (expandSettleTimer) {
+        clearTimeout(expandSettleTimer);
+        expandSettleTimer = null;
+    }
     setBodyScrollLock(false);
     headerResizeObserver?.disconnect();
     headerResizeObserver = null;
@@ -579,7 +622,7 @@ defineExpose({
     -->
     <div
         aria-hidden="true"
-        class="isf-header-spacer w-full shrink-0"
+        class="isf-header-spacer w-full shrink-0 bg-isf-navy"
         :style="{
             height: `${spacerHeight}px`,
             overflowAnchor: 'none',
