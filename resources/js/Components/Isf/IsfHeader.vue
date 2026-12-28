@@ -27,7 +27,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useIsfHeaderLayout } from "@/Composables/useIsfHeaderLayout";
 import { useIsfHeaderFont } from "@/Composables/useIsfHeaderFont";
 import { logout } from "@/api/services/isfSessionService";
-import { searchContent, getNavigation } from "@/api/services/isfPublicService";
+import { searchContent, getNavigation, getIhsg } from "@/api/services/isfPublicService";
 import { syncDynamicRubrikRoutes } from "@/router/dynamicRubrikRoutes";
 import { useIsfSession } from "@/Composables/useIsfSession";
 import { useMemberInteractions } from "@/Composables/useMemberInteractions";
@@ -196,12 +196,18 @@ const navRowRef = ref(null);
 // NOTE PENTING: GUNAKAN Math.floor(headerRef.getBoundingClientRect().height) AGAR SPACER TIDAK MELEBIHI TINGGI HEADER DAN TIDAK MUNCUL GAP PUTIH DI BAWAH MENU.
 const spacerHeight = ref(
     typeof window !== "undefined"
-        ? window.innerWidth >= 768
+        ? window.innerWidth >= 1536
             ? 139
-            : window.innerWidth >= 640
-              ? 124
-              : 116
-        : 116,
+            : window.innerWidth >= 1280
+              ? 128
+              : window.innerWidth >= 1024
+                ? 124
+                : window.innerWidth >= 768
+                  ? 118
+                  : window.innerWidth >= 640
+                    ? 118
+                    : 114
+        : 114,
 );
 let headerResizeObserver = null;
 
@@ -351,6 +357,34 @@ async function loadNavigation() {
 }
 
 const openSubmenus = ref({});
+const hoveredDesktopMenu = ref(null);
+let desktopHoverTimer = null;
+
+function onDesktopMenuEnter(label) {
+    if (desktopHoverTimer) {
+        clearTimeout(desktopHoverTimer);
+        desktopHoverTimer = null;
+    }
+    hoveredDesktopMenu.value = label;
+}
+
+function onDesktopMenuLeave() {
+    if (desktopHoverTimer) {
+        clearTimeout(desktopHoverTimer);
+    }
+    desktopHoverTimer = setTimeout(() => {
+        hoveredDesktopMenu.value = null;
+        desktopHoverTimer = null;
+    }, 110);
+}
+
+function closeDesktopMenu() {
+    if (desktopHoverTimer) {
+        clearTimeout(desktopHoverTimer);
+        desktopHoverTimer = null;
+    }
+    hoveredDesktopMenu.value = null;
+}
 
 function toggleSubmenu(label) {
     openSubmenus.value = {
@@ -362,6 +396,39 @@ function toggleSubmenu(label) {
 function isNavItemActive(link) {
     const path = route?.path || "";
     return path === link.to || path.startsWith(link.to + "/");
+}
+
+const DEFAULT_IHSG = {
+    ihsg_value: "7.450",
+    ihsg_change: "+0.3%",
+    ihsg_trend: "up",
+};
+
+function serverIhsg() {
+    if (typeof window === "undefined") return null;
+    const raw = window.__ISF_IHSG__;
+    return raw && typeof raw === "object" && raw.ihsg_value
+        ? { ...DEFAULT_IHSG, ...raw }
+        : null;
+}
+
+const ihsg = ref(serverIhsg() || DEFAULT_IHSG);
+const ihsgChangeClass = computed(() => {
+    const trend = ihsg.value?.ihsg_trend || "up";
+    if (trend === "down") return "text-red-400";
+    if (trend === "flat") return "text-neutral-300";
+    return "text-emerald-400";
+});
+
+async function loadIhsg() {
+    try {
+        const res = await getIhsg();
+        if (res?.data && res.data.ihsg_value) {
+            ihsg.value = { ...DEFAULT_IHSG, ...res.data };
+        }
+    } catch {
+        // Pertahankan fallback bawaan / data SSR jika Sectors API tidak tersedia
+    }
 }
 
 const NAV_GROUPS = computed(() => [
@@ -404,16 +471,16 @@ function toggleMenu() {
     menuOpen.value = !menuOpen.value;
     if (menuOpen.value) {
         searchOpen.value = false;
-        const activeLink = navLinks.value.find((l) => l.children?.length && isNavItemActive(l));
-        if (activeLink) {
-            openSubmenus.value = { ...openSubmenus.value, [activeLink.label]: true };
-        }
+        closeDesktopMenu();
+    } else {
+        openSubmenus.value = {};
     }
 }
 
 function closeMenu() {
     menuOpen.value = false;
-    menuToggle.value?.focus();
+    openSubmenus.value = {};
+    menuToggle.value?.focus({ preventScroll: true });
 }
 
 function handleGlobalKeydown(e) {
@@ -426,6 +493,7 @@ function handleGlobalKeydown(e) {
     } else if (e.key === "Escape") {
         if (searchOpen.value) { searchOpen.value = false; searchPending.value = false; }
         if (menuOpen.value) closeMenu();
+        closeDesktopMenu();
     }
 }
 
@@ -453,6 +521,7 @@ onMounted(() => {
     handleScroll();
     loadSession();
     if (!serverNavLinks()) loadNavigation();
+    if (!serverIhsg()) loadIhsg();
     loadQuickSuggestions();
 });
 
@@ -464,9 +533,16 @@ function setBodyScrollLock(locked) {
 
 watch(menuOpen, (isOpen) => {
     setBodyScrollLock(isOpen);
+    if (!isOpen) {
+        openSubmenus.value = {};
+    }
 });
 
 onBeforeUnmount(() => {
+    if (desktopHoverTimer) {
+        clearTimeout(desktopHoverTimer);
+        desktopHoverTimer = null;
+    }
     setBodyScrollLock(false);
     headerResizeObserver?.disconnect();
     headerResizeObserver = null;
@@ -477,6 +553,8 @@ onBeforeUnmount(() => {
 
 watch(() => route?.fullPath, () => {
     menuOpen.value = false;
+    openSubmenus.value = {};
+    closeDesktopMenu();
     isNavHidden.value = false;
     nextTick(updateSpacerHeight);
 });
@@ -525,7 +603,7 @@ defineExpose({
     <header
         ref="headerRef"
         :class="[
-            'isf-header fixed top-0 left-0 right-0 z-50 w-full bg-isf-navy text-white',
+            'isf-header fixed top-0 left-0 right-0 z-50 w-full bg-isf-navy text-white flex flex-col',
             'isf-font-' + currentFont,
             { 'isf-header--scrolled': isScrolled, 'isf-header--nav-hidden': isNavHidden },
         ]"
@@ -534,68 +612,100 @@ defineExpose({
         <!-- ═══ MASTHEAD ════════════════════════════════════════════════════ -->
         <div
             ref="mastheadRef"
-            class="isf-masthead isf-masthead--row3 w-full flex items-center justify-between px-4 sm:px-6 md:px-8 xl:px-12"
+            class="isf-masthead isf-masthead--row3 mx-auto w-full max-w-[1920px] flex items-center justify-between gap-2.5 sm:gap-4 lg:gap-5 px-4 sm:px-6 md:px-8 xl:px-12 shrink-0"
         >
 
-            <!-- Sisi Kiri -->
+            <!-- Sisi Kiri (tablet/desktop >= sm): Icon ISF + Tanggal (saat scroll icon hilang, sisa tanggal saja) -->
             <div
-                class="isf-side isf-side--left hidden lg:flex flex-col items-start justify-center min-w-[220px] xl:min-w-[260px] text-left font-ui select-none shrink-0"
+                class="isf-side isf-side--left hidden sm:flex flex-col items-start justify-center min-w-0 lg:min-w-[185px] xl:min-w-[215px] text-left font-ui select-none shrink-0"
             >
-                <span class="text-[10px] font-bold tracking-[0.12em] text-neutral-300 uppercase whitespace-nowrap">
-                    {{ currentDateStr }}
-                </span>
-                <span class="text-[10px] tracking-[0.08em] text-neutral-400 mt-0.5 whitespace-nowrap">
-                    Jakarta, Indonesia • Edisi Digital
-                </span>
+                <div class="isf-side-date-group flex flex-col items-start">
+                    <router-link
+                        to="/beranda"
+                        aria-label="Indonesia Strategy Forum"
+                        class="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red shrink-0"
+                    >
+                        <img
+                            src="/images/isf/ISF-Logo-Header.png"
+                            alt="ISF"
+                            class="isf-masthead-icon h-7 lg:h-8 xl:h-9 w-auto object-contain"
+                        />
+                    </router-link>
+                    <span
+                        :class="[
+                            'text-[10px] font-bold tracking-[0.1em] text-neutral-300 uppercase whitespace-nowrap leading-tight transition-all duration-300',
+                            isScrolled ? 'mt-0' : 'mt-1',
+                        ]"
+                    >
+                        {{ currentDateStr }}
+                    </span>
+                </div>
             </div>
 
-            <!-- Tengah: wordmark — BOTH versions always rendered, CSS controls opacity -->
+            <!-- Divider Kiri Branding -->
+            <span
+                aria-hidden="true"
+                class="isf-masthead-divider hidden lg:block w-px self-stretch my-1.5 bg-white/10 shrink-0"
+            ></span>
+
+            <!-- Tengah: Mobile (<sm) padding asli & scroll sama seperti semula (logo ganti wording ISF); Desktop (>=sm) 5rem UPPERCASE tanpa gap atas-bawah -->
             <router-link
                 to="/beranda"
-                :class="['isf-wordmark group mx-auto flex items-center justify-center min-w-0 text-center leading-none no-underline', focusRing]"
+                :class="['isf-wordmark group mx-auto flex flex-1 items-center justify-center min-w-0 text-center leading-none no-underline', focusRing]"
             >
-                <!--
-                    COMPACT title (shown when scrolled):
-                    ISF | Indonesia Strategy Forum — single line, small
-                    opacity-0 → 1 when isScrolled via CSS class on <header>
-                -->
-                <div v-if="isScrolled" class="isf-title isf-title--compact inline-flex items-center justify-center gap-x-2.5 py-0.5 select-none whitespace-nowrap">
-                    <span class="text-[1.3rem] sm:text-[1.5rem] font-bold text-isf-red font-dinish leading-none shrink-0">ISF</span>
-                    <span aria-hidden="true" class="h-3.5 sm:h-4 w-px bg-white/25 shrink-0"></span>
-                    {{ " " }}
-                    <span class="text-[11px] sm:text-[12.5px] font-bold text-white font-dinish tracking-[1.5px] uppercase shrink-0" style="letter-spacing:1.5px">Indonesia Strategy Forum</span>
-                </div>
-
-                <!--
-                    NORMAL title (shown when not scrolled):
-                    Permanently locked to Row 3 layout: ISF | Indonesia Strategy Forum
-                    opacity-1 → 0 when isScrolled via CSS class on <header>
-                -->
-                <div v-else class="isf-title isf-title--normal flex items-center justify-center select-none">
-                    <!-- NOTE PENTING: CLASS .isf-wordmark-row3 / .isf-wordmark-isf / .isf-wordmark-divider / .isf-wordmark-name WAJIB SAMA PERSIS DENGAN isf-masthead.blade.php DAN BAGIAN 5 resources/css/isf.css AGAR TIDAK GLITCH SAAT REFRESH. -->
+                <div class="isf-title flex items-center justify-center select-none max-w-full min-w-0">
                     <div
-                        class="isf-wordmark-row3 inline-flex items-stretch sm:items-center justify-center gap-x-2.5 sm:gap-x-3.5 md:gap-x-4 xl:gap-x-5 max-w-full select-none"
+                        :class="[
+                            'isf-wordmark-row3 flex items-center justify-center sm:gap-x-0 max-w-full min-w-0 transition-all duration-300 ease-out',
+                            isScrolled ? 'gap-x-2' : 'gap-x-2.5',
+                        ]"
                     >
-                        <span class="isf-wordmark-isf text-[65px] font-black text-isf-red font-dinish leading-[0.82] sm:leading-[0.9] tracking-tight shrink-0 flex items-center">ISF</span>
-                        <span aria-hidden="true" class="isf-wordmark-divider w-px bg-white/30 self-stretch my-[2px] sm:self-auto sm:my-0 sm:h-11 md:h-12 xl:h-[3.2rem] shrink-0"></span>
-                        {{ " " }}
+                        <img
+                            src="/images/isf/ISF-Logo-Header.png"
+                            alt="ISF"
+                            :class="[
+                                'isf-mobile-wordmark-icon sm:hidden w-auto object-contain shrink-0',
+                                isScrolled ? 'h-4' : 'h-10',
+                            ]"
+                        />
                         <span
-                            class="isf-wordmark-name flex flex-col justify-between text-left font-black sm:font-bold text-[16px] leading-[1.02] sm:text-[2.15rem] md:text-[2.8rem] xl:text-[3.4rem] sm:leading-none text-white font-dinish uppercase sm:normal-case tracking-[1.2px] sm:tracking-[1.5px] sm:flex-row sm:items-center sm:gap-x-2.5 sm:whitespace-nowrap shrink-0 py-[1px] sm:py-0 sm:pt-[0.04em]"
+                            aria-hidden="true"
+                            :class="[
+                                'sm:hidden w-px shrink-0 transition-all duration-300',
+                                isScrolled ? 'h-3.5 bg-white/30' : 'self-stretch my-0.5 bg-white/10',
+                            ]"
+                        ></span>
+                        <span
+                            :class="[
+                                'isf-wordmark-name justify-between text-left sm:text-center font-black sm:font-bold text-[16px] leading-[1.02] sm:text-[1.85rem] md:text-[2.45rem] lg:text-[3.25rem] xl:text-[4.1rem] 2xl:text-[5rem] sm:leading-[0.78] sm:pt-0 sm:pb-[0.08em] text-white font-dinish uppercase tracking-[1.2px] sm:tracking-[1.5px] sm:flex-row sm:items-center sm:justify-center sm:gap-x-3 sm:whitespace-nowrap',
+                                isScrolled ? 'flex flex-row items-center gap-x-1 whitespace-nowrap' : 'flex flex-col',
+                            ]"
                         ><span class="font-dinish">Indonesia</span>{{ " " }}<span class="font-dinish">Strategy</span>{{ " " }}<span class="font-dinish">Forum</span></span>
                     </div>
                 </div>
             </router-link>
 
-            <!-- Sisi Kanan -->
+            <!-- Divider Kanan Branding -->
+            <span
+                aria-hidden="true"
+                class="isf-masthead-divider hidden lg:block w-px self-stretch my-1.5 bg-white/10 shrink-0"
+            ></span>
+
+            <!-- Sisi Kanan: IHSG real (Sectors API) + Kurs & Stabilitas (tetap 1 baris saat scroll) -->
             <div
-                class="isf-side isf-side--right hidden lg:flex flex-col items-end justify-center min-w-[220px] xl:min-w-[260px] text-right font-ui select-none shrink-0"
+                class="isf-side isf-side--right hidden lg:flex flex-col items-end justify-center lg:min-w-[185px] xl:min-w-[215px] text-right font-ui select-none shrink-0"
             >
                 <div class="flex items-center gap-x-1.5 text-[10px] font-semibold text-neutral-300 tracking-[0.04em] whitespace-nowrap">
-                    <span>IHSG 7.450 <span class="text-emerald-400 font-bold">(+0.3%)</span></span>
+                    <span>
+                        IHSG {{ ihsg.ihsg_value }}
+                        <span :class="[ihsgChangeClass, 'font-bold']">({{ ihsg.ihsg_change }})</span>
+                    </span>
                     <span class="text-neutral-500">•</span>
                     <span>USD/IDR 15.620</span>
                 </div>
-                <div class="flex items-center gap-x-1.5 text-[10px] tracking-[0.06em] text-neutral-400 mt-0.5 whitespace-nowrap">
+                <div
+                    class="isf-side-subrow flex items-center gap-x-1.5 text-[10px] tracking-[0.06em] text-neutral-400 mt-0.5 whitespace-nowrap"
+                >
                     <span>Indeks Stabilitas Kebijakan:</span>
                     <span class="inline-flex items-center gap-1 font-semibold text-amber-400">
                         <span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"></span>
@@ -605,15 +715,18 @@ defineExpose({
             </div>
         </div>
 
-        <!-- Red accent line -->
-        <div class="h-[2px] w-full bg-isf-red shrink-0"></div>
+        <!-- Red accent line (4px normal -> 2px saat scroll & mengecil) -->
+        <div
+            data-testid="isf-header-red-border"
+            :class="['w-full bg-isf-red shrink-0 transition-[height] duration-200', isScrolled ? 'h-[2px]' : 'h-[4px]']"
+        ></div>
 
         <!-- ═══ NAVIGATION ROW ════════════════════════════════════════════════ -->
-        <div ref="navRowRef" class="isf-nav-row border-b border-neutral-800 bg-isf-navy overflow-hidden shrink-0">
-            <div class="w-full flex items-center justify-between gap-3 px-4 sm:px-6 md:px-8 xl:px-12 py-1.5">
+        <div ref="navRowRef" class="isf-nav-row border-b border-neutral-800 bg-isf-navy overflow-hidden lg:overflow-visible shrink-0">
+            <div class="mx-auto w-full max-w-[1920px] flex items-center justify-between gap-3 px-4 sm:px-6 md:px-8 xl:px-12 py-1.5">
 
-                <!-- Hamburger (kiri) -->
-                <div class="flex items-center justify-start shrink-0 md:min-w-[140px] xl:min-w-[220px]">
+                <!-- Hamburger (HANYA tampil di mobile/tablet < lg; di-hide di desktop) -->
+                <div class="flex lg:hidden items-center justify-start shrink-0">
                     <button
                         ref="menuToggle"
                         type="button"
@@ -631,36 +744,98 @@ defineExpose({
                     </button>
                 </div>
 
-                <!-- Nav links (tengah) - Terpusat di semua viewport bila muat, scrollable start saat overflow -->
+                <!-- Spacer penyeimbang desktop (hidden < lg) agar nav terpusat sejati terhadap logo/action kanan -->
+                <div class="hidden lg:flex items-center shrink-0 lg:min-w-[120px] xl:min-w-[170px]" aria-hidden="true"></div>
+
+                <!-- Nav links (tengah) - Desktop: hover dropdown chevron smooth iOS spring; Mobile: horizontal scrollable -->
                 <nav
                     aria-label="Navigasi utama"
-                    class="isf-no-scrollbar min-w-0 flex-1 overflow-x-auto overflow-y-hidden px-1 sm:px-2 flex items-center scroll-smooth overscroll-x-contain"
+                    class="isf-no-scrollbar min-w-0 flex-1 overflow-x-auto overflow-y-hidden lg:overflow-visible px-1 sm:px-2 flex items-center scroll-smooth overscroll-x-contain"
                 >
-                    <ul class="mx-auto flex items-center gap-x-3 sm:gap-x-5 xl:gap-x-6 py-1 font-ui text-[12px] sm:text-[13px] font-semibold xl:text-[14px] whitespace-nowrap shrink-0">
+                    <ul class="mx-auto flex items-center gap-x-3 sm:gap-x-4 xl:gap-x-5 py-1 font-ui text-[12px] sm:text-[13px] font-semibold xl:text-[14px] whitespace-nowrap shrink-0">
                         <template v-for="(group, groupIndex) in NAV_GROUPS" :key="groupIndex">
                             <li v-if="groupIndex > 0 && group.length > 0" aria-hidden="true" class="mx-1 h-3.5 w-px bg-neutral-700 shrink-0"></li>
-                            <li v-for="link in group" :key="link.label" class="shrink-0">
+                            <li
+                                v-for="link in group"
+                                :key="link.label"
+                                class="relative flex items-center shrink-0"
+                                @mouseenter="link.children?.length ? onDesktopMenuEnter(link.label) : undefined"
+                                @mouseleave="link.children?.length ? onDesktopMenuLeave() : undefined"
+                            >
                                 <router-link
                                     v-if="link.to.startsWith('/')"
                                     :to="link.to"
-                                    :class="['inline-block whitespace-nowrap py-1 border-b-2 border-transparent transition-colors text-neutral-300 hover:text-white', focusRing]"
-                                    active-class="!border-isf-red !text-white font-bold"
-                                >{{ link.label }}</router-link>
+                                    :class="[
+                                        'inline-flex items-center gap-1 whitespace-nowrap py-1 border-y-2 border-transparent transition-colors text-neutral-300 hover:text-white',
+                                        focusRing,
+                                    ]"
+                                    active-class="!border-b-isf-red !text-white font-bold"
+                                    @click="closeDesktopMenu"
+                                >
+                                    <span class="inline-flex items-center leading-none">{{ link.label }}</span>
+                                    <span
+                                        v-if="link.children?.length"
+                                        class="hidden lg:inline-flex items-center justify-center self-center opacity-90 transition-transform duration-200 ease-out shrink-0"
+                                        :class="hoveredDesktopMenu === link.label ? 'rotate-180 text-isf-red opacity-100' : ''"
+                                        aria-hidden="true"
+                                    >
+                                        <svg class="w-3.5 h-3.5 block" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M5.5 8 10 12.5 14.5 8" />
+                                        </svg>
+                                    </span>
+                                </router-link>
                                 <a
                                     v-else
                                     href="#"
                                     aria-disabled="true"
                                     title="Halaman belum tersedia"
-                                    :class="['inline-block whitespace-nowrap py-1 border-b-2 border-transparent transition-colors text-neutral-300 hover:text-white', focusRing]"
+                                    :class="['inline-flex items-center gap-1.5 whitespace-nowrap py-1 leading-normal border-b-2 border-transparent transition-colors text-neutral-300 hover:text-white', focusRing]"
                                     @click.prevent
-                                >{{ link.label }}</a>
+                                >
+                                    <span class="leading-none">{{ link.label }}</span>
+                                </a>
+
+                                <!-- Desktop Apple/iOS Spring Hover Submenu Dropdown (hidden until hovered) -->
+                                <Transition
+                                    enter-active-class="transition duration-200 ease-out"
+                                    enter-from-class="opacity-0 -translate-y-1.5 scale-95"
+                                    enter-to-class="opacity-100 translate-y-0 scale-100"
+                                    leave-active-class="transition duration-150 ease-in"
+                                    leave-from-class="opacity-100 translate-y-0 scale-100"
+                                    leave-to-class="opacity-0 -translate-y-1 scale-95"
+                                >
+                                    <div
+                                        v-if="link.children?.length"
+                                        v-show="hoveredDesktopMenu === link.label"
+                                        :data-testid="`desktop-dropdown-${link.label}`"
+                                        :aria-hidden="hoveredDesktopMenu === link.label ? 'false' : 'true'"
+                                        class="hidden lg:block absolute left-0 top-full pt-1.5 z-50"
+                                    >
+                                        <div
+                                            class="min-w-[215px] max-w-[270px] rounded-xl border border-white/15 bg-isf-navy/95 backdrop-blur-md p-1.5 shadow-[0_20px_45px_-10px_rgba(0,0,0,0.65)] origin-top"
+                                        >
+                                            <ul class="space-y-0.5 max-h-[65vh] overflow-y-auto overscroll-contain">
+                                                <li v-for="sub in link.children" :key="sub.to">
+                                                    <router-link
+                                                        :to="sub.to"
+                                                        class="block px-3 py-1.5 rounded-lg text-[12px] font-medium text-neutral-200 hover:bg-white/10 hover:text-white transition-colors truncate"
+                                                        active-class="bg-isf-red/20 !text-white font-bold"
+                                                        @click="closeDesktopMenu"
+                                                    >
+                                                        {{ sub.label }}
+                                                    </router-link>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </Transition>
                             </li>
                         </template>
                     </ul>
                 </nav>
 
                 <!-- Portal Anggota / Login / Search / Member Profile (kanan) -->
-                <div class="flex items-center gap-2 sm:gap-3 shrink-0 justify-end md:min-w-[140px] xl:min-w-[220px]">
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0 justify-end md:min-w-[120px] xl:min-w-[170px]">
                     <template v-if="isLoggedIn">
                         <!-- Menu Notifikasi Lonceng (Landing Page) -->
                         <IsfNotificationMenu />
@@ -701,14 +876,26 @@ defineExpose({
             </div>
         </div>
 
-        <!-- ═══ HAMBURGER DRAWER ══════════════════════════════════════════════ -->
+        <!-- ═══ HAMBURGER DRAWER (MOBILE/TABLET VIEW, Smooth Slide) ═══════════════ -->
+        <Transition
+            enter-active-class="transition-all duration-300 ease-out overflow-hidden"
+            enter-from-class="opacity-0 max-h-0 -translate-y-2"
+            enter-to-class="opacity-100 max-h-[85dvh] translate-y-0"
+            leave-active-class="transition-all duration-200 ease-in overflow-hidden"
+            leave-from-class="opacity-100 max-h-[85dvh] translate-y-0"
+            leave-to-class="opacity-0 max-h-0 -translate-y-2"
+        >
         <div
             v-show="menuOpen"
             :id="menuId"
-            class="w-full max-h-[calc(100vh-4rem)] overflow-y-auto overscroll-contain border-b border-neutral-800 bg-isf-navy text-white shadow-md"
+            class="lg:hidden absolute left-0 right-0 top-full z-50 w-full overflow-y-auto overscroll-y-contain touch-pan-y border-b border-neutral-800 bg-isf-navy text-white shadow-xl"
+            :style="{
+                maxHeight: `calc(100dvh - ${spacerHeight}px)`,
+                WebkitOverflowScrolling: 'touch',
+            }"
             @keydown.esc="closeMenu"
         >
-            <nav aria-label="Menu lengkap" class="w-full px-4 py-4 sm:px-6 md:px-8 xl:px-12">
+            <nav aria-label="Menu lengkap" class="mx-auto w-full max-w-[1920px] px-4 py-4 sm:px-6 md:px-8 xl:px-12">
                 <ul class="grid grid-cols-1 gap-x-6 gap-y-1.5 font-ui text-[14px] font-semibold sm:grid-cols-2 lg:grid-cols-4 lg:gap-y-2.5">
                     <li
                         v-for="link in navLinks"
@@ -755,21 +942,29 @@ defineExpose({
                             </button>
                         </div>
 
-                        <ul
-                            v-if="link.children?.length && openSubmenus[link.label]"
-                            :id="`submenu-${link.label}`"
-                            class="mt-1 ml-2.5 border-l border-isf-red/50 pl-3 space-y-1 py-1 text-[12px] font-medium text-neutral-300"
+                        <div
+                            v-if="link.children?.length"
+                            :class="[
+                                'grid transition-[grid-template-rows,opacity] duration-250 ease-out',
+                                openSubmenus[link.label] ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                            ]"
                         >
-                            <li v-for="sub in link.children" :key="sub.to">
-                                <router-link
-                                    :to="sub.to"
-                                    :class="['block py-0.5 hover:text-white transition-colors', focusRing]"
-                                    active-class="text-isf-red font-bold"
-                                >
-                                    {{ sub.label }}
-                                </router-link>
-                            </li>
-                        </ul>
+                            <ul
+                                :id="`submenu-${link.label}`"
+                                class="overflow-hidden mt-1 ml-2.5 border-l border-isf-red/50 pl-3 space-y-1 text-[12px] font-medium text-neutral-300"
+                                :class="openSubmenus[link.label] ? 'py-1' : 'py-0'"
+                            >
+                                <li v-for="sub in link.children" :key="sub.to">
+                                    <router-link
+                                        :to="sub.to"
+                                        :class="['block py-0.5 hover:text-white transition-colors', focusRing]"
+                                        active-class="text-isf-red font-bold"
+                                    >
+                                        {{ sub.label }}
+                                    </router-link>
+                                </li>
+                            </ul>
+                        </div>
                     </li>
                 </ul>
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-800 pt-3">
@@ -802,6 +997,7 @@ defineExpose({
                 </div>
             </nav>
         </div>
+        </Transition>
 
         <!-- ═══ SEARCH PANEL ══════════════════════════════════════════════════ -->
         <div
@@ -809,7 +1005,7 @@ defineExpose({
             :id="searchId"
             class="w-full border-b border-neutral-800 bg-isf-navy text-white shadow-xl"
         >
-            <form role="search" class="w-full flex flex-col gap-2.5 px-4 py-3 sm:px-6 md:px-8 xl:px-12" @submit.prevent="submitSearch">
+            <form role="search" class="mx-auto w-full max-w-[1920px] flex flex-col gap-2.5 px-4 py-3 sm:px-6 md:px-8 xl:px-12" @submit.prevent="submitSearch">
                 <div class="flex items-center gap-3 w-full">
                     <div class="min-w-0 flex-1 relative">
                         <Label for="isf-search-input" class="sr-only">Cari di Indonesia Strategy Forum</Label>

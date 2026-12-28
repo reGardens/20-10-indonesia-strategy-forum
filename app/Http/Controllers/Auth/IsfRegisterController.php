@@ -34,7 +34,7 @@ class IsfRegisterController extends Controller
             $fullName = trim($validated['first_name'] . ' ' . $validated['last_name']);
 
             $user = DB::transaction(function () use ($validated, $fullName) {
-                $defaultMemberFeatures = User::defaultFeaturesForRole('member');
+                $defaultUserFeatures = User::defaultFeaturesForRole('user') ?? User::defaultFeatures('user');
 
                 $newUser = User::create([
                     'name' => $fullName,
@@ -44,12 +44,12 @@ class IsfRegisterController extends Controller
                     'age_verified' => true,
                     'email' => strtolower($validated['email']),
                     'password' => Hash::make($validated['password']),
-                    'allowed_features' => $defaultMemberFeatures,
+                    'allowed_features' => $defaultUserFeatures,
                 ]);
 
-                // Assign standard 'member' role atomically within transaction (abort on failure)
+                // Assign standard 'user' role (akses pembaca/portal non-CMS, tidak bisa buat artikel maupun isi survei)
                 app(PermissionRegistrar::class)->forgetCachedPermissions();
-                $role = Role::firstOrCreate(['name' => 'member', 'guard_name' => 'web']);
+                $role = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
                 $newUser->assignRole($role);
 
                 return $newUser;

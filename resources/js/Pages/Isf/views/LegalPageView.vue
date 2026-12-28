@@ -227,10 +227,10 @@ const pageInfo = computed(() => {
 </script>
 
 <template>
-  <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
+  <div class="isf-content-layer font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- Header Hero Editorial Navy seragam dengan rubrik ISF lain -->
     <header class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6">
-      <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+      <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
         <nav
           aria-label="Breadcrumb"
           class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 select-none min-w-0 leading-none"
@@ -258,7 +258,7 @@ const pageInfo = computed(() => {
     </header>
 
     <!-- Main Content Body seragam dengan panel rubrik ISF -->
-    <main class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-6">
+    <main class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-4 sm:mt-6">
       <section
         aria-labelledby="footer-page-section-heading"
         class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden"
@@ -335,7 +335,7 @@ const pageInfo = computed(() => {
           <!-- Rich Content Document Body -->
           <article
             v-else
-            class="cms-content max-w-4xl text-neutral-800 text-sm sm:text-[15px] leading-relaxed space-y-4 [&_h2]:font-headline [&_h2]:text-lg sm:[&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-neutral-950 [&_h2]:pt-3 [&_h2]:pb-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_a]:text-isf-red [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-isf-red [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-neutral-600"
+            class="cms-content max-w-none w-full text-neutral-800 text-sm sm:text-[15px] leading-relaxed space-y-4 [&_h2]:font-headline [&_h2]:text-lg sm:[&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-neutral-950 [&_h2]:pt-3 [&_h2]:pb-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_a]:text-isf-red [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-isf-red [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-neutral-600"
             v-html="sanitizeHtml(pageInfo.body)"
           />
         </div>

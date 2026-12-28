@@ -227,12 +227,13 @@ class IsfSlidePuzzleCaptchaTest extends TestCase
                 'success' => true,
             ]);
 
-        // User should exist in DB with role 'member' and unverified email
+        // User should exist in DB with role 'user' and unverified email
         $user = User::where('email', $email)->first();
         $this->assertNotNull($user);
         $this->assertSame('Dewi Sartika', $user->name);
         $this->assertNull($user->email_verified_at);
-        $this->assertTrue($user->hasRole('member'));
+        $this->assertTrue($user->hasRole('user'));
+        $this->assertFalse($user->hasRole('member'));
 
         // Puzzle cache must be cleared after single use
         $this->assertFalse(Cache::has('puzzle:' . $key));

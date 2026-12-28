@@ -121,7 +121,7 @@ onMounted(async () => {
         <CardContent class="space-y-4">
           <!-- Title -->
           <div class="space-y-1.5">
-            <Label for="title" class="text-xs font-medium text-foreground">Judul Media / Tayangan *</Label>
+            <Label for="title" class="text-xs font-medium text-foreground">Judul Media / Tayangan <span class="text-red-500">*</span></Label>
             <Input
               id="title"
               v-model="form.title"

@@ -28,6 +28,7 @@ class MemberInteractionController extends Controller
         }
 
         $isMember = $this->service->isPureMember($user);
+        $canInteract = $this->service->canInteract($user);
         $roles = method_exists($user, 'getRoleNames') ? $user->getRoleNames()->values()->all() : [];
 
         $emptyBuckets = [
@@ -36,9 +37,11 @@ class MemberInteractionController extends Controller
             MemberInteraction::ITEM_SURVEI => [],
         ];
 
-        if (! $isMember) {
+        if (! $canInteract) {
             return response()->json([
                 'is_member' => false,
+                'can_save_like' => false,
+                'can_fill_survey' => $user->canFillSurvey(),
                 'roles' => $roles,
                 'saved' => $emptyBuckets,
                 'liked' => $emptyBuckets,
@@ -81,7 +84,9 @@ class MemberInteractionController extends Controller
         }
 
         return response()->json([
-            'is_member' => true,
+            'is_member' => $isMember,
+            'can_save_like' => true,
+            'can_fill_survey' => $user->canFillSurvey(),
             'roles' => $roles,
             'saved' => $saved,
             'liked' => $liked,
@@ -101,9 +106,9 @@ class MemberInteractionController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        if (! $this->service->isPureMember($user)) {
+        if (! $this->service->canInteract($user)) {
             return response()->json([
-                'message' => 'Fitur Simpan & Suka pada kartu hanya tersedia untuk akun Member.',
+                'message' => 'Fitur Simpan & Suka pada kartu hanya tersedia untuk akun User dan Member.',
             ], 403);
         }
 
@@ -161,9 +166,9 @@ class MemberInteractionController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        if (! $this->service->isPureMember($user)) {
+        if (! $this->service->canInteract($user)) {
             return response()->json([
-                'message' => 'Halaman Simpan & Suka khusus untuk role member.',
+                'message' => 'Halaman Simpan & Suka khusus untuk akun User dan Member.',
             ], 403);
         }
 

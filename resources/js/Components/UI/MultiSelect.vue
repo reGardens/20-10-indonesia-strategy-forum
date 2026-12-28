@@ -56,10 +56,24 @@ const isAtLimit = computed(() =>
   Boolean(props.maxSelected && selectedValues.value.length >= props.maxSelected),
 )
 
+const uniqueOptions = computed(() => {
+  if (!Array.isArray(props.options)) return []
+  const seen = new Set()
+  const out = []
+  for (const opt of props.options) {
+    if (!opt || typeof opt !== 'object') continue
+    const valKey = String(opt.value ?? '')
+    if (seen.has(valKey)) continue
+    seen.add(valKey)
+    out.push(opt)
+  }
+  return out
+})
+
 const filteredOptions = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  if (!q) return props.options
-  return props.options.filter((opt) =>
+  if (!q) return uniqueOptions.value
+  return uniqueOptions.value.filter((opt) =>
     String(opt.label || '').toLowerCase().includes(q)
     || String(opt.value || '').toLowerCase().includes(q),
   )

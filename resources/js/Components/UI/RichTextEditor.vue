@@ -1274,14 +1274,6 @@ async function handleImageUpload(event) {
     margin-bottom: 0.25rem !important;
 }
 
-.ProseMirror p:has(> br.ProseMirror-trailingBreak:only-child),
-.ProseMirror p:empty {
-    line-height: 0.4 !important;
-    min-height: 0.35em !important;
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-}
-
 .ProseMirror :where(p:empty, p:has(> br.ProseMirror-trailingBreak:only-child)) + :where(h1, h2, h3, h4) {
     margin-top: 0 !important;
 }

@@ -55,7 +55,7 @@ async function createTestRouter() {
 }
 
 describe("Checkpoint 13/12/2026 UI requirements", () => {
-    it("renders Beranda header with 65px fw-900 ISF and 3-line stacked name on mobile", async () => {
+    it("renders Beranda header with responsive 5rem wordmark, separated left ISF logo, and 3-line stacked name on mobile", async () => {
         const router = await createTestRouter();
         app = createApp(IsfHeader);
         app.use(router);
@@ -63,14 +63,14 @@ describe("Checkpoint 13/12/2026 UI requirements", () => {
         await nextTick();
 
         const html = root.innerHTML;
-        expect(html).toContain("text-[65px]");
+        expect(html).toContain("/images/isf/ISF-Logo-Header.png");
         expect(html).toContain("font-black");
-        expect(html).toContain("xl:text-[3.4rem]");
+        expect(html).toContain("5rem");
         expect(html).toContain("self-stretch");
         const navList = root.querySelector('nav[aria-label="Navigasi utama"] ul');
         expect(navList?.classList.contains("mx-auto")).toBe(true);
         const wordmarkText = root.querySelector(".isf-wordmark")?.textContent?.replace(/\s+/g, " ").trim();
-        expect(wordmarkText).toBe("ISF Indonesia Strategy Forum");
+        expect(wordmarkText).toBe("Indonesia Strategy Forum");
         const stackedLines = Array.from(root.querySelectorAll(".isf-wordmark span.flex-col > span")).map((el) =>
             el.textContent?.trim(),
         );

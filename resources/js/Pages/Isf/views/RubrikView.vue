@@ -110,7 +110,7 @@ watch(
 
 <template>
     <div
-        class="isf-mobile-gutter w-full px-4 py-3 sm:px-6 sm:py-8 lg:py-10 md:px-8 xl:px-12"
+        class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-3 sm:px-6 sm:py-8 lg:py-10 md:px-8 xl:px-12"
     >
         <ArtikelSkeleton v-if="status === 'loading'" variant="rubrik" />
 
@@ -321,7 +321,7 @@ watch(
                         <article
                             v-for="item in rest"
                             :key="item.slug"
-                            class="group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 border-b border-neutral-300 px-3 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-5 lg:px-4 lg:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r"
+                            class="isf-card-hover group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 border-b border-neutral-300 px-3 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-5 lg:px-4 lg:py-5 xl:px-[30px] lg:[&:nth-child(odd)]:border-r"
                         >
                             <IsfLink :to="item.to" :class="[linkClass, 'block']">
                                 <ImagePlaceholder

@@ -260,10 +260,10 @@ watch(
 </script>
 
 <template>
-  <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
+  <div class="isf-content-layer font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- ═══ 1. HEADER HERO RUBRIK SOSOK (Gaya Editorial Navy Ringkas) ═══ -->
     <header class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6">
-      <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+      <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
         <!-- Breadcrumb Nav -->
         <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 select-none min-w-0 leading-none">
           <RouterLink to="/beranda" class="whitespace-nowrap shrink-0 hover:text-white transition-colors">Beranda</RouterLink>
@@ -321,7 +321,7 @@ watch(
 
     <!-- ═══ FILTER BAR (SELARAS DENGAN HALAMAN RUBRIK LAIN) ═══ -->
     <div class="bg-white py-2 sm:py-3.5 border-b border-neutral-200/70 sm:border-b-0">
-      <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+      <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
         <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
           <!-- Search Input -->
           <div class="relative flex-1 min-w-[140px] sm:flex-none sm:w-64 md:w-72">
@@ -380,7 +380,7 @@ watch(
     <!-- ═══ 2. SKELETON LOADER (Presisi mencerminkan struktur konten di Desktop & Mobile) ═══ -->
     <main
       v-if="status === 'loading' && !data"
-      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
+      class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
       aria-busy="true"
       aria-label="Memuat direktori tokoh"
     >
@@ -424,7 +424,7 @@ watch(
     </div>
 
     <!-- ═══ 3. LOADED CONTENT VIEW ═════════════════════════════════════════ -->
-    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12">
+    <main v-else class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12">
 
       <!-- ═══ DIREKTORI PROFIL TOKOH (GRID KARTU) ═════════════════ -->
       <section

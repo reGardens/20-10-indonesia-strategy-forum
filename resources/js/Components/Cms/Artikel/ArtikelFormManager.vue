@@ -19,6 +19,7 @@ import StatusSelectWithBadge from "@/Components/Cms/StatusSelectWithBadge.vue";
 import TokohMultiSelect from "@/Components/Cms/TokohMultiSelect.vue";
 import TagMultiSelect from "@/Components/Cms/TagMultiSelect.vue";
 import QuickAddSosokModal from "@/Components/Cms/QuickAddSosokModal.vue";
+import ArticleMultiSelect from "@/Components/Cms/ArticleMultiSelect.vue";
 import {
     Button,
     Input,
@@ -97,6 +98,8 @@ const DEFAULTS = {
     image_alt: "",
     image_url: "",
     link_url: "",
+    baca_juga_article_ids: [],
+    baca_juga_preview: [],
     fact_blocks: [],
     show_in_running_text: false,
     running_text_order: null,
@@ -178,6 +181,12 @@ function fillForm(record) {
             form.tags_preview = Array.isArray(record?.tags) ? clone(record.tags) : [];
             continue;
         }
+        if (key === "baca_juga_preview") {
+            form.baca_juga_preview = Array.isArray(record?.baca_juga_articles)
+                ? clone(record.baca_juga_articles)
+                : [];
+            continue;
+        }
         if (key === "new_tags") {
             form.new_tags = [];
             continue;
@@ -193,10 +202,18 @@ function fillForm(record) {
 function buildPayload() {
     const data = {};
     for (const key of Object.keys(DEFAULTS)) {
-        if (key === "tags_preview") continue;
+        if (key === "tags_preview" || key === "baca_juga_preview") continue;
         data[key] = clone(form[key]);
     }
     return data;
+}
+
+function onBacaJugaChange(list) {
+    const safeList = Array.isArray(list) ? list.slice(0, 1) : [];
+    form.baca_juga_preview = safeList;
+    form.baca_juga_article_ids = safeList
+        .map((item) => Number(item?.id))
+        .filter((id) => Number.isFinite(id) && id > 0);
 }
 
 function err(key) {
@@ -824,6 +841,28 @@ defineExpose({ submitForm: handleSave, saving, loading });
                     />
                     <p v-if="err('body')" class="text-xs text-red-500 font-medium mt-1">
                         {{ err("body") }}
+                    </p>
+                </CardContent>
+            </Card>
+
+            <!-- Baca Juga (Sisipan Artikel Rujukan via tombol toolbar editor atau otomatis paragraf 2 & 3) -->
+            <Card class="border border-border/80 shadow-xs">
+                <CardHeader class="pb-3">
+                    <CardTitle class="text-base font-semibold">Baca Juga (Sisipan Artikel Rujukan)</CardTitle>
+                    <CardDescription class="text-xs">
+                        Pilih artikel rujukan (maks. 1 artikel). Sistem otomatis menyisipkan blok Baca Juga setelah paragraf ke-2 pada halaman detail artikel publik.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent class="space-y-2">
+                    <ArticleMultiSelect
+                        :model-value="form.baca_juga_preview"
+                        :max-selected="1"
+                        :category="form.category"
+                        placeholder="Cari judul artikel atau tags dalam kategori yang sama untuk disisipkan sebagai Baca Juga..."
+                        @update:model-value="onBacaJugaChange"
+                    />
+                    <p v-if="err('baca_juga_article_ids')" class="text-xs text-red-500 font-medium">
+                        {{ err("baca_juga_article_ids") }}
                     </p>
                 </CardContent>
             </Card>

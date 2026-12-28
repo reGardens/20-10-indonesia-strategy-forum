@@ -387,13 +387,13 @@ watch(
 
 <template>
     <div
-        class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20"
+        class="isf-content-layer font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20"
     >
         <!-- ═══ 1. HEADER HERO RUBRIK POLITIK (Gaya Editorial Navy Ringkas) ═══ -->
         <header
             class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6"
         >
-            <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+            <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
                 <!-- Breadcrumb Nav -->
                 <nav
                     aria-label="Breadcrumb"
@@ -486,7 +486,7 @@ watch(
         <div
             class="bg-white py-2 sm:py-3.5 border-b border-neutral-200/70 sm:border-b-0"
         >
-            <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+            <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
                 <div
                     class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3"
                 >
@@ -554,7 +554,7 @@ watch(
         <!-- ═══ 3. SKELETON LOADER ═══ -->
         <main
             v-if="loading && accumulatedArticles.length === 0"
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
+            class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
             aria-busy="true"
         >
             <!-- Kasus A Skeleton: Khusus Subkategori 'Sorotan' (Navy Investigatif Skeleton) -->
@@ -681,7 +681,7 @@ watch(
         <!-- ═══ 4. CONTENT SECTIONS ═══ -->
         <main
             v-else
-            class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12"
+            class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12"
         >
             <!-- ═══ KASUS A: LAYOUT MULTIMEDIA & VIDEO INVESTIGATIF (UNTUK FILTER 'SOROTAN') ═══ -->
             <section
@@ -724,7 +724,7 @@ watch(
                     <!-- Featured Story (Kiri) -->
                     <article
                         v-if="allListArticles.length > 0"
-                        class="lg:col-span-7 xl:col-span-8 p-4 sm:p-6 lg:p-7"
+                        class="isf-card-hover lg:col-span-7 xl:col-span-8 p-4 sm:p-6 lg:p-7"
                     >
                         <div class="group block">
                             <IsfLink
@@ -847,7 +847,7 @@ watch(
                         <article
                             v-for="item in allListArticles.slice(1, 5)"
                             :key="item.slug || item.id"
-                            class="py-3.5 first:pt-2 last:pb-2"
+                            class="isf-card-hover py-3.5 px-2 -mx-2 first:pt-2 last:pb-2"
                         >
                             <IsfLink
                                 :to="item.to || '/artikel/' + item.slug"
@@ -1115,19 +1115,6 @@ watch(
                                 </div>
                             </div>
                         </div>
-
-                        <div
-                            class="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-neutral-200"
-                        >
-                            <div
-                                class="inline-flex items-center gap-1.5 text-xs font-ui font-bold text-isf-red group-hover:text-isf-red-dark transition-colors"
-                            >
-                                <span>Lihat Profil Sosok</span>
-                                <IconArrowRight
-                                    class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
-                                />
-                            </div>
-                        </div>
                     </router-link>
                 </div>
             </section>
@@ -1136,6 +1123,7 @@ watch(
                 v-if="isContentVisible('halaman_survei') && (data?.surveiTerkait || []).length > 0"
                 :surveys="data?.surveiTerkait || []"
                 channel-title="Politik"
+                heading-title="Survei Tokoh Politik"
                 :section-pad="sectionPad"
             />
         </main>

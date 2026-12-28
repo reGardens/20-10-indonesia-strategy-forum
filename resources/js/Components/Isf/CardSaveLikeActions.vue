@@ -50,7 +50,7 @@ const props = defineProps({
 
 const emit = defineEmits(["toggled"]);
 
-const { isMember, ensureLoaded, isSaved, isLiked, toggle } =
+const { canSaveLike, ensureLoaded, isSaved, isLiked, toggle } =
     useMemberInteractions();
 
 const busyAction = ref("");
@@ -79,7 +79,7 @@ const hasValidTarget = computed(() => {
     return Boolean(resolvedSlug.value);
 });
 
-const canRender = computed(() => isMember.value && hasValidTarget.value);
+const canRender = computed(() => canSaveLike.value && hasValidTarget.value);
 
 const saved = computed(() =>
     isSaved(props.itemType, props.itemId, resolvedSlug.value),

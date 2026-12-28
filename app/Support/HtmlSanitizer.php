@@ -37,6 +37,7 @@ class HtmlSanitizer
         'a' => ['href', 'target', 'rel', 'title'],
         'img' => ['src', 'alt', 'title', 'width', 'height'],
         'span' => ['data-weight'],
+        'div' => ['data-baca-juga'],
         'mark' => ['data-color'],
         'td' => ['colspan', 'rowspan'],
         'th' => ['colspan', 'rowspan'],
@@ -46,6 +47,7 @@ class HtmlSanitizer
     private const ALLOWED_CSS_PROPERTIES = [
         'color',
         'background-color',
+        'font-family',
         'font-size',
         'font-weight',
         'font-style',
@@ -278,7 +280,11 @@ class HtmlSanitizer
                 continue;
             }
 
-            if (preg_match('/^[#a-zA-Z0-9.,()% \-_]+$/', $val)) {
+            if ($propLower === 'font-family') {
+                if (preg_match('/^[a-zA-Z0-9., \-\'"]+$/', $val)) {
+                    $safe[] = "{$propLower}: {$val}";
+                }
+            } elseif (preg_match('/^[#a-zA-Z0-9.,()% \-_]+$/', $val)) {
                 $safe[] = "{$propLower}: {$val}";
             }
         }

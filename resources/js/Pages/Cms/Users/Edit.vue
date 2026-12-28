@@ -14,13 +14,18 @@ const { t } = useI18n();
 const props = defineProps({
     user: { type: Object, required: true },
     roles: { type: Array, required: true },
+    isSuperAdminTarget: { type: Boolean, default: false },
 });
 
 const rawName = (props.user.name || "").trim();
 const nameParts = rawName ? rawName.split(/\s+/) : [];
 const initialFirstName = props.user.first_name || nameParts[0] || "";
 const initialLastName = props.user.last_name || (nameParts.length > 1 ? nameParts.slice(1).join(" ") : "");
-const initialRole = props.user.roles?.[0]?.name === "admin" ? "admin" : "member";
+const initialRole = props.isSuperAdminTarget
+    ? "super-admin"
+    : props.user.roles?.[0]?.name === "admin"
+      ? "admin"
+      : "member";
 
 const form = useForm({
     first_name: initialFirstName,
@@ -50,8 +55,12 @@ async function submit() {
     <div class="p-4 sm:p-6 space-y-6 w-full">
         <CmsFormHeader
             back-href="/cms/users"
-            :title="t('users.edit_user')"
-            :subtitle="`Mengubah data akun pengguna #${props.user.id}.`"
+            :title="isSuperAdminTarget ? 'Ubah Password Super Admin' : t('users.edit_user')"
+            :subtitle="
+                isSuperAdminTarget
+                    ? `Pembaruan password akun Super Admin #${props.user.id} (identitas & peran terkunci).`
+                    : `Mengubah data akun pengguna #${props.user.id}.`
+            "
         >
             <template #actions>
                 <Link href="/cms/users">
@@ -77,7 +86,12 @@ async function submit() {
                 :form="form"
                 :roles="roles"
                 :is-edit="true"
-                subtitle="Identitas pengguna, kontak WhatsApp, peran otorisasi, dan ubah password (opsional)."
+                :is-super-admin-target="isSuperAdminTarget"
+                :subtitle="
+                    isSuperAdminTarget
+                        ? 'Khusus Super Admin: hanya kolom password baru yang dapat diubah.'
+                        : 'Identitas pengguna, kontak WhatsApp, peran otorisasi, dan ubah password (opsional).'
+                "
             />
         </form>
     </div>

@@ -7,7 +7,6 @@ import { RouterLink } from 'vue-router'
 import CardSaveLikeActions from './CardSaveLikeActions.vue'
 import {
   IconClock,
-  IconArrowRight,
   IconCircleCheck,
   IconBuilding,
 } from '@tabler/icons-vue'
@@ -80,27 +79,27 @@ const thumbnailSrc = computed(() => {
   return TOPIC_THUMBNAILS[topicKey] || TOPIC_THUMBNAILS.politik
 })
 
-const targetRoute = computed(() => {
-  if (!props.survey?.is_member_active && !isPollMode.value) {
-    return `/survei/${props.survey.slug}`
-  }
-  if (props.survey?.is_closed && props.survey?.member_status !== 'selesai') {
-    return `/survei/${props.survey.slug}`
-  }
+const descriptionRoute = computed(() => {
   if (props.survey?.member_status === 'selesai') {
     return `/survei/${props.survey.slug}/selesai`
   }
-  return `/survei/${props.survey.slug}/isi`
+  return `/survei/${props.survey.slug}`
 })
+
+const targetRoute = computed(() => descriptionRoute.value)
 </script>
 
 <template>
   <div
-    class="group flex flex-col justify-between border border-neutral-300 bg-white text-neutral-900 shadow-xs hover:border-neutral-400 hover:shadow-md transition-all overflow-hidden"
+    class="isf-card-hover group flex flex-col justify-between border border-neutral-300 bg-white text-neutral-900 overflow-hidden"
   >
-    <!-- List Layout Content + 1:1 Responsive Thumbnail -->
-    <div class="flex items-start gap-3.5 sm:gap-4 p-4 sm:p-5 flex-1">
-      <!-- Thumbnail 1:1 (tidak dapat diklik; hanya tombol CTA di footer yang mengarahkan ke pengisian) -->
+    <!-- List Layout Content + 1:1 Responsive Thumbnail (Klik menuju Halaman Deskripsi Survei) -->
+    <RouterLink
+      :to="descriptionRoute"
+      data-testid="survei-card-link"
+      class="flex items-start gap-3.5 sm:gap-4 p-4 sm:p-5 flex-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-isf-red"
+    >
+      <!-- Thumbnail 1:1 -->
       <div class="w-24 sm:w-28 md:w-32 shrink-0 aspect-square border border-neutral-200 overflow-hidden bg-neutral-100">
         <ImagePlaceholder
           :src="thumbnailSrc"
@@ -123,38 +122,44 @@ const targetRoute = computed(() => {
             </span>
           </div>
 
-          <template v-if="isPollMode || survey.is_member_active">
-            <span
-              v-if="survey.member_status === 'selesai'"
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold bg-emerald-600 text-white"
-            >
-              <IconCircleCheck class="w-3 h-3" />
-              Selesai
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <span class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium text-neutral-500">
+              <IconClock class="w-3.5 h-3.5 text-neutral-400" />
+              {{ survey.estimated_minutes || 5 }} Menit
             </span>
-            <span
-              v-else-if="survey.is_closed"
-              class="inline-flex items-center px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold bg-neutral-600 text-white"
-            >
-              Ditutup
-            </span>
-            <span
-              v-else-if="survey.member_status === 'draft'"
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold bg-amber-500 text-white"
-            >
-              <IconClock class="w-3 h-3" />
-              Draft
-            </span>
-            <span
-              v-else
-              class="inline-flex items-center px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold bg-blue-600 text-white"
-            >
-              Belum Diisi
-            </span>
-          </template>
+            <template v-if="isPollMode || survey.is_member_active">
+              <span
+                v-if="survey.member_status === 'selesai'"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold bg-emerald-600 text-white"
+              >
+                <IconCircleCheck class="w-3 h-3" />
+                Selesai
+              </span>
+              <span
+                v-else-if="survey.is_closed"
+                class="inline-flex items-center px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold bg-neutral-600 text-white"
+              >
+                Ditutup
+              </span>
+              <span
+                v-else-if="survey.member_status === 'draft'"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold bg-amber-500 text-white"
+              >
+                <IconClock class="w-3 h-3" />
+                Draft
+              </span>
+              <span
+                v-else
+                class="inline-flex items-center px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold bg-blue-600 text-white"
+              >
+                Belum Diisi
+              </span>
+            </template>
+          </div>
         </div>
 
         <!-- Judul Survei -->
-        <h3 class="font-headline text-[17px] sm:text-[19px] font-bold text-neutral-950 line-clamp-2">
+        <h3 class="font-headline text-[17px] sm:text-[19px] font-bold text-neutral-950 group-hover:text-isf-red transition-colors line-clamp-2">
           {{ survey.title }}
         </h3>
 
@@ -174,42 +179,17 @@ const targetRoute = computed(() => {
           </span>
         </div>
       </div>
-    </div>
+    </RouterLink>
 
-    <!-- Footer Tombol Aksi -->
-    <div class="px-4 sm:px-5 py-3 border-t border-neutral-200 bg-neutral-50 flex items-center justify-between gap-3">
-      <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-neutral-600">
-        <IconClock class="w-4 h-4 text-neutral-400" />
-        {{ survey.estimated_minutes || 5 }} Menit
-      </span>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <CardSaveLikeActions
-          item-type="survei"
-          :item-id="survey.id"
-          :item-slug="survey.slug"
-          :item-to="targetRoute"
-          size="sm"
-        />
-        <RouterLink
-          :to="targetRoute"
-        class="inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 sm:px-4 text-xs sm:text-sm font-bold transition-colors"
-        :class="[
-          survey.member_status === 'selesai'
-            ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-            : survey.member_status === 'draft'
-              ? 'bg-amber-500 text-white hover:bg-amber-600'
-              : 'bg-isf-red text-white hover:bg-red-700'
-        ]"
-      >
-        <span v-if="!isPollMode && !survey.is_member_active">Lihat Survei</span>
-        <span v-else-if="survey.member_status === 'selesai'">{{ survey.can_view_results === false ? 'Status Pengisian' : 'Lihat Hasil' }}</span>
-        <span v-else-if="survey.is_closed">Survei Ditutup</span>
-        <span v-else-if="survey.member_status === 'draft'">Lanjutkan</span>
-        <span v-else>Isi Survei</span>
-        <IconArrowRight class="w-3.5 h-3.5" />
-        </RouterLink>
-      </div>
+    <!-- Footer Simpan / Suka -->
+    <div class="px-4 sm:px-5 py-2.5 border-t border-neutral-200 bg-neutral-50 flex items-center justify-end">
+      <CardSaveLikeActions
+        item-type="survei"
+        :item-id="survey.id"
+        :item-slug="survey.slug"
+        :item-to="targetRoute"
+        size="sm"
+      />
     </div>
   </div>
 </template>

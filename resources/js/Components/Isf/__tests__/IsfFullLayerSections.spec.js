@@ -240,7 +240,7 @@ describe("IsfFullLayerSections", () => {
         expect(kebijakanList?.className).not.toContain("grid-cols-2");
 
         const hukumSection = root.querySelector('section[aria-labelledby="section-hukum"]');
-        const hukumLists = hukumSection.querySelectorAll(".grid-cols-1.divide-y");
+        const hukumLists = hukumSection.querySelectorAll(".flex.flex-col");
         expect(hukumLists.length).toBeGreaterThanOrEqual(2);
         expect(hukumSection.querySelectorAll(".grid-cols-2").length).toBe(0);
         expect(hukumSection.textContent).not.toContain("Desc Kiri 1");

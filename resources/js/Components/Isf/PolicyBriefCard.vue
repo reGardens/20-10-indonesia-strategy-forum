@@ -50,15 +50,15 @@ const sectorBadge = computed(() => {
 <template>
   <article
     :class="[
-      'transition-all duration-200 flex flex-col justify-between',
+      'isf-card-hover flex flex-col justify-between',
       compact
  ?'py-3 px-0 lg:p-4 lg:border'
- :'border p-5 sm:p-6 shadow-2xs hover:shadow-md',
+ :'border p-5 sm:p-6 shadow-2xs',
       isDark
         ? 'bg-neutral-900/90 border-neutral-800 text-neutral-100'
         : compact
-          ? 'bg-white lg:border-neutral-200/90 text-neutral-900 lg:hover:border-neutral-300'
-          : 'bg-white border-neutral-200/90 text-neutral-900 hover:border-neutral-300'
+          ? 'bg-white lg:border-neutral-200/90 text-neutral-900'
+          : 'bg-white border-neutral-200/90 text-neutral-900'
     ]"
   >
     <!-- Content Card: Title, Subtitle/Penulis, Tanggal -->

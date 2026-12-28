@@ -1,11 +1,10 @@
 <script setup>
 /**
- * IsfInsightSlider — Politico Poll Style Insight Carousel.
- * - Header: Red circle badge + "ISF INSIGHT" + counter (X/3) + navigasi panah
- * - Konten: Headline, deskripsi naratif + link "Baca selengkapnya", profil analis (avatar 1:1 + fallback inisial 2 huruf)
- * - Grafik batang horizontal presisi dengan persentase/angka di dalam bar
- * - Footer: Equalizer + badge sumber (Sintesis ISF / Data Eksternal) + atribusi dinamis
- * - Optional tombol arsip "More Insight" tepat di bawah dot indicator
+ * IsfInsightSlider — Kartu Grafik Data & Analisis Strategis ISF (Mockup Baru + Sosok Kotak Konsisten).
+ * - Tampilan mockup baru: card rounded-xl, aspek chips pill, bar chart modern rounded-full dengan hover highlight,
+ *   box-shadow saat hover (tanpa hover border), serta avatar Sosok & Analis kotak konsisten antara CMS Preview & Landing Page.
+ * - Ikon Multi-Sosok: di bawah judul pada dashboard/beranda (hideDescription=true) dan di bawah deskripsi pada /insight & detail artikel (hideDescription=false).
+ * - Tanpa komponen Kesimpulan / Peringkat & tanpa teks tautan sumber berulang di bawah footer.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import IsfLink from "./IsfLink.vue";
@@ -51,6 +50,10 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    detailed: {
+        type: Boolean,
+        default: false,
+    },
     moreTo: {
         type: String,
         default: "/insight",
@@ -64,20 +67,14 @@ const props = defineProps({
 const activeIndex = ref(0);
 const isPaused = ref(false);
 const isHovered = ref(false);
-const avatarFailed = ref(false);
-
-const currentInsight = computed(() => {
-    if (!props.insights?.length) return null;
-    return props.insights[activeIndex.value] || props.insights[0];
-});
+const failedAvatarSlides = ref({});
 
 const totalSlides = computed(() => props.insights?.length || 0);
 const canSlide = computed(() => totalSlides.value > 1);
 
 watch(
-    () => [activeIndex.value, currentInsight.value?.author?.avatar, props.insights?.length],
+    () => [activeIndex.value, props.insights?.length],
     () => {
-        avatarFailed.value = false;
         if (activeIndex.value >= totalSlides.value && totalSlides.value > 0) {
             activeIndex.value = 0;
         }
@@ -99,7 +96,6 @@ function goTo(index) {
     activeIndex.value = index;
 }
 
-// Timer auto-slide
 let timer = null;
 function startTimer() {
     stopTimer();
@@ -119,85 +115,160 @@ watch([isPaused, isHovered, canSlide], startTimer);
 onMounted(startTimer);
 onBeforeUnmount(stopTimer);
 
-// Inisial 2 huruf dari nama analis (contoh "Budi Santoso" -> "BS")
-const authorInitials = computed(() => {
-    const name = String(currentInsight.value?.author?.name || "ISF").trim();
+function formatUnit(rawUnit) {
+    const trimmed = String(rawUnit || "").trim();
+    if (!trimmed) return "";
+    const low = trimmed.toLowerCase();
+    const u = (low === "persen" || low === "percent" || trimmed === "%") ? "%" : trimmed;
+    return u === "%" ? " %" : ` ${u}`;
+}
+
+function getAuthorInitials(slide) {
+    const name = String(slide?.author?.name || "ISF").trim();
     const parts = name.split(/\s+/).filter(Boolean);
     if (parts.length >= 2) {
         return (parts[0][0] + parts[1][0]).toUpperCase();
     }
     return name.slice(0, 2).toUpperCase();
-});
+}
 
-const isExternalSource = computed(() => {
-    const type = String(currentInsight.value?.sourceType || "").toLowerCase();
+function getSosokInitials(name) {
+    const clean = String(name || "IS").trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return clean.slice(0, 2).toUpperCase() || "IS";
+}
+
+function splitAspekTags(rawAspek) {
+    return String(rawAspek || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+}
+
+function isSlideExternalSource(slide) {
+    const type = String(slide?.sourceType || "").toLowerCase();
     if (type === "eksternal" || type === "external") return true;
     if (type === "internal") return false;
-    return Boolean(currentInsight.value?.sourceUrl);
-});
+    return Boolean(slide?.sourceUrl);
+}
 
-const sourceBadgeLabel = computed(() =>
-    isExternalSource.value ? "Data Eksternal" : "Sintesis ISF",
-);
+function getSourceBadgeLabel(slide) {
+    return isSlideExternalSource(slide) ? "Data Eksternal" : "Sintesis ISF";
+}
 
-const sourceDisplayText = computed(() => {
-    const c = currentInsight.value;
-    if (!c) return "";
-    if (isExternalSource.value) {
-        if (c.sourceUrl) {
-            try {
-                return new URL(c.sourceUrl).hostname.replace(/^www\./i, "");
-            } catch {
-                return c.sourceUrl;
-            }
-        }
-        return c.sourceTitle || "Rujukan Data Eksternal";
+function getTitleLinkUrl(slide) {
+    if (!slide) return "";
+    if (isSlideExternalSource(slide)) {
+        return slide.sourceUrl || slide.readMoreUrl || slide.article?.to || "";
     }
-    return c.article?.title || c.sourceTitle || c.signature || "Sintesis Riset Internal ISF";
-});
+    return slide.article?.to || slide.readMoreUrl || "";
+}
 
-const titleLinkUrl = computed(() => {
-    const c = currentInsight.value;
-    if (!c) return "";
-    return c.readMoreUrl || c.article?.to || "";
-});
+const ROW_ACCENT_GRADIENTS = [
+    "linear-gradient(90deg, #E10600 0%, #B91C1C 100%)",
+    "linear-gradient(90deg, #0B1220 0%, #1E293B 100%)",
+    "linear-gradient(90deg, #991B1B 0%, #7F1D1D 100%)",
+    "linear-gradient(90deg, #334155 0%, #475569 100%)",
+];
 
-// Kalkulasi nilai bar chart untuk slide aktif
-const activeBars = computed(() => {
-    const rawData = currentInsight.value?.data || [];
-    const maxVal = rawData.reduce(
-        (max, item) => Math.max(max, Number(item.value) || 0),
-        0,
-    );
-    return rawData.map((item, index) => {
-        const val = Number(item.value) || 0;
+const ROW_AVATAR_GRADIENTS = [
+    "linear-gradient(135deg, #E10600 0%, #B91C1C 100%)",
+    "linear-gradient(135deg, #0B1220 0%, #1E293B 100%)",
+    "linear-gradient(135deg, #991B1B 0%, #7F1D1D 100%)",
+    "linear-gradient(135deg, #334155 0%, #475569 100%)",
+];
+
+function buildSlideMeta(slide) {
+    const rawData = Array.isArray(slide?.data) ? slide.data : [];
+    const formattedUnit = formatUnit(slide?.unit);
+    const maxVal = rawData.reduce((max, item) => Math.max(max, Number(item?.value) || 0), 0);
+
+    const bars = rawData.map((item, index) => {
+        const val = Number(item?.value) || 0;
         const pct = maxVal > 0 ? (val / maxVal) * 100 : 0;
-        const rawUnit = (currentInsight.value?.unit || "").trim();
-        const unit = (rawUnit.toLowerCase() === "persen" || rawUnit.toLowerCase() === "percent" || rawUnit === "%") ? "%" : rawUnit;
-        const formattedUnit = unit ? (unit === "%" ? " %" : ` ${unit}`) : "";
+        const rawSosok = item?.sosok && typeof item.sosok === "object" ? item.sosok : null;
+        const label = item?.label || "";
         return {
-            label: item.label,
+            label,
+            initials: getSosokInitials(rawSosok?.name || label),
+            roleLabel: String(item?.role_label || item?.roleLabel || "").trim(),
+            rowNote: String(item?.row_note || item?.rowNote || "").trim(),
+            sosok: rawSosok
+                ? {
+                      id: rawSosok.id,
+                      name: rawSosok.name || label,
+                      slug: rawSosok.slug || "",
+                      position: rawSosok.position || "",
+                      photoUrl: rawSosok.photoUrl || rawSosok.photo_url || null,
+                      focalPosition: rawSosok.focalPosition || "50% 50%",
+                      initials: rawSosok.initials || getSosokInitials(rawSosok.name || label),
+                      to: rawSosok.to || (rawSosok.slug ? `/sosok/${rawSosok.slug}` : ""),
+                  }
+                : null,
             value: val,
             display: `${val}${formattedUnit}`,
-            pct: Math.min(Math.max(pct, 14), 100),
+            pct: Math.min(Math.max(pct, 8), 100),
             isTop: index === 0,
+            barGradient: ROW_ACCENT_GRADIENTS[index % ROW_ACCENT_GRADIENTS.length],
+            avatarGradient: ROW_AVATAR_GRADIENTS[index % ROW_AVATAR_GRADIENTS.length],
         };
     });
-});
 
-// Angka utama per blok: nilai bar yang disorot merah (bar pertama).
-const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null);
+    return {
+        bars,
+        topBar: bars[0] || null,
+    };
+}
+
+const slideModels = computed(() =>
+    (props.insights || []).map((slide, idx) => {
+        const aspekTags = splitAspekTags(slide?.aspekEvaluasi || slide?.aspek_evaluasi);
+        const sosoksRaw = Array.isArray(slide?.sosoks) ? slide.sosoks : [];
+        const sosoks = sosoksRaw.map((s) => ({
+            id: s.id,
+            name: s.name || "Sosok",
+            slug: s.slug || "",
+            position: s.position || "",
+            photoUrl: s.photoUrl || s.photo_url || null,
+            focalPosition: s.focalPosition || "50% 50%",
+            initials: s.initials || getSosokInitials(s.name),
+            to: s.to || (s.slug ? `/sosok/${s.slug}` : ""),
+        }));
+        const isExternal = isSlideExternalSource(slide);
+        const titleLink = getTitleLinkUrl(slide);
+        const hasExternalHref = isExternal && Boolean(slide?.sourceUrl);
+        const hasLink = hasExternalHref || Boolean(titleLink);
+
+        return {
+            slide,
+            idx,
+            key: slide?.id || `slide-${idx}`,
+            isExternal,
+            titleLink,
+            hasExternalHref,
+            hasLink,
+            aspekTags,
+            sosoks,
+            visibleSosoks: sosoks.slice(0, 3),
+            extraSosokCount: Math.max(0, sosoks.length - 3),
+            chart: buildSlideMeta(slide),
+        };
+    }),
+);
 </script>
 
 <template>
     <div
-        v-if="currentInsight"
+        v-if="slideModels.length > 0"
         class="isf-insight-module relative"
         :class="props.class"
         @mouseenter="isHovered = true"
         @mouseleave="isHovered = false"
     >
-        <!-- Single Column Header: Red Circle + ISF Insight + Slide Nav Controls -->
+        <!-- Header Seksi -->
         <div
             v-if="!hideTitle || canSlide"
             :class="[
@@ -206,7 +277,9 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
             ]"
         >
             <p v-if="!hideTitle" id="insight-title" class="isf-label isf-label--section">
-                <span><span class="text-isf-red">ISF</span><span class="ml-1.5 text-neutral-900">Insight</span></span>
+                <IsfLink :to="moreTo || '/insight'" class="hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-isf-red">
+                    <span><span class="text-isf-red">ISF</span><span class="ml-1.5 text-neutral-900">Insight</span></span>
+                </IsfLink>
             </p>
             <span v-else class="font-ui text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
                 Grafik Interaktif
@@ -219,7 +292,7 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
                 </span>
                 <button
                     type="button"
-                    class="flex h-6 w-6 items-center justify-center rounded border border-neutral-300 bg-white text-neutral-700 hover:border-isf-red hover:text-isf-red transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-isf-red cursor-pointer"
+                    class="flex h-6 w-6 items-center justify-center rounded-md border border-neutral-300 bg-white text-neutral-700 hover:shadow-sm hover:text-isf-red transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-isf-red cursor-pointer"
                     aria-label="Insight sebelumnya"
                     @click="prev"
                 >
@@ -229,7 +302,7 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
                 </button>
                 <button
                     type="button"
-                    class="flex h-6 w-6 items-center justify-center rounded border border-neutral-300 bg-white text-neutral-700 hover:border-isf-red hover:text-isf-red transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-isf-red cursor-pointer"
+                    class="flex h-6 w-6 items-center justify-center rounded-md border border-neutral-300 bg-white text-neutral-700 hover:shadow-sm hover:text-isf-red transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-isf-red cursor-pointer"
                     aria-label="Insight berikutnya"
                     @click="next"
                 >
@@ -240,186 +313,361 @@ const topBar = computed(() => activeBars.value.find((bar) => bar.isTop) || null)
             </div>
         </div>
 
-        <!-- Main Card: Politico Poll Styled Box -->
+        <!-- Main Card Stack (col-start-1 row-start-1 menjaga tinggi stabil antar slide) -->
         <div :class="['py-2.5 lg:py-4', cellPad]">
-            <figure
-                data-testid="insight-chart"
-                class="isf-chart-compact border border-neutral-300 bg-[#FAFAFA] p-4 sm:p-5 transition-all"
-            >
-                <figcaption>
-                    <!-- Title -->
-                    <h3
-                        class="font-ui text-[16px] sm:text-[17px] font-bold leading-snug text-neutral-950"
-                    >
-                        <IsfLink
-                            v-if="!hideTitleLink && titleLinkUrl"
-                            :to="titleLinkUrl"
-                            class="hover:text-isf-red transition-colors"
-                        >
-                            {{ currentInsight.title }}
-                        </IsfLink>
-                        <template v-else>
-                            {{ currentInsight.title }}
-                        </template>
-                    </h3>
-
-                    <!-- Description + Inline "Baca selengkapnya" link -->
-                    <div
-                        v-if="!hideDescription && currentInsight.description"
-                        class="mt-2 font-body text-[13px] leading-relaxed text-neutral-700"
-                    >
-                        <p class="line-clamp-2">{{ currentInsight.description }}</p>
-                        <IsfLink
-                            v-if="!hideReadMoreLink && titleLinkUrl"
-                            :to="titleLinkUrl"
-                            class="mt-0.5 inline-block font-semibold text-isf-red hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-isf-red"
-                        >
-                            Baca selengkapnya.
-                        </IsfLink>
-                    </div>
-                </figcaption>
-
-                <!-- Author / Analyst Byline Box (Avatar 1:1 rounded-full + 2-letter fallback) -->
-                <div
-                    v-if="currentInsight.author"
-                    class="mt-3.5 flex items-center gap-3 border-t border-neutral-200 pt-3"
+            <div class="grid grid-cols-1 items-stretch" data-testid="insight-equal-height-stack">
+                <figure
+                    v-for="entry in slideModels"
+                    :key="entry.key"
+                    :data-testid="entry.idx === activeIndex ? 'insight-chart' : `insight-chart-slide-${entry.idx}`"
+                    :aria-hidden="entry.idx === activeIndex ? 'false' : 'true'"
+                    :class="[
+                        'col-start-1 row-start-1 h-full flex flex-col justify-between isf-insight-card isf-card-shell border border-neutral-300 bg-white overflow-hidden transition-shadow duration-200 hover:shadow-[0_10px_28px_-6px_rgba(11,18,32,0.16)]',
+                        entry.idx === activeIndex
+                            ? 'opacity-100 z-10 relative'
+                            : 'opacity-0 invisible pointer-events-none select-none z-0'
+                    ]"
                 >
-                    <div class="h-9 w-9 aspect-square rounded-full overflow-hidden border border-neutral-300 bg-neutral-200 shrink-0 flex items-center justify-center">
-                        <img
-                            v-if="currentInsight.author.avatar && !avatarFailed"
-                            :src="currentInsight.author.avatar"
-                            :alt="currentInsight.author.name"
-                            class="h-full w-full object-cover"
-                            loading="lazy"
-                            @error="avatarFailed = true"
-                        />
-                        <span
-                            v-else
-                            class="font-ui font-bold text-[12px] text-neutral-700 select-none"
-                        >
-                            {{ authorInitials }}
-                        </span>
-                    </div>
-                    <div class="min-w-0">
-                        <p class="font-ui text-[13px] font-bold leading-tight text-neutral-900 truncate">
-                            {{ currentInsight.author.name }}
-                        </p>
-                        <p v-if="currentInsight.author.role" class="font-ui text-[10px] leading-tight text-neutral-500 truncate mt-0.5">
-                            {{ currentInsight.author.role }}
-                        </p>
-                    </div>
-                </div>
+                    <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <figcaption>
+                                <!-- Chip Aspek / Dimensi Evaluasi (Pill Mockup) -->
+                                <div
+                                    v-if="entry.aspekTags.length > 0"
+                                    data-testid="insight-aspek-chips"
+                                    class="mb-2.5 flex flex-wrap items-center gap-1.5"
+                                >
+                                    <span
+                                        v-for="(chip, cIdx) in entry.aspekTags"
+                                        :key="chip"
+                                        :class="[
+                                            'isf-pill-round inline-flex items-center px-2.5 py-0.5 rounded-full font-ui text-[10px] font-bold uppercase tracking-wider border',
+                                            cIdx === 0
+                                                ? 'bg-red-50 text-isf-red border-red-200'
+                                                : 'bg-neutral-100 text-neutral-700 border-neutral-200'
+                                        ]"
+                                    >
+                                        {{ chip }}
+                                    </span>
+                                </div>
 
-                <!-- Horizontal Bar Chart -->
-                <div class="mt-4 space-y-2 border-t border-neutral-200 pt-3.5">
-                    <p
-                        v-if="topBar && !hideTopStat"
-                        data-testid="insight-top-stat"
-                        class="flex items-baseline gap-2 pb-1"
-                    >
-                        <span class="isf-stat-value">{{ topBar.display }}</span>
-                        <span
-                            class="font-ui text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-600"
-                        >{{ topBar.label }}</span>
-                    </p>
-                    <div
-                        v-for="bar in activeBars"
-                        :key="bar.label"
-                        class="flex items-center gap-2"
-                    >
-                        <span
-                            class="w-28 sm:w-32 shrink-0 truncate font-ui text-[10px] sm:text-[10.5px] font-medium text-neutral-800"
-                            :title="bar.label"
-                        >
-                            {{ bar.label }}
-                        </span>
+                                <!-- Judul (Clickable hanya jika tertaut) -->
+                                <h3 class="font-ui text-[18px] sm:text-[20px] font-bold leading-snug text-[#0B1220]">
+                                    <span
+                                        v-if="hideTitleLink || !entry.hasLink"
+                                        data-testid="insight-unlinked-title"
+                                        class="text-[#0B1220]"
+                                    >
+                                        {{ entry.slide.title }}
+                                    </span>
+                                    <a
+                                        v-else-if="entry.hasExternalHref"
+                                        :href="entry.slide.sourceUrl"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-[#0B1220] hover:!text-isf-red transition-colors cursor-pointer"
+                                    >
+                                        {{ entry.slide.title }}
+                                    </a>
+                                    <IsfLink
+                                        v-else
+                                        :to="entry.titleLink"
+                                        class="text-[#0B1220] hover:!text-isf-red transition-colors cursor-pointer"
+                                    >
+                                        {{ entry.slide.title }}
+                                    </IsfLink>
+                                </h3>
 
-                        <div class="relative h-5 w-full bg-neutral-200/80 overflow-hidden flex items-center">
+                                <!-- Avatar Stack Multi-Sosok (KOTAK 1:1): Di bawah judul saat di Beranda / Dashboard (hideDescription=true) -->
+                                <div
+                                    v-if="hideDescription && entry.sosoks.length > 0"
+                                    data-testid="insight-avatar-stack"
+                                    class="mt-2.5 flex items-center gap-2.5"
+                                >
+                                    <div class="flex items-center gap-1.5">
+                                        <div
+                                            v-for="sos in entry.visibleSosoks"
+                                            :key="sos.id || sos.slug"
+                                            class="group/avatar relative"
+                                        >
+                                            <IsfLink
+                                                :to="sos.to"
+                                                :aria-label="`${sos.name}${sos.position ? ' — ' + sos.position : ''}`"
+                                                :title="`${sos.name}${sos.position ? ' (' + sos.position + ')' : ''}`"
+                                                class="isf-avatar-square flex h-8 w-8 overflow-hidden border border-neutral-300 bg-[#0B1220] text-white font-ui font-bold text-[10px] items-center justify-center hover:shadow-md transition-shadow"
+                                            >
+                                                <img
+                                                    v-if="sos.photoUrl && !failedAvatarSlides[`sos-${entry.key}-${sos.id}`]"
+                                                    :src="sos.photoUrl"
+                                                    :alt="sos.name"
+                                                    :style="{ objectPosition: sos.focalPosition }"
+                                                    class="h-full w-full object-cover"
+                                                    loading="lazy"
+                                                    @error="failedAvatarSlides[`sos-${entry.key}-${sos.id}`] = true"
+                                                />
+                                                <span v-else>{{ sos.initials }}</span>
+                                            </IsfLink>
+                                        </div>
+                                        <IsfLink
+                                            v-if="entry.extraSosokCount > 0"
+                                            :to="entry.sosoks[3]?.to || entry.titleLink || '/sosok'"
+                                            :title="`+${entry.extraSosokCount} sosok lainnya`"
+                                            data-testid="insight-avatar-stack-extra"
+                                            class="isf-avatar-square flex h-8 w-8 border border-neutral-300 bg-neutral-100 text-[#0B1220] font-ui font-extrabold text-[10px] items-center justify-center hover:bg-neutral-200 hover:shadow-sm transition-all"
+                                        >
+                                            +{{ entry.extraSosokCount }}
+                                        </IsfLink>
+                                    </div>
+                                    <span class="font-ui text-[10px] font-medium text-neutral-500 whitespace-nowrap">
+                                        {{ entry.sosoks.length }} Tokoh Terkait
+                                    </span>
+                                </div>
+
+                                <!-- Description + Opsional Link Baca Selengkapnya -->
+                                <div
+                                    v-if="!hideDescription && entry.slide.description"
+                                    class="mt-2 font-body text-[13.5px] sm:text-[14.5px] leading-relaxed text-neutral-700"
+                                >
+                                    <p class="line-clamp-2">{{ entry.slide.description }}</p>
+                                    <template v-if="!hideReadMoreLink && entry.hasLink">
+                                        <a
+                                            v-if="entry.hasExternalHref"
+                                            :href="entry.slide.sourceUrl"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="mt-1 inline-block font-ui text-[11.5px] font-semibold text-isf-red hover:underline"
+                                        >
+                                            Baca selengkapnya.
+                                        </a>
+                                        <IsfLink
+                                            v-else
+                                            :to="entry.titleLink"
+                                            class="mt-1 inline-block font-ui text-[11.5px] font-semibold text-isf-red hover:underline"
+                                        >
+                                            Baca selengkapnya.
+                                        </IsfLink>
+                                    </template>
+                                </div>
+
+                                <!-- Avatar Stack Multi-Sosok (KOTAK 1:1): Di bawah description saat di /insight & Detail Artikel (hideDescription=false) -->
+                                <div
+                                    v-if="!hideDescription && entry.sosoks.length > 0"
+                                    data-testid="insight-avatar-stack"
+                                    class="mt-2.5 flex items-center gap-2.5"
+                                >
+                                    <div class="flex items-center gap-1.5">
+                                        <div
+                                            v-for="sos in entry.visibleSosoks"
+                                            :key="sos.id || sos.slug"
+                                            class="group/avatar relative"
+                                        >
+                                            <IsfLink
+                                                :to="sos.to"
+                                                :aria-label="`${sos.name}${sos.position ? ' — ' + sos.position : ''}`"
+                                                :title="`${sos.name}${sos.position ? ' (' + sos.position + ')' : ''}`"
+                                                class="isf-avatar-square flex h-8 w-8 overflow-hidden border border-neutral-300 bg-[#0B1220] text-white font-ui font-bold text-[10px] items-center justify-center hover:shadow-md transition-shadow"
+                                            >
+                                                <img
+                                                    v-if="sos.photoUrl && !failedAvatarSlides[`sos-${entry.key}-${sos.id}`]"
+                                                    :src="sos.photoUrl"
+                                                    :alt="sos.name"
+                                                    :style="{ objectPosition: sos.focalPosition }"
+                                                    class="h-full w-full object-cover"
+                                                    loading="lazy"
+                                                    @error="failedAvatarSlides[`sos-${entry.key}-${sos.id}`] = true"
+                                                />
+                                                <span v-else>{{ sos.initials }}</span>
+                                            </IsfLink>
+                                        </div>
+                                        <IsfLink
+                                            v-if="entry.extraSosokCount > 0"
+                                            :to="entry.sosoks[3]?.to || entry.titleLink || '/sosok'"
+                                            :title="`+${entry.extraSosokCount} sosok lainnya`"
+                                            data-testid="insight-avatar-stack-extra"
+                                            class="isf-avatar-square flex h-8 w-8 border border-neutral-300 bg-neutral-100 text-[#0B1220] font-ui font-extrabold text-[10px] items-center justify-center hover:bg-neutral-200 hover:shadow-sm transition-all"
+                                        >
+                                            +{{ entry.extraSosokCount }}
+                                        </IsfLink>
+                                    </div>
+                                    <span class="font-ui text-[10px] font-medium text-neutral-500 whitespace-nowrap">
+                                        {{ entry.sosoks.length }} Tokoh Terkait
+                                    </span>
+                                </div>
+                            </figcaption>
+
+                            <!-- Author / Analyst Byline (Kotak 1:1 konsisten dengan preview CMS) -->
                             <div
-                                class="flex h-full items-center justify-start px-2 font-ui text-[10px] font-bold text-white transition-all duration-500 ease-out whitespace-nowrap text-left"
-                                :class="bar.isTop ? 'bg-isf-red' : 'bg-neutral-800'"
-                                :style="{ width: `${bar.pct}%`, minWidth: '42px' }"
+                                v-if="entry.slide.author"
+                                class="mt-3 flex items-center gap-2.5 border-t border-neutral-100 pt-2.5"
                             >
-                                {{ bar.display }}
+                                <div class="isf-avatar-square h-8 w-8 aspect-square overflow-hidden border border-neutral-200 bg-neutral-100 shrink-0 flex items-center justify-center">
+                                    <img
+                                        v-if="entry.slide.author.avatar && !failedAvatarSlides[entry.key]"
+                                        :src="entry.slide.author.avatar"
+                                        :alt="entry.slide.author.name"
+                                        class="h-full w-full object-cover"
+                                        loading="lazy"
+                                        @error="failedAvatarSlides[entry.key] = true"
+                                    />
+                                    <span
+                                        v-else
+                                        class="font-ui font-bold text-[11px] text-[#0B1220] select-none"
+                                    >
+                                        {{ getAuthorInitials(entry.slide) }}
+                                    </span>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="font-ui text-[12px] font-bold leading-tight text-[#0B1220] truncate">
+                                        {{ entry.slide.author.name }}
+                                    </p>
+                                    <p v-if="entry.slide.author.role" class="font-ui text-[10px] leading-tight text-neutral-500 truncate mt-0.5">
+                                        {{ entry.slide.author.role }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Seri Data Grafik: Mockup Baru (Bar Track Pill rounded-full, Kotak Mini-Avatar/Badge, Hover Highlight + Nilai Kanan) -->
+                            <div class="mt-3.5 space-y-2 border-t border-neutral-200/80 pt-3">
+                                <div
+                                    v-for="(bar, bIdx) in entry.chart.bars"
+                                    :key="`${bar.label}-${bIdx}`"
+                                    class="isf-insight-row-item group p-2 -mx-2 rounded-lg hover:bg-neutral-50/90 transition-colors space-y-2"
+                                >
+                                    <div class="flex items-center justify-between gap-2.5">
+                                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                            <!-- Avatar/Inisial KOTAK 1:1 per baris -->
+                                            <IsfLink
+                                                v-if="bar.sosok && bar.sosok.to"
+                                                :to="bar.sosok.to"
+                                                :title="bar.sosok.name"
+                                                class="isf-avatar-square h-7 w-7 overflow-hidden border border-neutral-300 bg-[#0B1220] text-white font-ui font-bold text-[10px] flex items-center justify-center shrink-0 hover:shadow-md transition-shadow"
+                                            >
+                                                <img
+                                                    v-if="bar.sosok.photoUrl && !failedAvatarSlides[`row-${entry.key}-${bIdx}`]"
+                                                    :src="bar.sosok.photoUrl"
+                                                    :alt="bar.sosok.name"
+                                                    :style="{ objectPosition: bar.sosok.focalPosition }"
+                                                    class="h-full w-full object-cover"
+                                                    loading="lazy"
+                                                    @error="failedAvatarSlides[`row-${entry.key}-${bIdx}`] = true"
+                                                />
+                                                <span v-else>{{ bar.sosok.initials }}</span>
+                                            </IsfLink>
+                                            <div
+                                                v-else
+                                                class="isf-avatar-square h-7 w-7 text-white font-ui font-bold text-[10px] flex items-center justify-center shrink-0"
+                                                :style="{ background: bar.avatarGradient }"
+                                            >
+                                                {{ bar.initials }}
+                                            </div>
+
+                                            <div class="min-w-0">
+                                                <IsfLink
+                                                    v-if="bar.sosok && bar.sosok.to"
+                                                    :to="bar.sosok.to"
+                                                    class="block font-ui text-[12px] sm:text-[13px] font-semibold text-[#0B1220] hover:text-isf-red transition-colors truncate"
+                                                    :title="bar.label"
+                                                >
+                                                    {{ bar.label }}
+                                                </IsfLink>
+                                                <span
+                                                    v-else
+                                                    class="block font-ui text-[12px] sm:text-[13px] font-semibold text-[#0B1220] truncate"
+                                                    :title="bar.label"
+                                                >
+                                                    {{ bar.label }}
+                                                </span>
+                                                <span
+                                                    v-if="bar.roleLabel"
+                                                    class="block font-ui text-[10px] sm:text-[11px] text-neutral-500 truncate leading-tight"
+                                                >
+                                                    {{ bar.roleLabel }}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <span
+                                            class="font-ui text-xs sm:text-sm font-extrabold tabular-nums whitespace-nowrap shrink-0 text-right"
+                                            :class="bar.isTop ? 'text-isf-red' : 'text-[#0B1220]'"
+                                        >
+                                            {{ bar.display }}
+                                        </span>
+                                    </div>
+
+                                    <!-- Bar Track Modern Mockup (h-2.5 rounded-full) -->
+                                    <div class="isf-bar-track relative h-2.5 w-full rounded-full bg-neutral-200/85 overflow-hidden">
+                                        <div
+                                            class="isf-bar-fill h-full rounded-full transition-all duration-500 ease-out"
+                                            :style="{ width: `${bar.pct}%`, background: bar.barGradient }"
+                                        ></div>
+                                    </div>
+
+                                    <!-- Catatan baris hanya tampil pada tampilan detail -->
+                                    <p
+                                        v-if="detailed && bar.rowNote"
+                                        data-testid="insight-row-note"
+                                        class="font-ui text-[11px] text-neutral-600 leading-snug pl-2.5 border-l-2 border-isf-red/40"
+                                    >
+                                        {{ bar.rowNote }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer: Equalizer + ISF INSIGHT + Badge (tanpa teks link/judul sumber di bawahnya) -->
+                        <div class="mt-4 border-t border-neutral-200/80 pt-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <div class="flex items-end gap-[2px] h-3.5 shrink-0" aria-hidden="true">
+                                        <span class="w-[2px] h-1.5 bg-neutral-400"></span>
+                                        <span class="w-[2px] h-2.5 bg-neutral-400"></span>
+                                        <span class="w-[2px] h-3 bg-neutral-500"></span>
+                                        <span class="w-[2px] h-2 bg-neutral-400"></span>
+                                        <span class="w-[2px] h-3.5 bg-isf-red"></span>
+                                        <span class="w-[2px] h-2.5 bg-isf-red"></span>
+                                        <span class="w-[2px] h-1.5 bg-neutral-400"></span>
+                                    </div>
+
+                                    <span class="font-ui font-black text-[11.5px] tracking-wider text-[#0B1220] uppercase whitespace-nowrap">
+                                        ISF <span class="font-normal text-neutral-500">INSIGHT</span>
+                                    </span>
+                                </div>
+
+                                <span
+                                    :data-testid="entry.idx === activeIndex ? 'insight-source-badge' : undefined"
+                                    :class="[
+                                        'isf-pill-round shrink-0 px-2.5 py-0.5 rounded-full font-ui text-[9.5px] font-bold uppercase tracking-wider border',
+                                        entry.isExternal
+                                            ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                            : 'bg-red-50 text-isf-red border-red-200'
+                                    ]"
+                                >
+                                    {{ getSourceBadgeLabel(entry.slide) }}
+                                </span>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Footer: Equalizer + Badge (Sintesis ISF / Data Eksternal) + Dinamis Atribusi -->
-                <div class="mt-4 border-t border-neutral-200 pt-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <div class="flex items-end gap-[2px] h-3.5 shrink-0" aria-hidden="true">
-                                <span class="w-[2px] h-1.5 bg-neutral-400"></span>
-                                <span class="w-[2px] h-2.5 bg-neutral-400"></span>
-                                <span class="w-[2px] h-3 bg-neutral-500 rounded-xs"></span>
-                                <span class="w-[2px] h-2 bg-neutral-400"></span>
-                                <span class="w-[2px] h-3.5 bg-isf-red rounded-xs"></span>
-                                <span class="w-[2px] h-2.5 bg-isf-red rounded-xs"></span>
-                                <span class="w-[2px] h-1.5 bg-neutral-400"></span>
-                            </div>
-
-                            <span class="font-ui font-black text-[12px] tracking-wider text-neutral-900 uppercase whitespace-nowrap">
-                                ISF <span class="font-normal text-neutral-600">INSIGHT</span>
-                            </span>
-                        </div>
-
-                        <span
-                            data-testid="insight-source-badge"
-                            :class="[
-                                'shrink-0 rounded-sm px-1.5 py-0.5 font-ui text-[9px] font-bold uppercase tracking-wider border',
-                                isExternalSource
-                                    ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                    : 'bg-red-50 text-isf-red border-red-200'
-                            ]"
-                        >
-                            {{ sourceBadgeLabel }}
-                        </span>
+                    <!-- Screen reader accessible table -->
+                    <div class="sr-only">
+                        <table>
+                            <caption>{{ entry.slide.title }}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Kategori</th>
+                                    <th scope="col">Nilai</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="bar in entry.chart.bars" :key="bar.label">
+                                    <td>{{ bar.label }}</td>
+                                    <td>{{ bar.display }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
-
-                    <div v-if="!hideFooterLink" class="mt-1.5 font-ui text-[10.5px] text-neutral-500 truncate">
-                        <a
-                            v-if="isExternalSource && currentInsight.sourceUrl"
-                            :href="currentInsight.sourceUrl"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="hover:text-isf-red hover:underline"
-                        >
-                            {{ sourceDisplayText }}
-                        </a>
-                        <IsfLink
-                            v-else-if="!isExternalSource && titleLinkUrl"
-                            :to="titleLinkUrl"
-                            class="hover:text-isf-red hover:underline"
-                        >
-                            {{ sourceDisplayText }}
-                        </IsfLink>
-                        <span v-else>
-                            {{ sourceDisplayText }}
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Screen reader accessible table -->
-                <div class="sr-only">
-                    <table>
-                        <caption>{{ currentInsight.title }}</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Kategori</th>
-                                <th scope="col">Nilai</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="bar in activeBars" :key="bar.label">
-                                <td>{{ bar.label }}</td>
-                                <td>{{ bar.display }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </figure>
+                </figure>
+            </div>
 
             <!-- Dot Pagination Indicator -->
             <div

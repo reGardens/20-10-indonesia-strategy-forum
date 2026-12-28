@@ -24,6 +24,7 @@ import MemberSurveyWidget from '@/Components/Isf/Survey/MemberSurveyWidget.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import { getSurvei } from '@/api/services/isfPublicService'
 import { useIsfSession } from '@/Composables/useIsfSession'
+import { useMemberInteractions } from '@/Composables/useMemberInteractions'
 import { useLandingContentVisibility } from '@/Composables/useLandingContentVisibility'
 
 const PAGE_LIMIT = 6
@@ -31,6 +32,7 @@ const PAGE_LIMIT = 6
 const route = useRoute()
 const router = useRouter()
 const { isLoggedIn, ensureLoaded } = useIsfSession()
+const { isOnlyUser, ensureLoaded: ensureInteractionsLoaded } = useMemberInteractions()
 const { isContentVisible } = useLandingContentVisibility()
 
 const currentIsu = computed(() => (route.query.isu || route.query.topic || 'semua').toLowerCase())
@@ -67,6 +69,7 @@ async function load() {
         limit: PAGE_LIMIT,
       }),
       ensureLoaded(),
+      ensureInteractionsLoaded(),
     ])
     data.value = res
   } catch {
@@ -238,10 +241,10 @@ watch(
 </script>
 
 <template>
-  <div class="isf-theme font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
+  <div class="isf-content-layer font-ui min-h-screen bg-white text-neutral-900 antialiased pb-20">
     <!-- ═══ HEADER HERO RUBRIK SURVEI ═══ -->
     <header class="bg-isf-navy text-white border-b border-neutral-800 pt-2.5 sm:pt-6 lg:pt-8 pb-3.5 sm:pb-6">
-      <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+      <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
         <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[10px] sm:text-xs text-neutral-400 mb-1.5 sm:mb-3 leading-none">
           <RouterLink to="/beranda" class="hover:text-white transition-colors">Beranda</RouterLink>
           <IconChevronRight class="w-3 h-3 opacity-60" />
@@ -263,7 +266,7 @@ watch(
 
     <!-- ═══ FILTER BAR (DI ATAS GARIS MERAH, SELARAS DENGAN RUBRIK LAIN) ═══ -->
     <div class="bg-white py-2 sm:py-3.5 border-b border-neutral-200/70 sm:border-b-0">
-      <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+      <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
         <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
           <div class="relative flex-1 min-w-[140px] sm:flex-none sm:w-64 md:w-72">
             <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -322,7 +325,7 @@ watch(
     <!-- ═══ SKELETON LOADER ═══ -->
     <main
       v-if="loading && !data"
-      class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 animate-pulse"
+      class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 animate-pulse"
     >
       <div class="border border-neutral-200 border-t border-t-isf-red bg-white">
         <div class="border-b border-neutral-200 px-4 py-3 sm:px-5 sm:py-4">
@@ -369,7 +372,7 @@ watch(
     </div>
 
     <!-- ═══ KONTEN UTAMA ═══ -->
-    <main v-else class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-8">
+    <main v-else class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-8">
       <!-- 1. DATA SURVEI -->
  <section v-if="isContentVisible('halaman_survei')" class="border border-neutral-300 border-t border-t-isf-red bg-white shadow-xs overflow-hidden">
         <div class="border-b border-neutral-200 px-4 py-3 sm:px-5 sm:py-4">
@@ -438,7 +441,29 @@ watch(
 
       <!-- 2. RINGKASAN & RIWAYAT JAWABAN ANGGOTA -->
       <section aria-label="Survei Menunggu Jawaban Anda">
-        <MemberSurveyWidget v-if="isLoggedIn" :history-only="true" />
+        <div
+          v-if="isLoggedIn && isOnlyUser"
+          data-testid="survei-view-user-restricted"
+          class="border border-neutral-300 border-t border-t-isf-red bg-white px-4 py-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
+        >
+          <div class="space-y-1">
+            <h2 class="font-headline text-lg sm:text-xl font-bold text-neutral-900 flex items-center gap-2">
+              <IconLock class="w-5 h-5 text-isf-red shrink-0" />
+              <span>Pengisian Survei Khusus Member ISF</span>
+            </h2>
+            <p class="text-sm text-neutral-600">
+              Akun User dapat melihat informasi survei, menyimpan &amp; menyukai konten, serta memberi ulasan tokoh. Pengisian jajak pendapat hanya tersedia untuk role Member.
+            </p>
+          </div>
+          <RouterLink
+            to="/sosok"
+            class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-isf-red hover:bg-red-700 text-white font-bold text-sm transition-colors shrink-0"
+          >
+            <span>Buka Direktori Sosok</span>
+            <IconArrowRight class="w-4 h-4" />
+          </RouterLink>
+        </div>
+        <MemberSurveyWidget v-else-if="isLoggedIn" :history-only="true" />
 
         <div
           v-else

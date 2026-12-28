@@ -101,15 +101,22 @@ const emptyLabel = computed(() => {
   return emptyOpt ? getOptionLabel(emptyOpt) : 'Select Kategori'
 })
 
-// Filter out EMPTY_VALUE or any option duplicating emptyLabel so it is never doubled
+// Filter out EMPTY_VALUE, duplicate option values/labels, and any option duplicating emptyLabel
 const sanitizedOptions = computed(() => {
   if (!Array.isArray(props.options)) return []
   const emptyNorm = String(emptyLabel.value || '').trim().toLowerCase()
-  return props.options.filter((opt) => {
-    if (getOptionValue(opt) === EMPTY_VALUE) return false
+  const seenValues = new Set()
+  const out = []
+  for (const opt of props.options) {
+    const val = getOptionValue(opt)
+    if (val === EMPTY_VALUE) continue
     const lblNorm = String(getOptionLabel(opt) || '').trim().toLowerCase()
-    return !emptyNorm || lblNorm !== emptyNorm
-  })
+    if (emptyNorm && lblNorm === emptyNorm) continue
+    if (seenValues.has(val)) continue
+    seenValues.add(val)
+    out.push(opt)
+  }
+  return out
 })
 
 const displayedOptions = computed(() => {

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Isf;
 
 use App\Http\Requests\Isf\Concerns\IsfRules;
+use App\Models\Isf\Chart;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -23,9 +24,14 @@ class ChartRequest extends FormRequest
             $sourceType = 'internal';
         }
 
+        $unit = strtolower(trim((string) $this->input('unit', '')));
+        $isPercent = in_array($unit, ['%', 'persen', 'percent'], true);
+
         $merge = [
             'source_type' => $sourceType,
             'is_sample' => $this->has('is_sample') ? $this->boolean('is_sample') : false,
+            'is_share_mode' => $this->has('is_share_mode') ? $this->boolean('is_share_mode') : $isPercent,
+            'verdict_mode' => strtolower(trim((string) $this->input('verdict_mode', 'auto'))) === 'manual' ? 'manual' : 'auto',
         ];
 
         if ($merge['is_sample']) {
@@ -36,6 +42,16 @@ class ChartRequest extends FormRequest
             $merge['source_url'] = null;
         } else {
             $merge['article_id'] = null;
+        }
+
+        if ($this->filled('aspek_evaluasi')) {
+            $merge['aspek_evaluasi'] = trim((string) $this->input('aspek_evaluasi'));
+        } else {
+            $merge['aspek_evaluasi'] = null;
+        }
+
+        if (! $this->filled('overall_verdict')) {
+            $merge['overall_verdict'] = null;
         }
 
         if ($this->filled('read_more_url')) {
@@ -58,9 +74,13 @@ class ChartRequest extends FormRequest
         $sourceType = $this->input('source_type', 'internal');
         $unit = strtolower(trim((string) $this->input('unit', '')));
         $isPercent = in_array($unit, ['%', 'persen', 'percent'], true);
+        $isShareMode = $this->boolean('is_share_mode');
+        $enforcePercentCap = $isPercent && $isShareMode;
+        $verdictKeys = array_keys(Chart::VERDICT_SCALES);
 
-        return [
+        $rules = [
             'title' => $this->textRules(),
+            'aspek_evaluasi' => ['nullable', 'string', 'max:120'],
             'description' => $this->textRules(false, 1000),
             'source_type' => ['required', 'string', Rule::in(['internal', 'eksternal'])],
             'article_id' => [
@@ -68,20 +88,30 @@ class ChartRequest extends FormRequest
                 'integer',
                 'exists:isf_articles,id',
             ],
+            'sosok_ids' => ['nullable', 'array', 'max:20'],
+            'sosok_ids.*' => ['integer', 'exists:isf_tokohs,id'],
             'author_name' => $this->textRules(false, 100),
             'author_role' => $this->textRules(false, 100),
             'author_avatar' => ['nullable', 'string', 'max:1000'],
             'read_more_url' => $this->linkRules(),
             'unit' => $this->textRules(false, 30),
+            'is_share_mode' => ['boolean'],
+            'overall_verdict' => ['nullable', 'string', Rule::in($verdictKeys)],
+            'verdict_mode' => ['required', 'string', Rule::in(['auto', 'manual'])],
+            'verdict_basis' => ['nullable', 'string', 'max:1000'],
             'sector' => $this->textRules(false, 50),
             'data' => ['required', 'array', 'min:1', 'max:30'],
             'data.*.label' => $this->textRules(true, 100),
-            'data.*.value' => array_filter([
+            'data.*.role_label' => ['nullable', 'string', 'max:120'],
+            'data.*.sosok_id' => ['nullable', 'integer', 'exists:isf_tokohs,id'],
+            'data.*.row_verdict' => ['nullable', 'string', Rule::in($verdictKeys)],
+            'data.*.row_note' => ['nullable', 'string', 'max:500'],
+            'data.*.value' => array_values(array_filter([
                 'required',
                 'numeric',
                 'min:0',
-                $isPercent ? 'max:100' : null,
-            ]),
+                $enforcePercentCap ? 'max:100' : null,
+            ])),
             'source_title' => $this->textRules(false),
             'source_url' => [
                 $sourceType === 'eksternal' ? 'required' : 'nullable',
@@ -95,6 +125,8 @@ class ChartRequest extends FormRequest
             'order' => ['nullable', 'integer', 'min:1'],
             'status' => $this->statusRules(),
         ];
+
+        return $rules;
     }
 
     public function messages(): array
@@ -102,7 +134,7 @@ class ChartRequest extends FormRequest
         return [
             'source_url.required' => 'URL Sumber Data wajib diisi untuk sumber Eksternal.',
             'source_url.starts_with' => 'URL Sumber Data harus diawali https:// atau http://.',
-            'data.*.value.max' => 'Nilai persen (%) tidak boleh melebihi 100.',
+            'data.*.value.max' => 'Nilai persen (%) pada mode komposisi/pangsa tidak boleh melebihi 100.',
         ];
     }
 }

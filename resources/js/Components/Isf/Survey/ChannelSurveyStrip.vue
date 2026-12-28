@@ -12,6 +12,10 @@ defineProps({
     type: String,
     default: 'Kebijakan Publik',
   },
+  headingTitle: {
+    type: String,
+    default: '',
+  },
   sectionPad: {
     type: String,
     default: 'px-3 lg:px-4 xl:px-[30px]',
@@ -27,7 +31,7 @@ defineProps({
   >
     <div class="border-b border-neutral-200 flex items-center justify-between gap-2">
       <SectionHeading
-        :title="`Survei Kanal ${channelTitle}`"
+        :title="headingTitle || `Survei Kanal ${channelTitle}`"
         size="lg"
         :class="sectionPad"
       >
@@ -47,7 +51,7 @@ defineProps({
       <RouterLink
         v-for="item in surveys"
         :key="item.id"
-        :to="item.to || `/survei/${item.slug}/isi`"
+        :to="item.member_status === 'selesai' ? `/survei/${item.slug}/selesai` : `/survei/${item.slug}`"
         class="group flex items-center justify-between gap-3 border border-neutral-200 bg-neutral-50/70 p-3.5 hover:border-isf-red hover:bg-white transition-colors"
       >
         <div class="min-w-0 space-y-1">

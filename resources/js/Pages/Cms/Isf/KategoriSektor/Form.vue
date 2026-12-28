@@ -145,7 +145,7 @@ onMounted(() => {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Nama Sektor -->
             <div class="space-y-1.5">
-              <Label for="nama" class="text-xs font-medium text-foreground">Nama Sektor Kebijakan *</Label>
+              <Label for="nama" class="text-xs font-medium text-foreground">Nama Sektor Kebijakan <span class="text-red-500">*</span></Label>
               <Input
                 id="nama"
                 v-model="form.nama"
@@ -159,7 +159,7 @@ onMounted(() => {
 
             <!-- Slug -->
             <div class="space-y-1.5">
-              <Label for="slug" class="text-xs font-medium text-foreground">Slug URL / Identifier *</Label>
+              <Label for="slug" class="text-xs font-medium text-foreground">Slug URL / Identifier <span class="text-red-500">*</span></Label>
               <Input
                 id="slug"
                 v-model="form.slug"
@@ -203,7 +203,7 @@ onMounted(() => {
 
             <!-- Status Publikasi -->
             <div class="space-y-1.5">
-              <Label for="status" class="text-xs font-medium text-foreground">Status Publikasi *</Label>
+              <Label for="status" class="text-xs font-medium text-foreground">Status Publikasi <span class="text-red-500">*</span></Label>
               <StatusSelectWithBadge
                 id="status"
                 v-model="form.status"

@@ -48,10 +48,10 @@ class User extends Authenticatable implements MustVerifyEmail
     public const CRUD_ACTIONS = ['create', 'edit', 'delete'];
 
     /**
-     * Role yang bisa dipilih di Kelola Pengguna (Issue #42: user → member, tambah admin).
+     * Role yang bisa dipilih di Kelola Pengguna (Issue #42: user → member, tambah admin; lalu tambah role user non-CMS).
      * Semua role selain super-admin aksesnya mengikuti ACL fitur.
      */
-    public const ASSIGNABLE_ROLES = ['super-admin', 'admin', 'member'];
+    public const ASSIGNABLE_ROLES = ['super-admin', 'admin', 'member', 'user'];
 
     /**
      * The attributes that are mass assignable.
@@ -101,12 +101,16 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Features granted when no custom ACL is stored for a specific role.
-     * Member defaults to ['artikel']; staff roles default to all ISF_FEATURES; null/unknown role is fail-closed ([]).
+     * User defaults to [] (public reader/portal only); member defaults to ['artikel']; staff roles default to all ISF_FEATURES.
      *
      * @return list<string>
      */
     public static function defaultFeatures(?string $roleName = null): array
     {
+        if ($roleName === 'user') {
+            return [];
+        }
+
         if ($roleName === 'member') {
             return ['artikel'];
         }
@@ -124,6 +128,23 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isStaff(): bool
     {
         return $this->hasAnyRole(['super-admin', 'admin', 'editor']);
+    }
+
+    /**
+     * Cek apakah akun hanya berperan sebagai 'user' publik (registrasi umum, tanpa role member/staff).
+     */
+    public function isOnlyUser(): bool
+    {
+        return $this->hasRole('user')
+            && ! $this->hasAnyRole(['member', 'admin', 'editor', 'super-admin']);
+    }
+
+    /**
+     * Akun dengan role 'user' murni tidak diizinkan mengisi survei (khusus member/staff).
+     */
+    public function canFillSurvey(): bool
+    {
+        return ! $this->isOnlyUser();
     }
 
     /**
@@ -228,6 +249,10 @@ class User extends Authenticatable implements MustVerifyEmail
 
         if ($hasConfiguredRole) {
             return array_values(array_unique($merged));
+        }
+
+        if (in_array('user', $roleNames, true) && count($roleNames) === 1) {
+            return self::defaultFeatures('user');
         }
 
         if (in_array('member', $roleNames, true) && count($roleNames) === 1) {

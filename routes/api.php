@@ -129,6 +129,7 @@ Route::middleware(['web'])->prefix('isf')->group(function () {
     Route::get('/kategori/{kategori}', [PublicContentController::class, 'kategori'])->name('api.isf.kategori');
     Route::get('/footer', [PublicContentController::class, 'footer'])->name('api.isf.footer');
     Route::get('/landing-visibility', [PublicContentController::class, 'landingVisibility'])->name('api.isf.landing-visibility');
+    Route::get('/ihsg', [PublicContentController::class, 'ihsg'])->name('api.isf.ihsg');
     Route::get('/navigation', [PublicContentController::class, 'navigation'])->name('api.isf.navigation');
     Route::get('/infografik', [PublicContentController::class, 'infografik'])->name('api.isf.infografik');
     Route::get('/infografik/{slug}', [PublicContentController::class, 'infografikDetail'])->name('api.isf.infografik.show');
@@ -235,6 +236,8 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:kebijakan_sosok')->name('kebijakan-sosok.usage');
     Route::apiResource('kebijakan-sosok', SosokPolicyController::class)
         ->parameters(['kebijakan-sosok' => 'kebijakanSosok'])->middleware('feature:kebijakan_sosok');
+    Route::get('data-grafik/tokoh-options', [ArticleController::class, 'tokohOptions'])
+        ->middleware('feature:data_grafik')->name('data-grafik.tokoh-options');
     Route::post('data-grafik/{chart}/toggle-beranda', [ChartController::class, 'toggleBeranda'])
         ->middleware('feature:data_grafik')->name('data-grafik.toggle-beranda');
     Route::post('data-grafik/{chart}/toggle-status', [ChartController::class, 'toggleStatus'])
@@ -357,19 +360,21 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
 
     // Media image upload for CMS modules
     Route::post('/media/upload', [MediaUploadController::class, 'upload'])
-        ->middleware('throttle:30,1')
+        ->middleware(['role:super-admin|admin|editor|member', 'throttle:30,1'])
         ->name('media.upload');
 
-    // Aktifitas Pengguna (Role-scoped: member=own, admin=own+members, super-admin=all)
-    Route::get('/aktifitas', [ActivityController::class, 'index'])->name('cms.aktifitas.index');
-    Route::get('/aktifitas/users', [ActivityController::class, 'users'])->name('cms.aktifitas.users');
+    // Aktifitas Pengguna (Role-scoped: member=own, admin=own+members, super-admin=all; ditolak untuk role user)
+    Route::middleware('role:super-admin|admin|editor|member')->group(function () {
+        Route::get('/aktifitas', [ActivityController::class, 'index'])->name('cms.aktifitas.index');
+        Route::get('/aktifitas/users', [ActivityController::class, 'users'])->name('cms.aktifitas.users');
 
-    // Laporan / Pengaduan Member ISF
-    Route::prefix('laporan-member')->group(function () {
-        Route::get('/', [MemberReportController::class, 'index'])->name('cms.laporan-member.index');
-        Route::post('/', [MemberReportController::class, 'store'])->name('cms.laporan-member.store');
-        Route::get('/{id}', [MemberReportController::class, 'show'])->whereNumber('id')->name('cms.laporan-member.show');
-        Route::put('/{id}', [MemberReportController::class, 'update'])->whereNumber('id')->name('cms.laporan-member.update');
+        // Laporan / Pengaduan Member ISF
+        Route::prefix('laporan-member')->group(function () {
+            Route::get('/', [MemberReportController::class, 'index'])->name('cms.laporan-member.index');
+            Route::post('/', [MemberReportController::class, 'store'])->name('cms.laporan-member.store');
+            Route::get('/{id}', [MemberReportController::class, 'show'])->whereNumber('id')->name('cms.laporan-member.show');
+            Route::put('/{id}', [MemberReportController::class, 'update'])->whereNumber('id')->name('cms.laporan-member.update');
+        });
     });
 
     // Category & Tag options for dropdown pickers across CMS modules

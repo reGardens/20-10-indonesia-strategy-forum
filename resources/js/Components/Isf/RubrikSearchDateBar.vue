@@ -22,7 +22,7 @@ const emit = defineEmits(['update:searchQuery', 'update:selectedDate', 'reset'])
 
 <template>
   <div class="bg-white py-2 sm:py-3.5 border-b border-neutral-200/70 sm:border-b-0">
-    <div class="isf-mobile-gutter w-full px-4 sm:px-6 md:px-8 xl:px-12">
+    <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
       <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
         <!-- Search Input -->
         <div class="relative flex-1 min-w-[140px] sm:flex-none sm:w-64 md:w-72">

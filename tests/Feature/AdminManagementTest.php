@@ -185,29 +185,53 @@ class AdminManagementTest extends TestCase
     }
 
     /**
-     * Test super-admin user records cannot be edited or deleted.
+     * Test super-admin user records: non-super-admin blocked, super-admin can only update password, and cannot delete.
      */
     public function test_super_admin_is_protected_from_edit_and_delete(): void
     {
-        // Try to edit the super admin user
+        $otherAdminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $otherAdmin = User::create([
+            'name' => 'Admin Biasa',
+            'email' => 'admin_biasa_' . uniqid() . '@example.com',
+            'password' => bcrypt('password123'),
+            'allowed_features' => ['users'],
+        ]);
+        $otherAdmin->assignRole($otherAdminRole);
+
+        // Admin biasa ditolak (403 dari middleware role:super-admin) saat mencoba edit/update super-admin
+        $this->actingAs($otherAdmin)
+            ->get("/cms/users/{$this->superAdmin->id}/edit")
+            ->assertStatus(403);
+        $this->actingAs($otherAdmin)
+            ->put("/cms/users/{$this->superAdmin->id}", [
+                'password' => 'HackedPass123',
+                'password_confirmation' => 'HackedPass123',
+            ])
+            ->assertStatus(403);
+        $this->assertTrue(password_verify('abcd1234', $this->superAdmin->fresh()->password));
+
+        // Super-admin dapat membuka halaman edit super-admin (mode password-only)
         $response = $this->actingAs($this->superAdmin)
             ->get("/cms/users/{$this->superAdmin->id}/edit");
-        $response->assertRedirect(route('cms.users.index'));
+        $response->assertOk();
 
-        // Try to update the super admin user
+        // Update sebagai super-admin: email/name/role tetap terlindungi, password baru tersimpan
         $response = $this->actingAs($this->superAdmin)
             ->put("/cms/users/{$this->superAdmin->id}", [
                 'name' => 'Hacked Name',
                 'email' => 'hacked@example.com',
-                'role' => 'member'
+                'role' => 'member',
+                'password' => 'NewSuperPass123',
+                'password_confirmation' => 'NewSuperPass123',
             ]);
         $response->assertRedirect(route('cms.users.index'));
-        $this->assertDatabaseHas('users', [
-            'id' => $this->superAdmin->id,
-            'email' => $this->superAdmin->email
-        ]);
+        $freshSuper = $this->superAdmin->fresh();
+        $this->assertSame($this->superAdmin->email, $freshSuper->email);
+        $this->assertSame('Test Super Admin', $freshSuper->name);
+        $this->assertTrue($freshSuper->hasRole('super-admin'));
+        $this->assertTrue(password_verify('NewSuperPass123', $freshSuper->password));
 
-        // Try to delete the super admin user
+        // Try to delete the super admin user -> tetap dilarang
         $response = $this->actingAs($this->superAdmin)
             ->delete("/cms/users/{$this->superAdmin->id}");
         $response->assertRedirect(route('cms.users.index'));

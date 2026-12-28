@@ -38,4 +38,10 @@ return [
         'endpoint' => env('TWILIO_EMAIL_ENDPOINT', 'https://comms.twilio.com/v1/Emails'),
     ],
 
+    // Sectors Financial API (https://sectors.app/api-for-idx) — data IHSG real-time/harian
+    'sectors' => [
+        'api_key' => env('SECTORS_API_KEY'),
+        'endpoint' => env('SECTORS_API_ENDPOINT', 'https://api.sectors.app/v1'),
+    ],
+
 ];

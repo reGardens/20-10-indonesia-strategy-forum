@@ -302,12 +302,12 @@ function handleRelatedClick(relatedTerm) {
         v-for="(term, idx) in displayedTerms"
         :key="term.id || term.slug || idx"
         :id="`istilah-${term.slug}`"
- class="border p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 group shadow-xs hover:shadow-md"
+        class="isf-card-hover border p-4 sm:p-5 flex flex-col justify-between group shadow-xs"
         :class="[
           getTheme(idx).border,
           isDark
-            ? 'bg-neutral-900/80 border-neutral-800 hover:border-neutral-700 hover:bg-neutral-900'
-            : 'bg-white border-neutral-200/90 hover:border-neutral-300'
+            ? 'bg-neutral-900/80 border-neutral-800 hover:bg-neutral-900'
+            : 'bg-white border-neutral-200/90'
         ]"
       >
         <div>

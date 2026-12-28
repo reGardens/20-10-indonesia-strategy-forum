@@ -216,7 +216,7 @@ async function copyLink() {
 </script>
 
 <template>
-  <div class="isf-mobile-gutter mx-auto max-w-[1240px] px-4 py-6 sm:py-8 lg:py-10">
+  <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-6 sm:px-6 sm:py-8 lg:py-10 md:px-8 xl:px-12">
     <!-- State 1: Loading Skeleton -->
     <ArtikelSkeleton v-if="status === 'loading'" variant="tokoh" />
 

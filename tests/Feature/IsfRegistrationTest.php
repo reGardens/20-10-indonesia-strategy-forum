@@ -17,8 +17,8 @@ class IsfRegistrationTest extends TestCase
     {
         parent::setUp();
 
-        // Ensure 'member' role exists (Issue #42: dulu 'user')
-        Role::firstOrCreate(['name' => 'member', 'guard_name' => 'web']);
+        // Ensure 'user' role exists for public registrations
+        Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
 
         // Bypass rate limiting during test executions
         $this->withoutMiddleware(ThrottleRequests::class);
@@ -147,8 +147,10 @@ class IsfRegistrationTest extends TestCase
         $this->assertNull($user->whatsapp_verified_at);
         $this->assertTrue((bool) $user->age_verified);
 
-        // Verify Spatie role 'member' is automatically assigned
-        $this->assertTrue($user->hasRole('member'));
+        // Verify Spatie role 'user' is automatically assigned (not 'member') with zero CMS features
+        $this->assertTrue($user->hasRole('user'));
+        $this->assertFalse($user->hasRole('member'));
+        $this->assertSame([], $user->features());
     }
 
     /**

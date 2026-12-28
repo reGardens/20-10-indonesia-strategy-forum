@@ -26,10 +26,21 @@ const { t } = useI18n();
 
 const props = defineProps({
     users: { type: Object, required: true },
+    canEditSuperAdmin: { type: Boolean, default: false },
 });
 
 const inertiaPage = usePage();
 const authUserId = computed(() => inertiaPage.props.auth?.user?.id);
+const isActorSuperAdmin = computed(() =>
+    Boolean(props.canEditSuperAdmin) ||
+    Boolean(inertiaPage.props.auth?.user?.roles?.some((r) => (typeof r === "string" ? r === "super-admin" : r?.name === "super-admin")))
+);
+function isSuperAdminRow(user) {
+    return (
+        user?.email === "superadmin@gmail.com" ||
+        Boolean(user?.roles?.some((r) => r?.name === "super-admin"))
+    );
+}
 const brokenAvatarIds = ref({});
 
 function userInitials(name) {
@@ -283,10 +294,7 @@ function formatDate(dateString) {
                         <TableCell class="text-xs text-muted-foreground">{{ formatDate(user.created_at) }}</TableCell>
                         <TableCell class="text-right">
                             <div
-                                v-if="
-                                    user.email !== 'superadmin@gmail.com' &&
-                                    !user.roles?.some((r) => r.name === 'super-admin')
-                                "
+                                v-if="!isSuperAdminRow(user)"
                                 class="flex items-center justify-end gap-1.5"
                             >
                                 <Link :href="`/cms/users/${user.id}/edit`">
@@ -298,6 +306,14 @@ function formatDate(dateString) {
                                     tone="danger"
                                     @click="handleDelete(user)"
                                 />
+                            </div>
+                            <div
+                                v-else-if="isActorSuperAdmin"
+                                class="flex items-center justify-end gap-1.5"
+                            >
+                                <Link :href="`/cms/users/${user.id}/edit`">
+                                    <CmsActionButton icon="Edit" label="Ubah Password" />
+                                </Link>
                             </div>
                             <span
                                 v-else

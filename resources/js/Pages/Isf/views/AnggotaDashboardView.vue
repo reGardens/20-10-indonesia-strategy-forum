@@ -48,6 +48,7 @@ import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
 import { getAnggota } from "@/api/services/isfPublicService";
 import { useIsfSession } from "@/Composables/useIsfSession";
+import { useMemberInteractions } from "@/Composables/useMemberInteractions";
 import { useUrlTab } from "@/Composables/useUrlTab";
 
 const route = useRoute();
@@ -127,8 +128,28 @@ const initials = computed(() =>
 
 const userRoles = ref([]);
 const userCrudPermissions = ref({});
+const {
+    roles: interactionRoles,
+    isOnlyUser: interactionOnlyUser,
+    ensureLoaded: ensureInteractionsLoaded,
+} = useMemberInteractions();
+
+const effectiveRoles = computed(() =>
+    userRoles.value?.length ? userRoles.value : interactionRoles.value || [],
+);
+const isOnlyUser = computed(() => {
+    const roles = effectiveRoles.value || [];
+    if (roles.length === 0) return interactionOnlyUser.value;
+    return (
+        roles.includes("user") &&
+        !roles.includes("member") &&
+        !roles.includes("admin") &&
+        !roles.includes("editor") &&
+        !roles.includes("super-admin")
+    );
+});
 const isOnlyMember = computed(() => {
-    const roles = userRoles.value || [];
+    const roles = effectiveRoles.value || [];
     return (
         roles.includes("member") &&
         !roles.includes("super-admin") &&
@@ -136,15 +157,15 @@ const isOnlyMember = computed(() => {
     );
 });
 const isAdminOrSuperAdmin = computed(() => {
-    const roles = userRoles.value || [];
+    const roles = effectiveRoles.value || [];
     return roles.includes("admin") || roles.includes("super-admin");
 });
 
 const portalTabs = computed(() => {
-    const tabs = [
-        { id: "aktifitas", label: "Aktifitas", icon: IconHistory },
-        { id: "alerts", label: "Alerts", icon: IconAlertTriangle },
-    ];
+    const tabs = [{ id: "aktifitas", label: "Aktifitas", icon: IconHistory }];
+    if (!isOnlyUser.value) {
+        tabs.push({ id: "alerts", label: "Alerts", icon: IconAlertTriangle });
+    }
     if (isAdminOrSuperAdmin.value) {
         tabs.push({ id: "artikel", label: "Buat Artikel", icon: IconArticle });
     }
@@ -166,7 +187,7 @@ const activeTab = computed(() => {
     if (requested && portalTabs.value.some((t) => t.id === requested)) {
         return requested;
     }
-    if (VALID.includes(route.query.prioritas)) {
+    if (!isOnlyUser.value && VALID.includes(route.query.prioritas)) {
         return "alerts";
     }
     return "aktifitas";
@@ -383,6 +404,7 @@ async function load() {
             const [profileRes, actRes] = await Promise.allSettled([
                 http.get("/isf/profile"),
                 getMemberActivities(),
+                ensureInteractionsLoaded(),
             ]);
             if (profileRes.status === "fulfilled") {
                 userRoles.value = profileRes.value.data?.data?.roles || [];
@@ -686,9 +708,11 @@ function dismissVerificationBanner() {
                                 <span>Aktifitas</span>
                             </h2>
                             <p class="text-sm text-neutral-600 mt-1">
-                                Seluruh riwayat aktifitas akun Anda:
-                                artikel/naskah yang ditulis, rating tokoh/sosok,
-                                survei, dan laporan.
+                                {{
+                                    isOnlyUser
+                                        ? "Riwayat aktifitas akun Anda: rating/ulasan tokoh serta konten yang Anda simpan atau sukai."
+                                        : "Seluruh riwayat aktifitas akun Anda: artikel/naskah yang ditulis, rating tokoh/sosok, survei, dan laporan."
+                                }}
                             </p>
                         </div>
                         <a
@@ -741,6 +765,7 @@ function dismissVerificationBanner() {
                                 Semua ({{ totalActivitiesCount }})
                             </button>
                             <button
+                                v-if="!isOnlyUser"
                                 type="button"
                                 @click="historyFilter = 'letters'"
                                 :class="[
@@ -767,6 +792,7 @@ function dismissVerificationBanner() {
                                 Rating Sosok ({{ activities.reviews.length }})
                             </button>
                             <button
+                                v-if="!isOnlyUser"
                                 type="button"
                                 @click="historyFilter = 'surveys'"
                                 :class="[
@@ -779,6 +805,7 @@ function dismissVerificationBanner() {
                                 Survei ({{ activities.surveys.length }})
                             </button>
                             <button
+                                v-if="!isOnlyUser"
                                 type="button"
                                 @click="historyFilter = 'reports'"
                                 :class="[
@@ -791,7 +818,7 @@ function dismissVerificationBanner() {
                                 Report ({{ activities.reports.length }})
                             </button>
                             <button
-                                v-if="interactionsCount > 0"
+                                v-if="interactionsCount > 0 || isOnlyUser"
                                 type="button"
                                 @click="historyFilter = 'interactions'"
                                 :class="[

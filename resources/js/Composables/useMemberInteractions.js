@@ -12,6 +12,8 @@ const emptyBuckets = () => ({
 const state = reactive({
     loaded: false,
     isMember: false,
+    canSaveLike: false,
+    canFillSurvey: true,
     roles: [],
     savedIds: emptyBuckets(),
     likedIds: emptyBuckets(),
@@ -24,6 +26,9 @@ let pendingPromise = null;
 function applyPayload(data) {
     state.loaded = true;
     state.isMember = Boolean(data?.is_member);
+    state.canSaveLike = Boolean(data?.can_save_like ?? data?.is_member);
+    state.canFillSurvey =
+        data?.can_fill_survey !== undefined ? Boolean(data.can_fill_survey) : true;
     state.roles = Array.isArray(data?.roles) ? data.roles : [];
 
     for (const type of ["artikel", "sosok", "survei"]) {
@@ -172,6 +177,17 @@ export function useMemberInteractions() {
 
     return {
         isMember: computed(() => isLoggedIn.value && state.isMember),
+        canSaveLike: computed(() => isLoggedIn.value && state.canSaveLike),
+        canFillSurvey: computed(() => !isLoggedIn.value || state.canFillSurvey),
+        isOnlyUser: computed(
+            () =>
+                isLoggedIn.value &&
+                state.roles.includes("user") &&
+                !state.roles.includes("member") &&
+                !state.roles.includes("admin") &&
+                !state.roles.includes("super-admin") &&
+                !state.roles.includes("editor"),
+        ),
         roles: computed(() => state.roles),
         isAdminOrSuperAdmin: computed(
             () =>

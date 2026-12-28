@@ -274,7 +274,7 @@ onMounted(() => {
         <CardContent class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="space-y-1.5">
-              <Label for="contact_phone" class="text-xs font-medium">Nomor WhatsApp *</Label>
+              <Label for="contact_phone" class="text-xs font-medium">Nomor WhatsApp <span class="text-red-500">*</span></Label>
               <Input
                 id="contact_phone"
                 :model-value="form.contact_phone"

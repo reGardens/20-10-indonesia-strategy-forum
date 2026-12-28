@@ -125,6 +125,10 @@ export const cmsResources = {
     },
     dataGrafik: {
         ...createCmsResource("data-grafik"),
+        tokohOptions: (params = {}) =>
+            http
+                .get("/cms/data-grafik/tokoh-options", { params })
+                .then((r) => r.data),
         reorder: (items) =>
             http
                 .post("/cms/data-grafik/reorder", { items })

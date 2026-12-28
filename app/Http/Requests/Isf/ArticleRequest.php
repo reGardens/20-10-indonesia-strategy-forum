@@ -79,6 +79,8 @@ class ArticleRequest extends FormRequest
             'image_alt' => [...$this->textRules(false), 'required_with:image_url'],
             'image_url' => $this->urlRules(),
             'link_url' => $this->linkRules(),
+            'baca_juga_article_ids' => ['nullable', 'array', 'max:1'],
+            'baca_juga_article_ids.*' => ['integer', 'exists:isf_articles,id'],
             'fact_blocks' => ['nullable', 'array', 'max:10'],
             ...$this->factBlockRules('fact_blocks'),
             'is_hero' => ['boolean'],

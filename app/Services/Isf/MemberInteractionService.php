@@ -19,6 +19,16 @@ class MemberInteractionService
     }
 
     /**
+     * Baik role 'member' maupun role 'user' (non-staff) dapat memakai fitur Save & Like konten.
+     */
+    public function canInteract(?User $user): bool
+    {
+        return $user !== null
+            && $user->hasAnyRole(['member', 'user'])
+            && ! $user->hasAnyRole(['admin', 'super-admin', 'editor']);
+    }
+
+    /**
      * Resolve ID item (Artikel / Sosok / Survei) dari item_id atau item_slug/path.
      */
     public function resolveItemId(string $itemType, ?int $itemId, ?string $itemSlug = null): ?int

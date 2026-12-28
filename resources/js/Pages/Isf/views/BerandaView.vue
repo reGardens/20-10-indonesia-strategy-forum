@@ -682,7 +682,7 @@ function showInfografikCategory(item) {
                                     <article
                                         v-for="(item, idx) in topNewsSecondary"
                                         :key="item.slug || item.id || idx"
-                                        class="group min-w-0 flex flex-col"
+                                        class="isf-card-hover group min-w-0 flex flex-col p-2 -m-2"
                                     >
                                         <IsfLink
                                             :to="item.to || '#'"
@@ -777,8 +777,8 @@ function showInfografikCategory(item) {
                                         :key="item.id || item.title"
                                         :class="
                                             activeMediaTab === 'latest'
-                                                ? 'py-2 first:pt-1.5 last:pb-1.5 lg:py-3'
-                                                : 'py-2 first:pt-1.5 last:pb-1.5 lg:py-3.5'
+                                                ? 'isf-card-hover py-2 px-2 -mx-2 first:pt-1.5 last:pb-1.5 lg:py-3'
+                                                : 'isf-card-hover py-2 px-2 -mx-2 first:pt-1.5 last:pb-1.5 lg:py-3.5'
                                         "
                                     >
                                         <!-- LATEST & mobile POPULAR: baris list kompak dengan thumbnail kotak -->
@@ -988,7 +988,7 @@ function showInfografikCategory(item) {
                             :to="item.to || '#'"
                             :class="[
                                 linkClass,
-                                'group flex items-start gap-3 px-3 py-2.5 sm:px-6',
+                                'isf-card-hover group flex items-start gap-3 px-3 py-2.5 sm:px-6',
                             ]"
                         >
                             <div
@@ -1040,7 +1040,7 @@ function showInfografikCategory(item) {
                             :to="item.to || '#'"
                             :class="[
                                 linkClass,
-                                'group relative block min-w-0 overflow-hidden bg-isf-navy pr-0',
+                                'isf-card-hover group relative block min-w-0 overflow-hidden bg-isf-navy pr-0',
                             ]"
                             ><ImagePlaceholder
                                 :label="item.alt"
@@ -1089,7 +1089,7 @@ function showInfografikCategory(item) {
                             v-for="item in infografik.slice(2, 6)"
                             :key="item.title"
                             :to="item.to || '#'"
-                            :class="[linkClass, 'group block min-w-0']"
+                            :class="[linkClass, 'isf-card-hover group block min-w-0']"
                             ><ImagePlaceholder
                                 :label="item.alt"
                                 :src="item.thumbnailUrl || item.imageUrl || ''"
@@ -1170,7 +1170,7 @@ function showInfografikCategory(item) {
                             <article
                                 v-for="item in pekanIni.items"
                                 :key="item.to"
-                                class="border-b border-neutral-300 px-3 py-3.5 last:border-b-0 md:border-b-0 md:px-4 md:py-4 md:[&:first-child]:border-r xl:px-[30px]"
+                                class="isf-card-hover border-b border-neutral-300 px-3 py-3.5 last:border-b-0 md:border-b-0 md:px-4 md:py-4 md:[&:first-child]:border-r xl:px-[30px]"
                             >
                                 <p
                                     v-if="

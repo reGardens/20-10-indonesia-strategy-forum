@@ -369,8 +369,8 @@ describe("Survei Opini Publik Components & Views", () => {
         await new Promise((r) => setTimeout(r, 50));
         await nextTick();
 
-        expect(root.textContent).toContain("Jajak Pendapat Anggota ISF (Non-Representatif)");
-        expect(root.textContent).toContain("Pulau Jawa");
+        expect(root.textContent).not.toContain("Jajak Pendapat Anggota ISF (Non-Representatif)");
+        expect(root.textContent).toContain("5 Menit");
         expect(root.textContent).not.toContain("Unduh Dokumen Laporan (PDF)");
         expect(root.textContent).not.toContain("Hasil Sementara Disembunyikan Hingga Survei Ditutup");
         expect(root.textContent).not.toContain("1. Data Diri");

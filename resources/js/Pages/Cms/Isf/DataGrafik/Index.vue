@@ -43,9 +43,10 @@ const search = ref('')
 const statusFilter = ref('')
 const sliderFilter = ref('')
 const sourceTypeFilter = ref('')
+const aspekFilter = ref('')
 let searchTimeout = null
 
-const isFiltered = computed(() => Boolean(search.value || statusFilter.value || sliderFilter.value || sourceTypeFilter.value))
+const isFiltered = computed(() => Boolean(search.value || statusFilter.value || sliderFilter.value || sourceTypeFilter.value || aspekFilter.value))
 
 const paginatedItems = computed(() => {
   const start = (currentPage.value - 1) * perPage.value
@@ -62,6 +63,7 @@ async function loadData() {
       status: statusFilter.value || undefined,
       slider: sliderFilter.value || undefined,
       source_type: sourceTypeFilter.value || undefined,
+      aspek: aspekFilter.value || undefined,
     })
     items.value = res.data || []
     sliderCount.value = Number(res.slider_count ?? 0)
@@ -261,6 +263,19 @@ onMounted(loadData)
 
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-start py-0.5">
           <FilterSelect
+            id="filter-aspek-grafik"
+            v-model="aspekFilter"
+            placeholder="Semua Aspek"
+            :options="[
+              { value: 'Komunikasi Pemerintah', label: 'Komunikasi Pemerintah' },
+              { value: 'Kinerja', label: 'Kinerja' },
+              { value: 'Program Strategis', label: 'Program Strategis' },
+              { value: 'Pelayanan Publik', label: 'Pelayanan Publik' },
+              { value: 'Capaian', label: 'Capaian' }
+            ]"
+            @change="onFilterChange"
+          />
+          <FilterSelect
             id="filter-source-grafik"
             v-model="sourceTypeFilter"
             placeholder="Semua Sumber"
@@ -334,6 +349,27 @@ onMounted(loadData)
                   ]"
                 >
                   {{ item.source_type === 'eksternal' ? 'Data Eksternal' : 'Sintesis ISF' }}
+                </Badge>
+                <Badge
+                  v-if="item.aspek_evaluasi"
+                  variant="outline"
+                  class="text-[9.5px] px-1.5 py-0 font-semibold bg-neutral-500/10 text-foreground border-border"
+                >
+                  {{ item.aspek_evaluasi }}
+                </Badge>
+                <Badge
+                  v-if="item.overall_verdict"
+                  variant="outline"
+                  class="text-[9.5px] px-1.5 py-0 font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
+                >
+                  {{ item.overall_verdict }}
+                </Badge>
+                <Badge
+                  v-if="item.sosoks && item.sosoks.length > 0"
+                  variant="outline"
+                  class="text-[9.5px] px-1.5 py-0 font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20"
+                >
+                  {{ item.sosoks.length }} Sosok
                 </Badge>
                 <Badge
                   v-if="item.is_sample"

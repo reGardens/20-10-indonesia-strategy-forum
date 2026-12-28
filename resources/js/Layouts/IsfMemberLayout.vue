@@ -8,7 +8,7 @@ import { useMemberInteractions } from "@/Composables/useMemberInteractions";
 import { useIsfSession } from "@/Composables/useIsfSession";
 
 const route = useRoute();
-const { isMember, isAdminOrSuperAdmin, ensureLoaded } = useMemberInteractions();
+const { isMember, isOnlyUser, isAdminOrSuperAdmin, ensureLoaded } = useMemberInteractions();
 const { isLoggedIn } = useIsfSession();
 const prioritasQuery = computed(() => route.query.prioritas);
 const tabQuery = computed(() => String(route.query.tab || "").trim());
@@ -21,23 +21,29 @@ const MENU = computed(() => {
             to: { path: "/anggota" },
             isActive: () =>
                 !tabQuery.value &&
-                prioritasQuery.value !== "semua" &&
-                prioritasQuery.value !== "merah",
-        },
-        {
-            key: "prioritas-tinggi",
-            label: "Prioritas Tinggi",
-            to: { path: "/anggota", query: { prioritas: "merah" } },
-            isActive: () => !tabQuery.value && prioritasQuery.value === "merah",
-            highlight: true,
-        },
-        {
-            key: "alerts",
-            label: "Alerts",
-            to: { path: "/anggota", query: { prioritas: "semua" } },
-            isActive: () => !tabQuery.value && prioritasQuery.value === "semua",
+                (isOnlyUser.value ||
+                    (prioritasQuery.value !== "semua" &&
+                        prioritasQuery.value !== "merah")),
         },
     ];
+
+    if (!isOnlyUser.value) {
+        items.push(
+            {
+                key: "prioritas-tinggi",
+                label: "Prioritas Tinggi",
+                to: { path: "/anggota", query: { prioritas: "merah" } },
+                isActive: () => !tabQuery.value && prioritasQuery.value === "merah",
+                highlight: true,
+            },
+            {
+                key: "alerts",
+                label: "Alerts",
+                to: { path: "/anggota", query: { prioritas: "semua" } },
+                isActive: () => !tabQuery.value && prioritasQuery.value === "semua",
+            },
+        );
+    }
 
     if (isAdminOrSuperAdmin.value) {
         items.push({
@@ -57,7 +63,7 @@ const MENU = computed(() => {
         });
     }
 
-    if (isMember.value) {
+    if (isMember.value && !isOnlyUser.value) {
         items.push({
             key: "simpan-suka",
             label: "Daftar Save & Like",
@@ -102,7 +108,7 @@ onBeforeUnmount(() => {
         <IsfHeader />
 
         <div
-            class="isf-mobile-gutter flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:px-8 lg:flex-row xl:px-12"
+            class="isf-mobile-gutter mx-auto flex w-full max-w-[1920px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:px-8 lg:flex-row xl:px-12"
         >
             <nav
                 aria-label="Menu anggota"
