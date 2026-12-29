@@ -95,10 +95,25 @@ export function formatCmsDateTimeParts(date, fallbackTimeSource = null) {
     if (!val) return ''
     const raw = String(val).trim()
     if (!raw) return ''
-    // Timestamp with timezone / Z -> parse to local time (WIB)
+    // Timestamp with timezone / Z -> convert explicitly to WIB (Asia/Jakarta)
     if (/(?:T|\s)\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
       const d = new Date(raw)
       if (!Number.isNaN(d.getTime())) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Jakarta',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          }).formatToParts(d)
+          const hh = parts.find((p) => p.type === 'hour')?.value
+          const mm = parts.find((p) => p.type === 'minute')?.value
+          if (hh && mm) {
+            return `${hh === '24' ? '00' : hh}:${mm} WIB`
+          }
+        } catch {
+          // Fallback to local clock when Intl timeZone is unavailable
+        }
         return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} WIB`
       }
     }

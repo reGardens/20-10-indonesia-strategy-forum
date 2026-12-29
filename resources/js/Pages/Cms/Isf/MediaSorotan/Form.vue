@@ -89,6 +89,19 @@ const publishedTime = computed({
     if (created) {
       const dt = new Date(created)
       if (!Number.isNaN(dt.getTime())) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Jakarta',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          }).formatToParts(dt)
+          const hh = parts.find((p) => p.type === 'hour')?.value
+          const mm = parts.find((p) => p.type === 'minute')?.value
+          if (hh && mm) return `${hh === '24' ? '00' : hh}:${mm}`
+        } catch {
+          // Fallback below
+        }
         return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
       }
     }
