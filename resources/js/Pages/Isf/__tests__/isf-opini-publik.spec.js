@@ -119,7 +119,7 @@ function mountComponent(Component, props = {}) {
             { path: "/opini-publik", component: Component },
             { path: "/opini-publik/:subkategori", component: Component },
             { path: "/artikel/:slug", component: { template: "<div />" } },
-            { path: "/tokoh/:slug", component: { template: "<div />" } },
+            { path: "/sosok/:slug", component: { template: "<div />" } },
         ],
     });
 
@@ -174,7 +174,7 @@ describe("Rubrik Opini Publik ISF", () => {
         expect(elTokoh.textContent).toContain("Prof. Dr. Mahfud MD");
         expect(elTokoh.textContent).toContain("Tokoh Publik");
         expect(elTokoh.textContent).toContain("#Reformasi Hukum");
-        expect(elTokoh.querySelector('a[href="/tokoh/mahfud-md"]')).not.toBeNull();
+        expect(elTokoh.querySelector('a[href="/sosok/mahfud-md"]')).not.toBeNull();
 
         // Netizen card
         const quoteNetizen = mockOpiniData.kutipanPublik[1];

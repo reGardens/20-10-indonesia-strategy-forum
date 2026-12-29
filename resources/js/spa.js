@@ -3,7 +3,7 @@ import App from './App.vue'
 import router from './router'
 import i18n from './spa-i18n'
 import { VueQueryPlugin } from '@tanstack/vue-query'
-import { getBeranda, getAnggota, getInfografik, getTokoh } from './api/services/isfPublicService'
+import { getBeranda, getAnggota, getInfografik, getSosokDetail } from './api/services/isfPublicService'
 // Satu-satunya file style landing page (font, skeleton, Tailwind, tema ISF, header loading).
 import '../css/isf.css'
 
@@ -26,9 +26,11 @@ if (typeof window !== 'undefined') {
     getAnggota().catch(() => {})
   } else if (path === '/infografik') {
     getInfografik().catch(() => {})
-  } else if (path.startsWith('/tokoh/')) {
+  } else if (path.startsWith('/tokoh/') || path.startsWith('/sosok/')) {
     const slug = path.split('/')[2]
-    if (slug) getTokoh(slug).catch(() => {})
+    if (slug && !['eksekutif-birokrat', 'legislatif-politisi', 'ekonom-pelaku-usaha', 'akademisi-pengamat', 'masyarakat-sipil', 'hukum-keamanan'].includes(slug)) {
+      getSosokDetail(slug).catch(() => {})
+    }
   }
 }
 

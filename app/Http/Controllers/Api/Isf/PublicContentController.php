@@ -2182,7 +2182,7 @@ class PublicContentController extends Controller
                     'position' => $q->tokoh->position,
                     'photo_url' => $q->tokoh->photo_url,
                     'foto_url' => $q->tokoh->photo_url,
-                    'to' => '/tokoh/' . $q->tokoh->slug,
+                    'to' => '/sosok/' . $q->tokoh->slug,
                 ] : null,
             ])->values()->all();
 
@@ -2587,7 +2587,7 @@ class PublicContentController extends Controller
                     'name' => $q->tokoh->name,
                     'slug' => $q->tokoh->slug,
                     'position' => $q->tokoh->position,
-                    'to' => '/tokoh/' . $q->tokoh->slug,
+                    'to' => '/sosok/' . $q->tokoh->slug,
                 ] : null,
             ])->values()->all();
 
@@ -3338,7 +3338,7 @@ class PublicContentController extends Controller
                         'publishedAt' => null,
                         'author' => 'Redaksi ISF',
                         'imageUrl' => 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=800&auto=format&fit=crop',
-                        'to' => '/tokoh/budi-santoso',
+                        'to' => '/sosok/budi-santoso',
                         'readingMinutes' => null,
                     ],
                 ],
@@ -3357,7 +3357,7 @@ class PublicContentController extends Controller
                         'publishedAt' => null,
                         'author' => 'Redaksi ISF',
                         'imageUrl' => 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=80&w=800&auto=format&fit=crop',
-                        'to' => '/tokoh/budi-santoso',
+                        'to' => '/sosok/budi-santoso',
                         'readingMinutes' => null,
                     ],
                 ],
@@ -3376,7 +3376,7 @@ class PublicContentController extends Controller
                         'publishedAt' => null,
                         'author' => 'Redaksi ISF',
                         'imageUrl' => 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=800&auto=format&fit=crop',
-                        'to' => '/tokoh/budi-santoso',
+                        'to' => '/sosok/budi-santoso',
                         'readingMinutes' => null,
                     ],
                 ],

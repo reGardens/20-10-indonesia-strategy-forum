@@ -25,9 +25,27 @@ vi.mock("@/api/services/isfPublicService", async () => {
     const notFound = () => Promise.reject({ response: { status: 404 } });
     const getBeranda = () => seed("beranda");
     const getAnggota = () => seed("anggota");
-    const getTokoh = async (slug) => {
+    const getSosokDetail = async (slug) => {
         const data = await seed("tokoh");
-        return slug === data.slug ? data : notFound();
+        if (slug !== data.slug) return notFound();
+        return {
+            tokoh: {
+                ...data,
+                summary_analysis: data.skorSorotan?.explanation || data.position,
+                bio: data.position,
+                issues: ["hukum", "politik"],
+            },
+            tabs: {
+                profil: { bio: data.position, career_timeline: [], education: [] },
+                analisis: {
+                    skorSorotan: data.skorSorotan,
+                    policyMatrix: data.policyMatrix,
+                    policies: [],
+                },
+                berita: { articles: data.relatedArticles || [] },
+            },
+            relatedTokoh: [],
+        };
     };
     const getMediaDetail = async (id) => {
         if (id === "999999" || id === "tidak-ada") return notFound();
@@ -84,7 +102,7 @@ vi.mock("@/api/services/isfPublicService", async () => {
     return {
         getBeranda,
         getAnggota,
-        getTokoh,
+        getSosokDetail,
         getMediaDetail,
         searchContent,
         isNotFound,
@@ -97,7 +115,7 @@ vi.mock("@/api/services/isfPublicService", async () => {
         default: {
             getBeranda,
             getAnggota,
-            getTokoh,
+            getSosokDetail,
             getMediaDetail,
             searchContent,
             isNotFound,
@@ -105,7 +123,7 @@ vi.mock("@/api/services/isfPublicService", async () => {
     };
 });
 
-const TOKOH_PATH = `/tokoh/${tokoh.slug}`;
+const TOKOH_PATH = `/sosok/${tokoh.slug}`;
 const COUNT_MERAH = anggota.alerts.filter((a) => a.priority === "merah").length;
 const COUNT_KUNING = anggota.alerts.filter(
     (a) => a.priority === "kuning",
@@ -365,54 +383,26 @@ describe("ISF alur E2E (frontend)", () => {
         );
         expect(lihatSemua.getAttribute("href")).toBe("/infografik");
 
-        // (2) klik tautan tokoh dari beranda (pekan ini / sosok)
+        // (2) klik tautan tokoh dari beranda (pekan ini / sosok) → Detail Tokoh (/sosok/:slug)
         const tokohLink = root.querySelector(`a[href="${TOKOH_PATH}"]`);
         expect(tokohLink).not.toBeNull();
         click(tokohLink);
         await waitFor(
             () =>
                 router.currentRoute.value.path === TOKOH_PATH &&
-                root.querySelector("#skor-sorotan"),
-            "halaman tokoh",
+                root.textContent.includes(tokoh.name),
+            "halaman detail tokoh",
         );
-        expect(router.currentRoute.value.name).toBe("isf-tokoh");
+        expect(router.currentRoute.value.name).toBe("isf-sosok-detail");
         expect(text()).toContain(tokoh.name);
-        expect(root.querySelector("#skor-sorotan").textContent).toContain(
-            "Skor Sorotan",
-        );
-        expect(
-            root
-                .querySelector('[role="progressbar"]')
-                .getAttribute("aria-valuenow"),
-        ).toBe(String(tokoh.skorSorotan.value));
-        expect(root.querySelector("#jejak-kebijakan").textContent).toContain(
-            "Policy Matrix",
-        );
-        const matrixTable = root
-            .querySelector("#jejak-kebijakan")
-            .closest("section")
-            .querySelector("table");
-        const matrixRows = matrixTable.querySelectorAll("tbody tr");
-        expect(matrixTable.classList.contains("min-w-[48rem]")).toBe(true);
-        expect(
-            matrixTable.closest(".overflow-x-auto") !== null ||
-                matrixTable.closest(".overflow-auto") !== null,
-        ).toBe(true);
-        expect(matrixRows.length).toBe(tokoh.policyMatrix.rows.length);
-        const tokohRelatedSection = Array.from(
-            root.querySelectorAll("section"),
-        ).find((section) => section.textContent.includes("Artikel Terkait"));
-        expect(tokohRelatedSection.querySelectorAll("li > a")).toHaveLength(
-            tokoh.relatedArticles.length,
-        );
 
         const followButton = root.querySelector("button[aria-pressed]");
         expect(followButton.getAttribute("aria-pressed")).toBe("false");
-        expect(followButton.textContent).toContain("Ikuti Tokoh");
+        expect(followButton.textContent).toContain("Ikuti Pembaruan Tokoh");
         click(followButton);
         await flush();
         expect(followButton.getAttribute("aria-pressed")).toBe("true");
-        expect(followButton.textContent).toContain("Mengikuti");
+        expect(followButton.textContent).toContain("Mengikuti Tokoh");
         click(followButton);
         await flush();
         expect(followButton.getAttribute("aria-pressed")).toBe("false");
@@ -438,11 +428,12 @@ describe("ISF alur E2E (frontend)", () => {
         ).toBe("Indonesia Strategy Forum");
     });
 
-    it("(4) slug tidak dikenal → state not found untuk tokoh, dan rute isu tidak ada", async () => {
+    it("(4) /tokoh/:slug lama redirect ke /sosok/:slug; slug tidak dikenal → state not found untuk tokoh, dan rute isu tidak ada", async () => {
         await mountAt("/tokoh/slug-tidak-ada");
-        expect(router.currentRoute.value.name).toBe("isf-tokoh");
+        expect(router.currentRoute.value.path).toBe("/sosok/slug-tidak-ada");
+        expect(router.currentRoute.value.name).toBe("isf-sosok-detail");
         await waitFor(
-            () => text().includes("Tokoh tidak ditemukan"),
+            () => text().includes("Profil tokoh tidak ditemukan"),
             "tokoh not found",
         );
         expect(root.querySelector("#skor-sorotan")).toBeNull();

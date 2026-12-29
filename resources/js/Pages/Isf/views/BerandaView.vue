@@ -1089,35 +1089,40 @@ function showInfografikCategory(item) {
                             v-for="item in infografik.slice(2, 6)"
                             :key="item.title"
                             :to="item.to || '#'"
-                            :class="[linkClass, 'isf-card-hover group block min-w-0']"
+                            :class="[
+                                linkClass,
+                                'isf-card-hover group flex min-w-0 flex-col overflow-hidden bg-white',
+                            ]"
                             ><ImagePlaceholder
                                 :label="item.alt"
                                 :src="item.thumbnailUrl || item.imageUrl || ''"
                                 aspect="photo"
                                 bare
                             />
-                            <CategoryLabel
-                                v-if="showInfografikCategory(item)"
-                                :category="item.category"
-                                class="mt-2 block leading-none"
-                            />
-                            <h3
-                                :class="[
-                                    'isf-headline text-[17px] leading-[1.16] group-hover:text-isf-red xl:text-[19px]',
-                                    showInfografikCategory(item)
-                                        ? 'mt-1'
-                                        : 'mt-2',
-                                ]"
-                            >
-                                {{ item.title }}
-                            </h3>
-                            <time
-                                v-if="item.publishedAt"
-                                :datetime="item.publishedAt"
-                                class="isf-byline isf-date mt-1.5 block text-neutral-500"
-                            >
-                                {{ formatDate(item.publishedAt) }}
-                            </time></IsfLink
+                            <div class="px-3.5 pt-2.5 pb-3.5">
+                                <CategoryLabel
+                                    v-if="showInfografikCategory(item)"
+                                    :category="item.category"
+                                    class="block leading-none"
+                                />
+                                <h3
+                                    :class="[
+                                        'isf-headline text-[17px] leading-[1.16] group-hover:text-isf-red xl:text-[19px]',
+                                        showInfografikCategory(item)
+                                            ? 'mt-1.5'
+                                            : '',
+                                    ]"
+                                >
+                                    {{ item.title }}
+                                </h3>
+                                <time
+                                    v-if="item.publishedAt"
+                                    :datetime="item.publishedAt"
+                                    class="isf-byline isf-date mt-1.5 block text-neutral-500"
+                                >
+                                    {{ formatDate(item.publishedAt) }}
+                                </time>
+                            </div></IsfLink
                         >
                     </div>
                     <div

@@ -372,10 +372,14 @@ class IsfSosokCsvAndPhotoQueueTest extends TestCase
         $this->actingAs($editor)->postJson("/api/cms/tokoh/{$t3->id}/set-featured")
             ->assertStatus(422);
 
-        // Beranda menampilkan 2 item Sosok Pekan Ini
+        // Beranda menampilkan 2 item Sosok Pekan Ini dengan tautan ke Detail Tokoh (/sosok/{slug})
         $beranda = $this->getJson('/api/isf/beranda');
         $beranda->assertOk();
-        $this->assertCount(2, $beranda->json('pekanIni.items'));
+        $pekanIniItems = $beranda->json('pekanIni.items');
+        $this->assertCount(2, $pekanIniItems);
+        foreach ($pekanIniItems as $item) {
+            $this->assertStringStartsWith('/sosok/', (string) ($item['to'] ?? ''));
+        }
 
         // Toggle OFF salah satu lalu pilih ke-3
         $this->actingAs($editor)->postJson("/api/cms/tokoh/{$t1->id}/set-featured")
