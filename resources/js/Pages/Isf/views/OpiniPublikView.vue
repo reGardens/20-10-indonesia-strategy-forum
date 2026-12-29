@@ -349,13 +349,7 @@ const ctaList = computed(() => {
 function handleBuatArtikelClick() {
     if (isLoggedIn.value) {
         window.location.href = "/cms/artikel";
-    } else {
-        window.location.href = "/login?redirect=/cms/artikel";
     }
-}
-
-function handleDaftarBuatArtikel() {
-    handleBuatArtikelClick();
 }
 
 onMounted(async () => {
@@ -598,7 +592,7 @@ watch(
                                 :class="[
                                     'px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold transition-all shrink-0 cursor-pointer',
                                     !currentSubkategori
-                                        ? 'bg-isf-red text-white'
+                                        ? 'bg-isf-red text-white border border-isf-red'
                                         : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60',
                                 ]"
                             >
@@ -612,7 +606,7 @@ watch(
                                 :class="[
                                     'px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold transition-all shrink-0 cursor-pointer',
                                     currentSubkategori === cta.slug
-                                        ? 'bg-isf-red text-white'
+                                        ? 'bg-isf-red text-white border border-isf-red'
                                         : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60',
                                 ]"
                             >

@@ -260,7 +260,7 @@ describe("PolitikView.vue", () => {
 
         // Widgets
         expect(root.textContent).toContain("Peta Kursi Parlemen");
-        expect(root.textContent).toContain("Profil Tokoh Politik");
+        expect(root.textContent).toContain("Profil Sosok Politik");
         expect(root.textContent).toContain("Budi Santoso");
 
         // Article list (mobile list + 4-col desktop grid) & centered section heading count + pagination

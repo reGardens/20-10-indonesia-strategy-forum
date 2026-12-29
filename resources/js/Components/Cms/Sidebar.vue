@@ -29,9 +29,20 @@ function isActive(path) {
         }
         return false;
     }
-    // Abaikan query/hash (mis. /cms/iklan?tab=popup) agar menu tetap aktif.
     const url = page.url.split(/[?#]/)[0];
-    return url === path || url.startsWith(path + "/");
+    if (url === path) return true;
+    if (url.startsWith(path + "/")) {
+        const hasMoreSpecificMatch = menuGroups.value.some((g) =>
+            (g.items || []).some((it) => {
+                const candidate = it?.href;
+                if (!candidate || candidate.includes("?") || candidate === path) return false;
+                if (candidate.length <= path.length) return false;
+                return url === candidate || url.startsWith(candidate + "/");
+            }),
+        );
+        return !hasMoreSpecificMatch;
+    }
+    return false;
 }
 
 const userFeatures = computed(() => auth.value?.user?.features || []);
@@ -344,16 +355,22 @@ const menuGroups = computed(() => {
         collapsible: true,
         items: [
             {
-                label: locale.value === "id" ? "Survei Opini Publik" : "Public Opinion Surveys",
+                label: locale.value === "id" ? "Survei Sosok Politik" : "Political Figure Surveys",
                 href: "/cms/survei",
                 icon: "ChartBar",
+                visible: hasFeature("survei"),
+            },
+            {
+                label: "Threshold",
+                href: "/cms/survei/threshold",
+                icon: "Settings",
                 visible: hasFeature("survei"),
             },
         ],
     },
     {
         key: "portal-anggota",
-        label: locale.value === "id" ? "Portal Anggota" : "Member Portal",
+        label: "Member",
         icon: "AlertTriangle",
         collapsible: true,
         items: [

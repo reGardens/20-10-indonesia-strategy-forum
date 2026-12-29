@@ -356,6 +356,17 @@ const DEFAULT_NAV_LINKS = [
         ],
     },
     {
+        label: "Media",
+        to: "/media",
+        group: "rubrik",
+        children: [
+            { label: "Semua Media", to: "/media" },
+            { label: "YouTube", to: "/media?platform=youtube" },
+            { label: "TikTok", to: "/media?platform=tiktok" },
+            { label: "Instagram", to: "/media?platform=instagram" },
+        ],
+    },
+    {
         label: "Opini Publik",
         to: "/opini-publik",
         group: "rubrik",
@@ -372,7 +383,7 @@ const DEFAULT_NAV_LINKS = [
         ],
     },
     { label: "Survei", to: "/survei", group: "rubrik" },
-    { label: "Portal Anggota", to: "/anggota", group: "fitur" },
+    { label: "Member", to: "/anggota", group: "fitur" },
 ];
 
 // Menu dari CMS Kategori yang disisipkan server (spa.blade.php) → langsung benar saat refresh.
@@ -435,6 +446,20 @@ function toggleSubmenu(label) {
 function isNavItemActive(link) {
     const path = route?.path || "";
     return path === link.to || path.startsWith(link.to + "/");
+}
+
+function isSubmenuActive(to) {
+    if (!to || !String(to).startsWith("/")) return false;
+    const [targetPath, targetSearch] = String(to).split("?");
+    if ((route?.path || "") !== targetPath) return false;
+    if (!targetSearch) {
+        return !route?.query?.platform;
+    }
+    const params = new URLSearchParams(targetSearch);
+    for (const [k, v] of params.entries()) {
+        if (String(route?.query?.[k] || "") !== v) return false;
+    }
+    return true;
 }
 
 const DEFAULT_IHSG = {
@@ -861,8 +886,12 @@ defineExpose({
                                                 <li v-for="sub in link.children" :key="sub.to">
                                                     <router-link
                                                         :to="sub.to"
-                                                        class="block px-3 py-1.5 rounded-lg text-[12px] font-medium text-neutral-200 hover:bg-white/10 hover:text-white transition-colors truncate"
-                                                        active-class="bg-isf-red/20 !text-white font-bold"
+                                                        :class="[
+                                                            'block px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors truncate',
+                                                            isSubmenuActive(sub.to)
+                                                                ? 'bg-isf-red/20 text-white font-bold'
+                                                                : 'text-neutral-200 hover:bg-white/10 hover:text-white',
+                                                        ]"
                                                         @click="closeDesktopMenu"
                                                     >
                                                         {{ sub.label }}
@@ -877,7 +906,7 @@ defineExpose({
                     </ul>
                 </nav>
 
-                <!-- Portal Anggota / Login / Search / Member Profile (kanan) -->
+                <!-- Member / Login / Search / Member Profile (kanan) -->
                 <div class="flex items-center gap-2 sm:gap-3 shrink-0 justify-end md:min-w-[120px] xl:min-w-[170px]">
                     <template v-if="isLoggedIn">
                         <!-- Menu Notifikasi Lonceng (Landing Page) -->
@@ -1000,8 +1029,11 @@ defineExpose({
                                 <li v-for="sub in link.children" :key="sub.to">
                                     <router-link
                                         :to="sub.to"
-                                        :class="['block py-0.5 hover:text-white transition-colors', focusRing]"
-                                        active-class="text-isf-red font-bold"
+                                        :class="[
+                                            'block py-0.5 hover:text-white transition-colors',
+                                            isSubmenuActive(sub.to) ? 'text-isf-red font-bold' : '',
+                                            focusRing,
+                                        ]"
                                     >
                                         {{ sub.label }}
                                     </router-link>
@@ -1018,7 +1050,7 @@ defineExpose({
                                     <img v-if="sessionUser.avatar_url" :src="sessionUser.avatar_url" :alt="sessionUser.name" class="h-full w-full object-cover" />
                                     <span v-else>{{ memberInitials }}</span>
                                 </span>
-                                <span>{{ sessionUser.name || "Portal Anggota" }}</span>
+                                <span>{{ sessionUser.name || "Member" }}</span>
                             </router-link>
                             <template v-if="isLoggedIn">
                                 <span class="text-neutral-500">|</span>
@@ -1032,7 +1064,7 @@ defineExpose({
                             </template>
                         </template>
                         <template v-else>
-                            <router-link to="/anggota" :class="['font-ui text-[10px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors', focusRing]">Portal Anggota</router-link>
+                            <router-link to="/anggota" :class="['font-ui text-[10px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors', focusRing]">Member</router-link>
                             <span class="text-neutral-500">|</span>
                             <a href="/login?redirect=/beranda" :class="['font-ui text-[10px] font-bold uppercase tracking-[0.12em] hover:text-isf-red transition-colors', focusRing]">Masuk</a>
                         </template>

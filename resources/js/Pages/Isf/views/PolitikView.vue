@@ -43,7 +43,7 @@ import {
 } from "@/Components/Isf";
 import Pagination from "@/Components/UI/Pagination.vue";
 import DatePicker from "@/Components/UI/DatePicker.vue";
-import ChannelSurveyStrip from "@/Components/Isf/Survey/ChannelSurveyStrip.vue";
+import TokohSurveyDiscoveryStrip from "@/Components/Isf/Survey/TokohSurveyDiscoveryStrip.vue";
 import ErrorMessage from "@/Pages/Cms/components/shared/ErrorMessage.vue";
 import { formatDate } from "@/Utils/formatters";
 import { tokohFocalPosition } from "@/Utils/tokohFocal";
@@ -471,7 +471,7 @@ watch(
                             :class="[
                                 'px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold transition-all shrink-0 cursor-pointer',
                                 isTabActive(tab.slug)
-                                    ? 'bg-isf-red text-white'
+                                    ? 'bg-isf-red text-white border border-isf-red'
                                     : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60',
                             ]"
                         >
@@ -1010,7 +1010,7 @@ watch(
                 </div>
             </section>
 
-            <!-- ═══ SECTION: WIDGET PROFIL TOKOH POLITIK ═══════════════ -->
+            <!-- ═══ SECTION: WIDGET PROFIL SOSOK POLITIK ═══════════════ -->
             <section
                 v-if="isContentVisible('politik_tokoh') && tokohPolitik.length > 0"
                 aria-labelledby="tokoh-politik-title"
@@ -1019,7 +1019,7 @@ watch(
                 <div class="border-b border-neutral-200">
                     <SectionHeading
                         id="tokoh-politik-title"
-                        title="Profil Tokoh Politik"
+                        title="Profil Sosok Politik"
                         size="lg"
                         :class="sectionPad"
                     >
@@ -1028,7 +1028,7 @@ watch(
                                 >({{ tokohPolitik.length }})</span
                             >
                             <span class="hidden sm:inline"
-                                >{{ tokohPolitik.length }} Tokoh</span
+                                >{{ tokohPolitik.length }} Sosok</span
                             >
                         </template>
                     </SectionHeading>
@@ -1041,14 +1041,14 @@ watch(
                         v-for="tokoh in tokohPolitik"
                         :key="tokoh.id"
                         :to="tokoh.to || '/sosok/' + tokoh.slug"
-                        class="group p-3 sm:p-5 flex flex-col justify-between hover:bg-neutral-50/80 transition-colors block cursor-pointer"
+                        class="isf-card-hover group bg-white p-3 sm:p-5 flex flex-col justify-between transition-all block cursor-pointer"
                     >
                         <div>
                             <div
                                 class="flex items-start gap-3 sm:block mb-2 sm:mb-3"
                             >
                                 <div
-                                    class="w-16 aspect-[4/5] sm:w-full sm:h-auto sm:aspect-[4/5] overflow-hidden bg-neutral-200 shrink-0 border border-neutral-200 shadow-2xs group-hover:shadow-md transition-shadow"
+                                    class="w-16 aspect-[4/5] sm:w-full sm:h-auto sm:aspect-[4/5] overflow-hidden bg-neutral-200 shrink-0"
                                 >
                                     <img
                                         v-if="tokoh.photoUrl"
@@ -1072,7 +1072,7 @@ watch(
                                     <span
                                         class="text-[10px] font-ui font-bold uppercase tracking-wider text-isf-red block"
                                     >
-                                        Tokoh Politik
+                                        Sosok Politik
                                     </span>
                                     <h3
                                         class="font-ui font-bold text-[15px] sm:text-[17px] text-neutral-900 mt-0.5 line-clamp-1 group-hover:text-isf-red transition-colors"
@@ -1119,11 +1119,10 @@ watch(
                 </div>
             </section>
 
-            <ChannelSurveyStrip
-                v-if="isContentVisible('halaman_survei') && (data?.surveiTerkait || []).length > 0"
-                :surveys="data?.surveiTerkait || []"
-                channel-title="Politik"
-                heading-title="Survei Tokoh Politik"
+            <TokohSurveyDiscoveryStrip
+                v-if="isContentVisible('halaman_survei') && (data?.surveiSosok || []).length > 0"
+                :items="data?.surveiSosok || []"
+                title="Survei Sosok Politik"
                 :section-pad="sectionPad"
             />
         </main>

@@ -1279,6 +1279,7 @@ class PublicContentController extends Controller
             ],
             'tokohPolitik' => $tokohPolitik,
             'surveiTerkait' => $this->channelSurveys('politik', $request->user()),
+            'surveiSosok' => $this->sosokSurveyDiscovery(4),
         ]);
     }
 
@@ -4178,6 +4179,7 @@ HTML;
 
     public function survei(Request $request): JsonResponse
     {
+        $kategori = strtolower(trim((string) ($request->query('kategori') ?? '')));
         $topic = $request->query('isu') ?? $request->query('topic');
         $region = $request->query('wilayah') ?? $request->query('region');
         $q = $request->query('q');
@@ -4185,6 +4187,24 @@ HTML;
         $limit = max(1, min(50, (int) $request->query('limit', 9)));
 
         $query = Survey::terbit();
+
+        if ($kategori !== '' && ! in_array($kategori, ['semua', 'sosok'], true)) {
+            $resolved = IsfRubrik::resolve($kategori) ?? $kategori;
+            if ($resolved === 'politik') {
+                $query->where('topic', 'politik');
+            } elseif ($resolved === 'hukum') {
+                $query->where('topic', 'hukum');
+            } elseif ($resolved === 'kebijakan') {
+                $query->whereIn('topic', ['ekonomi', 'sosial']);
+            } elseif ($resolved === 'opini') {
+                $query->where(function ($sub) {
+                    $sub->where('is_closed', true)
+                        ->orWhere('mode_survei', 'research_archive');
+                });
+            } else {
+                $query->where('topic', $kategori);
+            }
+        }
 
         if ($topic && $topic !== 'semua') {
             $query->where('topic', strtolower($topic));
@@ -4279,6 +4299,7 @@ HTML;
         $lastPage = max(1, (int) ceil($total / $limit));
 
         $surveiTitle = IsfRubrik::label('survei');
+        $surveiCategories = $this->buildSurveiCategories();
 
         return response()->json([
             'rubrik' => [
@@ -4286,6 +4307,7 @@ HTML;
                 'title' => $surveiTitle,
                 'label' => $surveiTitle,
                 'description' => 'Dashboard rilis survei opini publik, metodologi riset terpercaya, agregasi persepsi nasional, dan visualisasi data interaktif.',
+                'categories' => $surveiCategories,
                 'topics' => [
                     ['slug' => 'semua', 'name' => 'Semua Isu'],
                     ['slug' => 'politik', 'name' => 'Politik'],
@@ -4303,6 +4325,7 @@ HTML;
                     ['slug' => 'bali_nusra', 'name' => 'Bali & Nusa Tenggara'],
                     ['slug' => 'maluku_papua', 'name' => 'Maluku & Papua'],
                 ],
+                'activeCategory' => $kategori !== '' ? $kategori : 'sosok',
                 'activeTopic' => $topic ?: 'semua',
                 'activeRegion' => $region ?: 'semua',
             ],
@@ -4315,6 +4338,60 @@ HTML;
                 'perPage' => $limit,
             ],
         ]);
+    }
+
+    /**
+     * Daftar CTA kategori halaman /survei:
+     * "Sosok" di paling kiri, diikuti seluruh kategori artikel aktif di landing page.
+     *
+     * @return array<int, array{slug: string, name: string, type: string}>
+     */
+    private function buildSurveiCategories(): array
+    {
+        $categories = [
+            ['slug' => 'sosok', 'name' => 'Sosok', 'type' => 'sosok'],
+        ];
+
+        $landingVisibility = AclController::landingContentVisibility();
+        $parents = Category::query()
+            ->terbit()
+            ->whereNull('parent_id')
+            ->orderBy('order', 'asc')
+            ->orderBy('id', 'asc')
+            ->get(['id', 'name', 'slug', 'rubrik_key', 'show_in_menu']);
+
+        $seen = [];
+        foreach ($parents as $cat) {
+            $slug = strtolower(trim((string) $cat->slug));
+            if ($slug === '' || $slug === 'survei' || $slug === 'sosok') {
+                continue;
+            }
+            if (! $cat->show_in_menu || ($landingVisibility["kategori_{$cat->id}"] ?? true) === false) {
+                continue;
+            }
+            $canonical = $cat->rubrik_key ?: $slug;
+            if (isset($seen[$canonical])) {
+                continue;
+            }
+            $seen[$canonical] = true;
+            $categories[] = [
+                'slug' => $canonical,
+                'name' => $cat->name,
+                'type' => 'artikel',
+            ];
+        }
+
+        if (empty($seen)) {
+            foreach (['politik', 'hukum', 'kebijakan', 'opini'] as $key) {
+                $categories[] = [
+                    'slug' => $key,
+                    'name' => IsfRubrik::label($key),
+                    'type' => 'artikel',
+                ];
+            }
+        }
+
+        return $categories;
     }
 
     public function surveiDetail(string $slug): JsonResponse
@@ -4418,6 +4495,52 @@ HTML;
                     ->orWhere('author_name', 'like', "%{$escaped}%");
             });
         }
+    }
+
+    /**
+     * Daftar ringkas Survei Sosok Politik terbuka untuk discovery strip di bagian bawah halaman Politik & Sosok.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function sosokSurveyDiscovery(int $limit = 4): array
+    {
+        if (! Schema::hasTable('isf_tokoh_surveys')) {
+            return [];
+        }
+
+        \App\Models\Isf\TokohSurvey::ensureDefaultRecords();
+        \App\Models\Isf\TokohSurvey::syncFromTokohs();
+
+        $items = \App\Models\Isf\TokohSurvey::query()
+            ->where('survey_status', 'open')
+            ->with(['tokoh:id,slug,name,position,role_category,photo_url,photo_focal,status', 'votes'])
+            ->withCount('votes')
+            ->orderByDesc('votes_count')
+            ->orderBy('order')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+
+        return $items->map(function (\App\Models\Isf\TokohSurvey $item) {
+            $member = $item->computedMemberBreakdown();
+            $tokohSlug = $item->tokoh?->slug ?: $item->slug;
+            $avg100 = $member['average'] !== null ? round($member['average'] * 10, 1) : null;
+
+            return [
+                'id' => $item->id,
+                'slug' => $item->slug,
+                'tokoh_slug' => $tokohSlug,
+                'name' => $item->tokoh?->name ?: $item->name,
+                'role_label' => $item->tokoh?->position ?: $item->role_label,
+                'photo_url' => $item->tokoh?->photo_url,
+                'photo_focal' => $item->tokoh?->photo_focal,
+                'period_label' => $item->period_label,
+                'member_count' => (int) ($member['count'] ?? 0),
+                'member_average_100' => $avg100,
+                'tokoh_url' => '/sosok/' . $tokohSlug,
+                'survey_url' => '/survei?kategori=sosok&sosok=' . urlencode($item->slug),
+            ];
+        })->values()->all();
     }
 
     /**
@@ -4736,6 +4859,7 @@ HTML;
             ],
             'hero' => $featuredHero ? $cardMapper($featuredHero) : null,
             'items' => $items->map($cardMapper)->values()->all(),
+            'surveiSosok' => $this->sosokSurveyDiscovery(4),
             'meta' => [
                 'currentPage' => $page,
                 'lastPage' => $lastPage,
@@ -5292,8 +5416,19 @@ HTML;
                 'group' => 'rubrik',
                 'children' => $lembagaChildren,
             ];
+            $nav[] = [
+                'label' => 'Media',
+                'to' => '/media',
+                'group' => 'rubrik',
+                'children' => [
+                    ['label' => 'Semua Media', 'to' => '/media'],
+                    ['label' => 'YouTube', 'to' => '/media?platform=youtube'],
+                    ['label' => 'TikTok', 'to' => '/media?platform=tiktok'],
+                    ['label' => 'Instagram', 'to' => '/media?platform=instagram'],
+                ],
+            ];
             $nav[] = ['label' => 'Survei', 'to' => '/survei', 'group' => 'rubrik'];
-            $nav[] = ['label' => 'Portal Anggota', 'to' => '/anggota', 'group' => 'fitur'];
+            $nav[] = ['label' => 'Member', 'to' => '/anggota', 'group' => 'fitur'];
 
             return ['data' => $nav];
         });

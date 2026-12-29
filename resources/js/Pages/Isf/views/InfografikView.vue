@@ -140,7 +140,7 @@ function onPageChange(page) {
                             :class="[
                                 'px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold transition-all shrink-0 cursor-pointer',
                                 selectedCategory === tab.value
-                                    ? 'bg-isf-red text-white'
+                                    ? 'bg-isf-red text-white border border-isf-red'
                                     : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60',
                             ]"
                         >

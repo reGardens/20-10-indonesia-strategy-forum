@@ -234,7 +234,7 @@ function getStatusBadge(status) {
         <a href="/anggota">
           <Button variant="outline" size="sm" class="h-8 px-2.5 text-xs sm:h-9 sm:px-3 inline-flex items-center gap-1.5">
             <IconComponent name="ChevronLeft" :size="14" />
-            Kembali ke Portal Anggota
+            Kembali ke Member
           </Button>
         </a>
       </div>

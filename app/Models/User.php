@@ -65,6 +65,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'whatsapp',
         'avatar_url',
         'age_verified',
+        'is_member',
         'email',
         'email_verified_at',
         'password',
@@ -95,6 +96,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'allowed_features' => 'array',
             'crud_permissions' => 'array',
             'age_verified' => 'boolean',
+            'is_member' => 'boolean',
             'whatsapp_verified_at' => 'datetime',
         ];
     }

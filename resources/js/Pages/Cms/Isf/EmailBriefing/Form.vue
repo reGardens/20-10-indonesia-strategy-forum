@@ -70,7 +70,7 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
     penutup: 'Pastikan tim kepatuhan Anda mengkaji detail alert dan matriks risiko melalui tautan di bawah.',
     cta_url: '/anggota',
     tautan: [
-      { label: 'Buka Portal Anggota', url: '/anggota' },
+      { label: 'Buka Halaman Member', url: '/anggota' },
       { label: 'Lihat Analisis Isu Terkini', url: '/isu/kuhp-baru-pelaku-usaha' }
     ],
     status: 'draf'

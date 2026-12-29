@@ -99,20 +99,20 @@ const whatsappUrl = computed(() => {
     >
         <!-- Row 1: Main nav links -->
         <div
-            class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-4 sm:px-6 md:px-8 xl:px-12"
+            class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-5 sm:py-6 sm:px-6 md:px-8 xl:px-12"
         >
             <div
                 class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 w-full"
             >
                 <nav
                     aria-label="Footer utama"
-                    class="flex flex-wrap items-center gap-x-0 gap-y-1.5 text-[10px]"
+                    class="flex flex-wrap items-center gap-x-0 gap-y-1.5 text-xs sm:text-[13px]"
                 >
                     <template v-for="(link, idx) in navLinks" :key="idx">
                         <span v-if="idx > 0" class="text-neutral-600 select-none">|</span>
                         <IsfLink
                             :to="link.url"
-                            class="px-2 py-1 text-white hover:text-neutral-300 transition-colors first:pl-0 inline-block"
+                            class="px-2.5 py-1 text-white hover:text-neutral-300 transition-colors first:pl-0 inline-block"
                         >
                             {{ link.label }}
                         </IsfLink>
@@ -124,10 +124,10 @@ const whatsappUrl = computed(() => {
                             target="_blank"
                             rel="noopener noreferrer"
                             data-testid="footer-contact-us-wa"
-                            class="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                            class="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                         >
                             <svg
-                                class="h-3 w-3 shrink-0"
+                                class="h-3.5 w-3.5 shrink-0"
                                 viewBox="0 0 24 24"
                                 fill="currentColor"
                                 aria-hidden="true"
@@ -144,26 +144,26 @@ const whatsappUrl = computed(() => {
         <!-- Row 2: Legal links + Copyright sejajar di pojok kanan -->
         <div class="border-t border-neutral-800">
             <div
-                class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-3 sm:px-6 md:px-8 xl:px-12"
+                class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 py-4 sm:py-5 sm:px-6 md:px-8 xl:px-12"
             >
                 <div
                     class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 w-full"
                 >
                     <nav
                         aria-label="Footer legal"
-                        class="flex flex-wrap items-center gap-x-0 text-[10px]"
+                        class="flex flex-wrap items-center gap-x-0 text-xs sm:text-[13px]"
                     >
                         <template v-for="(link, idx) in legalLinks" :key="idx">
                             <span v-if="idx > 0" class="text-neutral-600 select-none">|</span>
                             <IsfLink
                                 :to="link.url"
-                                class="px-2 py-0.5 text-white hover:text-neutral-300 transition-colors first:pl-0 inline-block"
+                                class="px-2.5 py-0.5 text-white hover:text-neutral-300 transition-colors first:pl-0 inline-block"
                             >
                                 {{ link.label }}
                             </IsfLink>
                         </template>
                     </nav>
-                    <p class="text-[10px] text-white shrink-0" data-testid="footer-copyright">
+                    <p class="text-xs sm:text-[13px] text-white shrink-0" data-testid="footer-copyright">
                         {{ copyrightText }}
                     </p>
                 </div>

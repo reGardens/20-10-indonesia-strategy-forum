@@ -58,7 +58,7 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
     <CmsFormHeader
       back-href="/cms/alert"
       :title="isEdit ? 'Edit Alert Peringatan' : 'Tambah Alert Peringatan Dini'"
-      subtitle="Umpan intelijen peringatan dini regulasi untuk Portal Anggota ISF."
+      subtitle="Umpan intelijen peringatan dini regulasi untuk halaman Member ISF."
       save-label="Simpan Alert"
       :saving="saving"
       @save="save"

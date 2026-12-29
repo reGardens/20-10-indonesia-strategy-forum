@@ -5,6 +5,7 @@ namespace App\Services\Isf;
 use App\Models\Isf\SosokIssue;
 use App\Models\Isf\Tokoh;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -162,8 +163,20 @@ class TokohCsvService
     public function exportXlsx(Builder $query, bool $templateOnly = false): string
     {
         $rows = $this->buildExportRows($query, $templateOnly);
+        $sheetName = $templateOnly ? 'template_sosok_master' : 'sosok_master';
 
-        $tmpFile = tempnam(sys_get_temp_dir(), 'sosok_xlsx_');
+        return self::buildXlsxBinary($rows, self::XLSX_COL_WIDTHS, $sheetName, $templateOnly);
+    }
+
+    /**
+     * Susun file Excel (.xlsx) native dengan lebar kolom terformat agar header terbaca utuh di Excel.
+     *
+     * @param  array<int, array<int, string|int|float|null>>  $rows
+     * @param  array<int, int>  $colWidths
+     */
+    public static function buildXlsxBinary(array $rows, array $colWidths, string $sheetName = 'data', bool $styleSecondRowAsExample = false): string
+    {
+        $tmpFile = tempnam(sys_get_temp_dir(), 'isf_xlsx_');
         if ($tmpFile === false) {
             throw new \RuntimeException('Gagal membuat file sementara XLSX.');
         }
@@ -177,7 +190,7 @@ class TokohCsvService
         $esc = static fn (string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
 
         $colsXml = '<cols>';
-        foreach (self::XLSX_COL_WIDTHS as $idx => $width) {
+        foreach ($colWidths as $idx => $width) {
             $colNum = $idx + 1;
             $colsXml .= "<col min=\"{$colNum}\" max=\"{$colNum}\" width=\"{$width}\" customWidth=\"1\"/>";
         }
@@ -186,13 +199,13 @@ class TokohCsvService
         $sheetRowsXml = '';
         foreach ($rows as $rIdx => $row) {
             $excelRow = $rIdx + 1;
-            $style = $rIdx === 0 ? ' s="1"' : ($templateOnly && $rIdx === 1 ? ' s="2"' : '');
-            $ht = $rIdx === 0 ? ' ht="24" customHeight="1"' : '';
+            $style = $rIdx === 0 ? ' s="1"' : ($styleSecondRowAsExample && $rIdx === 1 ? ' s="2"' : '');
+            $ht = $rIdx === 0 ? ' ht="26" customHeight="1"' : ' ht="20" customHeight="1"';
             $sheetRowsXml .= "<row r=\"{$excelRow}\"{$ht}>";
             foreach ($row as $cIdx => $cellValue) {
-                $colLetter = $this->colIndexToLetter($cIdx);
+                $colLetter = self::columnIndexToLetter((int) $cIdx);
                 $ref = "{$colLetter}{$excelRow}";
-                $val = $esc((string) $cellValue);
+                $val = $esc((string) ($cellValue ?? ''));
                 $sheetRowsXml .= "<c r=\"{$ref}\"{$style} t=\"inlineStr\"><is><t xml:space=\"preserve\">{$val}</t></is></c>";
             }
             $sheetRowsXml .= '</row>';
@@ -201,7 +214,7 @@ class TokohCsvService
         $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
             . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
-            . '<sheetFormatPr defaultRowHeight="18"/>'
+            . '<sheetFormatPr defaultRowHeight="20"/>'
             . $colsXml
             . '<sheetData>' . $sheetRowsXml . '</sheetData>'
             . '</worksheet>';
@@ -231,10 +244,9 @@ class TokohCsvService
             . '</cellXfs>'
             . '</styleSheet>';
 
-        $sheetName = $templateOnly ? 'template_sosok_master' : 'sosok_master';
         $workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            . '<sheets><sheet name="' . $sheetName . '" sheetId="1" r:id="rId1"/></sheets>'
+            . '<sheets><sheet name="' . $esc(substr($sheetName, 0, 31)) . '" sheetId="1" r:id="rId1"/></sheets>'
             . '</workbook>';
 
         $workbookRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -1010,6 +1022,11 @@ class TokohCsvService
     }
 
     private function colIndexToLetter(int $index): string
+    {
+        return self::columnIndexToLetter($index);
+    }
+
+    private static function columnIndexToLetter(int $index): string
     {
         $letter = '';
         $num = $index + 1;
