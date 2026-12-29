@@ -6,7 +6,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import Swal from 'sweetalert2'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
-import { formatCmsDate } from '@/Utils/formatters'
+import { formatCmsDateTimeParts } from '@/Utils/formatters'
 import { alertSuccess, alertError, confirmDelete } from '@/Composables/useAlert'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
 import LoadingIndicator from '@/Pages/Cms/components/shared/LoadingIndicator.vue'
@@ -34,19 +34,57 @@ const loading = ref(true)
 const loadError = ref('')
 const search = ref('')
 const statusFilter = ref('')
-const togglingLatestId = ref(null)
+const platformFilter = ref('')
 const togglingPopularId = ref(null)
-const latestCount = ref(0)
+const publishSortDir = ref('desc')
 const currentPage = useCmsPagination()
 const perPage = ref(20)
 let searchTimeout = null
 
 const popularCount = computed(() => items.value.filter((it) => Boolean(it.is_popular)).length)
 
+function isPortraitPlatform(item) {
+  const cat = String(item?.category || '').toLowerCase()
+  return cat.includes('instagram') || cat.includes('tiktok')
+}
+
+function formatPublishDateTime(item) {
+  return formatCmsDateTimeParts(
+    item.publishedAt || item.published_at || item.created_at,
+    item.created_at || item.createdAt
+  )
+}
+
+const sortedItems = computed(() => {
+  const dir = publishSortDir.value === 'asc' ? 1 : -1
+  return [...items.value].sort((a, b) => {
+    const popA = Boolean(a.is_popular)
+    const popB = Boolean(b.is_popular)
+    if (popA !== popB) return popA ? -1 : 1
+    if (popA && popB) {
+      const ordA = Number(a.popular_order || 999)
+      const ordB = Number(b.popular_order || 999)
+      if (ordA !== ordB) return ordA - ordB
+    }
+    const tA = new Date(a.publishedAt || a.published_at || 0).getTime()
+    const tB = new Date(b.publishedAt || b.published_at || 0).getTime()
+    if (tA !== tB) return (tA - tB) * dir
+    const cA = new Date(a.created_at || a.createdAt || 0).getTime()
+    const cB = new Date(b.created_at || b.createdAt || 0).getTime()
+    if (cA !== cB) return (cA - cB) * dir
+    return ((Number(a.id) || 0) - (Number(b.id) || 0)) * dir
+  })
+})
+
 const paginatedItems = computed(() => {
   const start = (currentPage.value - 1) * perPage.value
-  return items.value.slice(start, start + perPage.value)
+  return sortedItems.value.slice(start, start + perPage.value)
 })
+
+function togglePublishSort() {
+  publishSortDir.value = publishSortDir.value === 'desc' ? 'asc' : 'desc'
+  currentPage.value = 1
+}
 
 async function loadData() {
   loading.value = true
@@ -55,11 +93,12 @@ async function loadData() {
     const res = await cmsResources.mediaSorotan.list({
       per_page: 500,
       q: search.value || undefined,
-      status: statusFilter.value || undefined
+      status: statusFilter.value || undefined,
+      platform: platformFilter.value || undefined,
+      sort: publishSortDir.value === 'asc' ? 'published_asc' : 'published_desc',
     })
     const list = Array.isArray(res) ? res : (res?.data || [])
-    items.value = [...list].sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
-    latestCount.value = Number(res?.latest_count ?? list.filter((it) => Boolean(it.show_in_latest)).length)
+    items.value = list
   } catch (err) {
     loadError.value = errorMessage(err, 'Gagal memuat data media sorotan.')
   } finally {
@@ -81,61 +120,10 @@ function onStatusChange(status) {
   loadData()
 }
 
-async function handleToggleLatest(item) {
-  if (item.status !== 'terbit' && !item.show_in_latest) {
-    alertError('Terbitkan media sorotan terlebih dahulu sebelum menampilkannya di Tab Latest Beranda.')
-    return
-  }
-
-  if (item.show_in_latest) {
-    const inputOptions = {}
-    for (let i = 1; i <= 10; i++) {
-      inputOptions[String(i)] = `${i} dipilih`
-    }
-    inputOptions.off = 'Nonaktifkan / Lepas dari Tab Latest'
-
-    const { value: choice } = await Swal.fire({
-      title: 'Atur Urutan Tab Latest Beranda',
-      text: item.title,
-      input: 'select',
-      inputOptions,
-      inputValue: String(item.latest_order || 1),
-      showCancelButton: true,
-      confirmButtonText: 'Simpan',
-      cancelButtonText: 'Batal',
-      confirmButtonColor: '#e10600',
-    })
-    if (!choice) return
-
-    togglingLatestId.value = item.id
-    try {
-      const payload = choice === 'off' ? { action: 'off' } : { order: parseInt(choice, 10) }
-      const res = await cmsResources.mediaSorotan.toggleLatest(item.id, payload)
-      await loadData()
-      alertSuccess(res.message || 'Pilihan Tab Latest Beranda berhasil diperbarui.')
-    } catch (err) {
-      alertError(err?.response?.data?.message || 'Gagal memperbarui pilihan Tab Latest Beranda.')
-    } finally {
-      togglingLatestId.value = null
-    }
-    return
-  }
-
-  if (latestCount.value >= 10) {
-    alertError('Maksimal 10 media sorotan untuk Tab Latest Beranda. Nonaktifkan salah satu terlebih dahulu.')
-    return
-  }
-
-  togglingLatestId.value = item.id
-  try {
-    const res = await cmsResources.mediaSorotan.toggleLatest(item.id, {})
-    await loadData()
-    alertSuccess(res.message || 'Pilihan Tab Latest Beranda berhasil diperbarui.')
-  } catch (err) {
-    alertError(err?.response?.data?.message || 'Gagal memperbarui pilihan Tab Latest Beranda.')
-  } finally {
-    togglingLatestId.value = null
-  }
+function onPlatformChange(platform) {
+  platformFilter.value = platform
+  currentPage.value = 1
+  loadData()
 }
 
 async function handleTogglePopular(item) {
@@ -249,7 +237,18 @@ onMounted(loadData)
         />
       </div>
 
-      <div class="flex items-center gap-2 w-full sm:w-auto justify-start py-0.5">
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-start py-0.5">
+        <FilterSelect
+          id="filter-platform-media"
+          v-model="platformFilter"
+          placeholder="Semua Platform"
+          :options="[
+            { value: 'YouTube', label: 'YouTube' },
+            { value: 'TikTok', label: 'TikTok' },
+            { value: 'Instagram', label: 'Instagram' }
+          ]"
+          @change="onPlatformChange"
+        />
         <FilterSelect
           id="filter-status-media"
           v-model="statusFilter"
@@ -272,7 +271,7 @@ onMounted(loadData)
       <Table
         :current-page="currentPage"
         :per-page="perPage"
-        :total="items.length"
+        :total="sortedItems.length"
         @update:current-page="currentPage = $event"
         @update:per-page="perPage = $event; currentPage = 1"
       >
@@ -282,16 +281,30 @@ onMounted(loadData)
             <TableHead class="w-20 text-center text-xs">Thumbnail</TableHead>
             <TableHead class="text-xs">Judul &amp; Tautan Media</TableHead>
             <TableHead class="w-28 text-xs">Platform</TableHead>
-            <TableHead class="w-28 text-xs whitespace-nowrap">Tanggal</TableHead>
+            <TableHead class="w-40 text-center text-xs whitespace-nowrap">
+              <button
+                type="button"
+                data-testid="sort-published-at-btn"
+                @click="togglePublishSort"
+                class="inline-flex items-center justify-center gap-1 font-medium text-xs hover:text-foreground transition-colors cursor-pointer"
+                :title="publishSortDir === 'desc' ? 'Urutkan Tanggal Publish Terlama' : 'Urutkan Tanggal Publish Terbaru'"
+              >
+                <span>Tanggal Publish</span>
+                <IconComponent
+                  :name="publishSortDir === 'desc' ? 'ArrowDown' : 'ArrowUp'"
+                  :size="13"
+                  class="shrink-0"
+                />
+              </button>
+            </TableHead>
             <TableHead class="w-24 text-center text-xs">Status</TableHead>
             <TableHead class="text-center whitespace-nowrap text-xs">Tab Popular ({{ popularCount }}/2)</TableHead>
-            <TableHead class="text-center whitespace-nowrap text-xs">Tab Latest ({{ latestCount }}/10)</TableHead>
             <TableHead class="w-36 text-center text-xs">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="paginatedItems.length === 0">
-            <TableCell colspan="9" class="text-center py-12 text-xs text-muted-foreground">
+            <TableCell colspan="8" class="text-center py-12 text-xs text-muted-foreground">
               <div class="flex flex-col items-center justify-center gap-2">
                 <IconComponent name="Video" :size="32" class="text-muted-foreground/40" />
                 <p>Belum ada media sorotan yang ditambahkan.</p>
@@ -321,7 +334,7 @@ onMounted(loadData)
                   v-if="item.imageUrl"
                   :src="item.imageUrl"
                   :alt="item.title"
-                  class="w-full h-full object-cover"
+                  :class="['w-full h-full', isPortraitPlatform(item) ? 'object-contain bg-neutral-950' : 'object-cover']"
                 />
                 <IconComponent v-else name="Image" :size="16" class="text-muted-foreground/40" />
               </div>
@@ -358,8 +371,11 @@ onMounted(loadData)
                 {{ item.category || 'YouTube' }}
               </span>
             </TableCell>
-            <TableCell class="text-xs text-muted-foreground whitespace-nowrap">
-              {{ formatCmsDate(item.publishedAt || item.published_at || item.created_at) }}
+            <TableCell class="text-center text-xs text-muted-foreground whitespace-nowrap">
+              <div class="leading-tight">{{ formatPublishDateTime(item).date }}</div>
+              <div v-if="formatPublishDateTime(item).time" class="text-[11px] text-muted-foreground/80 mt-0.5">
+                {{ formatPublishDateTime(item).time }}
+              </div>
             </TableCell>
             <TableCell class="text-center">
               <StatusBadge :status="item.status || 'terbit'" />
@@ -397,41 +413,6 @@ onMounted(loadData)
               </div>
               <span v-else class="text-xs text-muted-foreground">
                 {{ item.is_popular ? 'Populer' : '-' }}
-              </span>
-            </TableCell>
-            <TableCell class="text-center whitespace-nowrap">
-              <span v-if="(item.status || 'terbit') !== 'terbit'" class="text-xs text-muted-foreground/60">-</span>
-              <div v-else-if="canEdit" class="inline-flex justify-center">
-                <Button
-                  v-if="item.show_in_latest"
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  :disabled="togglingLatestId === item.id"
-                  class="h-7 px-2.5 text-[11px] bg-red-600 text-white font-bold hover:bg-red-700 border-red-600 shadow-xs inline-flex items-center cursor-pointer"
-                  @click="handleToggleLatest(item)"
-                >
-                  <IconComponent v-if="togglingLatestId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
-                  <template v-else>
-                    <IconComponent name="Check" :size="12" class="mr-1" />
-                    <span>dipilih</span>
-                  </template>
-                </Button>
-                <Button
-                  v-else
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  :disabled="togglingLatestId === item.id"
-                  class="h-7 px-2.5 text-[11px] border-dashed border-red-600/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center font-medium cursor-pointer"
-                  @click="handleToggleLatest(item)"
-                >
-                  <IconComponent v-if="togglingLatestId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
-                  <span v-else>Pilih</span>
-                </Button>
-              </div>
-              <span v-else class="text-xs text-muted-foreground">
-                {{ item.show_in_latest ? 'Tampil' : '-' }}
               </span>
             </TableCell>
             <TableCell class="text-right">

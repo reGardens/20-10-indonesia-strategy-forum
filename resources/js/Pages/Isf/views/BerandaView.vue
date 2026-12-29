@@ -310,25 +310,15 @@ const mediaSorotan = computed(() => {
         return cards.slice(0, 2);
     }
 
-    // LATEST: prioritaskan sorotan yang dipilih di CMS (show_in_latest), maksimal 10 item.
-    const selectedLatest = list.filter((it) => Boolean(it.show_in_latest));
-    const latestSource = selectedLatest.length > 0 ? selectedLatest : list;
-
-    return [...latestSource]
+    // LATEST: diurutkan murni berdasarkan tanggal publish terbaru (maks. 10 item).
+    return [...list]
         .sort((a, b) => {
-            if (selectedLatest.length > 0) {
-                const latestDiff = (Number(a.latest_order) || 999) - (Number(b.latest_order) || 999);
-                if (latestDiff !== 0) return latestDiff;
-                const orderDiff = (Number(a.order) || 0) - (Number(b.order) || 0);
-                if (orderDiff !== 0) return orderDiff;
-            }
-            const timeB = new Date(
-                b.created_at || b.createdAt || b.publishedAt || b.published_at || 0,
-            ).getTime();
-            const timeA = new Date(
-                a.created_at || a.createdAt || a.publishedAt || a.published_at || 0,
-            ).getTime();
-            if (timeB !== timeA) return timeB - timeA;
+            const pubB = new Date(b.publishedAt || b.published_at || 0).getTime();
+            const pubA = new Date(a.publishedAt || a.published_at || 0).getTime();
+            if (pubB !== pubA) return pubB - pubA;
+            const createdB = new Date(b.created_at || b.createdAt || 0).getTime();
+            const createdA = new Date(a.created_at || a.createdAt || 0).getTime();
+            if (createdB !== createdA) return createdB - createdA;
             return (Number(b.id) || 0) - (Number(a.id) || 0);
         })
         .slice(0, 10);
@@ -336,12 +326,9 @@ const mediaSorotan = computed(() => {
 
 function getMediaLink(item) {
     if (!item) return "#";
-    return (
-        item.url ||
-        item.link ||
-        item.to ||
-        (item.id ? `/media/${item.id}` : "#")
-    );
+    if (item.to && String(item.to).startsWith("/media/")) return item.to;
+    if (item.id) return `/media/${item.id}`;
+    return item.to || item.url || item.link || "#";
 }
 
 function isVerticalMedia(category) {
@@ -1142,7 +1129,7 @@ function showInfografikCategory(item) {
                 <IsfFullLayerSections
                     class="mt-5 lg:mt-12"
                     :sections="sections"
-                    :media-sorotan="mediaSorotan"
+                    :media-sorotan="allMediaSorotan"
                     :visibility="contentVisibility"
                     :cell-pad="sectionPad"
                     :link-class="linkClass"

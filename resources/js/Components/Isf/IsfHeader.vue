@@ -312,6 +312,24 @@ const DEFAULT_NAV_LINKS = [
         ],
     },
     {
+        label: "Kebijakan",
+        to: "/kebijakan",
+        group: "rubrik",
+        children: [
+            { label: "Semua Kebijakan", to: "/kebijakan" },
+            { label: "Politik", to: "/kebijakan/kebijakan-politik" },
+            { label: "Hukum", to: "/kebijakan/kebijakan-hukum" },
+            { label: "Korupsi", to: "/kebijakan/kebijakan-korupsi" },
+            { label: "Ekonomi", to: "/kebijakan/kebijakan-ekonomi" },
+            { label: "Pemilu", to: "/kebijakan/kebijakan-pemilu" },
+            { label: "Pendidikan", to: "/kebijakan/kebijakan-pendidikan" },
+            { label: "Policy Brief", to: "/kebijakan/policy-brief" },
+            { label: "Monitoring Kebijakan", to: "/kebijakan/monitoring" },
+            { label: "ISF Insight", to: "/kebijakan/isf-insight" },
+            { label: "Database Peraturan", to: "/kebijakan/database-peraturan" },
+        ],
+    },
+    {
         label: "Hukum",
         to: "/hukum",
         group: "rubrik",
@@ -325,21 +343,19 @@ const DEFAULT_NAV_LINKS = [
         ],
     },
     {
-        label: "Kebijakan Publik",
-        to: "/kebijakan-publik",
+        label: "Opini Publik",
+        to: "/opini",
         group: "rubrik",
         children: [
-            { label: "Semua Kebijakan", to: "/kebijakan-publik" },
-            { label: "Politik", to: "/kebijakan-publik/politik" },
-            { label: "Hukum", to: "/kebijakan-publik/hukum" },
-            { label: "Korupsi", to: "/kebijakan-publik/korupsi" },
-            { label: "Ekonomi", to: "/kebijakan-publik/ekonomi" },
-            { label: "Pemilu", to: "/kebijakan-publik/pemilu" },
-            { label: "Pendidikan", to: "/kebijakan-publik/pendidikan" },
-            { label: "Policy Brief", to: "/kebijakan-publik/policy-brief" },
-            { label: "Monitoring Kebijakan", to: "/kebijakan-publik/monitoring" },
-            { label: "ISF Insight", to: "/kebijakan-publik/isf-insight" },
-            { label: "Database Peraturan", to: "/kebijakan-publik/database-peraturan" },
+            { label: "Semua Opini", to: "/opini" },
+            { label: "Politik", to: "/opini/opini-politik" },
+            { label: "Hukum", to: "/opini/opini-hukum" },
+            { label: "Korupsi", to: "/opini/opini-korupsi" },
+            { label: "Ekonomi", to: "/opini/opini-ekonomi" },
+            { label: "Pemilu", to: "/opini/opini-pemilu" },
+            { label: "Pendidikan", to: "/opini/opini-pendidikan" },
+            { label: "Jajak Pendapat", to: "/opini/polling" },
+            { label: "Kutipan Publik", to: "/opini/kutipan" },
         ],
     },
     {
@@ -348,11 +364,13 @@ const DEFAULT_NAV_LINKS = [
         group: "rubrik",
         children: [
             { label: "Semua Tokoh", to: "/sosok" },
-            { label: "Politisi", to: "/sosok/politisi" },
-            { label: "Akademisi", to: "/sosok/akademisi" },
-            { label: "Pengamat", to: "/sosok/pengamat" },
-            { label: "Aktivis", to: "/sosok/aktivis" },
-            { label: "Tokoh Masyarakat", to: "/sosok/tokoh-masyarakat" },
+            { label: "Eksekutif & Birokrat", to: "/sosok/eksekutif-birokrat" },
+            { label: "Legislatif & Politisi", to: "/sosok/legislatif-politisi" },
+            { label: "Hukum & Yudikatif", to: "/sosok/hukum-yudikatif" },
+            { label: "Akademisi & Pakar", to: "/sosok/akademisi-pakar" },
+            { label: "Ekonom & Pelaku Usaha", to: "/sosok/ekonom-pelaku-usaha" },
+            { label: "Aktivis & Masyarakat Sipil", to: "/sosok/aktivis-masyarakat-sipil" },
+            { label: "Tokoh Masyarakat & Agama", to: "/sosok/tokoh-masyarakat-agama" },
         ],
     },
     {
@@ -360,26 +378,9 @@ const DEFAULT_NAV_LINKS = [
         to: "/media",
         group: "rubrik",
         children: [
-            { label: "Semua Media", to: "/media" },
             { label: "YouTube", to: "/media?platform=youtube" },
             { label: "TikTok", to: "/media?platform=tiktok" },
             { label: "Instagram", to: "/media?platform=instagram" },
-        ],
-    },
-    {
-        label: "Opini Publik",
-        to: "/opini-publik",
-        group: "rubrik",
-        children: [
-            { label: "Semua Opini", to: "/opini-publik" },
-            { label: "Politik", to: "/opini-publik/politik" },
-            { label: "Hukum", to: "/opini-publik/hukum" },
-            { label: "Korupsi", to: "/opini-publik/korupsi" },
-            { label: "Ekonomi", to: "/opini-publik/ekonomi" },
-            { label: "Pemilu", to: "/opini-publik/pemilu" },
-            { label: "Pendidikan", to: "/opini-publik/pendidikan" },
-            { label: "Jajak Pendapat", to: "/opini-publik/polling" },
-            { label: "Kutipan Publik", to: "/opini-publik/kutipan" },
         ],
     },
     { label: "Survei", to: "/survei", group: "rubrik" },
@@ -387,17 +388,34 @@ const DEFAULT_NAV_LINKS = [
 ];
 
 // Menu dari CMS Kategori yang disisipkan server (spa.blade.php) → langsung benar saat refresh.
+function sanitizeNavigationLinks(links) {
+    if (!Array.isArray(links)) return [];
+    return links.map((item) => {
+        if (!item || typeof item !== "object") return item;
+        if (String(item.to || "").toLowerCase() === "/media" && Array.isArray(item.children)) {
+            return {
+                ...item,
+                children: item.children.filter((c) => {
+                    const lbl = String(c?.label || "").trim().toLowerCase();
+                    const to = String(c?.to || "").trim().toLowerCase();
+                    return lbl !== "semua media" && to !== "/media";
+                }),
+            };
+        }
+        return item;
+    });
+}
 function serverNavLinks() {
     if (typeof window === "undefined") return null;
     const nav = window.__ISF_NAVIGATION__;
-    return Array.isArray(nav) && nav.length > 0 ? nav : null;
+    return Array.isArray(nav) && nav.length > 0 ? sanitizeNavigationLinks(nav) : null;
 }
 const navLinks = ref(serverNavLinks() || DEFAULT_NAV_LINKS);
 async function loadNavigation() {
     try {
         const res = await getNavigation();
         if (Array.isArray(res?.data) && res.data.length > 0) {
-            navLinks.value = res.data;
+            navLinks.value = sanitizeNavigationLinks(res.data);
             syncDynamicRubrikRoutes(router, res.data);
             await nextTick(updateSpacerHeight);
         }

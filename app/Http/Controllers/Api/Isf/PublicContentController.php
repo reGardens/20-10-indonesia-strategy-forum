@@ -215,17 +215,17 @@ class PublicContentController extends Controller
                 $activeMedia = $this->defaultMediaItems();
             }
             usort($activeMedia, function ($a, $b) {
-                $orderA = (int) ($a['order'] ?? 99999);
-                $orderB = (int) ($b['order'] ?? 99999);
-                if ($orderA !== $orderB) {
-                    return $orderA <=> $orderB;
+                $pubA = strtotime($a['publishedAt'] ?? ($a['published_at'] ?? '1970-01-01'));
+                $pubB = strtotime($b['publishedAt'] ?? ($b['published_at'] ?? '1970-01-01'));
+                if ($pubA !== $pubB) {
+                    return $pubB <=> $pubA;
                 }
-                $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? ($a['published_at'] ?? ($a['publishedAt'] ?? '1970-01-01'))));
-                $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? ($b['published_at'] ?? ($b['publishedAt'] ?? '1970-01-01'))));
-                if ($timeA === $timeB) {
-                    return ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
+                $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? '1970-01-01'));
+                $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? '1970-01-01'));
+                if ($timeA !== $timeB) {
+                    return $timeB <=> $timeA;
                 }
-                return $timeB <=> $timeA;
+                return ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
             });
             $activeMedia = array_map(function ($it) {
                 $pub = $it['publishedAt'] ?? ($it['published_at'] ?? date('Y-m-d'));
@@ -669,17 +669,17 @@ class PublicContentController extends Controller
         }
 
         usort($activeMedia, function ($a, $b) {
-            $orderA = (int) ($a['order'] ?? 99999);
-            $orderB = (int) ($b['order'] ?? 99999);
-            if ($orderA !== $orderB) {
-                return $orderA <=> $orderB;
+            $pubA = strtotime($a['publishedAt'] ?? ($a['published_at'] ?? '1970-01-01'));
+            $pubB = strtotime($b['publishedAt'] ?? ($b['published_at'] ?? '1970-01-01'));
+            if ($pubA !== $pubB) {
+                return $pubB <=> $pubA;
             }
-            $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? ($a['published_at'] ?? ($a['publishedAt'] ?? '1970-01-01'))));
-            $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? ($b['published_at'] ?? ($b['publishedAt'] ?? '1970-01-01'))));
-            if ($timeA === $timeB) {
-                return ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
+            $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? '1970-01-01'));
+            $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? '1970-01-01'));
+            if ($timeA !== $timeB) {
+                return $timeB <=> $timeA;
             }
-            return $timeB <=> $timeA;
+            return ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
         });
 
         $activeMedia = array_map(function ($it, $idx) {
@@ -5421,7 +5421,6 @@ HTML;
                 'to' => '/media',
                 'group' => 'rubrik',
                 'children' => [
-                    ['label' => 'Semua Media', 'to' => '/media'],
                     ['label' => 'YouTube', 'to' => '/media?platform=youtube'],
                     ['label' => 'TikTok', 'to' => '/media?platform=tiktok'],
                     ['label' => 'Instagram', 'to' => '/media?platform=instagram'],

@@ -18,7 +18,7 @@ const router = useRouter();
 const items = ref([]);
 const loading = ref(true);
 const error = ref(false);
-const selectedPlatform = ref(String(route.query.platform || "semua").toLowerCase());
+const selectedPlatform = ref(String(route.query.platform || "").toLowerCase().replace(/^semua$/, ""));
 const searchQuery = ref(String(route.query.q || ""));
 const selectedDate = ref(String(route.query.date || ""));
 const currentPage = ref(1);
@@ -26,7 +26,6 @@ const perPage = 12;
 let searchTimer = null;
 
 const PLATFORM_TABS = [
-    { value: "semua", label: "Semua Media" },
     { value: "youtube", label: "YouTube" },
     { value: "tiktok", label: "TikTok" },
     { value: "instagram", label: "Instagram" },
@@ -50,18 +49,20 @@ onMounted(fetchMedia);
 watch(
     () => [route.query.platform, route.query.q],
     ([plat, q]) => {
-        selectedPlatform.value = String(plat || "semua").toLowerCase();
+        const cleanPlat = String(plat || "").toLowerCase();
+        selectedPlatform.value = cleanPlat === "semua" ? "" : cleanPlat;
         searchQuery.value = String(q || "");
         currentPage.value = 1;
     },
 );
 
 function selectPlatform(val) {
-    selectedPlatform.value = val;
+    const nextVal = selectedPlatform.value === val ? "" : val;
+    selectedPlatform.value = nextVal;
     currentPage.value = 1;
     const query = { ...route.query };
-    if (val === "semua") delete query.platform;
-    else query.platform = val;
+    if (!nextVal) delete query.platform;
+    else query.platform = nextVal;
     router.replace({ query });
 }
 
@@ -83,11 +84,16 @@ function clearSearch() {
 }
 
 function resetFilters() {
-    selectedPlatform.value = "semua";
+    selectedPlatform.value = "";
     searchQuery.value = "";
     selectedDate.value = "";
     currentPage.value = 1;
     router.replace({ query: {} });
+}
+
+function isPortraitPlatform(item) {
+    const cat = String(item?.category || "").toLowerCase();
+    return cat.includes("instagram") || cat.includes("tiktok");
 }
 
 function getMediaThumbnail(item) {
@@ -110,8 +116,9 @@ const filteredItems = computed(() => {
     const targetDate = selectedDate.value.trim();
     return items.value.filter((item) => {
         if (
-            selectedPlatform.value !== "semua"
-            && String(item.category || "").toLowerCase() !== selectedPlatform.value
+            selectedPlatform.value &&
+            selectedPlatform.value !== "semua" &&
+            String(item.category || "").toLowerCase() !== selectedPlatform.value
         ) {
             return false;
         }
@@ -234,7 +241,7 @@ function onPageChange(page) {
                         </div>
 
                         <button
-                            v-if="searchQuery || selectedDate || selectedPlatform !== 'semua'"
+                            v-if="searchQuery || selectedDate || selectedPlatform"
                             type="button"
                             @click="resetFilters"
                             class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
@@ -292,7 +299,7 @@ function onPageChange(page) {
                         Tidak ada video atau sorotan media yang cocok dengan filter Anda.
                     </p>
                     <button
-                        v-if="searchQuery || selectedDate || selectedPlatform !== 'semua'"
+                        v-if="searchQuery || selectedDate || selectedPlatform"
                         type="button"
                         @click="resetFilters"
                         class="mt-3 text-xs font-bold text-isf-red hover:underline cursor-pointer"
@@ -309,15 +316,31 @@ function onPageChange(page) {
                             :key="item.id || item.title"
                             class="isf-card-hover group flex flex-col justify-between bg-white border border-neutral-200/90 overflow-hidden"
                         >
-                            <IsfLink :to="item.to || `/media/${item.id}`" class="block relative aspect-video bg-neutral-900 overflow-hidden">
+                            <IsfLink
+                                :to="item.to || `/media/${item.id}`"
+                                :class="[
+                                    'block relative aspect-video overflow-hidden',
+                                    isPortraitPlatform(item) ? 'bg-neutral-950' : 'bg-neutral-900',
+                                ]"
+                            >
                                 <ImagePlaceholder
                                     :src="getMediaThumbnail(item)"
                                     :label="item.title"
                                     aspect="video"
+                                    :fit="isPortraitPlatform(item) ? 'contain' : 'cover'"
+                                    :hover-zoom="!isPortraitPlatform(item)"
+                                    fill
                                     bare
-                                    class="w-full h-full transition-transform duration-300 group-hover:scale-105"
+                                    :class="
+                                        isPortraitPlatform(item)
+                                            ? 'absolute inset-0 w-full h-full'
+                                            : 'absolute inset-0 w-full h-full transition-transform duration-300 group-hover:scale-105'
+                                    "
                                 />
-                                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                                <div
+                                    v-if="!isPortraitPlatform(item)"
+                                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"
+                                ></div>
                                 <span
                                     v-if="item.category"
                                     class="pointer-events-none absolute top-2.5 left-2.5 rounded bg-isf-red px-2 py-0.5 font-ui text-[10px] font-bold uppercase tracking-wider text-white"

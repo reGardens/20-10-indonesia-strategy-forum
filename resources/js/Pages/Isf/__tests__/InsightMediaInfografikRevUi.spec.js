@@ -118,22 +118,27 @@ describe("Revisi Infografik, Multimedia, dan ISF Insight", () => {
         app.unmount();
         document.body.innerHTML = "";
 
-        const mediaItems = Array.from({ length: 13 }, (_, idx) => ({
-            id: idx + 1,
-            title: `Liputan Investigasi Tata Kelola Sawit ${idx + 1}`,
-            category: "YouTube",
-            duration: "14:20",
-            summary: "Ringkasan video tidak boleh tampil pada kartu.",
-            author: "Tim Investigasi ISF",
-            publishedAt: "2026-12-22",
-            to: `/media/${idx + 1}`,
-        }));
+        const mediaItems = Array.from({ length: 13 }, (_, idx) => {
+            const category = idx === 1 ? "Instagram" : idx === 2 ? "TikTok" : "YouTube";
+            return {
+                id: idx + 1,
+                title: `Liputan Investigasi Tata Kelola Sawit ${idx + 1}`,
+                category,
+                duration: "14:20",
+                summary: "Ringkasan video tidak boleh tampil pada kartu.",
+                author: "Tim Investigasi ISF",
+                publishedAt: "2026-12-22",
+                imageUrl: `https://example.test/media-${idx + 1}.jpg`,
+                to: `/media/${idx + 1}`,
+            };
+        });
         mockGetMediaSorotan.mockResolvedValue({ data: mediaItems });
 
         await mountView(MediaView, {}, "/media");
         expect(root.querySelector("header.bg-isf-navy")).not.toBeNull();
         expect(root.textContent).toContain("MULTIMEDIA & VIDEO INVESTIGATIF");
         expect(root.textContent).toContain("Liputan Investigasi Tata Kelola Sawit 1");
+        expect(root.textContent).not.toContain("Semua Media");
         expect(root.textContent).not.toContain("Menampilkan");
         expect(root.textContent).not.toContain("Ringkasan video tidak boleh tampil");
         expect(root.textContent).not.toContain("Muat Lebih Banyak");
@@ -144,6 +149,13 @@ describe("Revisi Infografik, Multimedia, dan ISF Insight", () => {
         // Hanya 1 label YouTube pada thumbnail (tidak ganda di atas judul)
         const firstCard = root.querySelector("article");
         expect(firstCard.querySelector("h2")?.previousElementSibling).toBeNull();
+        // Instagram & TikTok (kartu ke-2 & ke-3) pakai object-contain tanpa zoom hover; YouTube pakai object-cover
+        const cardImgs = Array.from(root.querySelectorAll("article img"));
+        expect(cardImgs[0].className).toContain("object-cover");
+        expect(cardImgs[1].className).toContain("object-contain");
+        expect(cardImgs[1].className).not.toContain("group-hover:scale-105");
+        expect(cardImgs[2].className).toContain("object-contain");
+        expect(cardImgs[2].className).not.toContain("group-hover:scale-105");
     });
 
     it("IsfInsightSlider menampilkan badge Sintesis ISF / Data Eksternal, inisial 2 huruf, dan tombol More Insight rata kanan tanpa border", async () => {

@@ -49,6 +49,11 @@ const props = defineProps({
         type: Boolean,
         default: true,
     },
+    fit: {
+        type: String,
+        default: "cover",
+        validator: (value) => ["cover", "contain"].includes(value),
+    },
     class: {
         type: String,
         default: "",
@@ -115,9 +120,13 @@ const boxClasses = computed(() =>
 
 const imageClasses = computed(() =>
     cn(
-        "block h-full w-full max-w-full object-cover transition-transform duration-500 ease-out",
+        "block h-full w-full max-w-full transition-transform duration-500 ease-out",
+        props.fit === "contain" ? "object-contain" : "object-cover",
         props.fill ? "" : ASPECTS[props.aspect] || ASPECTS.video,
-        splitClasses.value.img || (props.hoverZoom ? "group-hover:scale-105" : ""),
+        splitClasses.value.img ||
+            (props.hoverZoom && props.fit !== "contain"
+                ? "group-hover:scale-105"
+                : ""),
     ),
 );
 </script>

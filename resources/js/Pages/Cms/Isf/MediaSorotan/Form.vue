@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
@@ -36,6 +36,16 @@ const props = defineProps({
 
 const isEdit = computed(() => Boolean(props.id))
 
+function defaultPublishDateTime() {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  const hh = String(now.getHours()).padStart(2, '0')
+  const mm = String(now.getMinutes()).padStart(2, '0')
+  return `${y}-${m}-${d} ${hh}:${mm}`
+}
+
 const { form, err, loading, loadError, saving, save, load } = useCmsForm({
   resource: cmsResources.mediaSorotan,
   id: props.id,
@@ -45,7 +55,7 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
     imageUrl: '',
     mediaUrl: '',
     category: 'YouTube',
-    publishedAt: new Date().toISOString().slice(0, 10),
+    publishedAt: defaultPublishDateTime(),
     order: 1,
     status: 'terbit',
     author: 'Tim Redaksi & Dewan Pakar ISF',
@@ -58,22 +68,54 @@ const { form, err, loading, loadError, saving, save, load } = useCmsForm({
   }
 })
 
+const publishedDate = computed({
+  get: () => {
+    const raw = String(form.publishedAt || '').trim()
+    const m = raw.match(/^(\d{4}-\d{2}-\d{2})/)
+    return m ? m[1] : ''
+  },
+  set: (val) => {
+    const time = publishedTime.value || '00:00'
+    form.publishedAt = val ? `${val} ${time}` : ''
+  }
+})
+
+const publishedTime = computed({
+  get: () => {
+    const raw = String(form.publishedAt || '').trim()
+    const m = raw.match(/(?:T|\s)(\d{2}:\d{2})/)
+    if (m) return m[1]
+    const created = String(form.created_at || form.createdAt || '').trim()
+    if (created) {
+      const dt = new Date(created)
+      if (!Number.isNaN(dt.getTime())) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Jakarta',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          }).formatToParts(dt)
+          const hh = parts.find((p) => p.type === 'hour')?.value
+          const mm = parts.find((p) => p.type === 'minute')?.value
+          if (hh && mm) return `${hh === '24' ? '00' : hh}:${mm}`
+        } catch {
+          // Fallback below
+        }
+        return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
+      }
+    }
+    return '00:00'
+  },
+  set: (val) => {
+    const date = publishedDate.value || new Date().toISOString().slice(0, 10)
+    form.publishedAt = val ? `${date} ${val}` : date
+  }
+})
+
 const isVertical = computed(() => {
   const cat = (form?.category || '').toLowerCase()
   return cat.includes('instagram') || cat.includes('tiktok')
-})
-
-onMounted(async () => {
-  if (!isEdit.value) {
-    try {
-      const res = await cmsResources.mediaSorotan.list()
-      const list = Array.isArray(res) ? res : (res?.data || [])
-      const maxOrder = list.reduce((max, it) => Math.max(max, Number(it.order) || 0), 0)
-      form.order = maxOrder + 1
-    } catch {
-      // Fallback
-    }
-  }
 })
 </script>
 
@@ -148,14 +190,23 @@ onMounted(async () => {
               <p v-if="err('category')" class="text-xs text-red-400 mt-1">{{ err('category') }}</p>
             </div>
 
-            <!-- Published Date -->
+            <!-- Published Date & Time -->
             <div class="space-y-1.5">
-              <Label class="text-xs font-medium text-foreground">Tanggal Publikasi</Label>
-              <DatePicker
-                v-model="form.publishedAt"
-                placeholder="Pilih tanggal upload..."
-                class="w-full"
-              />
+              <Label class="text-xs font-medium text-foreground">Tanggal &amp; Jam Publikasi</Label>
+              <div class="flex items-center gap-2">
+                <DatePicker
+                  v-model="publishedDate"
+                  placeholder="Pilih tanggal upload..."
+                  class="flex-1"
+                />
+                <Input
+                  id="publishedTime"
+                  type="time"
+                  v-model="publishedTime"
+                  aria-label="Jam Publikasi"
+                  class="h-9 text-xs w-28 shrink-0"
+                />
+              </div>
               <p v-if="err('publishedAt')" class="text-xs text-red-400 mt-1">{{ err('publishedAt') }}</p>
             </div>
           </div>
@@ -210,7 +261,7 @@ onMounted(async () => {
         <CardHeader class="pb-4">
           <CardTitle class="text-base font-semibold text-foreground">Thumbnail &amp; Pengaturan Tampilan</CardTitle>
           <CardDescription class="text-xs text-muted-foreground">
-            {{ isVertical ? 'Visual cover thumbnail vertikal (rasio 9:16 untuk TikTok / Reels), nomor urut tampilan, dan status penayangan.' : 'Visual cover thumbnail video horizontal (1280x720 px — rasio 16:9 untuk YouTube), nomor urut tampilan, dan status penayangan.' }}
+            {{ isVertical ? 'Visual cover thumbnail vertikal (rasio 9:16 untuk TikTok / Reels) dan status penayangan.' : 'Visual cover thumbnail video horizontal (1280x720 px — rasio 16:9 untuk YouTube) dan status penayangan.' }}
           </CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
@@ -228,29 +279,7 @@ onMounted(async () => {
             <p v-if="err('imageUrl')" class="text-xs text-red-400 mt-1">{{ err('imageUrl') }}</p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <!-- Order -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <Label for="order" class="text-xs font-medium text-foreground">Urutan Tampil (Order)</Label>
-                <span v-if="!isEdit" class="text-[11px] text-muted-foreground font-normal">
-                  (Otomatis nomor berikutnya)
-                </span>
-              </div>
-              <Input
-                id="order"
-                type="number"
-                min="1"
-                max="99"
-                v-model.number="form.order"
-                class="h-9 text-xs w-full font-mono"
-              />
-              <p class="text-[11px] text-muted-foreground">
-                Urutan prioritas penayangan di Beranda (1 = prioritas paling awal).
-              </p>
-              <p v-if="err('order')" class="text-xs text-red-400 mt-1">{{ err('order') }}</p>
-            </div>
-
+          <div class="pt-2 max-w-xs">
             <!-- Status with badge -->
             <StatusSelectWithBadge
               id="status-media"
