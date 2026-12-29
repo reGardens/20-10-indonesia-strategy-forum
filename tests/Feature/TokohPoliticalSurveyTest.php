@@ -67,6 +67,20 @@ class TokohPoliticalSurveyTest extends TestCase
 
         $params = $res->json('parameters');
         $this->assertCount(7, $params);
+        foreach ($params as $p) {
+            $this->assertArrayHasKey('question_template', $p);
+            $this->assertStringContainsString('[Nama Tokoh]', $p['question_template']);
+        }
+
+        $this->assertIsArray($res->json('categories'));
+        $this->assertNotEmpty($res->json('categories'));
+
+        $quarterly = TokohSurvey::defaultQuarterlyPeriod();
+        $this->assertMatchesRegularExpression('/^Q[1-4]\s+\d{4}/', $quarterly['label']);
+        $this->assertSame(
+            2,
+            (int) round(\Carbon\Carbon::parse($quarterly['start'])->diffInMonths(\Carbon\Carbon::parse($quarterly['end'])->startOfMonth()))
+        );
 
         $candidates = $res->json('candidates');
         $this->assertNotEmpty($candidates);
@@ -74,6 +88,7 @@ class TokohPoliticalSurveyTest extends TestCase
         $first = $candidates[0];
         $this->assertArrayHasKey('member_track', $first);
         $this->assertArrayHasKey('ai_track', $first);
+        $this->assertArrayHasKey('role_category_label', $first);
         $this->assertStringStartsWith('/sosok/', $first['tokoh_url']);
         $this->assertIsArray($first['ai_track']['scores']);
     }
@@ -315,5 +330,36 @@ class TokohPoliticalSurveyTest extends TestCase
         // Multi-entry discovery Survei Sosok muncul di Politik & Sosok
         $this->getJson('/api/isf/politik')->assertOk()->assertJsonStructure(['surveiSosok']);
         $this->getJson('/api/isf/sosok')->assertOk()->assertJsonStructure(['surveiSosok']);
+    }
+
+    public function test_auto_draft_ai_status_is_hidden_from_public_while_published_and_editor_checked_show_in_staging(): void
+    {
+        Setting::query()->updateOrCreate(
+            ['key' => 'survei_tokoh_config'],
+            ['value' => ['paywall_enabled' => false, 'default_min_respondents_threshold' => 0]]
+        );
+
+        TokohSurvey::ensureDefaultRecords();
+        $survey = TokohSurvey::query()->where('survey_status', 'open')->firstOrFail();
+        $survey->update([
+            'ai_status' => 'auto_draft',
+            'ai_scores' => ['popularity' => 8.5, 'leadership' => 8.0],
+            'ai_citations' => [['source' => 'Kompas.com', 'title' => 'Uji']],
+        ]);
+
+        $draftRes = $this->getJson('/api/isf/survei-tokoh?q=' . urlencode($survey->name))->assertOk();
+        $draftCand = collect($draftRes->json('candidates'))->firstWhere('slug', $survey->slug);
+        $this->assertNotNull($draftCand);
+        $this->assertFalse($draftCand['ai_track']['public_visible']);
+        $this->assertNull($draftCand['ai_track']['average']);
+        $this->assertNull($draftCand['ai_track']['scores']);
+        $this->assertSame([], $draftCand['ai_track']['citations']);
+
+        $survey->update(['ai_status' => 'editor_checked']);
+        $checkedRes = $this->getJson('/api/isf/survei-tokoh?q=' . urlencode($survey->name))->assertOk();
+        $checkedCand = collect($checkedRes->json('candidates'))->firstWhere('slug', $survey->slug);
+        $this->assertTrue($checkedCand['ai_track']['public_visible']);
+        $this->assertNotNull($checkedCand['ai_track']['average']);
+        $this->assertIsArray($checkedCand['ai_track']['scores']);
     }
 }

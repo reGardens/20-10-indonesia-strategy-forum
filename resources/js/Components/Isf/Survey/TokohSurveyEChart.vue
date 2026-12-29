@@ -20,6 +20,7 @@ const props = defineProps({
   trackLabel: { type: String, default: 'Skor' },
   barColor: { type: String, default: '#0B1220' },
   placeholderScores: { type: Array, default: null },
+  emptyMessage: { type: String, default: 'Belum ada data suara / bukti AI untuk periode ini' },
 })
 
 const chartRef = ref(null)
@@ -60,6 +61,7 @@ const rows = computed(() => {
 
 const chartRows = computed(() => rows.value.filter((r) => r.score100 !== null))
 const missingRows = computed(() => rows.value.filter((r) => r.score100 === null))
+const isAllEmpty = computed(() => chartRows.value.length === 0 && missingRows.value.length > 0)
 
 const chartHeightPx = computed(() => {
   const count = chartRows.value.length
@@ -264,8 +266,36 @@ onBeforeUnmount(() => {
       :style="{ height: `${chartHeightPx}px` }"
     ></div>
 
-    <!-- Parameter yang belum memiliki bukti terverifikasi -->
-    <div v-if="missingRows.length > 0" class="space-y-2">
+    <!-- Semua 7 parameter masih kosong (0 suara / semua bukti AI null): 1 empty state lembut & baris redup tanpa 7 badge oranye berulang -->
+    <template v-if="isAllEmpty">
+      <div
+        data-testid="tokoh-echart-empty-banner"
+        class="bg-neutral-50 border border-neutral-200 px-3 py-2.5 flex items-center gap-2 text-xs text-neutral-600"
+      >
+        <IconInfoCircle class="w-4 h-4 text-neutral-400 shrink-0" />
+        <span>{{ emptyMessage }}</span>
+      </div>
+      <div class="divide-y divide-neutral-100 border border-neutral-200/70 bg-neutral-50/40">
+        <div
+          v-for="row in missingRows"
+          :key="`empty-${row.key}`"
+          class="px-3 py-2 flex items-center justify-between gap-2 text-xs text-neutral-400"
+        >
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="font-medium text-neutral-500 truncate">{{ row.label }}</span>
+            <Tooltip v-if="row.definition" :content="row.definition" side="top">
+              <span class="text-neutral-300 hover:text-neutral-500 inline-flex items-center cursor-help">
+                <IconInfoCircle class="w-3.5 h-3.5 shrink-0" />
+              </span>
+            </Tooltip>
+          </div>
+          <span class="font-mono font-semibold text-neutral-400 tabular-nums shrink-0">—</span>
+        </div>
+      </div>
+    </template>
+
+    <!-- Sebagian parameter tersedia dan sebagian belum cukup bukti: tetap tampilkan Data Belum Cukup pada baris terkait -->
+    <div v-else-if="missingRows.length > 0" class="space-y-2">
       <div
         v-for="row in missingRows"
         :key="`missing-${row.key}`"

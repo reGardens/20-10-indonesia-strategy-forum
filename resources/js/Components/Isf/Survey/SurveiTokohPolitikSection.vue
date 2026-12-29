@@ -11,8 +11,6 @@ import { RouterLink, useRoute } from 'vue-router'
 import {
   IconCalendar,
   IconAdjustmentsHorizontal,
-  IconFileSpreadsheet,
-  IconFileTypePdf,
   IconLock,
   IconTable,
   IconUsers,
@@ -28,23 +26,17 @@ import {
   IconArrowRight,
 } from '@tabler/icons-vue'
 import { SectionHeading, SectionHeadingSkeleton } from '@/Components/Isf'
+import SosokSurveyPicker from '@/Components/Isf/Survey/SosokSurveyPicker.vue'
 import TokohSurveyEChart from '@/Components/Isf/Survey/TokohSurveyEChart.vue'
 import {
   Badge,
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
   Tooltip,
 } from '@/Components/UI'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import {
   getSurveiTokoh,
   voteSurveiTokoh,
-  getSurveiTokohCsvUrl,
 } from '@/api/services/isfPublicService'
-import { generateTokohSurveyPdf } from '@/Utils/tokohSurveyPdfGenerator'
 import { useIsfSession } from '@/Composables/useIsfSession'
 import { useMemberInteractions } from '@/Composables/useMemberInteractions'
 import { useLandingContentVisibility } from '@/Composables/useLandingContentVisibility'
@@ -71,8 +63,20 @@ const payload = ref(null)
 const selectedSlug = ref('')
 const submitting = ref(false)
 const sliderScores = ref({})
+const touchedParams = ref({})
+
+const SHORT_QUESTION_FALLBACKS = {
+  popularity: 'Seberapa dikenal [Nama Tokoh] oleh publik?',
+  public_likability: 'Seberapa besar rasa suka/simpati Anda kepada [Nama Tokoh]?',
+  public_trust: 'Seberapa yakin Anda pada konsistensi dan integritas [Nama Tokoh]?',
+  electability: 'Seberapa kuat dukungan keterwakilan [Nama Tokoh] di mata Anda?',
+  honesty: 'Seberapa jujur dan transparan [Nama Tokoh] menurut Anda?',
+  character: 'Bagaimana etika, pembawaan, dan kedekatan [Nama Tokoh]?',
+  leadership: 'Seberapa kuat kapasitas keputusan dan arah visi [Nama Tokoh]?',
+}
 
 const parameters = computed(() => payload.value?.parameters || [])
+const categories = computed(() => payload.value?.categories || [])
 const candidates = computed(() => payload.value?.candidates || [])
 const config = computed(() => payload.value?.config || { paywall_enabled: true, paywall_locked: true, has_member_access: false })
 const methodology = computed(() => payload.value?.methodology || {})
@@ -104,17 +108,77 @@ function getPredicate(score10Scale) {
   return { label: 'Buruk Sekali', cls: 'bg-red-500/10 text-red-700 border-red-500/30' }
 }
 
-const memberPredicate = computed(() => getPredicate(activeCandidate.value?.member_track?.average))
-const aiPredicate = computed(() => getPredicate(activeCandidate.value?.ai_track?.average))
+function formatAiModerationLabel(status) {
+  const s = String(status || '').trim().toLowerCase()
+  if (s === 'published') return 'Published'
+  if (s === 'auto_draft') return 'Auto Draft'
+  if (s === 'editor_checked') return 'Editor Checked'
+  return status || 'Editor Checked'
+}
+
+const memberPredicate = computed(() => {
+  const avg = activeCandidate.value?.member_track?.average
+  if (avg === null || avg === undefined) {
+    return { label: 'Belum Ada Suara', cls: 'bg-neutral-100 text-neutral-600 border-neutral-200' }
+  }
+  return getPredicate(avg)
+})
+const isAiAllEmpty = computed(() => {
+  const avg = activeCandidate.value?.ai_track?.average
+  const scores = activeCandidate.value?.ai_track?.scores
+  if (avg !== null && avg !== undefined) return false
+  if (!scores || typeof scores !== 'object') return false
+  return parameters.value.every((p) => scores[p.key] === null || scores[p.key] === undefined)
+})
+const aiPredicate = computed(() => {
+  const avg = activeCandidate.value?.ai_track?.average
+  if ((avg === null || avg === undefined) && isAiAllEmpty.value) {
+    return { label: 'Belum Ada Data', cls: 'bg-neutral-100 text-neutral-600 border-neutral-200' }
+  }
+  return getPredicate(avg)
+})
+
+const filledParametersCount = computed(() => {
+  return parameters.value.filter((p) => {
+    const val = sliderScores.value[p.key]
+    return touchedParams.value[p.key] === true && val !== null && val !== undefined && Number.isFinite(Number(val))
+  }).length
+})
+
+const allParametersFilled = computed(() => {
+  return parameters.value.length > 0 && filledParametersCount.value === parameters.value.length
+})
+
+function formatShortQuestion(param) {
+  const tpl = param?.question_template || SHORT_QUESTION_FALLBACKS[param?.key] || param?.definition || ''
+  const nama = activeCandidate.value?.name || 'tokoh ini'
+  return String(tpl).replace(/\[Nama Tokoh\]/gi, nama)
+}
 
 function initSlidersFor(candidate) {
   const next = {}
+  const nextTouched = {}
   const existing = candidate?.user_vote_scores || {}
   for (const p of parameters.value) {
     const val = Number(existing[p.key])
-    next[p.key] = Number.isFinite(val) && val >= 1 && val <= 10 ? val : 7
+    if (Number.isFinite(val) && val >= 1 && val <= 10) {
+      next[p.key] = val
+      nextTouched[p.key] = true
+    } else {
+      next[p.key] = null
+      nextTouched[p.key] = false
+    }
   }
   sliderScores.value = next
+  touchedParams.value = nextTouched
+}
+
+function onSliderInteract(key, rawValue) {
+  if (isVoteFormLocked.value) return
+  const num = Number(rawValue)
+  const clamped = Number.isFinite(num) ? Math.max(1, Math.min(10, Math.round(num))) : 5
+  sliderScores.value = { ...sliderScores.value, [key]: clamped }
+  touchedParams.value = { ...touchedParams.value, [key]: true }
 }
 
 watch(
@@ -161,24 +225,6 @@ function formatScore100(val) {
   return (Number(val) * 10).toFixed(1)
 }
 
-function handleExportCsv() {
-  if (!activeCandidate.value) return
-  if (paywallLocked.value) {
-    alertError('Ekspor CSV hanya tersedia untuk akun Member ISF.')
-    return
-  }
-  window.open(getSurveiTokohCsvUrl(activeCandidate.value.slug), '_blank', 'noopener')
-}
-
-function handleExportPdf() {
-  if (!activeCandidate.value) return
-  if (paywallLocked.value) {
-    alertError('Laporan PDF hanya tersedia untuk akun Member ISF.')
-    return
-  }
-  generateTokohSurveyPdf(activeCandidate.value, parameters.value, methodology.value)
-}
-
 async function handleSubmitVote() {
   if (!activeCandidate.value || submitting.value) return
   if (!isLoggedIn.value) {
@@ -187,6 +233,10 @@ async function handleSubmitVote() {
   }
   if (!canSubmitVote.value) {
     alertError('Pengisian survei sosok hanya tersedia untuk akun role Member ISF.')
+    return
+  }
+  if (!allParametersFilled.value) {
+    alertError('Silakan lengkapi penilaian seluruh 7 parameter terlebih dahulu.')
     return
   }
 
@@ -271,8 +321,8 @@ onMounted(() => {
     </section>
 
     <template v-else>
-      <!-- 1. PEMILIHAN SOSOK (DROPDOWN), METADATA, & AKSI EKSPOR -->
-      <section class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden">
+      <!-- 1. PEMILIHAN SOSOK (DROPDOWN SEARCH & KATEGORI) & METADATA (TANPA CTA EKSPOR CSV/PDF) -->
+      <section class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-visible">
         <div class="border-b border-neutral-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <SectionHeading
             title="Pilih Sosok &amp; Evaluasi Publik"
@@ -283,60 +333,20 @@ onMounted(() => {
               <span>{{ candidates.length }} Sosok Aktif</span>
             </template>
           </SectionHeading>
-
-          <!-- Tombol Ekspor CSV & Laporan PDF di Body Content -->
-          <div
-            data-testid="tokoh-survey-export-bar"
-            :class="[sectionPad, 'pb-3 lg:pb-0 flex flex-wrap items-center gap-2 shrink-0']"
-          >
-            <button
-              type="button"
-              data-testid="tokoh-export-csv-btn"
-              @click="handleExportCsv"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-white hover:bg-neutral-50 text-isf-navy border border-neutral-300 transition cursor-pointer"
-            >
-              <IconFileSpreadsheet class="w-4 h-4 text-isf-red" />
-              <span>Ekspor CSV</span>
-              <IconLock v-if="paywallLocked" class="w-3.5 h-3.5 text-amber-600" />
-            </button>
-            <button
-              type="button"
-              data-testid="tokoh-export-pdf-btn"
-              @click="handleExportPdf"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-isf-red hover:bg-red-700 text-white border border-isf-red transition cursor-pointer"
-            >
-              <IconFileTypePdf class="w-4 h-4" />
-              <span>Laporan PDF</span>
-              <IconLock v-if="paywallLocked" class="w-3.5 h-3.5 text-white/85" />
-            </button>
-          </div>
         </div>
 
-        <!-- Dropdown Sosok + CTA Policy Matrix (jika ACL aktif) -->
+        <!-- Dropdown Sosok (Search + Filter Kategori Lembaga) + CTA Policy Matrix (jika ACL aktif) -->
         <div :class="[sectionPad, 'py-4 bg-[#FBF9F4] border-b border-neutral-200 flex flex-col md:flex-row md:items-end justify-between gap-4']">
-          <div class="w-full md:max-w-md space-y-1">
+          <div class="w-full md:max-w-lg space-y-1">
             <label for="survei-tokoh-dropdown" class="block text-[11px] font-bold uppercase tracking-wider text-neutral-500">
               Pilih Sosok Politik
             </label>
-            <Select v-model="selectedSlug">
-              <SelectTrigger
-                id="survei-tokoh-dropdown"
-                data-testid="tokoh-survey-select"
-                class="h-10 bg-white border-neutral-300 text-xs sm:text-sm font-semibold text-isf-navy rounded-none focus:ring-isf-red"
-              >
-                <SelectValue placeholder="Pilih sosok politik..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem
-                  v-for="cand in candidates"
-                  :key="cand.slug"
-                  :value="cand.slug"
-                  class="text-xs sm:text-sm cursor-pointer"
-                >
-                  {{ cand.name }} — {{ cand.role_label }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <SosokSurveyPicker
+              v-model="selectedSlug"
+              :candidates="candidates"
+              :categories="categories"
+              placeholder="Pilih sosok politik..."
+            />
           </div>
 
           <div v-if="showPolicyMatrixCta" class="flex flex-wrap items-center gap-2 text-xs shrink-0">
@@ -424,30 +434,43 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="px-4 sm:px-5 py-2.5 bg-[#FBF9F4] border-b border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="font-medium text-neutral-800 inline-flex items-center gap-1.5">
-              <IconUsers class="w-3.5 h-3.5 text-isf-navy" />
-              Responden: <strong class="tabular-nums">{{ Number(activeCandidate.member_track?.count ?? 0).toLocaleString('id-ID') }} suara</strong>
-            </span>
-            <Badge
-              variant="outline"
-              :class="[
-                'text-[10px] font-semibold inline-flex items-center gap-1',
-                activeCandidate.member_track?.calibrated
-                  ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30'
-                  : 'bg-amber-500/10 text-amber-700 border-amber-500/30',
-              ]"
-            >
-              <IconChecks v-if="activeCandidate.member_track?.calibrated" class="w-3 h-3" />
-              <IconAlertTriangle v-else class="w-3 h-3" />
-              <span>
-                {{
-                  activeCandidate.member_track?.calibrated
-                    ? `Terkalibrasi (≥ ${activeCandidate.min_respondents_threshold > 0 ? activeCandidate.min_respondents_threshold : 10} suara)`
-                    : `Sampel Awal (< ${activeCandidate.min_respondents_threshold > 0 ? activeCandidate.min_respondents_threshold : 10} suara)`
-                }}
+          <div class="px-4 sm:px-5 py-2.5 bg-[#FBF9F4] border-b border-neutral-200 flex flex-col gap-1 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-medium text-neutral-800 inline-flex items-center gap-1.5">
+                <IconUsers class="w-3.5 h-3.5 text-isf-navy" />
+                Responden: <strong class="tabular-nums">{{ Number(activeCandidate.member_track?.count ?? 0).toLocaleString('id-ID') }} suara</strong>
               </span>
-            </Badge>
+              <Badge
+                variant="outline"
+                :class="[
+                  'text-[10px] font-semibold inline-flex items-center gap-1',
+                  activeCandidate.member_track?.calibrated
+                    ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30'
+                    : 'bg-amber-500/10 text-amber-700 border-amber-500/30',
+                ]"
+              >
+                <IconChecks v-if="activeCandidate.member_track?.calibrated" class="w-3 h-3" />
+                <IconAlertTriangle v-else class="w-3 h-3" />
+                <span>
+                  {{
+                    activeCandidate.member_track?.calibrated
+                      ? `Terkalibrasi (≥ ${activeCandidate.min_respondents_threshold > 0 ? activeCandidate.min_respondents_threshold : 10} suara)`
+                      : `Sampel Awal (< ${activeCandidate.min_respondents_threshold > 0 ? activeCandidate.min_respondents_threshold : 10} suara)`
+                  }}
+                </span>
+              </Badge>
+            </div>
+            <p
+              v-if="Number(activeCandidate.member_track?.count ?? 0) === 0"
+              data-testid="tokoh-member-first-vote-note"
+              class="text-[11px] text-neutral-500"
+            >
+              {{
+                Number(activeCandidate.min_respondents_threshold ?? 0) > 0
+                  ? `Nilai akan tampil setelah mencapai ambang batas minimal ${activeCandidate.min_respondents_threshold} suara.`
+                  : 'Nilai akan muncul langsung begitu suara pertama masuk.'
+              }}
+            </p>
           </div>
 
           <div class="relative px-3 py-4 sm:px-4 sm:py-5 flex-1">
@@ -481,7 +504,7 @@ onMounted(() => {
               </div>
               <h4 class="font-bold text-isf-navy text-sm sm:text-base">Rincian 7 Parameter Terkunci</h4>
               <p class="text-xs text-neutral-600 mt-1 max-w-xs">
-                Ringkasan skor umum tetap tersedia. Masuk menggunakan <strong>Akun Member ISF</strong> untuk melihat rincian 7 parameter, perbandingan Netizen vs AI, dan ekspor data.
+                Ringkasan skor umum tetap tersedia. Masuk menggunakan <strong>Akun Member ISF</strong> untuk melihat rincian 7 parameter dan perbandingan Netizen vs AI.
               </p>
             </div>
           </div>
@@ -515,6 +538,16 @@ onMounted(() => {
                 {{ aiPredicate.label }}
               </Badge>
             </div>
+          </div>
+
+          <div class="px-4 sm:px-5 py-2.5 bg-[#FBF9F4] border-b border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span data-testid="tokoh-ai-status-text" class="font-medium text-neutral-800 inline-flex items-center gap-1.5">
+              <IconShieldCheck class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              Status: <strong class="font-semibold">{{ formatAiModerationLabel(activeCandidate.ai_track?.status) }}</strong>
+            </span>
+            <Badge variant="outline" class="text-[10px] font-semibold bg-neutral-100 text-neutral-700 border-neutral-200 tabular-nums">
+              {{ Number(activeCandidate.ai_track?.citations?.length || 0) }} Sumber Terverifikasi
+            </Badge>
           </div>
 
           <div class="relative px-3 py-4 sm:px-4 sm:py-5 flex-1">
@@ -649,43 +682,82 @@ onMounted(() => {
           >
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <div
-                v-for="param in parameters"
+                v-for="(param, pIdx) in parameters"
                 :key="`slider-${param.key}`"
-                class="bg-[#FBF9F4] p-3.5 border border-neutral-200"
+                :data-testid="`tokoh-param-card-${param.key}`"
+                :class="[
+                  'bg-[#FBF9F4] p-3.5 border transition-colors',
+                  touchedParams[param.key] ? 'border-isf-navy/30' : 'border-neutral-200',
+                  pIdx === parameters.length - 1 && parameters.length % 2 === 1 ? 'md:col-span-2' : '',
+                ]"
               >
-                <div class="flex items-center justify-between mb-1.5">
-                  <label :for="`slider_${param.key}`" class="text-xs sm:text-sm font-bold text-isf-navy">
-                    {{ param.label }}
-                  </label>
-                  <span class="text-xs font-bold px-2 py-0.5 bg-isf-navy text-white tabular-nums">
-                    {{ sliderScores[param.key] * 10 }}/100
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <label :for="`slider_${param.key}`" class="text-xs sm:text-sm font-bold text-isf-navy truncate">
+                      {{ param.label }}
+                    </label>
+                    <Tooltip v-if="param.definition" :content="param.definition" side="top">
+                      <span class="text-neutral-400 hover:text-isf-navy inline-flex items-center cursor-help shrink-0">
+                        <IconInfoCircle class="w-3.5 h-3.5" />
+                      </span>
+                    </Tooltip>
+                  </div>
+                  <span
+                    :data-testid="`tokoh-param-badge-${param.key}`"
+                    class="text-xs font-bold px-2 py-0.5 tabular-nums shrink-0 transition-colors"
+                    :class="touchedParams[param.key] ? 'bg-isf-navy text-white' : 'bg-neutral-200 text-neutral-600'"
+                  >
+                    {{ touchedParams[param.key] ? `${sliderScores[param.key] * 10}/100` : '— / 100' }}
                   </span>
                 </div>
                 <input
                   :id="`slider_${param.key}`"
-                  v-model.number="sliderScores[param.key]"
+                  :value="sliderScores[param.key] ?? 5"
                   type="range"
                   min="1"
                   max="10"
                   step="1"
                   :disabled="isVoteFormLocked"
-                  class="w-full accent-isf-red cursor-pointer"
+                  :class="[
+                    'w-full accent-isf-red cursor-pointer transition-opacity',
+                    !touchedParams[param.key] ? 'opacity-65' : 'opacity-100',
+                  ]"
+                  @input="onSliderInteract(param.key, $event.target.value)"
+                  @change="onSliderInteract(param.key, $event.target.value)"
+                  @click="onSliderInteract(param.key, $event.target.value)"
                 />
-                <p class="text-[11px] text-neutral-600 mt-1">{{ param.definition }}</p>
+                <p class="text-[11px] sm:text-xs text-neutral-700 mt-1.5 font-medium leading-snug">
+                  {{ formatShortQuestion(param) }}
+                </p>
               </div>
             </div>
 
             <div class="mt-6 pt-5 border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <p class="text-xs text-neutral-600 max-w-xl flex items-start gap-1.5">
-                <IconInfoCircle class="w-4 h-4 text-isf-navy shrink-0 mt-0.5" />
-                <span>
-                  Catatan metodologi: Penilaian ini murni mengukur persepsi komunitas login ISF dan <strong>tidak digabungkan</strong> dengan skor Analisis AI berbasis bukti media.
-                </span>
-              </p>
+              <div class="space-y-1 max-w-xl">
+                <p class="text-xs text-neutral-600 flex items-start gap-1.5">
+                  <IconInfoCircle class="w-4 h-4 text-isf-navy shrink-0 mt-0.5" />
+                  <span>
+                    Catatan metodologi: Penilaian ini murni mengukur persepsi komunitas login ISF dan <strong>tidak digabungkan</strong> dengan skor Analisis AI berbasis bukti media.
+                  </span>
+                </p>
+                <p
+                  v-if="!isVoteFormLocked"
+                  data-testid="tokoh-vote-progress-note"
+                  class="text-[11px] font-semibold"
+                  :class="allParametersFilled ? 'text-emerald-700' : 'text-amber-700'"
+                >
+                  {{
+                    allParametersFilled
+                      ? `Seluruh ${parameters.length} parameter telah diisi dan siap dikirim.`
+                      : `Terisi ${filledParametersCount} dari ${parameters.length} parameter — geser atau pilih setiap parameter untuk mengaktifkan tombol kirim.`
+                  }}
+                </p>
+              </div>
               <button
                 type="submit"
-                :disabled="submitting || isVoteFormLocked"
-                class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-isf-red hover:bg-red-700 disabled:opacity-60 text-white font-bold text-sm shadow-xs transition cursor-pointer shrink-0"
+                data-testid="tokoh-vote-submit-btn"
+                :disabled="submitting || isVoteFormLocked || !allParametersFilled"
+                class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-isf-red hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm shadow-xs transition cursor-pointer shrink-0"
               >
                 <IconLock v-if="isVoteFormLocked" class="w-4 h-4" />
                 <IconSend v-else class="w-4 h-4" />

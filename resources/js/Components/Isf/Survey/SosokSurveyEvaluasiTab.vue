@@ -16,14 +16,10 @@ import {
   IconAlertTriangle,
   IconCalendar,
   IconAdjustmentsHorizontal,
-  IconFileSpreadsheet,
-  IconFileTypePdf,
   IconTable,
 } from '@tabler/icons-vue'
 import TokohSurveyEChart from '@/Components/Isf/Survey/TokohSurveyEChart.vue'
 import { Badge, Tooltip } from '@/Components/UI'
-import { getSurveiTokohCsvUrl } from '@/api/services/isfPublicService'
-import { generateTokohSurveyPdf } from '@/Utils/tokohSurveyPdfGenerator'
 import { useLandingContentVisibility } from '@/Composables/useLandingContentVisibility'
 
 const props = defineProps({
@@ -59,18 +55,26 @@ function getPredicate(score10Scale) {
   return { label: 'Buruk Sekali', cls: 'bg-red-500/10 text-red-700 border-red-500/30' }
 }
 
-function handleExportCsv() {
-  if (!props.candidate?.slug) return
-  window.open(getSurveiTokohCsvUrl(props.candidate.slug), '_blank', 'noopener')
+function formatAiModerationLabel(status) {
+  const s = String(status || '').trim().toLowerCase()
+  if (s === 'published') return 'Published'
+  if (s === 'auto_draft') return 'Auto Draft'
+  if (s === 'editor_checked') return 'Editor Checked'
+  return status || 'Editor Checked'
 }
 
-function handleExportPdf() {
-  if (!props.candidate) return
-  generateTokohSurveyPdf(props.candidate, props.parameters, props.methodology)
-}
-
-const memberPredicate = computed(() => getPredicate(props.candidate?.member_track?.average))
+const memberPredicate = computed(() => {
+  const avg = props.candidate?.member_track?.average
+  if (avg === null || avg === undefined) {
+    return { label: 'Belum Ada Suara', cls: 'bg-neutral-100 text-neutral-600 border-neutral-200' }
+  }
+  return getPredicate(avg)
+})
 const aiPredicate = computed(() => getPredicate(props.candidate?.ai_track?.average))
+const isAiAllEmpty = computed(() => {
+  const scores = props.candidate?.ai_track?.scores || {}
+  return (props.parameters || []).every((p) => scores[p.key] === null || scores[p.key] === undefined)
+})
 
 const confidenceMeta = computed(() => {
   const raw = props.candidate?.ai_track?.confidence
@@ -97,8 +101,8 @@ const visibleCitations = computed(() => {
 
 <template>
   <div data-testid="sosok-survey-evaluasi-tab" class="space-y-5 sm:space-y-6">
-    <!-- Bar Metadata, Ambang Batas (Threshold), & Aksi Ekspor (Selaras Halaman /survei Kategori Sosok) -->
-    <section class="bg-white border border-neutral-300 border-t border-t-isf-red p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
+    <!-- Bar Metadata, Ambang Batas (Threshold), & Tautan Policy Matrix (tanpa CTA Ekspor CSV/PDF di page Sosok) -->
+    <section class="bg-white border border-neutral-300 border-t border-t-isf-red p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <Badge variant="outline" class="text-[10px] font-semibold bg-muted/60 text-foreground border-border">
           Periode: {{ candidate.period_label || '-' }}
@@ -106,36 +110,15 @@ const visibleCitations = computed(() => {
         <Badge variant="outline" class="text-[10px] font-semibold bg-muted/60 text-foreground border-border">
           Ambang Batas (Threshold): {{ candidate.min_respondents_threshold ?? 0 }} suara
         </Badge>
-        <RouterLink
-          v-if="showPolicyMatrixCta && candidate.policy_matrix_url"
-          :to="candidate.policy_matrix_url"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white hover:bg-neutral-100 text-isf-navy border border-neutral-300 font-bold transition"
-        >
-          <IconTable class="w-3.5 h-3.5 text-isf-red" />
-          <span>Policy Matrix Terkait</span>
-        </RouterLink>
       </div>
-
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <button
-          type="button"
-          data-testid="sosok-tab-export-csv-btn"
-          @click="handleExportCsv"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-white hover:bg-neutral-50 text-isf-navy border border-neutral-300 transition cursor-pointer"
-        >
-          <IconFileSpreadsheet class="w-4 h-4 text-isf-red" />
-          <span>Ekspor CSV</span>
-        </button>
-        <button
-          type="button"
-          data-testid="sosok-tab-export-pdf-btn"
-          @click="handleExportPdf"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-isf-red hover:bg-red-700 text-white border border-isf-red transition cursor-pointer"
-        >
-          <IconFileTypePdf class="w-4 h-4" />
-          <span>Laporan PDF</span>
-        </button>
-      </div>
+      <RouterLink
+        v-if="showPolicyMatrixCta && candidate.policy_matrix_url"
+        :to="candidate.policy_matrix_url"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white hover:bg-neutral-100 text-isf-navy border border-neutral-300 text-xs font-bold transition"
+      >
+        <IconTable class="w-3.5 h-3.5 text-isf-red" />
+        <span>Policy Matrix Terkait</span>
+      </RouterLink>
     </section>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
@@ -166,6 +149,17 @@ const visibleCitations = computed(() => {
             <p class="text-xs text-neutral-500 mt-1.5">
               Opini kolektif member terdaftar ISF (1 Akun = 1 Suara per periode · {{ candidate.period_label }})
             </p>
+            <p
+              v-if="Number(candidate.member_track?.count || 0) === 0"
+              data-testid="sosok-tab-first-vote-note"
+              class="text-[11px] text-neutral-500 mt-1"
+            >
+              {{
+                Number(candidate.min_respondents_threshold || 0) > 0
+                  ? `Nilai akan tampil setelah mencapai minimal ${candidate.min_respondents_threshold} suara.`
+                  : 'Nilai akan muncul langsung begitu suara pertama masuk.'
+              }}
+            </p>
           </div>
 
           <TokohSurveyEChart
@@ -195,9 +189,18 @@ const visibleCitations = computed(() => {
               <IconCpu class="w-4 h-4 text-isf-navy shrink-0" />
               <span>SKOR ANALISIS AI (JEJAK MEDIA)</span>
             </h3>
-            <Badge variant="outline" class="text-[10px] font-medium bg-neutral-50 border-neutral-200 text-neutral-700 tabular-nums">
-              Berbasis Bukti · {{ citations.length }} Sumber Terverifikasi
-            </Badge>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <Badge
+                v-if="candidate.ai_track?.status"
+                variant="outline"
+                class="text-[10px] font-medium bg-emerald-500/10 border-emerald-500/30 text-emerald-700"
+              >
+                {{ formatAiModerationLabel(candidate.ai_track.status) }}
+              </Badge>
+              <Badge variant="outline" class="text-[10px] font-medium bg-neutral-50 border-neutral-200 text-neutral-700 tabular-nums">
+                Berbasis Bukti · {{ citations.length }} Sumber Terverifikasi
+              </Badge>
+            </div>
           </div>
 
           <div class="mt-4 mb-4">
@@ -213,6 +216,10 @@ const visibleCitations = computed(() => {
                 <Badge variant="outline" :class="['text-[10px] font-semibold', aiPredicate.cls]">
                   {{ aiPredicate.label }}
                 </Badge>
+              </template>
+              <template v-else-if="isAiAllEmpty">
+                <span class="text-2xl sm:text-3xl font-black text-neutral-400 tabular-nums leading-none">—</span>
+                <span class="text-xs font-semibold text-neutral-400">/ 100</span>
               </template>
               <template v-else>
                 <Badge variant="outline" class="text-[10px] font-semibold bg-amber-500/10 text-amber-700 border-amber-500/30 gap-1">
