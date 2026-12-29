@@ -136,7 +136,7 @@ const renderedDetailBody = computed(() => {
 <template>
     <section aria-labelledby="portal-artikel-heading" class="space-y-5">
         <span id="portal-artikel-heading" class="sr-only">
-            Kelola Artikel Portal Anggota
+            Kelola Artikel Member
         </span>
 
         <!-- MODE LIST: 100% identik dengan Kelola Artikel CMS -->

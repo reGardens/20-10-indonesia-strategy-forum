@@ -29,6 +29,7 @@ import {
   SectionHeadingSkeleton,
   SosokCard,
 } from '@/Components/Isf'
+import TokohSurveyDiscoveryStrip from '@/Components/Isf/Survey/TokohSurveyDiscoveryStrip.vue'
 import Button from '@/Components/UI/Button.vue'
 import Pagination from '@/Components/UI/Pagination.vue'
 import FilterSelect from '@/Components/UI/FilterSelect.vue'
@@ -308,7 +309,7 @@ watch(
               :class="[
                 'px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold transition-all shrink-0 cursor-pointer',
                 currentKategori === cat.slug
-                  ? 'bg-isf-red text-white'
+                  ? 'bg-isf-red text-white border border-isf-red'
                   : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60'
               ]"
             >
@@ -490,6 +491,13 @@ watch(
           />
         </div>
       </section>
+
+      <TokohSurveyDiscoveryStrip
+        v-if="isContentVisible('halaman_survei') && (data?.surveiSosok || []).length > 0"
+        :items="data?.surveiSosok || []"
+        title="Survei Sosok Politik"
+        :section-pad="sectionPad"
+      />
     </main>
   </div>
 </template>

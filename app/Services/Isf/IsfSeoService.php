@@ -291,7 +291,7 @@ class IsfSeoService
         } elseif ($routeName === 'isf.pencarian' || $routeName === 'isf.search') {
             $meta['title'] = 'Pencarian Terpadu | Indonesia Strategy Forum';
         } elseif ($routeName === 'isf.anggota.dashboard' || str_starts_with($routeName, 'isf.member')) {
-            $meta['title'] = 'Portal Anggota | Indonesia Strategy Forum';
+            $meta['title'] = 'Member | Indonesia Strategy Forum';
         }
 
         return $meta;

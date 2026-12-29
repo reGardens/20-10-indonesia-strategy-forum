@@ -109,10 +109,11 @@
                                 ['label' => 'Hukum', 'to' => '/hukum', 'hasChildren' => true],
                                 ['label' => 'Kebijakan Publik', 'to' => '/kebijakan-publik', 'hasChildren' => true],
                                 ['label' => 'Sosok', 'to' => '/sosok', 'hasChildren' => true],
+                                ['label' => 'Media', 'to' => '/media', 'hasChildren' => true],
                                 ['label' => 'Opini Publik', 'to' => '/opini-publik', 'hasChildren' => true],
                                 ['label' => 'Survei', 'to' => '/survei', 'hasChildren' => false],
                             ],
-                            [['label' => 'Portal Anggota', 'to' => '/anggota', 'hasChildren' => false]],
+                            [['label' => 'Member', 'to' => '/anggota', 'hasChildren' => false]],
                         ];
                         if (! empty($isfNavigation ?? null)) {
                             $isfFromCms = [[], []];

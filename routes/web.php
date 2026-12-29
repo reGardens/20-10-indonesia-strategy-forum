@@ -111,7 +111,7 @@ Route::get('/sosok/{kategori}', [SpaController::class, 'index'])->whereIn('kateg
     'tokoh-masyarakat',
 ])->name('isf.sosok.kategori');
 Route::get('/sosok/{slug}', [SpaController::class, 'index'])->name('isf.sosok.show');
-Route::get('/sosok/{slug}/{tab}', [SpaController::class, 'index'])->whereIn('tab', ['profil', 'analisis', 'jejaring', 'berita', 'kontroversi'])->name('isf.sosok.tab');
+Route::get('/sosok/{slug}/{tab}', [SpaController::class, 'index'])->whereIn('tab', ['profil', 'analisis', 'survei', 'jejaring', 'berita', 'kontroversi'])->name('isf.sosok.tab');
 Route::get('/opini', [SpaController::class, 'index'])->name('isf.opini');
 Route::get('/opini/{subkategori}', fn (string $subkategori) => $isValidSubkategori('opini', $subkategori) ? app(SpaController::class)->index() : abort(404))
     ->where('subkategori', '[a-z0-9-]+')
@@ -270,6 +270,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/cms/email-briefing/{briefing}/preview', [BriefingPreviewController::class, 'cmsPreview'])
         ->middleware('feature:email_briefing')->whereNumber('briefing')->name('cms.isf.email-briefing.preview');
+
+    Route::prefix('cms/survei')->middleware('feature:survei')->group(function () {
+        Route::get('/threshold', [IsfPageController::class, 'surveyThreshold'])->name('cms.isf.survei.threshold');
+    });
 
     Route::prefix('cms/media-sorotan')->middleware('feature:pengaturan_halaman')->group(function () {
         Route::get('/', [IsfPageController::class, 'index'])->defaults('module', 'media-sorotan')->name('cms.isf.media-sorotan.index');

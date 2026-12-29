@@ -20,12 +20,12 @@ export const BERANDA_BANNER_DUMMY = [
     },
     {
         id: "banner-portal-anggota",
-        kicker: "Portal Anggota",
+        kicker: "Member",
         title: "Feed peringatan dini regulasi",
         deck: "Pantau perubahan regulasi prioritas tinggi untuk sektor usaha Anda dalam satu dasbor.",
         to: "#",
         imageUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1600&auto=format&fit=crop",
         imageLabel:
-            "Ilustrasi banner: Portal Anggota feed peringatan dini regulasi",
+            "Ilustrasi banner: Member feed peringatan dini regulasi",
     },
 ];

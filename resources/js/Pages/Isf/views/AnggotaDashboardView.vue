@@ -495,7 +495,7 @@ const verificationStatus = computed(() => {
             type: "success",
             title: "Alamat Email Berhasil Diverifikasi!",
             message:
-                "Selamat datang di Portal Anggota Indonesia Strategy Forum. Akun Anda kini aktif sepenuhnya.",
+                "Selamat datang di halaman Member Indonesia Strategy Forum. Akun Anda kini aktif sepenuhnya.",
         };
     }
     if (val === "already") {
@@ -503,7 +503,7 @@ const verificationStatus = computed(() => {
             type: "info",
             title: "Email Sudah Terverifikasi",
             message:
-                "Alamat email Anda telah diverifikasi sebelumnya. Akun Portal Anggota Anda aktif.",
+                "Alamat email Anda telah diverifikasi sebelumnya. Akun Member Anda aktif.",
         };
     }
     if (val === "invalid" || val === "not_found") {
@@ -534,7 +534,7 @@ function dismissVerificationBanner() {
             class="border border-neutral-200 bg-neutral-50 p-8 text-center space-y-3"
         >
             <p class="font-headline text-lg font-bold text-neutral-900">
-                Masuk untuk Mengakses Portal Anggota
+                Masuk untuk Mengakses Halaman Member
             </p>
             <p class="text-sm text-neutral-600 max-w-md mx-auto">
                 Silakan masuk ke akun Anda terlebih dahulu untuk melihat

@@ -11,6 +11,36 @@ import SurveiView from "@/Pages/Isf/views/SurveiView.vue";
 import SurveiDetailView from "@/Pages/Isf/views/SurveiDetailView.vue";
 import appRouter from "@/router/index.js";
 import * as isfPublicService from "@/api/services/isfPublicService";
+import { setLandingContentVisibility } from "@/Composables/useLandingContentVisibility";
+import CmsSurveyIndex from "@/Pages/Cms/Isf/Survey/Index.vue";
+import CmsSurveyForm from "@/Pages/Cms/Isf/Survey/Form.vue";
+import SelectContent from "@/Components/UI/SelectContent.vue";
+import SosokSurveyEvaluasiTab from "@/Components/Isf/Survey/SosokSurveyEvaluasiTab.vue";
+import http from "@/api/http";
+
+vi.mock("@inertiajs/vue3", () => ({
+    Head: { name: "Head", render: () => null },
+    Link: {
+        name: "Link",
+        props: ["href"],
+        render() {
+            return h("a", { href: this.href }, this.$slots.default?.());
+        },
+    },
+    router: { visit: vi.fn() },
+    usePage: () => ({
+        props: { auth: { user: { name: "Super Admin", roles: ["super-admin"], permissions: ["*"] } } },
+    }),
+}));
+
+vi.mock("@/Layouts/CmsLayout.vue", () => ({
+    default: {
+        name: "CmsLayout",
+        render() {
+            return h("div", this.$slots.default?.());
+        },
+    },
+}));
 
 // Sesi login (GET /api/isf/me) dimock: tanpa ini SurveiView menunggu request jaringan sungguhan
 // (ensureLoaded) sehingga test bergantung pada kecepatan jaringan/port lokal saat suite paralel.
@@ -184,8 +214,52 @@ describe("Survei Opini Publik Components & Views", () => {
         expect(table.textContent).toContain("Persentase (%)");
     });
 
-    it("SurveiView renders hero featured survey and survey grid from API", async () => {
-        vi.spyOn(isfPublicService, "getSurvei").mockResolvedValue(mockSurveiDashboardData);
+    it("SurveiView memposisikan Sosok paling kiri (tanpa Semua Survei) dan kategori Politik/Kebijakan tidak menduplikasi modul Sosok", async () => {
+        vi.spyOn(isfPublicService, "getSurvei").mockResolvedValue({
+            ...mockSurveiDashboardData,
+            rubrik: {
+                ...mockSurveiDashboardData.rubrik,
+                categories: [
+                    { slug: "sosok", name: "Sosok", type: "sosok" },
+                    { slug: "politik", name: "Politik", type: "artikel" },
+                    { slug: "hukum", name: "Hukum", type: "artikel" },
+                    { slug: "kebijakan", name: "Kebijakan Publik", type: "artikel" },
+                ],
+            },
+        });
+        vi.spyOn(isfPublicService, "getSurveiTokoh").mockResolvedValue({
+            config: { paywall_enabled: true, paywall_locked: true, has_member_access: false },
+            parameters: [
+                { key: "popularity", label: "Popularitas", definition: "Pengenalan publik" },
+                { key: "public_likability", label: "Kesukaan Publik", definition: "Afeksi publik" },
+                { key: "public_trust", label: "Kepercayaan Publik", definition: "Keyakinan publik" },
+                { key: "electability", label: "Keterpilihan", definition: "Dukungan universal" },
+                { key: "honesty", label: "Kejujuran", definition: "Integritas" },
+                { key: "character", label: "Karakter / Sifat", definition: "Etika" },
+                { key: "leadership", label: "Kepemimpinan", definition: "Visi strategis" },
+            ],
+            candidates: [
+                {
+                    id: 1,
+                    slug: "budi-santoso",
+                    name: "Budi Santoso",
+                    role_label: "Eksekutif",
+                    bio: "Pejabat eksekutif.",
+                    code_id: "BUDI-2026",
+                    survey_status: "open",
+                    period_label: "Desember 2026",
+                    min_respondents_threshold: 0,
+                    below_threshold: false,
+                    tokoh_url: "/sosok/budi-santoso",
+                    policy_matrix_url: "/sosok/budi-santoso/analisis",
+                    member_track: { average: 7.6, count: 148, calibrated: true, scores: null },
+                    ai_track: { average: 7.3, status: "editor_checked", scores: null, citations: [] },
+                    history: [],
+                    user_has_voted: false,
+                },
+            ],
+            methodology: { excluded_sources: "Artikel opini & podcast internal ISF dikecualikan." },
+        });
 
         const router = createRouter({
             history: createMemoryHistory(),
@@ -203,95 +277,127 @@ describe("Survei Opini Publik Components & Views", () => {
         app.use(router);
         app.mount(root);
 
-        // Wait for async load
         await nextTick();
-        await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, 60));
         await nextTick();
 
-        expect(root.textContent).toContain("Data Survei");
-        expect(root.textContent).toContain("Survei Evaluasi Kinerja Kabinet");
+        // CTA Kategori: "Sosok" paling kiri (Semua Survei sudah di-takeout)
+        const ctaButtons = Array.from(root.querySelectorAll('[data-testid^="survei-kategori-cta-"]'));
+        expect(ctaButtons.length).toBeGreaterThanOrEqual(4);
+        expect(ctaButtons[0].getAttribute("data-testid")).toBe("survei-kategori-cta-sosok");
+        expect(ctaButtons[0].textContent.trim()).toBe("Sosok");
+        expect(root.querySelector('[data-testid="survei-kategori-cta-semua"]')).toBeFalsy();
 
-        const sections = Array.from(root.querySelectorAll("main > section"));
-        expect(sections.length).toBe(2);
-        expect(sections[0].textContent).toContain("Data Survei");
-        expect(sections[1].getAttribute("aria-label")).toBe("Survei Menunggu Jawaban Anda");
-        expect(sections[1].className).toContain("hidden");
-        expect(root.querySelector('[data-testid="survei-view-guest-login-cta"]')).toBeFalsy();
-        expect(root.textContent).not.toContain("Masuk untuk Mengisi Survei");
+        // Konten survei lama (Data Survei) dan judul duplikat di body di-takeout
+        const mainEl = root.querySelector("main");
+        expect(mainEl).toBeTruthy();
+        expect(mainEl.textContent).not.toContain("Data Survei");
+        expect(mainEl.textContent).not.toContain("Survei Tokoh Politik ISF");
+
+        // Search bar telah di-takeout dari halaman daftar /survei
+        expect(root.querySelector('input[placeholder="Cari sosok survei..."]')).toBeFalsy();
+
+        // Paywall member mengunci 7 parameter & ikon kunci + Ambang Batas (Threshold) tampil + Riwayat header tetap terlihat
+        expect(root.querySelector('[data-testid="tokoh-survey-select"]')).toBeTruthy();
+        expect(root.querySelector('[data-testid="tokoh-member-paywall-overlay"]')).toBeTruthy();
+        expect(root.querySelector('[data-testid="tokoh-ai-paywall-overlay"]')).toBeTruthy();
+        expect(root.querySelector('[data-testid="tokoh-history-paywall-overlay"]')).toBeTruthy();
+        expect(root.querySelector('[data-testid="tokoh-vote-lock-overlay"]')).toBeTruthy();
+        expect(mainEl.textContent).toContain("Ambang Batas (Threshold)");
+        expect(mainEl.textContent).toContain("Riwayat Tren Lintas Periode");
+        expect(mainEl.textContent).not.toContain("Whitelist Fase 1: Dewan Pers");
+
+        // Pindah ke kategori Politik -> tidak menampilkan data Sosok (Budi Santoso)
+        const politikBtn = root.querySelector('[data-testid="survei-kategori-cta-politik"]');
+        politikBtn.click();
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 40));
+        await nextTick();
+        expect(root.querySelector('[data-testid="survei-kanal-modular-notice"]')).toBeTruthy();
+        expect(mainEl.textContent).not.toContain("Budi Santoso");
     });
 
-    it("SurveiView renders 2-column 3-row (6 cards) grid initially and appends via Load More CTA", async () => {
-        const page1Surveys = Array.from({ length: 6 }, (_, idx) => ({
-            ...mockSurveiItem,
-            id: idx + 1,
-            slug: `survei-uji-${idx + 1}`,
-            title: `Survei Publik Nomor ${idx + 1}`,
-        }));
-        const page2Surveys = Array.from({ length: 2 }, (_, idx) => ({
-            ...mockSurveiItem,
-            id: idx + 7,
-            slug: `survei-uji-${idx + 7}`,
-            title: `Survei Publik Nomor ${idx + 7}`,
-        }));
-
-        const spy = vi.spyOn(isfPublicService, "getSurvei")
-            .mockResolvedValueOnce({
-                ...mockSurveiDashboardData,
-                surveys: page1Surveys,
-                meta: { currentPage: 1, lastPage: 2, total: 8, perPage: 6 },
-            })
-            .mockResolvedValueOnce({
-                ...mockSurveiDashboardData,
-                surveys: page2Surveys,
-                meta: { currentPage: 2, lastPage: 2, total: 8, perPage: 6 },
-            });
+    it("SurveiView kategori Sosok menampilkan Policy Matrix Terkait saat ACL kebijakan_policy_brief aktif dan menyembunyikannya saat nonaktif", async () => {
+        setLandingContentVisibility({ kebijakan_policy_brief: false });
+        vi.spyOn(isfPublicService, "getSurvei").mockResolvedValue(mockSurveiDashboardData);
+        vi.spyOn(isfPublicService, "getSurveiTokoh").mockResolvedValue({
+            config: { paywall_enabled: false, paywall_locked: false, has_member_access: true },
+            parameters: [
+                { key: "popularity", label: "Popularitas", definition: "Pengenalan publik" },
+                { key: "public_likability", label: "Kesukaan Publik", definition: "Afeksi publik" },
+                { key: "public_trust", label: "Kepercayaan Publik", definition: "Keyakinan publik" },
+                { key: "electability", label: "Keterpilihan", definition: "Dukungan universal" },
+                { key: "honesty", label: "Kejujuran", definition: "Integritas" },
+                { key: "character", label: "Karakter / Sifat", definition: "Etika" },
+                { key: "leadership", label: "Kepemimpinan", definition: "Visi strategis" },
+            ],
+            candidates: [
+                {
+                    id: 1,
+                    slug: "budi-santoso",
+                    name: "Budi Santoso",
+                    role_label: "Eksekutif",
+                    bio: "Pejabat eksekutif.",
+                    code_id: "BUDI-2026",
+                    survey_status: "open",
+                    period_label: "Desember 2026",
+                    min_respondents_threshold: 0,
+                    below_threshold: false,
+                    tokoh_url: "/sosok/budi-santoso",
+                    policy_matrix_url: "/sosok/budi-santoso/analisis",
+                    member_track: {
+                        average: 7.6,
+                        count: 148,
+                        calibrated: true,
+                        scores: { popularity: 8.4, public_likability: 7.5, public_trust: 7.4, electability: 7.8, honesty: 7.2, character: 7.3, leadership: 7.9 },
+                    },
+                    ai_track: {
+                        average: 7.3,
+                        status: "editor_checked",
+                        scores: { popularity: 8.1, public_likability: 6.9, public_trust: 7.0, electability: null, honesty: 6.8, character: 7.2, leadership: 7.5 },
+                        citations: [{ source: "Kompas.com", date: "18 Des 2026", title: "Evaluasi kinerja", url: "https://kompas.com" }],
+                    },
+                    history: [{ period: "Desember 2026", member: "7.6 (n = 148)", ai: "7.3 (6/7 parameter)", status: "Open" }],
+                    user_has_voted: false,
+                },
+            ],
+            methodology: { excluded_sources: "Artikel opini & podcast internal ISF dikecualikan." },
+        });
 
         const router = createRouter({
             history: createMemoryHistory(),
             routes: appRouter.options.routes,
         });
-
-        await router.push("/survei");
+        await router.push("/survei?kategori=sosok");
         await router.isReady();
 
-        app = createApp({
-            render() {
-                return h(SurveiView);
-            },
-        });
+        app = createApp({ render: () => h(SurveiView) });
         app.use(router);
         app.mount(root);
 
         await nextTick();
-        await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, 60));
         await nextTick();
 
-        expect(spy).toHaveBeenCalledWith(expect.objectContaining({ page: 1, limit: 6 }));
+        const headerEl = root.querySelector("header");
+        const mainEl = root.querySelector("main");
+        const exportBar = root.querySelector('[data-testid="tokoh-survey-export-bar"]');
+        expect(exportBar).toBeTruthy();
+        expect(mainEl.contains(exportBar)).toBe(true);
+        expect(headerEl.contains(exportBar)).toBe(false);
+        expect(mainEl.textContent).toContain("Ekspor CSV");
+        expect(mainEl.textContent).toContain("Laporan PDF");
+        expect(mainEl.textContent).toContain("Skor Member Login (Netizen)");
+        expect(mainEl.textContent).toContain("Skor Analisis AI (Berbasis Bukti)");
+        expect(mainEl.textContent).toContain("Data Belum Cukup");
+        expect(mainEl.textContent).toContain("Riwayat Tren Lintas Periode");
+        expect(root.querySelector('[data-testid="tokoh-profile-cta"]')).toBeFalsy();
+        expect(root.querySelector('[data-testid="tokoh-profile-card-link"]')).toBeTruthy();
+        expect(root.querySelector('[data-testid="tokoh-policy-matrix-cta"]')).toBeFalsy();
 
-        const grid = root.querySelector("section .grid");
-        expect(grid).toBeTruthy();
-        expect(grid.className).toContain("md:grid-cols-2");
-        expect(grid.className).not.toContain("lg:grid-cols-3");
-        expect(grid.children.length).toBe(6);
-
-        const loadMoreBtn = Array.from(root.querySelectorAll("button")).find(
-            (b) => b.textContent.includes("Muat Lebih Banyak")
-        );
-        expect(loadMoreBtn).toBeTruthy();
-
-        loadMoreBtn.click();
+        setLandingContentVisibility({ kebijakan_policy_brief: true });
         await nextTick();
-        await new Promise((r) => setTimeout(r, 50));
-        await nextTick();
-
-        expect(spy).toHaveBeenCalledWith(expect.objectContaining({ page: 2, limit: 6 }));
-        expect(grid.children.length).toBe(8);
-        expect(root.textContent).toContain("Survei Publik Nomor 8");
-
-        const remainingLoadMoreBtn = Array.from(root.querySelectorAll("button")).find(
-            (b) => b.textContent.includes("Muat Lebih Banyak")
-        );
-        expect(remainingLoadMoreBtn).toBeFalsy();
+        expect(root.querySelector('[data-testid="tokoh-policy-matrix-cta"]')).toBeTruthy();
     });
 
     it("SurveiDetailView renders full methodology, expert analysis, and PDF card", async () => {
@@ -380,40 +486,6 @@ describe("Survei Opini Publik Components & Views", () => {
         expect(root.textContent).toContain("Masuk Terlebih Dahulu");
     });
 
-    it("SurveiView memposisikan bar filter di atas main (garis merah) dan mengecualikan survei yang sudah selesai dari Data Survei", async () => {
-        vi.spyOn(isfPublicService, "getSurvei").mockResolvedValue({
-            ...mockSurveiDashboardData,
-            surveys: [
-                { ...mockSurveiItem, id: 1, title: "Survei Belum Diisi", member_status: "belum_diisi" },
-                { ...mockSurveiItem, id: 2, slug: "survei-selesai", title: "Survei Sudah Selesai", member_status: "selesai" },
-            ],
-            meta: { currentPage: 1, lastPage: 1, total: 2, perPage: 6 },
-        });
-
-        const router = createRouter({
-            history: createMemoryHistory(),
-            routes: appRouter.options.routes,
-        });
-        await router.push("/survei");
-        await router.isReady();
-
-        app = createApp({ render: () => h(SurveiView) });
-        app.use(router);
-        app.mount(root);
-
-        await nextTick();
-        await new Promise((r) => setTimeout(r, 50));
-        await nextTick();
-
-        const searchInput = root.querySelector('input[placeholder="Cari survei..."]');
-        const mainEl = root.querySelector("main");
-        expect(searchInput).toBeTruthy();
-        expect(mainEl).toBeTruthy();
-        expect(mainEl.contains(searchInput)).toBe(false);
-        expect(mainEl.textContent).toContain("Survei Belum Diisi");
-        expect(mainEl.textContent).not.toContain("Survei Sudah Selesai");
-    });
-
     it("SurveyProgressBar bersifat sticky, tanpa Kelengkapan Pengisian, dan kartu soal menampilkan tipe soal jelas tanpa teks bantuan di bawah", async () => {
         app = createApp({
             render() {
@@ -437,5 +509,211 @@ describe("Survei Opini Publik Components & Views", () => {
         expect(root.textContent).not.toContain("Pilihan Anda:");
         expect(root.textContent).not.toContain("Total terpilih:");
         expect(root.textContent).not.toContain("Format: Teks Bebas");
+    });
+
+    it("SelectContent menonaktifkan bodyLock secara default agar scrollbar halaman Sosok tidak hilang", () => {
+        expect(SelectContent.props.bodyLock.default).toBe(false);
+    });
+
+    it("CMS Survei Sosok Politik menampilkan 2 card KPI non-clickable, kolom Threshold, suara real, serta hanya tombol Edit (tanpa Create & Delete)", async () => {
+        vi.spyOn(http, "get").mockResolvedValue({
+            data: {
+                data: [
+                    {
+                        id: 10,
+                        tokoh_id: 5,
+                        name: "Dr. Ir. H. Andi Amran Sulaiman, M.P.",
+                        position: "Menteri Pertanian RI",
+                        role_category: "eksekutif-birokrat",
+                        role_category_label: "Eksekutif & Birokrat",
+                        member_average: 8.2,
+                        member_count: 18740,
+                        effective_threshold: 10,
+                        ai_average: 8.3,
+                        ai_citations_count: 284,
+                        gap: 0.1,
+                        survey_status: "open",
+                        is_incomplete: false,
+                    },
+                    {
+                        id: 11,
+                        tokoh_id: 6,
+                        name: "Tokoh Input Cepat",
+                        position: "Pengamat",
+                        role_category: "akademisi-pakar",
+                        role_category_label: "Akademisi & Pakar",
+                        member_average: null,
+                        member_count: 0,
+                        effective_threshold: 10,
+                        ai_average: null,
+                        ai_citations_count: 0,
+                        gap: null,
+                        survey_status: "hidden",
+                        is_incomplete: true,
+                        incomplete_reasons: ["Input Cepat Artikel"],
+                    },
+                ],
+                stats: {
+                    total_tokoh: 2,
+                    total_tokoh_aktif: 1,
+                    total_suara_member: 18740,
+                    sosok_belum_lengkap: 1,
+                    top_surveyed: {
+                        name: "Dr. Ir. H. Andi Amran Sulaiman, M.P.",
+                        count: 18740,
+                    },
+                },
+                categories: [
+                    { value: "eksekutif-birokrat", label: "Eksekutif & Birokrat" },
+                ],
+            },
+        });
+
+        app = createApp({ render: () => h(CmsSurveyIndex) });
+        app.mount(root);
+
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 40));
+        await nextTick();
+
+        expect(root.querySelector('[data-testid="kpi-total-sosok"]')?.textContent).toContain("2");
+        expect(root.querySelector('[data-testid="kpi-total-sosok"]')?.textContent).toContain("Informasi sosok belum lengkap: 1");
+        expect(root.querySelector('[data-testid="kpi-suara-member"]')?.textContent).toContain("18.740");
+        expect(root.querySelector('[data-testid="kpi-suara-member"]')?.textContent).toContain("Andi Amran");
+        expect(root.querySelector('[data-testid="kpi-sosok-belum-lengkap"]')).toBeFalsy();
+        expect(root.querySelector('input[placeholder="Cari nama sosok atau jabatan..."]')).toBeTruthy();
+        expect(root.textContent).toContain("Skor Member (Netizen)");
+        expect(root.textContent).toContain("82.0 / 100");
+        expect(root.textContent).toContain("18.740 suara");
+        expect(root.textContent).toContain("Threshold");
+        expect(root.textContent).toContain("18.740 / 10");
+        expect(root.textContent).toContain("Sangat Baik");
+        expect(root.textContent).toContain("— / 100");
+        expect(root.textContent).not.toContain("Data Belum Cukup");
+        expect(root.textContent).toContain("Skor AI (Jejak Media)");
+        expect(root.textContent).toContain("Selisih (Gap)");
+        expect(root.textContent).toContain("284 Bukti");
+        expect(root.textContent).toContain("Belum Lengkap");
+        expect(root.textContent).not.toContain("Tambah Survei Baru");
+        expect(root.textContent).not.toContain("Pengaturan Paywall & Ambang Batas");
+        expect(root.textContent).not.toContain("Hapus");
+        const editLinks = Array.from(root.querySelectorAll('a[href*="/cms/survei/"]'));
+        expect(editLinks.length).toBe(2);
+        expect(editLinks[0].getAttribute("href")).toBe("/cms/survei/10/edit");
+    });
+
+    it("SosokSurveyEvaluasiTab merender dual-track 0-100, predikat Brief Teknis Final (2), jejak sitasi, dan disclaimer", async () => {
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: appRouter.options.routes,
+        });
+        await router.push("/sosok/andi-amran/survei");
+        await router.isReady();
+
+        const cand = {
+            slug: "andi-amran",
+            name: "Andi Amran",
+            period_label: "Desember 2026",
+            min_respondents_threshold: 10,
+            member_track: {
+                average: 8.15,
+                count: 18740,
+                calibrated: true,
+                scores: { popularity: 8.9, public_likability: 8.3, public_trust: 8.1, electability: 7.8, honesty: 8.0, character: 8.2, leadership: 8.4 },
+            },
+            ai_track: {
+                average: 8.32,
+                confidence: 0.91,
+                scores: { popularity: 9.1, public_likability: 8.2, public_trust: 8.3, electability: 8.0, honesty: 8.1, character: 8.4, leadership: 8.6 },
+                citations: [
+                    { source: "Kompas", date: "19 Des", title: "Penilaian publik strategis", url: "https://kompas.com", is_featured_snippet: true },
+                    { source: "Setkab RI", date: "22 Des", title: "Koordinasi eksekutif nasional", url: "https://setkab.go.id", is_featured_snippet: true },
+                    { source: "LKBN Antara", date: "25 Des", title: "Kepuasan kepemimpinan", url: "https://antaranews.com", is_featured_snippet: true },
+                    { source: "BPS", date: "26 Des", title: "Data penunjang tambahan", url: "https://bps.go.id", is_featured_snippet: false },
+                ],
+            },
+            history: [
+                { period: "Desember 2026", member: "81.5 / 100 (18740 suara)", ai: "83.2 / 100 (7/7 parameter)", status: "Open" },
+            ],
+        };
+        const params = [
+            { key: "popularity", label: "Popularitas" },
+            { key: "public_likability", label: "Kesukaan Publik" },
+            { key: "public_trust", label: "Kepercayaan Publik" },
+            { key: "electability", label: "Keterpilihan" },
+            { key: "honesty", label: "Kejujuran" },
+            { key: "character", label: "Karakter / Sifat" },
+            { key: "leadership", label: "Kepemimpinan" },
+        ];
+
+        app = createApp({ render: () => h(SosokSurveyEvaluasiTab, { candidate: cand, parameters: params }) });
+        app.use(router);
+        app.mount(root);
+        await nextTick();
+
+        expect(root.textContent).toContain("SKOR MEMBER (NETIZEN)");
+        expect(root.textContent).toContain("SKOR ANALISIS AI (JEJAK MEDIA)");
+        expect(root.textContent).toContain("Ekspor CSV");
+        expect(root.textContent).toContain("Laporan PDF");
+        expect(root.textContent).toContain("Ambang Batas (Threshold): 10 suara");
+        expect(root.textContent).toContain("Riwayat Tren Lintas Periode");
+        expect(root.textContent).toContain("81.5");
+        expect(root.textContent).toContain("83.2");
+        expect(root.textContent).toContain("Sangat Baik");
+        expect(root.textContent).toContain("Tingkat Keyakinan: Tinggi (91%)");
+        expect(root.textContent).toContain("18.740 suara");
+        expect(root.textContent).toContain("Jejak Bukti Terverifikasi AI");
+        expect(root.textContent).toContain("Lihat Semua 4 Jejak Bukti & Referensi");
+        expect(root.textContent).toContain("Diferensiasi Metodologi ISF");
+        expect(root.textContent).toContain("Evaluasi Sosok Ini Sudah Tercatat");
+    });
+
+    it("CMS Survei Form menampilkan profil sosok read-only tanpa threshold aktif, pure JSON AI + Copy Template AI, tanpa Riwayat Tren", async () => {
+        vi.spyOn(http, "get").mockResolvedValue({
+            data: {
+                data: {
+                    id: 10,
+                    tokoh_id: 5,
+                    tokoh_slug: "andi-amran",
+                    tokoh_name: "Andi Amran",
+                    tokoh_position: "Menteri Pertanian RI",
+                    role_category_label: "Eksekutif & Birokrat",
+                    survey_status: "open",
+                    period_label: "Desember 2026",
+                    period_start: "2026-12-01",
+                    period_end: "2026-12-31",
+                    ai_status: "editor_checked",
+                    ai_confidence: 0.85,
+                    ai_scores: { popularity: 8.1 },
+                    ai_citations: [],
+                    member_track: { average: 7.0, count: 1, calibrated: false, scores: { popularity: 7 } },
+                },
+                parameters: [
+                    { key: "popularity", label: "Popularitas" },
+                    { key: "public_likability", label: "Kesukaan Publik" },
+                    { key: "public_trust", label: "Kepercayaan Publik" },
+                    { key: "electability", label: "Keterpilihan" },
+                    { key: "honesty", label: "Kejujuran" },
+                    { key: "character", label: "Karakter / Sifat" },
+                    { key: "leadership", label: "Kepemimpinan" },
+                ],
+            },
+        });
+
+        app = createApp({ render: () => h(CmsSurveyForm, { id: 10 }) });
+        app.mount(root);
+
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 40));
+        await nextTick();
+
+        expect(root.querySelector('[data-testid="form-readonly-sosok-card"]')).toBeTruthy();
+        expect(root.querySelector('[data-testid="copy-ai-json-template-btn"]')?.textContent).toContain("Copy Template AI (JSON)");
+        expect(root.querySelector('[data-testid="ai-json-input"]')).toBeTruthy();
+        expect(root.textContent).not.toContain("Threshold Aktif");
+        expect(root.textContent).not.toContain("Download Template AI");
+        expect(root.textContent).not.toContain("Riwayat Tren Lintas Periode");
+        expect(root.textContent).toContain("70.0 / 100");
+        expect(root.textContent).toContain("1 suara");
     });
 });

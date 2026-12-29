@@ -72,16 +72,19 @@ import TableHead from '@/Components/UI/TableHead.vue'
 import TableCell from '@/Components/UI/TableCell.vue'
 import Tabs from '@/Components/UI/Tabs.vue'
 import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
-import { getSosok, getSosokDetail } from '@/api/services/isfPublicService'
+import SosokSurveyEvaluasiTab from '@/Components/Isf/Survey/SosokSurveyEvaluasiTab.vue'
+import { getSosok, getSosokDetail, getSurveiTokohByTokoh } from '@/api/services/isfPublicService'
 import { getTokohUlasan, submitTokohUlasan } from '@/api/services/isfTokohReviewService'
 import { useIsfContent } from '@/Composables/useIsfContent'
 import { useUrlTab } from '@/Composables/useUrlTab'
 import { useLandingContentVisibility } from '@/Composables/useLandingContentVisibility'
+import { useMemberInteractions } from '@/Composables/useMemberInteractions'
 import { formatDate } from '@/Utils/formatters'
 
 const route = useRoute()
 const router = useRouter()
 const { isContentVisible } = useLandingContentVisibility()
+const { roles, ensureLoaded: ensureInteractionsLoaded } = useMemberInteractions()
 
 const sectionPad = 'px-3 lg:px-4 xl:px-[30px]'
 const linkClass =
@@ -92,9 +95,38 @@ const slug = computed(() => route.params.slug)
 // Tab active from route param (/sosok/:slug/:tab) with fallback to 'profil'
 const activeTab = computed(() => {
   const t = route.params.tab
-  const validTabs = ['profil', 'analisis', 'berita']
+  const validTabs = ['profil', 'analisis', 'survei', 'berita']
   return validTabs.includes(t) ? t : 'profil'
 })
+
+const surveyEvaluasi = ref({
+  eligible_tab: false,
+  user_has_voted: false,
+  parameters: [],
+  candidate: null,
+})
+const surveyEvaluasiLoading = ref(false)
+
+async function loadSurveyEvaluasi(currentSlug) {
+  if (!currentSlug) return
+  surveyEvaluasiLoading.value = true
+  try {
+    await ensureInteractionsLoaded()
+    const res = await getSurveiTokohByTokoh(currentSlug)
+    surveyEvaluasi.value = res || { eligible_tab: false, user_has_voted: false, parameters: [], candidate: null }
+  } catch {
+    surveyEvaluasi.value = { eligible_tab: false, user_has_voted: false, parameters: [], candidate: null }
+  } finally {
+    surveyEvaluasiLoading.value = false
+  }
+}
+
+const isPureMemberRole = computed(() => roles.value.includes('member'))
+const showSurveiEvaluasiTab = computed(() => Boolean(
+  isPureMemberRole.value &&
+  surveyEvaluasi.value?.eligible_tab &&
+  surveyEvaluasi.value?.candidate
+))
 
 // Fetch detail tokoh sosok
 const { data, status, load } = useIsfContent(() => {
@@ -381,6 +413,9 @@ async function submitUlasan() {
 watch(
   () => route.params.slug,
   (newSlug, oldSlug) => {
+    if (newSlug) {
+      loadSurveyEvaluasi(newSlug)
+    }
     if (oldSlug && newSlug === oldSlug) return
     load()
     if (typeof window !== 'undefined') {
@@ -638,6 +673,23 @@ watch(
             <span v-if="summary.total" class="px-1.5 py-0.2 rounded-full bg-isf-red text-[10px] text-white font-ui tabular-nums font-bold">
               {{ summary.total }}
             </span>
+          </button>
+
+          <!-- Tab: Survei & Evaluasi Parameter (Hanya muncul untuk role member yang sudah selesai mengisi survei sosok ini) -->
+          <button
+            v-if="showSurveiEvaluasiTab"
+            type="button"
+            data-testid="sosok-tab-survei"
+            @click="switchTab('survei')"
+            :class="[
+              'flex items-center gap-2 py-3.5 px-4 text-xs sm:text-sm font-bold font-ui border-b-2 whitespace-nowrap cursor-pointer transition-all shrink-0',
+              activeTab === 'survei'
+                ? 'border-isf-red text-white bg-white/5'
+                : 'border-transparent text-neutral-400 hover:text-white hover:bg-white/5'
+            ]"
+          >
+            <IconChartBar class="w-4 h-4" />
+            <span>Survei &amp; Evaluasi Parameter</span>
           </button>
 
           <!-- Tab 3: Berita & Aktivitas -->
@@ -1203,6 +1255,60 @@ watch(
             </section>
           </div>
         </section>
+      </div>
+
+      <!-- ── TAB SURVEI & EVALUASI PARAMETER (MEMBER YG SUDAH MENGISI SURVEI) ─ -->
+      <div v-else-if="activeTab === 'survei'" class="space-y-5 sm:space-y-8">
+        <div
+          v-if="surveyEvaluasiLoading"
+          data-testid="sosok-tab-survei-skeleton"
+          class="bg-white border border-neutral-300 border-t border-t-isf-red p-4 sm:p-6 space-y-5 animate-pulse"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
+            <div class="space-y-2">
+              <div class="h-3 w-36 bg-neutral-200 rounded" />
+              <div class="h-6 w-64 bg-neutral-200 rounded" />
+            </div>
+            <div class="h-8 w-40 bg-neutral-200 rounded" />
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="border border-neutral-200 p-4 space-y-3">
+              <div class="h-4 w-40 bg-neutral-200 rounded" />
+              <div class="h-8 w-24 bg-neutral-200 rounded" />
+              <div v-for="n in 7" :key="n" class="h-5 bg-neutral-100 rounded" />
+            </div>
+            <div class="border border-neutral-200 p-4 space-y-3">
+              <div class="h-4 w-44 bg-neutral-200 rounded" />
+              <div class="h-8 w-24 bg-neutral-200 rounded" />
+              <div v-for="n in 7" :key="n" class="h-5 bg-neutral-100 rounded" />
+            </div>
+          </div>
+        </div>
+        <SosokSurveyEvaluasiTab
+          v-else-if="showSurveiEvaluasiTab"
+          :candidate="surveyEvaluasi.candidate"
+          :parameters="surveyEvaluasi.parameters"
+        />
+        <div
+          v-else
+          data-testid="sosok-tab-survei-locked"
+          class="bg-white border border-neutral-300 border-t border-t-isf-red p-8 text-center space-y-3 shadow-xs"
+        >
+          <IconLock class="w-8 h-8 text-isf-red mx-auto" />
+          <h3 class="font-headline text-lg font-bold text-isf-navy">
+            Tab Survei &amp; Evaluasi Parameter Terkunci
+          </h3>
+          <p class="text-xs sm:text-sm text-neutral-600 max-w-md mx-auto">
+            Tab ini hanya tersedia bagi akun role Member yang telah menyelesaikan pengisian survei untuk sosok ini.
+          </p>
+          <router-link
+            to="/survei?kategori=sosok"
+            class="inline-flex items-center gap-1.5 px-4 py-2 bg-isf-red text-white text-xs font-bold hover:bg-red-700 transition"
+          >
+            <span>Buka Halaman Survei Sosok</span>
+            <IconArrowRight class="w-4 h-4" />
+          </router-link>
+        </div>
       </div>
 
       <!-- ── TAB 3: BERITA & AKTIVITAS (2 KOLOM ARTIKEL BERGARIS PERSIS POLITIK) ─ -->

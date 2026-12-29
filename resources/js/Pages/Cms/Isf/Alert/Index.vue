@@ -207,7 +207,7 @@ onMounted(() => {
           </Badge>
         </h1>
         <p class="text-xs sm:text-sm text-muted-foreground mt-1">
-          Kelola notifikasi intelijen regulasi B2B untuk Portal Anggota (/anggota).
+          Kelola notifikasi intelijen regulasi B2B untuk halaman Member (/anggota).
         </p>
       </div>
       <Link v-if="canCreate" href="/cms/alert/create" class="shrink-0">

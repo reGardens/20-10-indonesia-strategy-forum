@@ -99,6 +99,11 @@ class IsfPageController extends Controller
         return Inertia::render('Cms/Isf/MediaSorotan/Index');
     }
 
+    public function surveyThreshold(): Response
+    {
+        return Inertia::render('Cms/Isf/Survey/Threshold');
+    }
+
     public function footer(?string $section = null): Response
     {
         $allowedSections = [

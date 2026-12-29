@@ -82,13 +82,13 @@ const routes = [
         path: ':slug',
         name: 'isf-sosok-detail',
         component: () => import('../Pages/Isf/views/SosokDetailView.vue'),
-        meta: { title: 'Detail Tokoh · Indonesia Strategy Forum' }
+        meta: { title: 'Detail Sosok · Indonesia Strategy Forum' }
       },
       {
-        path: ':slug/:tab(profil|analisis|jejaring|berita|kontroversi)',
+        path: ':slug/:tab(profil|analisis|survei|jejaring|berita|kontroversi)',
         name: 'isf-sosok-detail-tab',
         component: () => import('../Pages/Isf/views/SosokDetailView.vue'),
-        meta: { title: 'Detail Tokoh · Indonesia Strategy Forum' }
+        meta: { title: 'Detail Sosok · Indonesia Strategy Forum' }
       }
     ]
   },
@@ -504,7 +504,7 @@ const routes = [
         path: '',
         name: 'isf-anggota',
         component: () => import('../Pages/Isf/views/AnggotaDashboardView.vue'),
-        meta: { title: 'Dasbor Peringatan Dini · Portal Anggota ISF' }
+        meta: { title: 'Dasbor Peringatan Dini · Member ISF' }
       },
       {
         path: 'survei',

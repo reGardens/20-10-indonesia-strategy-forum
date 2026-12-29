@@ -185,22 +185,22 @@ class IsfRegistrationTest extends TestCase
     }
 
     /**
-     * Registrasi dari CTA Opini Publik & Survei mendapat role 'member',
-     * sedangkan registrasi dari Portal Anggota atau halaman landing umum mendapat role 'user'.
+     * Registrasi melalui Portal Anggota (/anggota) mendapat role 'member',
+     * sedangkan registrasi dari halaman landing lainnya mendapat role 'user'.
      */
-    public function test_registration_assigns_member_only_for_opini_publik_and_survei_triggers(): void
+    public function test_registration_assigns_member_only_for_portal_anggota_trigger(): void
     {
         Mail::fake();
         Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'member', 'guard_name' => 'web']);
 
         $cases = [
-            '/anggota' => 'user',
+            '/anggota' => 'member',
+            '/anggota?tab=profil' => 'member',
             '/tokoh/budi-santoso' => 'user',
-            '/survei' => 'member',
-            '/survei/evaluasi-kinerja/isi' => 'member',
-            '/opini-publik' => 'member',
-            '/cms/artikel' => 'member',
+            '/beranda' => 'user',
+            '/survei' => 'user',
+            '/opini-publik' => 'user',
         ];
 
         foreach ($cases as $redirectPath => $expectedRole) {

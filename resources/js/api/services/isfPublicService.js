@@ -211,6 +211,7 @@ export function submitSuratPembaca(payload) {
 export function getSurvei(params = {}) {
   const query = typeof params === 'string' ? { isu: params } : params
   const qs = new URLSearchParams()
+  if (query.kategori && query.kategori !== 'semua') qs.set('kategori', query.kategori)
   if (query.isu && query.isu !== 'semua') qs.set('isu', query.isu)
   if (query.topic && query.topic !== 'semua') qs.set('topic', query.topic)
   if (query.wilayah && query.wilayah !== 'semua') qs.set('wilayah', query.wilayah)
@@ -220,6 +221,31 @@ export function getSurvei(params = {}) {
   if (query.q) qs.set('q', query.q)
   const queryString = qs.toString()
   return get('/isf/survei' + (queryString ? `?${queryString}` : ''))
+}
+
+export function getSurveiTokoh(params = {}) {
+  const clean = {}
+  if (params?.kategori && params.kategori !== 'semua') clean.kategori = params.kategori
+  if (params?.q && String(params.q).trim()) clean.q = String(params.q).trim()
+  return Object.keys(clean).length > 0
+    ? http.get('/isf/survei-tokoh', { params: clean }).then((r) => r.data)
+    : http.get('/isf/survei-tokoh').then((r) => r.data)
+}
+
+export function getSurveiTokohByTokoh(slug) {
+  return http
+    .get(`/isf/survei-tokoh/by-tokoh/${encodeURIComponent(slug)}`)
+    .then((r) => r.data)
+}
+
+export function voteSurveiTokoh(slug, scores) {
+  return http
+    .post(`/isf/survei-tokoh/${encodeURIComponent(slug)}/vote`, { scores })
+    .then((r) => r.data)
+}
+
+export function getSurveiTokohCsvUrl(slug) {
+  return `/api/isf/survei-tokoh/${encodeURIComponent(slug)}/export-csv`
 }
 
 export function getSurveiDetail(slug) {

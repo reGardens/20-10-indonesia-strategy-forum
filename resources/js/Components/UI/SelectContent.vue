@@ -12,6 +12,10 @@ const props = defineProps({
         type: String,
         default: "popper",
     },
+    bodyLock: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const emit = defineEmits(["viewport-scroll"]);
@@ -36,7 +40,7 @@ const viewportClasses = computed(() =>
 
 <template>
     <SelectPortal>
-        <SelectContent :class="classes" :position="position">
+        <SelectContent :class="classes" :position="position" :body-lock="bodyLock">
             <SelectViewport
                 :class="viewportClasses"
                 @scroll="emit('viewport-scroll', $event)"

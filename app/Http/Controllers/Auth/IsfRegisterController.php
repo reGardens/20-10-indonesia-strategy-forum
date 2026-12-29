@@ -105,7 +105,8 @@ class IsfRegisterController extends Controller
     }
 
     /**
-     * Tentukan role awal berdasar asal CTA registrasi yang aman; selain Opini Publik & Survei menjadi 'user'.
+     * Tentukan role awal berdasar asal CTA registrasi yang aman:
+     * registrasi melalui Portal Anggota (/anggota) menjadi 'member', selain itu 'user'.
      */
     private function resolveRegistrationRole(?string $safeRedirect): string
     {
@@ -120,14 +121,7 @@ class IsfRegisterController extends Controller
 
         $normalized = '/' . trim($path, '/');
 
-        if (
-            $normalized === '/survei'
-            || str_starts_with($normalized, '/survei/')
-            || $normalized === '/opini-publik'
-            || str_starts_with($normalized, '/opini-publik/')
-            || $normalized === '/cms/artikel'
-            || str_starts_with($normalized, '/cms/artikel/')
-        ) {
+        if ($normalized === '/anggota' || str_starts_with($normalized, '/anggota/')) {
             return 'member';
         }
 
