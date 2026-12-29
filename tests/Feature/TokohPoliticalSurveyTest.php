@@ -57,6 +57,10 @@ class TokohPoliticalSurveyTest extends TestCase
 
     public function test_survei_tokoh_endpoint_separates_member_and_ai_tracks_with_insufficient_evidence(): void
     {
+        TokohSurvey::ensureDefaultRecords();
+        TokohSurvey::syncFromTokohs();
+        TokohSurvey::query()->where('survey_status', 'open')->update(['ai_status' => 'editor_checked']);
+
         Setting::query()->updateOrCreate(
             ['key' => 'survei_tokoh_config'],
             ['value' => ['paywall_enabled' => false, 'default_min_respondents_threshold' => 0]]
@@ -178,6 +182,7 @@ class TokohPoliticalSurveyTest extends TestCase
     public function test_paywall_flag_gates_detailed_scores_citations_history_and_csv_export(): void
     {
         TokohSurvey::ensureDefaultRecords();
+        TokohSurvey::query()->where('survey_status', 'open')->update(['ai_status' => 'editor_checked']);
         $survey = TokohSurvey::query()->where('survey_status', 'open')->firstOrFail();
 
         Setting::query()->updateOrCreate(
@@ -271,6 +276,7 @@ class TokohPoliticalSurveyTest extends TestCase
     {
         TokohSurvey::ensureDefaultRecords();
         $survey = TokohSurvey::query()->where('survey_status', 'open')->firstOrFail();
+        $survey->update(['ai_status' => 'editor_checked']);
 
         // Guest, User, dan Member yang belum mengisi survei tidak boleh membuka tab Survei & Evaluasi Parameter
         $this->getJson("/api/isf/survei-tokoh/by-tokoh/{$survey->slug}")
