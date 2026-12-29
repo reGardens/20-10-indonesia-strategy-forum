@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { getBeranda, getAnggota, getInfografik, getTokoh, getMediaDetail, getArtikel, getInfografikDetail, getKategori, getPolitik, getSosok, getSosokDetail, getPenulisDetail } from '@/api/services/isfPublicService'
+import { getBeranda, getAnggota, getInfografik, getMediaDetail, getArtikel, getInfografikDetail, getKategori, getPolitik, getSosok, getSosokDetail, getPenulisDetail } from '@/api/services/isfPublicService'
 import { useIsfSession } from '@/Composables/useIsfSession'
 import { extractDynamicRubrikEntries, buildDynamicRubrikRoutes } from './dynamicRubrikRoutes'
 
@@ -94,15 +94,7 @@ const routes = [
   },
   {
     path: '/tokoh/:slug',
-    component: IsfPublicLayout,
-    children: [
-      {
-        path: '',
-        name: 'isf-tokoh',
-        component: () => import('../Pages/Isf/views/TokohProfileView.vue'),
-        meta: { title: 'Profil & Tokoh Pekan Ini · Indonesia Strategy Forum' }
-      }
-    ]
+    redirect: (to) => `/sosok/${to.params.slug}`
   },
   {
     path: '/insight',
@@ -604,8 +596,6 @@ router.beforeResolve((to) => {
       getAnggota()
     } else if (to.name === 'isf-infografik' || to.path === '/infografik') {
       getInfografik()
-    } else if (to.name === 'isf-tokoh' && to.params.slug) {
-      getTokoh(to.params.slug)
     } else if (to.name === 'isf-media-detail' && to.params.id) {
       getMediaDetail(to.params.id)
     } else if ((to.name === 'isf-artikel' || to.name === 'isf-artikel-plain') && to.params.slug) {

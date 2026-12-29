@@ -654,6 +654,9 @@ describe("CHECKPOINT 27/12/2026 UI Requirements", () => {
         row2Cards.forEach((card) => {
             expect(card.className).toContain("isf-card-hover");
             expect(card.className).not.toContain("-m-1.5");
+            const bodyPad = card.querySelector("div.px-3\\.5");
+            expect(bodyPad).toBeTruthy();
+            expect(bodyPad.className).toContain("pb-3.5");
         });
     });
 

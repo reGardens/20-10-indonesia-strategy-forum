@@ -102,7 +102,7 @@ const avatarUrl = computed(() => {
         <!-- Author Avatar or Placeholder -->
         <component
           :is="tokohSlug ? RouterLink : 'div'"
-          :to="tokohSlug ? `/tokoh/${tokohSlug}` : undefined"
+          :to="tokohSlug ? `/sosok/${tokohSlug}` : undefined"
           class="shrink-0 group/avatar block"
         >
           <img
@@ -128,7 +128,7 @@ const avatarUrl = computed(() => {
         <div class="min-w-0 flex-1">
           <component
             :is="tokohSlug ? RouterLink : 'div'"
-            :to="tokohSlug ? `/tokoh/${tokohSlug}` : undefined"
+            :to="tokohSlug ? `/sosok/${tokohSlug}` : undefined"
             :class="[
               'block font-ui font-bold text-xs truncate',
               tokohSlug

@@ -50,7 +50,7 @@ class TokohResource extends JsonResource
             'typeLabel' => 'Tokoh Pekan Ini',
             'title' => $this->name,
             'summary' => $this->summary_analysis ?: ($this->teaser ?: ($this->position ?: '')),
-            'to' => "/tokoh/{$this->slug}",
+            'to' => "/sosok/{$this->slug}",
         ];
     }
 }
