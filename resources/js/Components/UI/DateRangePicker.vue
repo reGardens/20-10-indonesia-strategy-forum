@@ -20,6 +20,7 @@ const props = defineProps({
   placeholder: { type: String, default: 'Pilih rentang tanggal...' },
   disabled: { type: Boolean, default: false },
   required: { type: Boolean, default: false },
+  defaultEndMonths: { type: Number, default: 0 },
   class: { type: String, default: '' }
 })
 
@@ -49,12 +50,30 @@ const open = ref(false)
 const startIso = ref('')
 const endIso = ref('')
 const activeStep = ref('start')
+const awaitingCustomEnd = ref(false)
 const now = new Date()
 const viewYear = ref(now.getFullYear())
 const viewMonth = ref(now.getMonth())
 
 function toIso(year, monthIndex, day) {
   return `${String(year).padStart(4, '0')}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+function addMonthsEndIso(isoStr, months) {
+  const p = parseIsoParts(isoStr)
+  if (!p || !months || months <= 0) return ''
+  if (p.day === 1) {
+    const endMTotal = p.month + months - 1
+    const eYear = p.year + Math.floor(endMTotal / 12)
+    const eMonth = endMTotal % 12
+    const lastDay = new Date(eYear, eMonth + 1, 0).getDate()
+    return toIso(eYear, eMonth, lastDay)
+  }
+  const targetTotal = p.month + months
+  const tYear = p.year + Math.floor(targetTotal / 12)
+  const tMonth = targetTotal % 12
+  const maxDay = new Date(tYear, tMonth + 1, 0).getDate()
+  return toIso(tYear, tMonth, Math.min(p.day, maxDay))
 }
 
 function parseIsoParts(iso) {
@@ -164,6 +183,7 @@ watch(
 watch(open, (isOpen) => {
   if (isOpen) {
     syncFromProps()
+    awaitingCustomEnd.value = false
     activeStep.value = startIso.value && !endIso.value ? 'end' : 'start'
   }
 })
@@ -261,10 +281,19 @@ function onSelectDay(cell) {
   if (cell.occupiedBy) return
   const iso = cell.iso
 
-  if (activeStep.value === 'start' || !startIso.value || (startIso.value && endIso.value)) {
+  if (activeStep.value === 'start' || !startIso.value || (startIso.value && endIso.value && !awaitingCustomEnd.value)) {
     startIso.value = iso
+    if (props.defaultEndMonths > 0) {
+      const autoEnd = addMonthsEndIso(iso, props.defaultEndMonths)
+      endIso.value = autoEnd
+      activeStep.value = 'end'
+      awaitingCustomEnd.value = true
+      emitRange(iso, autoEnd)
+      return
+    }
     endIso.value = ''
     activeStep.value = 'end'
+    awaitingCustomEnd.value = false
     emit('update:startDate', iso)
     emit('update:endDate', '')
     return
@@ -277,6 +306,7 @@ function onSelectDay(cell) {
     endIso.value = iso
   }
 
+  awaitingCustomEnd.value = false
   activeStep.value = 'start'
   emitRange(startIso.value, endIso.value)
   open.value = false
@@ -285,6 +315,7 @@ function onSelectDay(cell) {
 function clearRange() {
   startIso.value = ''
   endIso.value = ''
+  awaitingCustomEnd.value = false
   activeStep.value = 'start'
   emit('update:startDate', '')
   emit('update:endDate', '')

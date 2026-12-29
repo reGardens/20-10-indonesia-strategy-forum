@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import http from '@/api/http'
@@ -11,7 +11,6 @@ import ErrorMessage from '@/Pages/Cms/components/shared/ErrorMessage.vue'
 import CmsFormHeader from '@/Pages/Cms/components/shared/CmsFormHeader.vue'
 import {
   Button,
-  Input,
   Label,
   Badge,
   Card,
@@ -24,7 +23,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
-  DatePicker,
+  DateRangePicker,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 
@@ -43,6 +42,32 @@ const loadError = ref('')
 const parameters = ref([])
 const aiJsonInput = ref('')
 
+const VALID_MODERATION_STATUSES = ['auto_draft', 'editor_checked', 'published']
+const VALID_EVIDENCE_STATUSES = ['valid', 'insufficient_evidence', 'excluded_noise']
+const MONTH_NAMES_ID = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+]
+const QUARTER_SHORT_LABELS = ['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Okt–Des']
+
+const MODERATION_META = {
+  auto_draft: {
+    label: 'Auto Draft',
+    desc: 'Baru dihasilkan AI, belum tayang di kartu publik.',
+    cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+  },
+  editor_checked: {
+    label: 'Editor Checked',
+    desc: 'Sudah dicek tautan sumber, kutipan, dan validitas null-nya oleh editor.',
+    cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
+  },
+  published: {
+    label: 'Published',
+    desc: 'Resmi tayang di panel Skor Analisis AI halaman publik /survei dan /sosok.',
+    cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+  },
+}
+
 const metaTokoh = ref({
   tokoh_id: null,
   tokoh_slug: '',
@@ -53,7 +78,6 @@ const metaTokoh = ref({
   role_category_label: '',
   is_incomplete: false,
   incomplete_reasons: [],
-  member_track: { average: null, count: 0, calibrated: false, scores: {} },
 })
 
 const form = ref({
@@ -67,30 +91,78 @@ const form = ref({
   ai_citations: [],
 })
 
-function toScale100(val) {
-  if (val === '' || val === null || val === undefined || Number.isNaN(Number(val))) return null
-  return Math.round(Number(val) * 10 * 10) / 10
+function pad2(n) {
+  return String(n).padStart(2, '0')
 }
 
-function formatScore100(val) {
-  const num = toScale100(val)
-  if (num === null) return '—'
-  return num.toFixed(1)
-}
-
-function getScoreTier(score10Scale) {
-  const score100 = toScale100(score10Scale)
-  if (score100 === null) {
-    return { label: '—', cls: 'bg-neutral-500/10 text-neutral-600 dark:text-neutral-300 border-neutral-500/20' }
+function defaultQuarterlyPeriod() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const quarter = Math.ceil((now.getMonth() + 1) / 3)
+  const startMonth = (quarter - 1) * 3 + 1
+  const endMonth = startMonth + 2
+  const endDay = new Date(year, endMonth, 0).getDate()
+  return {
+    period_start: `${year}-${pad2(startMonth)}-01`,
+    period_end: `${year}-${pad2(endMonth)}-${pad2(endDay)}`,
+    period_label: `Q${quarter} ${year} (${QUARTER_SHORT_LABELS[quarter - 1]})`,
   }
-  if (score100 >= 81) return { label: 'Sangat Baik', cls: 'bg-emerald-700 text-white border-emerald-800' }
-  if (score100 >= 61) return { label: 'Baik', cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' }
-  if (score100 >= 41) return { label: 'Biasa Saja', cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30' }
-  if (score100 >= 21) return { label: 'Buruk', cls: 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/30' }
-  return { label: 'Buruk Sekali', cls: 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30' }
 }
 
-const memberOverallBadge = computed(() => getScoreTier(metaTokoh.value.member_track?.average))
+function formatIndonesianPeriodFromIso(startIso, endIso) {
+  const sm = String(startIso || '').match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!sm) return ''
+  const sY = Number(sm[1])
+  const sM = Number(sm[2]) - 1
+  const sD = Number(sm[3])
+  const em = String(endIso || '').match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!em) return `${sD} ${MONTH_NAMES_ID[sM]} ${sY}`
+  const eY = Number(em[1])
+  const eM = Number(em[2]) - 1
+  const eD = Number(em[3])
+  if (sY === eY && sM === eM && sD === eD) return `${sD} ${MONTH_NAMES_ID[sM]} ${sY}`
+  if (sY === eY && sM === eM) return `${sD} - ${eD} ${MONTH_NAMES_ID[sM]} ${sY}`
+  if (sY === eY) return `${sD} ${MONTH_NAMES_ID[sM]} - ${eD} ${MONTH_NAMES_ID[eM]} ${sY}`
+  return `${sD} ${MONTH_NAMES_ID[sM]} ${sY} - ${eD} ${MONTH_NAMES_ID[eM]} ${eY}`
+}
+
+function onPeriodRangeChange(formattedRange) {
+  if (!formattedRange) return
+  form.value.period_label = formattedRange
+}
+
+function onModerationStatusChange(nextStatus) {
+  if (!VALID_MODERATION_STATUSES.includes(nextStatus)) return
+  form.value.ai_status = nextStatus
+  const rawText = String(aiJsonInput.value || '').trim()
+  if (!rawText) return
+  try {
+    const parsed = JSON.parse(rawText)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      if (!parsed.ai_score_summary || typeof parsed.ai_score_summary !== 'object') {
+        parsed.ai_score_summary = {}
+      }
+      parsed.ai_score_summary.moderation_status = nextStatus
+      aiJsonInput.value = JSON.stringify(parsed, null, 2)
+    }
+  } catch {
+    // Biarkan teks JSON apa adanya bila sintaksnya sedang diedit user
+  }
+}
+
+watch(aiJsonInput, (rawVal) => {
+  const txt = String(rawVal || '').trim()
+  if (!txt) return
+  try {
+    const parsed = JSON.parse(txt)
+    const mod = String(parsed?.ai_score_summary?.moderation_status ?? parsed?.ai_status ?? '').trim()
+    if (VALID_MODERATION_STATUSES.includes(mod) && mod !== form.value.ai_status) {
+      form.value.ai_status = mod
+    }
+  } catch {
+    // Ignore parse error while typing
+  }
+})
 
 function buildAiJsonPayload({ forTemplate = false } = {}) {
   const slug = metaTokoh.value.tokoh_slug || `sosok-${props.id}`
@@ -175,7 +247,6 @@ async function loadData() {
       role_category_label: data.role_category_label || data.role_label || '',
       is_incomplete: Boolean(data.is_incomplete),
       incomplete_reasons: data.incomplete_reasons || [],
-      member_track: data.member_track || { average: null, count: 0, calibrated: false, scores: {} },
     }
 
     const nextScores = {}
@@ -191,11 +262,18 @@ async function loadData() {
     }
 
     const citationsList = Array.isArray(data.ai_citations) ? data.ai_citations : []
+    const defaultQuarter = defaultQuarterlyPeriod()
+    const initialStart = data.period_start || defaultQuarter.period_start
+    const initialEnd = data.period_end || defaultQuarter.period_end
+    const initialLabel = formatIndonesianPeriodFromIso(initialStart, initialEnd)
+      || data.period_label
+      || defaultQuarter.period_label
+
     form.value = {
       survey_status: data.survey_status || 'open',
-      period_label: data.period_label || '',
-      period_start: data.period_start || '',
-      period_end: data.period_end || '',
+      period_label: initialLabel,
+      period_start: initialStart,
+      period_end: initialEnd,
       ai_status: data.ai_status || 'editor_checked',
       ai_confidence: data.ai_confidence ?? null,
       ai_scores: nextScores,
@@ -234,68 +312,129 @@ async function copyAiJsonTemplate() {
   }
 }
 
-function parseAiJsonInput() {
-  const rawText = String(aiJsonInput.value || '').trim()
+function validateAndParseAiJson(rawInput) {
+  const rawText = String(rawInput || '').trim()
   if (!rawText) {
     const cleared = {}
     for (const p of parameters.value) cleared[p.key] = null
     return {
       ok: true,
+      isEmpty: true,
+      errors: [],
       ai_status: form.value.ai_status || 'auto_draft',
       ai_confidence: null,
       ai_scores: cleared,
       ai_citations: form.value.ai_citations,
+      scoredCount: 0,
     }
   }
 
   let parsed
   try {
     parsed = JSON.parse(rawText)
-  } catch {
-    return { ok: false, message: 'Format JSON Skor Analisis AI tidak valid. Periksa tanda kurung dan kutip JSON.' }
+  } catch (err) {
+    return {
+      ok: false,
+      isEmpty: false,
+      errors: [`Syntax JSON Skor Analisis AI tidak valid: ${err?.message || 'periksa tanda kurung dan kutip JSON.'}`],
+      ai_status: form.value.ai_status || 'auto_draft',
+    }
   }
 
-  if (!parsed || typeof parsed !== 'object') {
-    return { ok: false, message: 'Struktur JSON harus berupa objek sesuai template.' }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return {
+      ok: false,
+      isEmpty: false,
+      errors: ['Struktur JSON harus berupa objek sesuai template AI.'],
+      ai_status: form.value.ai_status || 'auto_draft',
+    }
   }
 
+  const errors = []
   const summary = parsed.ai_score_summary || {}
-  const modStatus = summary.moderation_status || parsed.ai_status || form.value.ai_status || 'editor_checked'
-  const aiStatus = ['auto_draft', 'editor_checked', 'published'].includes(modStatus) ? modStatus : 'editor_checked'
+  const rawModStatus = summary.moderation_status ?? parsed.ai_status
+  let aiStatus = form.value.ai_status || 'editor_checked'
+  if (rawModStatus !== undefined && rawModStatus !== null && rawModStatus !== '') {
+    const modStr = String(rawModStatus).trim()
+    if (!VALID_MODERATION_STATUSES.includes(modStr)) {
+      errors.push(`Status moderasi "${modStr}" tidak valid. Gunakan: ${VALID_MODERATION_STATUSES.join(', ')}.`)
+    } else {
+      aiStatus = modStr
+    }
+  }
 
   const rawConf = summary.confidence_indicator ?? parsed.ai_confidence ?? parsed.confidence
   let aiConfidence = null
-  if (rawConf !== undefined && rawConf !== null && rawConf !== '' && !Number.isNaN(Number(rawConf))) {
+  if (rawConf !== undefined && rawConf !== null && rawConf !== '') {
     const numConf = Number(rawConf)
-    aiConfidence = numConf > 1 ? Math.min(1, Math.round(numConf) / 100) : Math.max(0, Math.min(1, numConf))
+    if (Number.isNaN(numConf) || numConf < 0 || numConf > 1) {
+      errors.push('Field confidence_indicator wajib bernilai angka antara 0.00 sampai 1.00.')
+    } else {
+      aiConfidence = Math.round(numConf * 100) / 100
+    }
   }
 
   const nextScores = {}
+  const paramLabelMap = {}
   for (const p of parameters.value) {
     nextScores[p.key] = null
+    paramLabelMap[p.key] = p.label
   }
 
-  if (Array.isArray(parsed.parameters)) {
+  if (parsed.parameters !== undefined && !Array.isArray(parsed.parameters)) {
+    errors.push('Field "parameters" harus berupa array.')
+  } else if (Array.isArray(parsed.parameters)) {
     for (const item of parsed.parameters) {
       const k = item?.parameter_key || item?.key
-      if (!k || !(k in nextScores)) continue
-      const evStatus = String(item?.evidence_status || '').toLowerCase()
+      if (!k || !(k in nextScores)) {
+        errors.push(`Parameter "${k || '(kosong)'}" tidak dikenali dalam 7 parameter standar ISF.`)
+        continue
+      }
+
+      const itemLabel = item?.label || paramLabelMap[k] || k
+      const evStatusRaw = item?.evidence_status
+      const evStatus = evStatusRaw ? String(evStatusRaw).trim().toLowerCase() : 'valid'
+      if (evStatusRaw && !VALID_EVIDENCE_STATUSES.includes(evStatus)) {
+        errors.push(`Parameter "${itemLabel}" memiliki evidence_status "${evStatusRaw}" yang tidak valid.`)
+      }
+
       const rawScore = item?.ai_score ?? item?.ai_score_draft ?? item?.score
-      if (evStatus === 'insufficient_evidence' || rawScore === null || rawScore === undefined || rawScore === '') {
+      const hasScoreValue = rawScore !== null && rawScore !== undefined && rawScore !== ''
+
+      if (evStatus === 'insufficient_evidence') {
+        if (hasScoreValue) {
+          errors.push(`Parameter "${itemLabel}" berstatus insufficient_evidence, sehingga ai_score wajib null (tidak boleh bernilai ${rawScore}).`)
+        }
         nextScores[k] = null
-      } else if (!Number.isNaN(Number(rawScore))) {
+        continue
+      }
+
+      if (evStatus === 'excluded_noise') {
+        nextScores[k] = null
+        continue
+      }
+
+      if (hasScoreValue) {
         const numeric = Number(rawScore)
-        const normalized10 = numeric > 10 ? Math.round((numeric / 10) * 10) / 10 : Math.round(numeric * 10) / 10
-        nextScores[k] = Math.max(1, Math.min(10, normalized10))
+        if (Number.isNaN(numeric) || numeric < 0 || numeric > 100) {
+          errors.push(`Nilai ai_score untuk "${itemLabel}" harus berupa angka 0–100 atau null.`)
+        } else {
+          const normalized10 = numeric > 10 ? Math.round((numeric / 10) * 10) / 10 : Math.round(numeric * 10) / 10
+          nextScores[k] = Math.max(1, Math.min(10, normalized10))
+        }
       }
     }
   } else if (parsed.ai_scores && typeof parsed.ai_scores === 'object') {
     for (const p of parameters.value) {
       const rawScore = parsed.ai_scores[p.key]
-      if (rawScore !== null && rawScore !== undefined && rawScore !== '' && !Number.isNaN(Number(rawScore))) {
+      if (rawScore !== null && rawScore !== undefined && rawScore !== '') {
         const numeric = Number(rawScore)
-        const normalized10 = numeric > 10 ? Math.round((numeric / 10) * 10) / 10 : Math.round(numeric * 10) / 10
-        nextScores[p.key] = Math.max(1, Math.min(10, normalized10))
+        if (Number.isNaN(numeric) || numeric < 0 || numeric > 100) {
+          errors.push(`Nilai ai_scores.${p.key} harus angka 0–100 atau null.`)
+        } else {
+          const normalized10 = numeric > 10 ? Math.round((numeric / 10) * 10) / 10 : Math.round(numeric * 10) / 10
+          nextScores[p.key] = Math.max(1, Math.min(10, normalized10))
+        }
       }
     }
   }
@@ -319,33 +458,54 @@ function parseAiJsonInput() {
     }))
   }
 
+  const scoredCount = Object.values(nextScores).filter((v) => v !== null).length
+  if (errors.length > 0) {
+    return {
+      ok: false,
+      isEmpty: false,
+      errors,
+      ai_status: aiStatus,
+    }
+  }
+
   return {
     ok: true,
+    isEmpty: false,
+    errors: [],
     ai_status: aiStatus,
     ai_confidence: aiConfidence,
     ai_scores: nextScores,
     ai_citations: nextCitations,
+    scoredCount,
   }
 }
 
-async function submitForm() {
-  if (!form.value.period_label.trim()) {
-    alertError('Label periode survei wajib diisi.')
-    return
-  }
+const aiJsonInspection = computed(() => validateAndParseAiJson(aiJsonInput.value))
 
-  const aiParsed = parseAiJsonInput()
+const moderationBadgeMeta = computed(() => {
+  const status = form.value.ai_status || aiJsonInspection.value?.ai_status || 'auto_draft'
+  return MODERATION_META[status] || MODERATION_META.auto_draft
+})
+
+async function submitForm() {
+  const derivedLabel = (
+    form.value.period_label
+    || formatIndonesianPeriodFromIso(form.value.period_start, form.value.period_end)
+    || defaultQuarterlyPeriod().period_label
+  ).trim()
+
+  const aiParsed = validateAndParseAiJson(aiJsonInput.value)
   if (!aiParsed.ok) {
-    alertError(aiParsed.message)
+    alertError(aiParsed.errors[0] || 'Format JSON Skor Analisis AI tidak valid.')
     return
   }
 
   const payload = {
     survey_status: form.value.survey_status,
-    period_label: form.value.period_label.trim(),
+    period_label: derivedLabel,
     period_start: form.value.period_start || null,
     period_end: form.value.period_end || null,
-    ai_status: aiParsed.ai_status,
+    ai_status: form.value.ai_status || aiParsed.ai_status,
     ai_confidence: aiParsed.ai_confidence,
     ai_scores: aiParsed.ai_scores,
     ai_citations: (aiParsed.ai_citations || []).filter((c) => String(c.source || c.title || c.excerpt_verbatim).trim() !== ''),
@@ -446,11 +606,27 @@ onMounted(loadData)
             </Link>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <Label for="period_date_range" class="text-xs font-medium">Tanggal Mulai &amp; Periode <span class="text-red-500">*</span></Label>
+              <DateRangePicker
+                id="period_date_range"
+                v-model:start-date="form.period_start"
+                v-model:end-date="form.period_end"
+                :default-end-months="3"
+                placeholder="Pilih tanggal mulai periode..."
+                class="h-9 text-xs"
+                @change="onPeriodRangeChange"
+              />
+              <p class="text-[11px] text-muted-foreground">
+                Saat memilih tanggal mulai, periode otomatis terisi 3 bulan ke depan dan tetap dapat diubah sesuai kebutuhan.
+              </p>
+            </div>
+
             <div class="space-y-1.5">
               <Label for="survey_status" class="text-xs font-medium">Status Survei <span class="text-red-500">*</span></Label>
               <Select v-model="form.survey_status">
-                <SelectTrigger id="survey_status" class="h-9 text-xs">
+                <SelectTrigger id="survey_status" data-testid="survey-status-select" class="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -460,115 +636,109 @@ onMounted(loadData)
                 </SelectContent>
               </Select>
             </div>
-
-            <div class="space-y-1.5">
-              <Label for="period_label" class="text-xs font-medium">Label Periode <span class="text-red-500">*</span></Label>
-              <Input
-                id="period_label"
-                v-model="form.period_label"
-                placeholder="Desember 2026"
-                class="h-9 text-xs"
-                required
-              />
-            </div>
-
-            <div class="space-y-1.5">
-              <Label for="period_start" class="text-xs font-medium">Tanggal Mulai Periode</Label>
-              <DatePicker id="period_start" v-model="form.period_start" placeholder="dd/mm/yyyy" class="h-9 text-xs" />
-            </div>
-
-            <div class="space-y-1.5">
-              <Label for="period_end" class="text-xs font-medium">Tanggal Selesai Periode</Label>
-              <DatePicker id="period_end" v-model="form.period_end" placeholder="dd/mm/yyyy" class="h-9 text-xs" />
-            </div>
           </div>
         </CardContent>
       </Card>
 
-      <!-- Ringkasan Skor Member Login (Kalkulasi Real dari Suara Member) -->
-      <Card class="border border-border/80 shadow-xs">
-        <CardHeader class="pb-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div>
-              <CardTitle class="text-base font-semibold">Ringkasan Skor Member Login (Netizen)</CardTitle>
-              <CardDescription class="text-xs">
-                Dihitung otomatis dari suara real anggota terverifikasi pada periode aktif (tidak dapat diubah manual).
-              </CardDescription>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <Badge variant="outline" class="text-xs font-bold tabular-nums">
-                Rerata: {{ formatScore100(metaTokoh.member_track?.average) }} / 100 · {{ Number(metaTokoh.member_track?.count || 0).toLocaleString('id-ID') }} suara
-              </Badge>
-              <Badge
-                v-if="metaTokoh.member_track?.average !== null"
-                variant="outline"
-                :class="['text-xs font-bold', memberOverallBadge.cls]"
-              >
-                {{ memberOverallBadge.label }}
-              </Badge>
-              <Badge variant="outline" class="text-[11px]">
-                {{ metaTokoh.member_track?.calibrated ? 'Terkalibrasi' : 'Sampel Awal' }}
-              </Badge>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-            <div
-              v-for="p in parameters"
-              :key="`live-m-${p.key}`"
-              class="rounded-md border border-border bg-muted/30 p-3 text-center space-y-1.5"
-            >
-              <div class="text-[11px] font-medium text-muted-foreground line-clamp-1">{{ p.label }}</div>
-              <div class="text-base font-bold text-foreground tabular-nums">
-                {{ formatScore100(metaTokoh.member_track?.scores?.[p.key]) }}
-              </div>
-              <Badge
-                variant="outline"
-                :class="['text-[10px] font-semibold', getScoreTier(metaTokoh.member_track?.scores?.[p.key]).cls]"
-              >
-                {{ getScoreTier(metaTokoh.member_track?.scores?.[p.key]).label }}
-              </Badge>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <!-- Skor Analisis AI (Berbasis Bukti Publik) — Pure JSON Field + Copy Template AI (JSON) -->
+      <!-- Skor Analisis AI (Berbasis Bukti Publik) — Pure JSON Field + Validasi + Dropdown Moderasi + Copy Template AI (JSON) -->
       <Card class="border border-border/80 shadow-xs">
         <CardHeader class="pb-3">
           <div class="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <CardTitle class="text-base font-semibold">Skor Analisis AI (Berbasis Bukti Publik)</CardTitle>
               <CardDescription class="text-xs">
-                Salin template JSON, generate melalui AI berbasis bukti terverifikasi, lalu tempelkan seluruh JSON di kolom bawah ini sebelum klik Simpan Perubahan.
+                Salin template JSON, generate melalui AI berbasis bukti terverifikasi, atur status moderasi QC, lalu klik Simpan Perubahan.
               </CardDescription>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              data-testid="copy-ai-json-template-btn"
-              class="h-8 text-xs inline-flex items-center gap-1.5 shrink-0"
-              @click="copyAiJsonTemplate"
-            >
-              <IconComponent name="Copy" :size="14" />
-              <span>Copy Template AI (JSON)</span>
-            </Button>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="w-44">
+                <Select :model-value="form.ai_status" @update:model-value="onModerationStatusChange">
+                  <SelectTrigger
+                    id="ai_moderation_status"
+                    data-testid="ai-moderation-status-select"
+                    class="h-8 text-xs"
+                    aria-label="Status Moderasi AI"
+                  >
+                    <SelectValue placeholder="Pilih Status Moderasi" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto_draft">Auto Draft</SelectItem>
+                    <SelectItem value="editor_checked">Editor Checked</SelectItem>
+                    <SelectItem value="published">Published</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="copy-ai-json-template-btn"
+                class="h-8 text-xs inline-flex items-center gap-1.5 shrink-0"
+                @click="copyAiJsonTemplate"
+              >
+                <IconComponent name="Copy" :size="14" />
+                <span>Copy Template AI (JSON)</span>
+              </Button>
+            </div>
           </div>
         </CardHeader>
-        <CardContent class="space-y-2">
-          <Label for="ai-json-input" class="text-xs font-medium">
-            JSON Skor Analisis AI &amp; Jejak Bukti
-          </Label>
+        <CardContent class="space-y-3">
+          <!-- Header di atas Textarea JSON: Label + Badge Status Moderasi (Read-Only tanpa teks kurung snake_case) -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <Label for="ai-json-input" class="text-xs font-medium">
+              JSON Skor Analisis AI &amp; Jejak Bukti
+            </Label>
+            <div class="inline-flex items-center gap-2">
+              <span class="text-[11px] text-muted-foreground">{{ moderationBadgeMeta.desc }}</span>
+              <Badge
+                variant="outline"
+                data-testid="ai-moderation-status-badge"
+                :class="['text-[11px] font-semibold', moderationBadgeMeta.cls]"
+              >
+                {{ moderationBadgeMeta.label }}
+              </Badge>
+            </div>
+          </div>
+
           <textarea
             id="ai-json-input"
             data-testid="ai-json-input"
             v-model="aiJsonInput"
             rows="14"
             placeholder="Tempelkan JSON hasil generate AI sesuai template di sini..."
-            class="w-full rounded-md border border-input bg-background p-3 font-mono text-xs text-foreground leading-relaxed focus:outline-none focus:ring-1 focus:ring-ring"
+            :class="[
+              'w-full rounded-md border bg-background p-3 font-mono text-xs text-foreground leading-relaxed focus:outline-none focus:ring-1',
+              !aiJsonInspection.ok
+                ? 'border-red-500 focus:ring-red-500'
+                : 'border-input focus:ring-ring',
+            ]"
           ></textarea>
+
+          <!-- Pesan Validasi JSON & Aturan insufficient_evidence -->
+          <div
+            v-if="!aiJsonInspection.ok"
+            data-testid="ai-json-validation-error"
+            role="alert"
+            class="rounded-md border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 space-y-1"
+          >
+            <div class="font-bold flex items-center gap-1.5">
+              <IconComponent name="AlertCircle" :size="14" />
+              <span>Validasi JSON Skor Analisis AI Gagal</span>
+            </div>
+            <ul class="list-disc pl-5 space-y-0.5">
+              <li v-for="(errMsg, eIdx) in aiJsonInspection.errors" :key="eIdx">{{ errMsg }}</li>
+            </ul>
+          </div>
+          <p
+            v-else-if="!aiJsonInspection.isEmpty"
+            data-testid="ai-json-validation-ok"
+            class="text-[11px] text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5"
+          >
+            <IconComponent name="CheckCircle" :size="13" />
+            <span>
+              JSON valid ({{ aiJsonInspection.scoredCount }}/{{ parameters.length }} parameter bernilai skor, sisanya <code>null</code> sesuai status bukti).
+            </span>
+          </p>
         </CardContent>
       </Card>
     </form>

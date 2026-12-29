@@ -130,15 +130,22 @@ class TokohSurveyController extends Controller
             }
         }
 
-        $candidates = $surveys->map(function (TokohSurvey $item) use ($paywallLocked, $userVotesBySurvey, $config) {
+        $categoryOptions = $this->resolveCategoryOptions();
+        $categoryLabelMap = [];
+        foreach ($categoryOptions as $opt) {
+            $categoryLabelMap[$opt['value']] = $opt['label'];
+        }
+
+        $candidates = $surveys->map(function (TokohSurvey $item) use ($paywallLocked, $userVotesBySurvey, $config, $categoryLabelMap) {
             $voteKey = $item->id . ':' . $item->period_label;
             $myVote = $userVotesBySurvey[$voteKey] ?? null;
-            return $this->serializeCandidate($item, $paywallLocked, $myVote, $config);
+            return $this->serializeCandidate($item, $paywallLocked, $myVote, $config, $categoryLabelMap);
         })->values()->all();
 
         return response()->json([
             'config' => $config,
             'parameters' => TokohSurvey::PARAMETERS,
+            'categories' => $categoryOptions,
             'candidates' => $candidates,
             'methodology' => [
                 'summary' => 'Indeks Persepsi Member & Jejak Media ISF — bukan survei probabilistik tatap muka representatif nasional.',
@@ -417,7 +424,35 @@ class TokohSurveyController extends Controller
         ];
     }
 
-    private function serializeCandidate(TokohSurvey $item, bool $paywallLocked, ?TokohSurveyVote $myVote, array $config): array
+    /**
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function resolveCategoryOptions(): array
+    {
+        if (Schema::hasTable('isf_kategori_lembagas')) {
+            $dbRows = DB::table('isf_kategori_lembagas')
+                ->where('status', 'terbit')
+                ->orderBy('urutan', 'asc')
+                ->orderBy('id', 'asc')
+                ->get(['slug', 'nama']);
+
+            if ($dbRows->isNotEmpty()) {
+                return $dbRows->map(fn ($r) => [
+                    'value' => strtolower((string) $r->slug),
+                    'label' => (string) $r->nama,
+                ])->values()->all();
+            }
+        }
+
+        $out = [];
+        foreach (Tokoh::ROLE_CATEGORIES as $slug => $label) {
+            $out[] = ['value' => $slug, 'label' => $label];
+        }
+
+        return $out;
+    }
+
+    private function serializeCandidate(TokohSurvey $item, bool $paywallLocked, ?TokohSurveyVote $myVote, array $config, array $categoryLabelMap = []): array
     {
         $threshold = $item->min_respondents_threshold > 0
             ? $item->min_respondents_threshold
@@ -425,14 +460,31 @@ class TokohSurveyController extends Controller
 
         $member = $item->computedMemberBreakdown($threshold);
         $ai = $item->computedAiBreakdown();
+        $aiStatus = strtolower((string) ($item->ai_status ?: 'auto_draft'));
+        $allowedPublicAiStatuses = app()->environment(['local', 'staging', 'testing'])
+            ? ['published', 'editor_checked']
+            : ['published'];
+        $aiPublicVisible = in_array($aiStatus, $allowedPublicAiStatuses, true);
+
         $tokohSlug = $item->tokoh?->slug ?: $item->slug;
+        $rawCat = strtolower((string) ($item->tokoh?->role_category ?? ''));
+        $rawCats = is_array($item->tokoh?->role_categories)
+            ? array_values(array_unique(array_filter(array_map('strtolower', $item->tokoh->role_categories))))
+            : [];
+        if ($rawCat !== '' && ! in_array($rawCat, $rawCats, true)) {
+            array_unshift($rawCats, $rawCat);
+        }
+        $primaryCat = $rawCats[0] ?? '';
+        $catLabel = $categoryLabelMap[$primaryCat]
+            ?? $item->tokoh?->role_category_label
+            ?? ($item->role_label ?: 'Tokoh Nasional');
 
         $currentHistoryRow = [
             'period' => $item->period_label,
             'member' => $member['average'] !== null
                 ? number_format($member['average'] * 10, 1) . ' / 100 (' . $member['count'] . ' suara)'
                 : 'Belum ada data (0 suara)',
-            'ai' => $ai['average'] !== null
+            'ai' => ($aiPublicVisible && $ai['average'] !== null)
                 ? number_format($ai['average'] * 10, 1) . " / 100 ({$ai['valid_count']}/{$ai['total_count']} parameter)"
                 : 'Data Belum Cukup',
             'status' => ucfirst($item->survey_status),
@@ -486,7 +538,9 @@ class TokohSurveyController extends Controller
             'policy_matrix_url' => '/sosok/' . $tokohSlug . '/analisis',
             'photo_url' => $item->tokoh?->photo_url,
             'photo_focal' => $item->tokoh?->photo_focal,
-            'role_category' => $item->tokoh?->role_category,
+            'role_category' => $primaryCat !== '' ? $primaryCat : $item->tokoh?->role_category,
+            'role_categories' => $rawCats,
+            'role_category_label' => $catLabel,
             'issues' => is_array($item->tokoh?->issues) ? $item->tokoh->issues : [],
             'member_track' => [
                 'average' => $belowThreshold ? null : $member['average'],
@@ -495,15 +549,16 @@ class TokohSurveyController extends Controller
                 'scores' => ($paywallLocked || $belowThreshold) ? null : $member['scores'],
             ],
             'ai_track' => [
-                'average' => $ai['average'],
+                'average' => $aiPublicVisible ? $ai['average'] : null,
                 'status' => $item->ai_status,
-                'confidence' => $item->ai_confidence,
-                'valid_count' => $ai['valid_count'],
+                'public_visible' => $aiPublicVisible,
+                'confidence' => $aiPublicVisible ? $item->ai_confidence : null,
+                'valid_count' => $aiPublicVisible ? $ai['valid_count'] : 0,
                 'total_count' => $ai['total_count'],
-                'insufficient_evidence' => $ai['insufficient_evidence'],
-                'scores' => $paywallLocked ? null : $ai['scores'],
-                'statuses' => $paywallLocked ? null : $ai['statuses'],
-                'citations' => $paywallLocked ? [] : (is_array($item->ai_citations) ? $item->ai_citations : []),
+                'insufficient_evidence' => $aiPublicVisible ? $ai['insufficient_evidence'] : true,
+                'scores' => ($paywallLocked || ! $aiPublicVisible) ? null : $ai['scores'],
+                'statuses' => ($paywallLocked || ! $aiPublicVisible) ? null : $ai['statuses'],
+                'citations' => ($paywallLocked || ! $aiPublicVisible) ? [] : (is_array($item->ai_citations) ? $item->ai_citations : []),
             ],
             'history' => $paywallLocked ? [] : $history,
             'user_has_voted' => $myVote !== null,

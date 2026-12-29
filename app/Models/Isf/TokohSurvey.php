@@ -19,42 +19,49 @@ class TokohSurvey extends Model
     /**
      * Single Source of Truth — 7 Parameter Seragam (Brief Teknis Final Survei Tokoh Politik ISF).
      *
-     * @var array<int, array{key: string, label: string, definition: string}>
+     * @var array<int, array{key: string, label: string, question_template: string, definition: string}>
      */
     public const PARAMETERS = [
         [
             'key' => 'popularity',
             'label' => 'Popularitas',
+            'question_template' => 'Seberapa dikenal [Nama Tokoh] oleh publik?',
             'definition' => 'Tingkat pengenalan dan rekognisi publik terhadap profil tokoh.',
         ],
         [
             'key' => 'public_likability',
             'label' => 'Kesukaan Publik',
+            'question_template' => 'Seberapa besar rasa suka/simpati Anda kepada [Nama Tokoh]?',
             'definition' => 'Sentimen penerimaan, afeksi, dan kesukaan responden terhadap figur tokoh.',
         ],
         [
             'key' => 'public_trust',
             'label' => 'Kepercayaan Publik',
+            'question_template' => 'Seberapa yakin Anda pada konsistensi dan integritas [Nama Tokoh]?',
             'definition' => 'Tingkat keyakinan publik atas konsistensi moral dan integritas pernyataan/tindakan tokoh.',
         ],
         [
             'key' => 'electability',
             'label' => 'Keterpilihan',
+            'question_template' => 'Seberapa kuat dukungan keterwakilan [Nama Tokoh] di mata Anda?',
             'definition' => 'Tingkat dukungan/simpati keterwakilan publik (berlaku universal untuk tokoh elektoral, non-elektoral, maupun purna tugas; bukan sebatas surat suara pemilu).',
         ],
         [
             'key' => 'honesty',
             'label' => 'Kejujuran',
+            'question_template' => 'Seberapa jujur dan transparan [Nama Tokoh] menurut Anda?',
             'definition' => 'Persepsi atas transparansi, konsistensi antara ucapan dan tindakan, serta rekam jejak bebas manipulasi.',
         ],
         [
             'key' => 'character',
             'label' => 'Karakter / Sifat',
+            'question_template' => 'Bagaimana etika, pembawaan, dan kedekatan [Nama Tokoh]?',
             'definition' => 'Persepsi atas etika, integritas personal, pembawaan, dan kedekatan emosional dengan publik.',
         ],
         [
             'key' => 'leadership',
             'label' => 'Kepemimpinan',
+            'question_template' => 'Seberapa kuat kapasitas keputusan dan arah visi [Nama Tokoh]?',
             'definition' => 'Persepsi atas kapasitas pengambilan keputusan strategis, ketegasan manajerial, dan kejelasan arah visi.',
         ],
     ];
@@ -283,6 +290,32 @@ class TokohSurvey extends Model
     }
 
     /**
+     * Standar Periode Survei Default: Kuartalan (3 Bulan).
+     *
+     * @return array{label: string, start: string, end: string}
+     */
+    public static function defaultQuarterlyPeriod(): array
+    {
+        $now = now();
+        $quarter = (int) ceil($now->month / 3);
+        $startMonth = (($quarter - 1) * 3) + 1;
+        $start = $now->copy()->setMonth($startMonth)->startOfMonth();
+        $end = $start->copy()->addMonths(2)->endOfMonth();
+        $shortMonths = [
+            1 => 'Jan–Mar',
+            2 => 'Apr–Jun',
+            3 => 'Jul–Sep',
+            4 => 'Okt–Des',
+        ];
+
+        return [
+            'label' => 'Q' . $quarter . ' ' . $now->year . ' (' . ($shortMonths[$quarter] ?? 'Kuartal') . ')',
+            'start' => $start->format('Y-m-d'),
+            'end' => $end->format('Y-m-d'),
+        ];
+    }
+
+    /**
      * Pastikan seluruh profil pada isf_tokohs memiliki entri sinkron di isf_tokoh_surveys.
      */
     public static function syncFromTokohs(): void
@@ -296,6 +329,7 @@ class TokohSurvey extends Model
             return;
         }
 
+        $quarterly = self::defaultQuarterlyPeriod();
         $existingByTokohId = self::query()->whereNotNull('tokoh_id')->pluck('id', 'tokoh_id')->all();
         $existingBySlug = self::query()->get(['id', 'tokoh_id', 'slug'])->keyBy('slug');
 
@@ -329,9 +363,9 @@ class TokohSurvey extends Model
                 'bio' => $tokoh->summary_analysis ?: $tokoh->bio,
                 'code_id' => $cleanCode . '-2026',
                 'survey_status' => $tokoh->status === 'terbit' ? 'open' : 'hidden',
-                'period_label' => 'Desember 2026',
-                'period_start' => '2026-12-01',
-                'period_end' => '2026-12-31',
+                'period_label' => $quarterly['label'],
+                'period_start' => $quarterly['start'],
+                'period_end' => $quarterly['end'],
                 'min_respondents_threshold' => 0,
                 'ai_status' => 'auto_draft',
                 'order' => (int) $tokoh->id,

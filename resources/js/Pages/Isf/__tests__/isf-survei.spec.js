@@ -379,16 +379,15 @@ describe("Survei Opini Publik Components & Views", () => {
         await new Promise((r) => setTimeout(r, 60));
         await nextTick();
 
-        const headerEl = root.querySelector("header");
         const mainEl = root.querySelector("main");
         const exportBar = root.querySelector('[data-testid="tokoh-survey-export-bar"]');
-        expect(exportBar).toBeTruthy();
-        expect(mainEl.contains(exportBar)).toBe(true);
-        expect(headerEl.contains(exportBar)).toBe(false);
-        expect(mainEl.textContent).toContain("Ekspor CSV");
-        expect(mainEl.textContent).toContain("Laporan PDF");
+        expect(exportBar).toBeFalsy();
+        expect(mainEl.textContent).not.toContain("Ekspor CSV");
+        expect(mainEl.textContent).not.toContain("Laporan PDF");
         expect(mainEl.textContent).toContain("Skor Member Login (Netizen)");
         expect(mainEl.textContent).toContain("Skor Analisis AI (Berbasis Bukti)");
+        expect(root.querySelector('[data-testid="tokoh-ai-status-text"]')?.textContent).toContain("Editor Checked");
+        expect(root.querySelector('[data-testid="tokoh-ai-status-text"]')?.textContent).not.toContain("editor_checked");
         expect(mainEl.textContent).toContain("Data Belum Cukup");
         expect(mainEl.textContent).toContain("Riwayat Tren Lintas Periode");
         expect(root.querySelector('[data-testid="tokoh-profile-cta"]')).toBeFalsy();
@@ -653,8 +652,10 @@ describe("Survei Opini Publik Components & Views", () => {
 
         expect(root.textContent).toContain("SKOR MEMBER (NETIZEN)");
         expect(root.textContent).toContain("SKOR ANALISIS AI (JEJAK MEDIA)");
-        expect(root.textContent).toContain("Ekspor CSV");
-        expect(root.textContent).toContain("Laporan PDF");
+        expect(root.textContent).not.toContain("Ekspor CSV");
+        expect(root.textContent).not.toContain("Laporan PDF");
+        expect(root.querySelector('[data-testid="sosok-tab-export-csv-btn"]')).toBeFalsy();
+        expect(root.querySelector('[data-testid="sosok-tab-export-pdf-btn"]')).toBeFalsy();
         expect(root.textContent).toContain("Ambang Batas (Threshold): 10 suara");
         expect(root.textContent).toContain("Riwayat Tren Lintas Periode");
         expect(root.textContent).toContain("81.5");
@@ -709,11 +710,234 @@ describe("Survei Opini Publik Components & Views", () => {
 
         expect(root.querySelector('[data-testid="form-readonly-sosok-card"]')).toBeTruthy();
         expect(root.querySelector('[data-testid="copy-ai-json-template-btn"]')?.textContent).toContain("Copy Template AI (JSON)");
+        expect(root.querySelector('[data-testid="ai-moderation-status-select"]')).toBeTruthy();
         expect(root.querySelector('[data-testid="ai-json-input"]')).toBeTruthy();
+        expect(root.querySelector('[data-testid="period-preset-select"]')).toBeFalsy();
+        expect(root.querySelector('[data-testid="period-label-input"]')).toBeFalsy();
+        expect(root.querySelector('[data-testid="date-range-trigger"]')).toBeTruthy();
+        expect(root.textContent).not.toContain("Label Periode");
+        expect(root.textContent).not.toContain("Preset Periode");
+        expect(root.textContent).not.toContain("Tanggal Selesai Periode");
+        expect(root.querySelector('[data-testid="ai-moderation-status-badge"]')?.textContent.trim()).toBe("Editor Checked");
+        expect(root.textContent).not.toContain("(editor_checked)");
         expect(root.textContent).not.toContain("Threshold Aktif");
         expect(root.textContent).not.toContain("Download Template AI");
         expect(root.textContent).not.toContain("Riwayat Tren Lintas Periode");
-        expect(root.textContent).toContain("70.0 / 100");
-        expect(root.textContent).toContain("1 suara");
+        expect(root.textContent).not.toContain("Ringkasan Skor Member Login");
+
+        // Uji validasi JSON: insufficient_evidence dengan ai_score numeric wajib menampilkan error jelas
+        const textarea = root.querySelector('[data-testid="ai-json-input"]');
+        textarea.value = JSON.stringify({
+            ai_score_summary: { moderation_status: "published", confidence_indicator: 0.9 },
+            parameters: [
+                { parameter_key: "popularity", label: "Popularitas", ai_score: 75, evidence_status: "insufficient_evidence" },
+            ],
+        });
+        textarea.dispatchEvent(new Event("input"));
+        await nextTick();
+
+        expect(root.querySelector('[data-testid="ai-moderation-status-badge"]')?.textContent.trim()).toBe("Published");
+        expect(root.textContent).not.toContain("(published)");
+        const errBox = root.querySelector('[data-testid="ai-json-validation-error"]');
+        expect(errBox).toBeTruthy();
+        expect(errBox.textContent).toContain("insufficient_evidence");
+        expect(errBox.textContent).toContain("wajib null");
+    });
+
+    it("SurveiView Sosok: empty state bersih tanpa 14 badge berulang, helper suara pertama, slider tanpa default 70/100, grid 7 seimbang, & picker dengan search/kategori", async () => {
+        const isfSession = await import("@/Composables/useIsfSession");
+        const isfInteractions = await import("@/Composables/useMemberInteractions");
+
+        vi.spyOn(isfPublicService, "getSurvei").mockResolvedValue({
+            ...mockSurveiDashboardData,
+            rubrik: {
+                ...mockSurveiDashboardData.rubrik,
+                categories: [{ slug: "sosok", name: "Sosok", type: "sosok" }],
+            },
+        });
+        vi.spyOn(isfPublicService, "getSurveiTokoh").mockResolvedValue({
+            config: { paywall_enabled: false, paywall_locked: false, has_member_access: true },
+            categories: [
+                { value: "eksekutif-birokrat", label: "Eksekutif & Birokrat" },
+                { value: "akademisi-pakar", label: "Akademisi & Pakar" },
+            ],
+            parameters: [
+                { key: "popularity", label: "Popularitas", question_template: "Seberapa dikenal [Nama Tokoh] oleh publik?", definition: "Def 1" },
+                { key: "public_likability", label: "Kesukaan Publik", question_template: "Seberapa besar rasa suka/simpati Anda kepada [Nama Tokoh]?", definition: "Def 2" },
+                { key: "public_trust", label: "Kepercayaan Publik", question_template: "Seberapa yakin Anda pada konsistensi dan integritas [Nama Tokoh]?", definition: "Def 3" },
+                { key: "electability", label: "Keterpilihan", question_template: "Seberapa kuat dukungan keterwakilan [Nama Tokoh] di mata Anda?", definition: "Def 4" },
+                { key: "honesty", label: "Kejujuran", question_template: "Seberapa jujur dan transparan [Nama Tokoh] menurut Anda?", definition: "Def 5" },
+                { key: "character", label: "Karakter / Sifat", question_template: "Bagaimana etika, pembawaan, dan kedekatan [Nama Tokoh]?", definition: "Def 6" },
+                { key: "leadership", label: "Kepemimpinan", question_template: "Seberapa kuat kapasitas keputusan dan arah visi [Nama Tokoh]?", definition: "Def 7" },
+            ],
+            candidates: [
+                {
+                    id: 1,
+                    slug: "budi-santoso",
+                    name: "Budi Santoso",
+                    role_label: "Eksekutif",
+                    role_category: "eksekutif-birokrat",
+                    role_categories: ["eksekutif-birokrat"],
+                    role_category_label: "Eksekutif & Birokrat",
+                    bio: "Pejabat eksekutif.",
+                    survey_status: "open",
+                    period_label: "Q4 2026 (Okt–Des)",
+                    min_respondents_threshold: 0,
+                    below_threshold: false,
+                    tokoh_url: "/sosok/budi-santoso",
+                    policy_matrix_url: "/sosok/budi-santoso/analisis",
+                    member_track: {
+                        average: null,
+                        count: 0,
+                        calibrated: false,
+                        scores: { popularity: null, public_likability: null, public_trust: null, electability: null, honesty: null, character: null, leadership: null },
+                    },
+                    ai_track: {
+                        average: null,
+                        status: "auto_draft",
+                        scores: { popularity: null, public_likability: null, public_trust: null, electability: null, honesty: null, character: null, leadership: null },
+                        citations: [],
+                    },
+                    history: [],
+                    user_has_voted: false,
+                },
+                {
+                    id: 2,
+                    slug: "ani-wijaya",
+                    name: "Ani Wijaya",
+                    role_label: "Ekonom",
+                    role_category: "akademisi-pakar",
+                    role_categories: ["akademisi-pakar"],
+                    role_category_label: "Akademisi & Pakar",
+                    survey_status: "open",
+                    period_label: "Q4 2026 (Okt–Des)",
+                    min_respondents_threshold: 0,
+                    below_threshold: false,
+                    tokoh_url: "/sosok/ani-wijaya",
+                    policy_matrix_url: "/sosok/ani-wijaya/analisis",
+                    member_track: { average: null, count: 0, calibrated: false, scores: {} },
+                    ai_track: { average: null, status: "auto_draft", scores: {}, citations: [] },
+                    history: [],
+                    user_has_voted: false,
+                },
+            ],
+            methodology: { excluded_sources: "Dikecualikan." },
+        });
+
+        // Login member agar form Ikut Isi Survei aktif
+        vi.spyOn(isfSession, "useIsfSession").mockReturnValue({
+            isLoggedIn: { value: true },
+            ensureLoaded: () => Promise.resolve(),
+        });
+        vi.spyOn(isfInteractions, "useMemberInteractions").mockReturnValue({
+            canFillSurvey: { value: true },
+            isOnlyUser: { value: false },
+            roles: { value: ["member"] },
+            ensureLoaded: () => Promise.resolve(),
+        });
+
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: appRouter.options.routes,
+        });
+        await router.push("/survei?kategori=sosok");
+        await router.isReady();
+
+        app = createApp({ render: () => h(SurveiView) });
+        app.use(router);
+        app.mount(root);
+
+        await nextTick();
+        await new Promise((r) => setTimeout(r, 60));
+        await nextTick();
+
+        // 1. Empty state bersih saat seluruh 7 parameter kosong: tidak ada badge Data Belum Cukup berulang
+        const emptyBanners = root.querySelectorAll('[data-testid="tokoh-echart-empty-banner"]');
+        expect(emptyBanners.length).toBe(2);
+        expect(root.textContent).toContain("Belum ada data suara / bukti AI untuk periode ini");
+        expect(root.textContent).not.toContain("Data Belum Cukup");
+        expect(root.querySelector('[data-testid="tokoh-member-first-vote-note"]')?.textContent).toContain("Nilai akan muncul langsung begitu suara pertama masuk");
+
+        // 2. Picker Sosok punya search & kategori lembaga
+        const trigger = root.querySelector('[data-testid="tokoh-survey-select"]');
+        trigger.click();
+        await nextTick();
+        expect(root.querySelector('[data-testid="tokoh-picker-search"]')).toBeTruthy();
+        expect(root.querySelector('[data-testid="tokoh-picker-category"]')).toBeTruthy();
+
+        const searchInput = root.querySelector('[data-testid="tokoh-picker-search"]');
+        searchInput.value = "Ani";
+        searchInput.dispatchEvent(new Event("input"));
+        await nextTick();
+        expect(root.querySelector('[data-testid="tokoh-picker-option-ani-wijaya"]')).toBeTruthy();
+        expect(root.querySelector('[data-testid="tokoh-picker-option-budi-santoso"]')).toBeFalsy();
+        trigger.click();
+        await nextTick();
+
+        // 3. Form Voting: slider mulai dari belum dipilih (— / 100), bukan 70/100; pertanyaan singkat dengan nama tokoh; kartu ke-7 full-width; submit disabled sampai semua 7 disentuh
+        expect(root.textContent).toContain("Seberapa dikenal Budi Santoso oleh publik?");
+        expect(root.textContent).not.toContain("70/100");
+        expect(root.querySelector('[data-testid="tokoh-param-badge-popularity"]')?.textContent.trim()).toBe("— / 100");
+        expect(root.querySelector('[data-testid="tokoh-param-card-leadership"]')?.className).toContain("md:col-span-2");
+
+        const submitBtn = root.querySelector('[data-testid="tokoh-vote-submit-btn"]');
+        expect(submitBtn.disabled).toBe(true);
+
+        const keys = ["popularity", "public_likability", "public_trust", "electability", "honesty", "character", "leadership"];
+        for (const k of keys) {
+            const slider = root.querySelector(`#slider_${k}`);
+            slider.value = "8";
+            slider.dispatchEvent(new Event("input"));
+        }
+        await nextTick();
+        expect(root.querySelector('[data-testid="tokoh-param-badge-popularity"]')?.textContent.trim()).toBe("80/100");
+        expect(submitBtn.disabled).toBe(false);
+    });
+
+    it("Tooltip membungkus teks panjang tanpa whitespace-nowrap agar tidak terpotong layar & DateRangePicker defaultEndMonths=3 mengisi 3 bulan ke depan dan bisa diubah", async () => {
+        const { Tooltip, DateRangePicker } = await import("@/Components/UI");
+        let start = "2026-10-01";
+        let end = "2026-12-31";
+
+        app = createApp({
+            render() {
+                return h("div", [
+                    h(Tooltip, { content: "Teks definisi operasional yang cukup panjang agar membungkus rapi dan tidak kepotong tepi layar." }, {
+                        default: () => h("span", { "data-testid": "tip-trigger" }, "Info"),
+                    }),
+                    h(DateRangePicker, {
+                        startDate: start,
+                        endDate: end,
+                        defaultEndMonths: 3,
+                        "onUpdate:startDate": (v) => { start = v; },
+                        "onUpdate:endDate": (v) => { end = v; },
+                    }),
+                ]);
+            },
+        });
+        app.mount(root);
+        await nextTick();
+
+        const triggerSpan = root.querySelector('[data-testid="tip-trigger"]').parentElement;
+        triggerSpan.dispatchEvent(new MouseEvent("mouseenter"));
+        await nextTick();
+        await nextTick();
+        const tipEl = document.body.querySelector('[role="tooltip"]');
+        expect(tipEl).toBeTruthy();
+        expect(tipEl.className).toContain("whitespace-normal");
+        expect(tipEl.className).not.toContain("whitespace-nowrap");
+
+        root.querySelector('[data-testid="date-range-trigger"]').click();
+        await nextTick();
+        const startCell = document.body.querySelector('[data-date="2026-10-01"]');
+        startCell.click();
+        await nextTick();
+        expect(start).toBe("2026-10-01");
+        expect(end).toBe("2026-12-31");
+
+        const customEndCell = document.body.querySelector('[data-date="2026-10-20"]');
+        customEndCell.click();
+        await nextTick();
+        expect(end).toBe("2026-10-20");
     });
 });
