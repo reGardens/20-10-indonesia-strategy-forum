@@ -453,10 +453,11 @@ const videoData = computed(() => {
                       0,
                   ),
                   to:
-                      props.mediaSorotan[0].url ||
-                      props.mediaSorotan[0].link ||
-                      props.mediaSorotan[0].to ||
-                      `/media/${props.mediaSorotan[0].id}`,
+                      props.mediaSorotan[0].to && String(props.mediaSorotan[0].to).startsWith("/media/")
+                          ? props.mediaSorotan[0].to
+                          : props.mediaSorotan[0].id
+                            ? `/media/${props.mediaSorotan[0].id}`
+                            : props.mediaSorotan[0].to || props.mediaSorotan[0].url || props.mediaSorotan[0].link || "#",
               }
             : {
                   id: 1,
@@ -489,7 +490,12 @@ const videoData = computed(() => {
                     m.mediaUrl || m.url || m.link,
                     idx + 1,
                 ),
-                to: m.url || m.link || m.to || `/media/${m.id}`,
+                to:
+                    m.to && String(m.to).startsWith("/media/")
+                        ? m.to
+                        : m.id
+                          ? `/media/${m.id}`
+                          : m.to || m.url || m.link || "#",
             }))
           : [
                 {

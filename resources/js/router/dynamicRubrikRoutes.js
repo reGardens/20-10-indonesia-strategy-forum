@@ -15,6 +15,7 @@ const STATIC_RUBRIK_PATHS = new Set([
     "/opini",
     "/opini-publik",
     "/sosok",
+    "/media",
     "/survei",
     "/infografik",
     "/pencarian",

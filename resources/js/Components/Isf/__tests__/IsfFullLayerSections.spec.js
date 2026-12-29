@@ -180,7 +180,7 @@ describe("IsfFullLayerSections", () => {
         expect(root.textContent).toContain("25:30");
     });
 
-    it("renders mediaSorotan items with standard /media/:id links", async () => {
+    it("renders mediaSorotan items with standard /media/:id links even if external url exists", async () => {
         const customMedia = [
             {
                 id: 10,
@@ -190,6 +190,7 @@ describe("IsfFullLayerSections", () => {
                 duration: "15:00",
                 author: "Tim Riset",
                 publishedAt: "2026-11-18",
+                url: "https://youtube.com/watch?v=ext10",
                 to: "/media/10",
             },
             {
@@ -199,6 +200,7 @@ describe("IsfFullLayerSections", () => {
                 duration: "03:00",
                 author: "Tim Riset",
                 publishedAt: "2026-11-17",
+                url: "https://tiktok.com/@isf/video/11",
                 to: "/media/11",
             },
         ];

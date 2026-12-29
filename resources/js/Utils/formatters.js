@@ -78,6 +78,43 @@ export function formatCmsDate(date) {
 }
 
 /**
+ * Extracts formatted date and HH:mm WIB time parts for CMS tables.
+ * Uses time embedded in `date` first, falling back to `fallbackTimeSource` (e.g. created_at).
+ *
+ * @param {string|Date} date
+ * @param {string|Date|null} [fallbackTimeSource=null]
+ * @returns {{ date: string, time: string }}
+ */
+export function formatCmsDateTimeParts(date, fallbackTimeSource = null) {
+  const dateLabel = formatCmsDate(date)
+  if (!dateLabel || dateLabel === '-') {
+    return { date: '-', time: '' }
+  }
+
+  const extractTime = (val) => {
+    if (!val) return ''
+    const raw = String(val).trim()
+    if (!raw) return ''
+    // Timestamp with timezone / Z -> parse to local time (WIB)
+    if (/(?:T|\s)\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+      const d = new Date(raw)
+      if (!Number.isNaN(d.getTime())) {
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} WIB`
+      }
+    }
+    // Naive date + time ("YYYY-MM-DD HH:mm" or "YYYY-MM-DDTHH:mm")
+    const m = raw.match(/(?:T|\s)(\d{2}):(\d{2})/)
+    if (m) {
+      return `${m[1]}:${m[2]} WIB`
+    }
+    return ''
+  }
+
+  const timeLabel = extractTime(date) || extractTime(fallbackTimeSource) || '00:00 WIB'
+  return { date: dateLabel, time: timeLabel }
+}
+
+/**
  * Formats a time string for display.
  * Example: "08:00 WIB"
  *

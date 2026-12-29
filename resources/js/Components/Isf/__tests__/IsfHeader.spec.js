@@ -213,4 +213,50 @@ describe("IsfHeader", () => {
         expect(headerEl?.classList.contains("isf-header--scrolled")).toBe(false);
         expect(headerEl?.classList.contains("isf-header--nav-hidden")).toBe(false);
     });
+
+    it("tidak menampilkan 'Semua Media' di dropdown desktop Media maupun di burger menu mobile serta menyelaraskan isi submenu burger", async () => {
+        window.__ISF_NAVIGATION__ = [
+            { label: "Politik", to: "/politik", group: "rubrik", children: [] },
+            { label: "Kebijakan", to: "/kebijakan-publik", group: "rubrik", children: [] },
+            { label: "Hukum", to: "/hukum", group: "rubrik", children: [] },
+            { label: "Opini Publik", to: "/opini-publik", group: "rubrik", children: [] },
+            { label: "Sosok", to: "/sosok", group: "rubrik", children: [] },
+            {
+                label: "Media",
+                to: "/media",
+                group: "rubrik",
+                children: [
+                    { label: "Semua Media", to: "/media" },
+                    { label: "YouTube", to: "/media?platform=YouTube" },
+                    { label: "TikTok", to: "/media?platform=TikTok" },
+                    { label: "Instagram", to: "/media?platform=Instagram" },
+                ],
+            },
+            { label: "Survei", to: "/survei", group: "rubrik", children: [] },
+        ];
+        try {
+            const { root } = await renderHeader();
+            expect(root.textContent).not.toContain("Semua Media");
+
+            const desktopMediaDropdown = root.querySelector('[data-testid="desktop-dropdown-Media"]');
+            expect(desktopMediaDropdown).not.toBeNull();
+            expect(desktopMediaDropdown.textContent).toContain("YouTube");
+            expect(desktopMediaDropdown.textContent).toContain("TikTok");
+            expect(desktopMediaDropdown.textContent).toContain("Instagram");
+            expect(desktopMediaDropdown.textContent).not.toContain("Semua Media");
+
+            const menuBtn = root.querySelector('button[aria-controls="isf-menu-panel"]');
+            menuBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+            await nextTick();
+
+            const burgerMediaSub = root.querySelector("#submenu-Media");
+            expect(burgerMediaSub).not.toBeNull();
+            expect(burgerMediaSub.textContent).toContain("YouTube");
+            expect(burgerMediaSub.textContent).toContain("TikTok");
+            expect(burgerMediaSub.textContent).toContain("Instagram");
+            expect(burgerMediaSub.textContent).not.toContain("Semua Media");
+        } finally {
+            delete window.__ISF_NAVIGATION__;
+        }
+    });
 });

@@ -203,6 +203,7 @@ class SettingController extends Controller
 
         $q = trim((string) $request->input('q', ''));
         $status = (string) $request->input('status', '');
+        $platform = strtolower(trim((string) $request->input('platform', '')));
 
         if ($q !== '') {
             $items = array_values(array_filter($items, function ($it) use ($q) {
@@ -218,23 +219,38 @@ class SettingController extends Controller
             }));
         }
 
-        $sort = (string) $request->input('sort', '');
-        if ($sort === 'latest' || $sort === 'published_at' || $sort === 'newest') {
-            usort($items, function ($a, $b) {
-                $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? ($a['published_at'] ?? ($a['publishedAt'] ?? '1970-01-01'))));
-                $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? ($b['published_at'] ?? ($b['publishedAt'] ?? '1970-01-01'))));
-                if ($timeA === $timeB) {
-                    $idCmp = ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
-                    if ($idCmp !== 0) {
-                        return $idCmp;
-                    }
-                    return ((int) ($a['order'] ?? 0)) <=> ((int) ($b['order'] ?? 0));
-                }
-                return $timeB <=> $timeA;
-            });
-        } else {
-            usort($items, fn ($a, $b) => ((int) ($a['order'] ?? 0)) <=> ((int) ($b['order'] ?? 0)));
+        if ($platform !== '') {
+            $items = array_values(array_filter($items, function ($it) use ($platform) {
+                return strtolower(trim((string) ($it['category'] ?? ''))) === $platform;
+            }));
         }
+
+        $sort = strtolower(trim((string) $request->input('sort', 'published_desc')));
+        usort($items, function ($a, $b) use ($sort) {
+            $popA = ! empty($a['is_popular']);
+            $popB = ! empty($b['is_popular']);
+            if ($popA !== $popB) {
+                return $popA ? -1 : 1;
+            }
+            if ($popA && $popB) {
+                $ordA = (int) ($a['popular_order'] ?? 999);
+                $ordB = (int) ($b['popular_order'] ?? 999);
+                if ($ordA !== $ordB) {
+                    return $ordA <=> $ordB;
+                }
+            }
+            $pubA = strtotime($a['publishedAt'] ?? ($a['published_at'] ?? '1970-01-01'));
+            $pubB = strtotime($b['publishedAt'] ?? ($b['published_at'] ?? '1970-01-01'));
+            if ($pubA !== $pubB) {
+                return $sort === 'published_asc' ? ($pubA <=> $pubB) : ($pubB <=> $pubA);
+            }
+            $timeA = strtotime($a['created_at'] ?? ($a['createdAt'] ?? '1970-01-01'));
+            $timeB = strtotime($b['created_at'] ?? ($b['createdAt'] ?? '1970-01-01'));
+            if ($timeA !== $timeB) {
+                return $sort === 'published_asc' ? ($timeA <=> $timeB) : ($timeB <=> $timeA);
+            }
+            return ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
+        });
 
         $items = array_map(function ($it) {
             $pub = $it['publishedAt'] ?? ($it['published_at'] ?? date('Y-m-d'));

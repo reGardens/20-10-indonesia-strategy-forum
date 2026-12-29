@@ -210,7 +210,7 @@ class InsightMediaInfografikRevisionTest extends TestCase
                 'imageUrl' => '/images/test/v.jpg',
                 'mediaUrl' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
                 'category' => 'YouTube',
-                'publishedAt' => '2026-12-22',
+                'publishedAt' => sprintf('2026-12-%02d', 10 + $i),
                 'order' => $i,
                 'status' => 'terbit',
             ])->assertCreated();
@@ -259,7 +259,8 @@ class InsightMediaInfografikRevisionTest extends TestCase
         $this->assertSame(1, (int) $offPop->json('popular_count'));
 
         $publicMedia = $this->getJson('/api/isf/media-sorotan')->assertOk()->json('data');
-        $this->assertSame('Video Uji 1', $publicMedia[0]['title']);
+        $this->assertSame('Video Uji 11', $publicMedia[0]['title']);
+        $this->assertSame('Video Uji 1', $publicMedia[10]['title']);
 
         $videoSec = $this->getJson('/api/isf/beranda')->assertOk()->json('sections.video');
         $this->assertNotNull($videoSec['featured']);

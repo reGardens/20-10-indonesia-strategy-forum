@@ -3,6 +3,7 @@ import { createApp, nextTick } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import BerandaView from "../views/BerandaView.vue";
 import appRouter from "@/router/index.js";
+import { syncDynamicRubrikRoutes } from "@/router/dynamicRubrikRoutes";
 import * as isfPublicService from "@/api/services/isfPublicService";
 
 let app;
@@ -173,6 +174,70 @@ describe("BerandaView - Section Sorotan & Link Management", () => {
         expect(track).not.toBeNull();
         expect(track.textContent).toContain("HMM");
         expect(track.style.animationDuration).toMatch(/^\d+s$/);
+    });
+
+    it("Tab Latest mengurutkan berdasarkan tanggal publish terbaru bukan toggle CMS, dan klik media selalu mengarah ke /media/:id", async () => {
+        vi.spyOn(isfPublicService, "getBeranda").mockResolvedValue({
+            ...mockBerandaData,
+            mediaSorotan: [
+                {
+                    id: 201,
+                    title: "Video Lama Tapi ShowInLatest",
+                    category: "YouTube",
+                    publishedAt: "2026-11-10",
+                    published_at: "2026-11-10",
+                    show_in_latest: true,
+                    is_popular: true,
+                    url: "https://youtube.com/watch?v=old201",
+                },
+                {
+                    id: 202,
+                    title: "Video Terbaru Tanpa Flag Latest",
+                    category: "TikTok",
+                    publishedAt: "2026-11-25",
+                    published_at: "2026-11-25",
+                    show_in_latest: false,
+                    is_popular: false,
+                    url: "https://tiktok.com/@isf/video/new202",
+                },
+            ],
+        });
+
+        await mountBeranda();
+
+        // Tab Popular: klik harus tetap ke /media/201 meskipun ada url eksternal
+        expect(root.querySelector('a[href="/media/201"]')).not.toBeNull();
+        expect(root.querySelector('a[href="https://youtube.com/watch?v=old201"]')).toBeNull();
+
+        // Pindah ke Tab Latest
+        const latestBtn = Array.from(root.querySelectorAll("button")).find(
+            (b) => b.textContent.trim() === "Latest",
+        );
+        latestBtn.click();
+        await nextTick();
+
+        const latestLinks = Array.from(root.querySelectorAll('a[href^="/media/20"]'));
+        expect(latestLinks[0]?.getAttribute("href")).toBe("/media/202");
+        expect(root.querySelector('a[href="https://tiktok.com/@isf/video/new202"]')).toBeNull();
+    });
+
+    it("syncDynamicRubrikRoutes tidak menimpa rute /media/:id ke PolitikView", async () => {
+        const testRouter = createRouter({
+            history: createMemoryHistory(),
+            routes: appRouter.options.routes.map((r) => ({ ...r })),
+        });
+
+        syncDynamicRubrikRoutes(testRouter, [
+            {
+                label: "Media",
+                to: "/media",
+                group: "rubrik",
+                children: [{ label: "YouTube", to: "/media?platform=YouTube" }],
+            },
+        ]);
+
+        const resolved = testRouter.resolve("/media/101");
+        expect(resolved.name).toBe("isf-media-detail");
     });
 });
 
