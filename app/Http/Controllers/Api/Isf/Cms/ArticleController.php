@@ -721,6 +721,7 @@ class ArticleController extends CmsResourceController
                     'subcategory' => $article->subcategory,
                     'summary' => $article->summary,
                     'body' => $article->body ?? $matchingLetter->body,
+                    'is_hidden' => (bool) $article->is_hidden,
                     'status' => $article->status === 'terbit' ? 'terbit' : 'draft',
                     'moderation_status' => $modStatus,
                     'published_at' => $article->status === 'terbit' ? ($article->published_at ?? now()) : $matchingLetter->published_at,

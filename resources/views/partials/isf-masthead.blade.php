@@ -33,14 +33,14 @@
 <header class="isf-header fixed top-0 left-0 right-0 z-50 w-full bg-isf-navy text-white flex flex-col" style="background-color: #0B1220; color: #ffffff; overflow-anchor: none;">
     <!-- Masthead Row: identik 1:1 dengan IsfHeader.vue agar tidak glitch/geser saat refresh -->
     <div class="isf-masthead isf-masthead--row3 isf-ssr-masthead mx-auto w-full max-w-[1920px] flex items-center justify-between gap-2.5 sm:gap-4 lg:gap-5 px-4 sm:px-6 md:px-8 xl:px-12 shrink-0">
-        <!-- Sisi Kiri (tablet/desktop >= sm): Icon ISF di atas + Tanggal saja (tanpa lokasi) -->
-        <div class="isf-side isf-side--left hidden sm:flex flex-col items-start justify-center min-w-0 lg:min-w-[185px] xl:min-w-[215px] text-left font-ui select-none shrink-0">
-            <div class="isf-side-date-group flex flex-col items-start">
+        <!-- Sisi Kiri (tablet/desktop >= sm): Icon ISF dekat divider kiri + MENCERDASKAN INDONESIA -->
+        <div class="isf-side isf-side--left hidden sm:flex flex-col items-end justify-center sm:w-[145px] lg:w-[205px] xl:w-[240px] text-right font-ui select-none shrink-0">
+            <div class="isf-side-date-group flex flex-col items-end">
                 <a href="/beranda" aria-label="Indonesia Strategy Forum" class="inline-flex items-center shrink-0">
                     <img src="/images/isf/ISF-Logo-Header.png" alt="ISF" class="isf-masthead-icon h-7 lg:h-8 xl:h-9 w-auto object-contain" />
                 </a>
-                <span class="mt-1 text-[10px] font-bold tracking-[0.1em] text-neutral-300 uppercase whitespace-nowrap leading-tight">
-                    {{ strtoupper(\Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM Y')) }}
+                <span class="mt-1 text-[9px] lg:text-[10px] font-bold tracking-[0.08em] text-neutral-300 uppercase whitespace-nowrap leading-tight">
+                    MENCERDASKAN INDONESIA
                 </span>
             </div>
         </div>
@@ -48,13 +48,13 @@
         <!-- Divider Kiri Branding (lg+) -->
         <span aria-hidden="true" class="isf-masthead-divider hidden lg:block w-px self-stretch my-1.5 bg-white/10 shrink-0"></span>
 
-        <!-- Tengah: Mobile (<sm) tampil [Logo ISF | Indonesia / Strategy / Forum]; Desktop (>=sm) 5rem UPPERCASE -->
+        <!-- Tengah: Mobile (<sm) tampil [Logo ISF | Indonesia / Strategy / Forum]; Desktop (>=sm) 4.35rem UPPERCASE -->
         <a href="/beranda" class="isf-wordmark group mx-auto flex flex-1 items-center justify-center min-w-0 text-center leading-none no-underline">
             <div class="isf-title flex items-center justify-center select-none max-w-full min-w-0">
                 <div class="isf-wordmark-row3 flex items-center justify-center gap-x-2.5 sm:gap-x-0 max-w-full min-w-0">
                     <img src="/images/isf/ISF-Logo-Header.png" alt="ISF" class="isf-mobile-wordmark-icon sm:hidden h-10 w-auto object-contain shrink-0" />
                     <span aria-hidden="true" class="sm:hidden w-px self-stretch my-0.5 bg-white/10 shrink-0"></span>
-                    <span class="isf-wordmark-name flex flex-col justify-between text-left sm:text-center font-black sm:font-bold text-[16px] leading-[1.02] sm:text-[1.85rem] md:text-[2.45rem] lg:text-[3.25rem] xl:text-[4.1rem] 2xl:text-[5rem] sm:leading-[0.78] sm:pt-0 sm:pb-[0.08em] text-white font-dinish uppercase tracking-[1.2px] sm:tracking-[1.5px] sm:flex-row sm:items-center sm:justify-center sm:gap-x-3 sm:whitespace-nowrap"><span class="font-dinish">Indonesia</span> <span class="font-dinish">Strategy</span> <span class="font-dinish">Forum</span></span>
+                    <span class="isf-wordmark-name flex flex-col justify-between text-left sm:text-center font-black sm:font-bold text-[16px] leading-[1.02] sm:text-[1.6rem] md:text-[2.05rem] lg:text-[2.55rem] xl:text-[3.15rem] 2xl:text-[3.8rem] sm:leading-[0.78] sm:pt-0 sm:pb-[0.08em] text-white font-dinish uppercase tracking-[1.2px] sm:tracking-[1.5px] sm:flex-row sm:items-center sm:justify-center sm:gap-x-3 sm:whitespace-nowrap"><span class="font-dinish">Indonesia</span> <span class="font-dinish">Strategy</span> <span class="font-dinish">Forum</span></span>
                 </div>
             </div>
         </a>
@@ -62,19 +62,13 @@
         <!-- Divider Kanan Branding (lg+) -->
         <span aria-hidden="true" class="isf-masthead-divider hidden lg:block w-px self-stretch my-1.5 bg-white/10 shrink-0"></span>
 
-        <!-- Sisi Kanan: Indikator IHSG real (Sectors) + USD/IDR + Stabilitas -->
-        <div class="isf-side isf-side--right hidden lg:flex flex-col items-end justify-center lg:min-w-[185px] xl:min-w-[215px] text-right font-ui select-none shrink-0">
-            <div class="flex items-center gap-x-1.5 text-[10px] font-semibold text-neutral-300 tracking-[0.04em] whitespace-nowrap">
-                <span>IHSG {{ $isfIhsgData['ihsg_value'] ?? '7.450' }} <span class="{{ $isfIhsgTrendClass }} font-bold">({{ $isfIhsgData['ihsg_change'] ?? '+0.3%' }})</span></span>
-                <span class="text-neutral-500">•</span>
-                <span>USD/IDR 15.620</span>
+        <!-- Sisi Kanan Masthead (sm+): USD/IDR di atas IHSG rata kiri; saat scroll IHSG tetap tampil -->
+        <div class="isf-masthead-right isf-side isf-side--right hidden sm:flex flex-col items-start justify-center sm:w-[145px] lg:w-[205px] xl:w-[240px] text-left font-ui select-none shrink-0">
+            <div class="isf-side-subrow text-[10px] sm:text-[11px] lg:text-[12px] font-semibold text-neutral-300 tracking-[0.04em] whitespace-nowrap leading-tight">
+                USD/IDR 15.620
             </div>
-            <div class="flex items-center gap-x-1.5 text-[10px] tracking-[0.06em] text-neutral-400 mt-0.5 whitespace-nowrap">
-                <span>Indeks Stabilitas Kebijakan:</span>
-                <span class="inline-flex items-center gap-1 font-semibold text-amber-400">
-                    <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
-                    Moderat
-                </span>
+            <div class="text-[10px] sm:text-[11px] lg:text-[12px] font-semibold text-neutral-200 tracking-[0.04em] whitespace-nowrap leading-tight mt-0.5">
+                IHSG {{ $isfIhsgData['ihsg_value'] ?? '7.450' }} <span class="{{ $isfIhsgTrendClass }} font-bold">({{ $isfIhsgData['ihsg_change'] ?? '+0.3%' }})</span>
             </div>
         </div>
     </div>
@@ -84,7 +78,11 @@
 
     <!-- Navigation Menu Bar -->
     <div class="isf-nav-row border-b border-neutral-800 bg-isf-navy shrink-0">
-        <div class="mx-auto w-full max-w-[1920px] flex items-center justify-between gap-3 px-4 sm:px-6 md:px-8 xl:px-12 py-1.5">
+        <!-- Tanggal di bawah garis merah pada mobile/tablet (< lg) -->
+        <div class="lg:hidden border-b border-white/10 px-4 sm:px-6 py-1 text-center font-ui text-[10px] font-bold tracking-[0.08em] text-neutral-300 uppercase">
+            {{ strtoupper(\Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM Y')) }}
+        </div>
+        <div class="mx-auto w-full max-w-[1920px] flex items-center justify-between gap-3 lg:gap-5 px-4 sm:px-6 md:px-8 xl:px-12 py-1.5">
             <!-- Hamburger HANYA di mobile (< lg) -->
             <div class="isf-ssr-burger flex lg:hidden items-center justify-start shrink-0">
                 <button type="button" aria-label="Buka menu" class="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md border border-white/10 text-white">
@@ -94,11 +92,19 @@
                 </button>
             </div>
 
-            <div class="isf-ssr-side hidden lg:flex items-center shrink-0 lg:min-w-[120px] xl:min-w-[170px]" aria-hidden="true"></div>
+            <!-- Tanggal di bawah garis merah sisi kiri desktop (lg+): kanan rata dengan Logo ISF & MENCERDASKAN INDONESIA -->
+            <div class="isf-ssr-side hidden lg:flex items-center justify-end lg:w-[205px] xl:w-[240px] text-right shrink-0">
+                <span class="font-ui text-[10px] font-bold tracking-[0.08em] text-neutral-300 uppercase whitespace-nowrap">
+                    {{ strtoupper(\Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM Y')) }}
+                </span>
+            </div>
+
+            <!-- Spacer penyeimbang lebar divider kiri -->
+            <span aria-hidden="true" class="hidden lg:block w-px shrink-0"></span>
 
             <!-- Kelompok 2: Nav Menu Links -->
             <nav aria-label="Navigasi utama" class="isf-no-scrollbar min-w-0 flex-1 overflow-x-auto overflow-y-hidden lg:overflow-visible px-1 sm:px-2 flex items-center">
-                <ul class="mx-auto flex items-center gap-x-3 sm:gap-x-4 xl:gap-x-5 py-0.5 font-ui text-[12px] sm:text-[13px] font-semibold xl:text-[14px] whitespace-nowrap shrink-0">
+                <ul class="mx-auto flex items-center gap-x-3 sm:gap-x-4 xl:gap-x-5 py-0.5 font-ui text-[12px] sm:text-[13px] font-semibold xl:text-[14px] uppercase tracking-[0.04em] whitespace-nowrap shrink-0">
                     @php
                         $isfPath = '/' . trim(request()->path(), '/');
                         if ($isfPath === '/') { $isfPath = '/beranda'; }
@@ -159,8 +165,11 @@
                 </ul>
             </nav>
 
-            <!-- Kelompok 3: Login, Search (kanan) -->
-            <div class="flex items-center gap-2 sm:gap-3 shrink-0 justify-end md:min-w-[120px] xl:min-w-[170px]">
+            <!-- Spacer penyeimbang lebar divider kanan -->
+            <span aria-hidden="true" class="hidden lg:block w-px shrink-0"></span>
+
+            <!-- Sisi Kanan Nav Row: Lonceng, Profil/Masuk & Search sejajar kiri dengan USD/IDR & IHSG -->
+            <div class="flex items-center justify-end lg:justify-start gap-1.5 sm:gap-2.5 lg:w-[205px] xl:w-[240px] shrink-0">
                 @if ($isfShowMemberArea)
                 <button type="button" aria-label="Notifikasi" title="Notifikasi" class="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md border border-white/10 text-white">
                     <svg class="h-4 w-4 sm:h-5 sm:w-5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
@@ -171,7 +180,7 @@
                 @php $isfAvatarUrl = $isfAuthUser?->avatar_url ? (string) $isfAuthUser->avatar_url : ''; @endphp
                 <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Menu akun {{ $isfMemberName }}" title="{{ $isfMemberName }}" class="inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center overflow-hidden rounded-xs bg-isf-red text-[10px] sm:text-xs font-bold text-white tracking-wider shadow-xs">@if($isfAvatarUrl)<img src="{{ $isfAvatarUrl }}" alt="{{ $isfMemberName }}" class="h-full w-full object-cover" />@else{{ $isfMemberInitials }}@endif</button>
                 @else
-                <a href="/login?redirect=/beranda" class="isf-ssr-login whitespace-nowrap font-ui text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] rounded-md border border-white/30 px-2.5 py-1 text-white sm:inline shadow-2xs">Masuk</a>
+                <a href="/login?redirect=/beranda" class="isf-ssr-login whitespace-nowrap font-ui text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] rounded-md border border-white/30 px-2.5 py-1 text-white shadow-2xs">Masuk</a>
                 @endif
                 <button type="button" aria-label="Buka pencarian" class="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md border border-white/10 text-white">
                     <svg class="h-4 w-4 sm:h-5 sm:w-5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">

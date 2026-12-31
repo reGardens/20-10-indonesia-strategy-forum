@@ -283,6 +283,52 @@ describe("Rubrik Opini Publik ISF", () => {
         expect(el.querySelector('section[aria-labelledby="daftar-artikel-opini"]')).toBeNull();
     });
 
+    it("OpiniPublikView tab Semua Artikel menampilkan seluruh artikel opini publik (bukan hanya sorotanMember)", async () => {
+        const allArticlesMock = [
+            { id: 1, slug: "op-politik-1", title: "Opini Politik 1", subcategory: "politik", is_by_member: false, to: "/artikel/opini/op-politik-1" },
+            { id: 2, slug: "op-ekonomi-1", title: "Opini Ekonomi 1", subcategory: "ekonomi", is_by_member: false, to: "/artikel/opini/op-ekonomi-1" },
+            { id: 3, slug: "op-pemilu-1", title: "Opini Pemilu 1", subcategory: "pemilu", is_by_member: false, to: "/artikel/opini/op-pemilu-1" },
+            { id: 6, slug: "op-ekonomi-mem", title: "Opini Ekonomi Member", subcategory: "ekonomi", is_by_member: true, to: "/artikel/opini/op-ekonomi-mem" },
+            { id: 7, slug: "op-pendidikan-mem", title: "Opini Pendidikan Member", subcategory: "pendidikan", is_by_member: true, to: "/artikel/opini/op-pendidikan-mem" },
+            { id: 14, slug: "op-hukum-mem", title: "Opini Hukum Member", subcategory: "hukum", is_by_member: true, to: "/artikel/opini/op-hukum-mem" },
+        ];
+        vi.spyOn(isfPublicService, "getOpiniPublik").mockResolvedValue({
+            ...mockOpiniData,
+            headline: allArticlesMock[0],
+            articles: allArticlesMock,
+            sorotanMember: allArticlesMock.filter((a) => a.is_by_member),
+            meta: { currentPage: 1, lastPage: 1, total: 6, perPage: 48 },
+        });
+
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: appRouter.options.routes,
+        });
+        await router.push("/opini-publik");
+        await router.isReady();
+
+        const el = document.createElement("div");
+        document.body.appendChild(el);
+        root = el;
+
+        app = createApp({
+            render: () => h(OpiniPublikView),
+        });
+        app.use(router);
+        app.mount(el);
+
+        for (let i = 0; i < 5; i++) {
+            await nextTick();
+            await new Promise((r) => setTimeout(r, 20));
+        }
+
+        const sorotanSection = el.querySelector('section[aria-labelledby="headline-opini"]');
+        expect(sorotanSection.textContent).toContain("6 Total Artikel");
+        expect(sorotanSection.textContent).toContain("Opini Politik 1");
+        expect(sorotanSection.textContent).toContain("Opini Hukum Member");
+        expect(sorotanSection.querySelectorAll(".grid.grid-cols-4 article").length).toBe(6);
+    });
+
     it("CMS options menyediakan 6 subkategori identik termasuk Pendidikan untuk Kebijakan Publik dan Opini Publik", () => {
         allCategories.value = [
             { id: 3, parent_id: null, value: "kebijakan", label: "Kebijakan" },

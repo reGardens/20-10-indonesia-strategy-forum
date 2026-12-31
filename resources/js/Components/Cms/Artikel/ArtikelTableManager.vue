@@ -735,7 +735,7 @@ onMounted(() => {
                                 <span>Top News ({{ topNewsCount }}/3)</span>
                                 <span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-muted text-muted-foreground hover:text-foreground text-[10px] font-bold border border-border">?</span>
                                 <!-- Tooltip Popup with Beranda Peta Layout Illustration -->
-                                <div class="absolute right-0 top-full mt-2 w-80 p-3.5 bg-neutral-900 text-neutral-100 rounded-xl shadow-2xl border border-neutral-700/80 z-50 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-200 text-left whitespace-normal break-words normal-case">
+                                <div class="hidden group-hover:block absolute right-0 top-full mt-2 w-80 p-3.5 bg-neutral-900 text-neutral-100 rounded-xl shadow-2xl border border-neutral-700/80 z-50 text-left whitespace-normal break-words normal-case">
                                     <div class="text-xs font-bold font-space-grotesk text-white flex items-center gap-1.5 pb-2 border-b border-neutral-800 whitespace-normal">
                                         <span class="w-2 h-2 rounded-xs bg-red-600"></span>
                                         <span>Posisi Tayang: Top News Beranda (Maks. 3)</span>

@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 describe("IsfHeader", () => {
-    it("merender wordmark Indonesia Strategy Forum, icon ISF terpisah di kiri di atas tanggal, divider kiri kanan, dan border merah 4px", async () => {
+    it("merender wordmark Indonesia Strategy Forum, icon ISF + MENCERDASKAN INDONESIA di kiri divider, tanggal di bawah garis merah, dan border merah 4px", async () => {
         const { root } = await renderHeader();
         const wordmark = root.querySelector(".isf-wordmark");
         expect(wordmark).not.toBeNull();
@@ -48,9 +48,14 @@ describe("IsfHeader", () => {
             "Indonesia Strategy Forum",
         );
         expect(root.querySelector(".isf-masthead--row3")).not.toBeNull();
-        expect(root.querySelector(".isf-wordmark-name")?.className || "").toContain("5rem");
+        expect(root.querySelector(".isf-wordmark-name")?.className || "").toContain("3.8rem");
         const leftSide = root.querySelector(".isf-side--left");
         expect(leftSide?.querySelector('img[src="/images/isf/ISF-Logo-Header.png"]')).not.toBeNull();
+        expect(leftSide?.textContent).toContain("MENCERDASKAN INDONESIA");
+        const rightSide = root.querySelector(".isf-side--right");
+        expect(rightSide?.textContent).toContain("USD/IDR 15.620");
+        expect(rightSide?.textContent).not.toContain("Indeks Stabilitas Kebijakan");
+        expect(root.querySelector("nav ul")?.className || "").toContain("uppercase");
         expect(root.querySelectorAll(".isf-masthead-divider").length).toBe(2);
         expect(root.querySelector('[data-testid="isf-header-red-border"]')?.className || "").toContain("h-[4px]");
         // Memastikan varian Row 2 (font Anton 8rem) sudah di-takeout

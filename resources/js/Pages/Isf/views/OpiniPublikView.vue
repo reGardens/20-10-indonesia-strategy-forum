@@ -85,7 +85,7 @@ const { data, status, load } = useIsfContent(() => {
     const param = ["polling", "kutipan"].includes(currentSubkategori.value)
         ? null
         : currentSubkategori.value;
-    return getOpiniPublik(param, 1, 12, {
+    return getOpiniPublik(param, 1, 48, {
         q: searchQuery.value || null,
         date: selectedDate.value || null,
     });
@@ -243,27 +243,33 @@ const sorotanCurrentPage = ref(1);
 const sorotanPerPage = 12;
 
 const sorotanMemberCards = computed(() => {
-    if (currentSubkategori.value) {
-        return articles.value || [];
-    }
-    if (data.value?.sorotanMember && data.value.sorotanMember.length > 0) {
-        return data.value.sorotanMember;
-    }
-    const memberArts = (data.value?.articles || []).filter(
-        (a) => a.is_by_member,
+    const combined = [...(articles.value || [])];
+    const seenKeys = new Set(
+        combined.map((item) => item?.slug || (item?.id != null ? `id:${item.id}` : "")).filter(Boolean),
     );
-    if (memberArts.length > 0) {
-        return memberArts;
+
+    if (Array.isArray(data.value?.sorotanMember)) {
+        for (const memberItem of data.value.sorotanMember) {
+            const key = memberItem?.slug || (memberItem?.id != null ? `id:${memberItem.id}` : "");
+            if (key && seenKeys.has(key)) continue;
+            if (key) seenKeys.add(key);
+            combined.push(memberItem);
+        }
     }
+
+    if (combined.length > 0) {
+        return combined;
+    }
+
     if (
-        !currentSubkategori.value ||
+        (!currentSubkategori.value && !searchQuery.value && !selectedDate.value) ||
         currentSubkategori.value === "surat-pembaca"
     ) {
         const fromLetters = (data.value?.suratPembaca || []).map((l) => ({
             title: l.title,
             slug: l.slug,
             category: l.category || "Opini",
-            subcategory: l.subcategory || "politik",
+            subcategory: l.subcategory || null,
             summary: l.summary || (l.body ? l.body.slice(0, 130) : ""),
             author: l.sender_name,
             author_name: l.sender_name,
@@ -281,7 +287,7 @@ const sorotanMemberCards = computed(() => {
             return fromLetters;
         }
     }
-    return articles.value || [];
+    return [];
 });
 
 const paginatedSorotanCards = computed(() => {
@@ -641,7 +647,7 @@ watch(
 
         <!-- ═══ 2. SKELETON LOADER (Presisi 1:1 mencerminkan bentuk asli setiap section di Desktop & Mobile) ═══ -->
         <main
-            v-if="status === 'loading' && !data"
+            v-if="status === 'loading'"
             class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
             aria-busy="true"
             aria-label="Memuat konten rubrik Opini Publik"
@@ -1146,7 +1152,9 @@ watch(
                                                 {{
                                                     card.author ||
                                                     card.author_name ||
-                                                    "Member ISF"
+                                                    (card.is_by_member
+                                                        ? "Member ISF"
+                                                        : "Tim Redaksi ISF")
                                                 }}
                                             </p>
                                             <p
@@ -1154,7 +1162,9 @@ watch(
                                             >
                                                 {{
                                                     card.author_affiliation ||
-                                                    "Member Terverifikasi"
+                                                    (card.is_by_member
+                                                        ? "Member Terverifikasi"
+                                                        : "Redaksi ISF")
                                                 }}
                                             </p>
                                         </div>

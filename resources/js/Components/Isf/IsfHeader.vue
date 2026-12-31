@@ -379,8 +379,8 @@ const DEFAULT_NAV_LINKS = [
         group: "rubrik",
         children: [
             { label: "YouTube", to: "/media?platform=youtube" },
-            { label: "TikTok", to: "/media?platform=tiktok" },
             { label: "Instagram", to: "/media?platform=instagram" },
+            { label: "TikTok", to: "/media?platform=tiktok" },
         ],
     },
     { label: "Survei", to: "/survei", group: "rubrik" },
@@ -701,11 +701,11 @@ defineExpose({
             class="isf-masthead isf-masthead--row3 mx-auto w-full max-w-[1920px] flex items-center justify-between gap-2.5 sm:gap-4 lg:gap-5 px-4 sm:px-6 md:px-8 xl:px-12 shrink-0"
         >
 
-            <!-- Sisi Kiri (tablet/desktop >= sm): Icon ISF + Tanggal (saat scroll icon hilang, sisa tanggal saja) -->
+            <!-- Sisi Kiri (tablet/desktop >= sm): Icon ISF dekat divider kiri + MENCERDASKAN INDONESIA -->
             <div
-                class="isf-side isf-side--left hidden sm:flex flex-col items-start justify-center min-w-0 lg:min-w-[185px] xl:min-w-[215px] text-left font-ui select-none shrink-0"
+                class="isf-side isf-side--left hidden sm:flex flex-col items-end justify-center sm:w-[145px] lg:w-[205px] xl:w-[240px] text-right font-ui select-none shrink-0"
             >
-                <div class="isf-side-date-group flex flex-col items-start">
+                <div class="isf-side-date-group flex flex-col items-end">
                     <router-link
                         to="/beranda"
                         aria-label="Indonesia Strategy Forum"
@@ -719,11 +719,11 @@ defineExpose({
                     </router-link>
                     <span
                         :class="[
-                            'text-[10px] font-bold tracking-[0.1em] text-neutral-300 uppercase whitespace-nowrap leading-tight transition-all duration-300',
+                            'text-[9px] lg:text-[10px] font-bold tracking-[0.08em] text-neutral-300 uppercase whitespace-nowrap leading-tight transition-all duration-300',
                             isScrolled ? 'mt-0' : 'mt-1',
                         ]"
                     >
-                        {{ currentDateStr }}
+                        MENCERDASKAN INDONESIA
                     </span>
                 </div>
             </div>
@@ -734,7 +734,7 @@ defineExpose({
                 class="isf-masthead-divider hidden lg:block w-px self-stretch my-1.5 bg-white/10 shrink-0"
             ></span>
 
-            <!-- Tengah: Mobile (<sm) padding asli & scroll sama seperti semula (logo ganti wording ISF); Desktop (>=sm) 5rem UPPERCASE tanpa gap atas-bawah -->
+            <!-- Tengah: Mobile (<sm) [Logo ISF | Indonesia / Strategy / Forum]; Desktop (>=sm) 4.35rem UPPERCASE -->
             <router-link
                 to="/beranda"
                 :class="['isf-wordmark group mx-auto flex flex-1 items-center justify-center min-w-0 text-center leading-none no-underline', focusRing]"
@@ -763,7 +763,7 @@ defineExpose({
                         ></span>
                         <span
                             :class="[
-                                'isf-wordmark-name justify-between text-left sm:text-center font-black sm:font-bold text-[16px] leading-[1.02] sm:text-[1.85rem] md:text-[2.45rem] lg:text-[3.25rem] xl:text-[4.1rem] 2xl:text-[5rem] sm:leading-[0.78] sm:pt-0 sm:pb-[0.08em] text-white font-dinish uppercase tracking-[1.2px] sm:tracking-[1.5px] sm:flex-row sm:items-center sm:justify-center sm:gap-x-3 sm:whitespace-nowrap',
+                                'isf-wordmark-name justify-between text-left sm:text-center font-black sm:font-bold text-[16px] leading-[1.02] sm:text-[1.6rem] md:text-[2.05rem] lg:text-[2.55rem] xl:text-[3.15rem] 2xl:text-[3.8rem] sm:leading-[0.78] sm:pt-0 sm:pb-[0.08em] text-white font-dinish uppercase tracking-[1.2px] sm:tracking-[1.5px] sm:flex-row sm:items-center sm:justify-center sm:gap-x-3 sm:whitespace-nowrap',
                                 isScrolled ? 'flex flex-row items-center gap-x-1 whitespace-nowrap' : 'flex flex-col',
                             ]"
                         ><span class="font-dinish">Indonesia</span>{{ " " }}<span class="font-dinish">Strategy</span>{{ " " }}<span class="font-dinish">Forum</span></span>
@@ -777,27 +777,32 @@ defineExpose({
                 class="isf-masthead-divider hidden lg:block w-px self-stretch my-1.5 bg-white/10 shrink-0"
             ></span>
 
-            <!-- Sisi Kanan: IHSG real (Sectors API) + Kurs & Stabilitas (tetap 1 baris saat scroll) -->
-            <div
-                class="isf-side isf-side--right hidden lg:flex flex-col items-end justify-center lg:min-w-[185px] xl:min-w-[215px] text-right font-ui select-none shrink-0"
-            >
-                <div class="flex items-center gap-x-1.5 text-[10px] font-semibold text-neutral-300 tracking-[0.04em] whitespace-nowrap">
-                    <span>
-                        IHSG {{ ihsg.ihsg_value }}
-                        <span :class="[ihsgChangeClass, 'font-bold']">({{ ihsg.ihsg_change }})</span>
-                    </span>
-                    <span class="text-neutral-500">•</span>
-                    <span>USD/IDR 15.620</span>
+            <!-- Spacer penyeimbang tablet dihapus; diganti IHSG/USD agar tetap tampil saat scroll di sm+ maupun mobile (< sm) -->
+            <div class="isf-masthead-right isf-side isf-side--right hidden sm:flex flex-col items-start justify-center sm:w-[145px] lg:w-[205px] xl:w-[240px] text-left font-ui select-none shrink-0">
+                <div
+                    :class="[
+                        'isf-side-subrow text-[10px] sm:text-[11px] lg:text-[12px] font-semibold text-neutral-300 tracking-[0.04em] whitespace-nowrap leading-tight',
+                    ]"
+                >
+                    USD/IDR 15.620
                 </div>
                 <div
-                    class="isf-side-subrow flex items-center gap-x-1.5 text-[10px] tracking-[0.06em] text-neutral-400 mt-0.5 whitespace-nowrap"
+                    :class="[
+                        'text-[10px] sm:text-[11px] lg:text-[12px] font-semibold text-neutral-200 tracking-[0.04em] whitespace-nowrap leading-tight',
+                        isScrolled ? 'mt-0' : 'mt-0.5',
+                    ]"
                 >
-                    <span>Indeks Stabilitas Kebijakan:</span>
-                    <span class="inline-flex items-center gap-1 font-semibold text-amber-400">
-                        <span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                        Moderat
-                    </span>
+                    IHSG {{ ihsg.ihsg_value }}
+                    <span :class="[ihsgChangeClass, 'font-bold']">({{ ihsg.ihsg_change }})</span>
                 </div>
+            </div>
+
+            <!-- Mobile (<sm) saat scroll ke bawah: tetap tampilkan IHSG ringkas 1 baris -->
+            <div
+                v-if="isScrolled"
+                class="sm:hidden flex items-center justify-end font-ui text-[9.5px] font-semibold text-neutral-200 tracking-[0.03em] whitespace-nowrap leading-none shrink-0"
+            >
+                IHSG {{ ihsg.ihsg_value }}&nbsp;<span :class="[ihsgChangeClass, 'font-bold']">({{ ihsg.ihsg_change }})</span>
             </div>
         </div>
 
@@ -809,7 +814,11 @@ defineExpose({
 
         <!-- ═══ NAVIGATION ROW ════════════════════════════════════════════════ -->
         <div ref="navRowRef" class="isf-nav-row border-b border-neutral-800 bg-isf-navy overflow-hidden lg:overflow-visible shrink-0">
-            <div class="mx-auto w-full max-w-[1920px] flex items-center justify-between gap-3 px-4 sm:px-6 md:px-8 xl:px-12 py-1.5">
+            <!-- Tanggal di bawah garis merah pada mobile/tablet (< lg) -->
+            <div class="lg:hidden border-b border-white/10 px-4 sm:px-6 py-1 text-center font-ui text-[10px] font-bold tracking-[0.08em] text-neutral-300 uppercase">
+                {{ currentDateStr }}
+            </div>
+            <div class="mx-auto w-full max-w-[1920px] flex items-center justify-between gap-3 lg:gap-5 px-4 sm:px-6 md:px-8 xl:px-12 py-1.5">
 
                 <!-- Hamburger (HANYA tampil di mobile/tablet < lg; di-hide di desktop) -->
                 <div class="flex lg:hidden items-center justify-start shrink-0">
@@ -830,15 +839,22 @@ defineExpose({
                     </button>
                 </div>
 
-                <!-- Spacer penyeimbang desktop (hidden < lg) agar nav terpusat sejati terhadap logo/action kanan -->
-                <div class="hidden lg:flex items-center shrink-0 lg:min-w-[120px] xl:min-w-[170px]" aria-hidden="true"></div>
+                <!-- Tanggal di bawah garis merah sisi kiri desktop (lg+): kanan rata dengan Logo ISF & MENCERDASKAN INDONESIA -->
+                <div class="hidden lg:flex items-center justify-end lg:w-[205px] xl:w-[240px] text-right shrink-0">
+                    <span class="font-ui text-[10px] font-bold tracking-[0.08em] text-neutral-300 uppercase whitespace-nowrap">
+                        {{ currentDateStr }}
+                    </span>
+                </div>
+
+                <!-- Spacer penyeimbang lebar divider kiri agar menu tengah tetap simetris -->
+                <span aria-hidden="true" class="hidden lg:block w-px shrink-0"></span>
 
                 <!-- Nav links (tengah) - Desktop: hover dropdown chevron smooth iOS spring; Mobile: horizontal scrollable -->
                 <nav
                     aria-label="Navigasi utama"
                     class="isf-no-scrollbar min-w-0 flex-1 overflow-x-auto overflow-y-hidden lg:overflow-visible px-1 sm:px-2 flex items-center scroll-smooth overscroll-x-contain"
                 >
-                    <ul class="mx-auto flex items-center gap-x-3 sm:gap-x-4 xl:gap-x-5 py-1 font-ui text-[12px] sm:text-[13px] font-semibold xl:text-[14px] whitespace-nowrap shrink-0">
+                    <ul class="mx-auto flex items-center gap-x-3 sm:gap-x-4 xl:gap-x-5 py-1 font-ui text-[12px] sm:text-[13px] font-semibold xl:text-[14px] uppercase tracking-[0.04em] whitespace-nowrap shrink-0">
                         <template v-for="(group, groupIndex) in NAV_GROUPS" :key="groupIndex">
                             <li v-if="groupIndex > 0 && group.length > 0" aria-hidden="true" class="mx-1 h-3.5 w-px bg-neutral-700 shrink-0"></li>
                             <li
@@ -924,13 +940,13 @@ defineExpose({
                     </ul>
                 </nav>
 
-                <!-- Member / Login / Search / Member Profile (kanan) -->
-                <div class="flex items-center gap-2 sm:gap-3 shrink-0 justify-end md:min-w-[120px] xl:min-w-[170px]">
-                    <template v-if="isLoggedIn">
-                        <!-- Menu Notifikasi Lonceng (Landing Page) -->
-                        <IsfNotificationMenu />
+                <!-- Spacer penyeimbang lebar divider kanan agar kolom aksi sejajar presisi dengan USD/IDR & IHSG -->
+                <span aria-hidden="true" class="hidden lg:block w-px shrink-0"></span>
 
-                        <!-- User login: ikon avatar saja; klik → menu berisi nama + Keluar (seperti CMS) -->
+                <!-- Sisi Kanan Nav Row: Lonceng, Profil/Masuk & Search di bawah garis merah sejajar kiri dengan USD/IDR & IHSG -->
+                <div class="flex items-center justify-end lg:justify-start gap-1.5 sm:gap-2.5 lg:w-[205px] xl:w-[240px] shrink-0">
+                    <template v-if="isLoggedIn">
+                        <IsfNotificationMenu />
                         <IsfProfileMenu
                             :name="sessionUser.name"
                             :initials="memberInitials"
@@ -944,7 +960,7 @@ defineExpose({
                     <template v-else>
                         <a
                             href="/login?redirect=/beranda"
-                            :class="['hidden whitespace-nowrap font-ui text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] rounded-md border border-white/30 px-2.5 py-1 text-white transition-all hover:border-isf-red hover:bg-isf-red hover:text-white sm:inline shadow-2xs', focusRing]"
+                            :class="['whitespace-nowrap font-ui text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] rounded-md border border-white/30 px-2.5 py-1 text-white transition-all hover:border-isf-red hover:bg-isf-red hover:text-white shadow-2xs', focusRing]"
                         >Masuk</a>
                     </template>
 
@@ -986,7 +1002,7 @@ defineExpose({
             @keydown.esc="closeMenu"
         >
             <nav aria-label="Menu lengkap" class="mx-auto w-full max-w-[1920px] px-4 py-4 sm:px-6 md:px-8 xl:px-12">
-                <ul class="grid grid-cols-1 gap-x-6 gap-y-1.5 font-ui text-[14px] font-semibold sm:grid-cols-2 lg:grid-cols-4 lg:gap-y-2.5">
+                <ul class="grid grid-cols-1 gap-x-6 gap-y-1.5 font-ui text-[14px] font-semibold uppercase sm:grid-cols-2 lg:grid-cols-4 lg:gap-y-2.5">
                     <li
                         v-for="link in navLinks"
                         :key="link.label"

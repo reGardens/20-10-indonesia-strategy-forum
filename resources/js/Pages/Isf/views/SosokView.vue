@@ -380,7 +380,7 @@ watch(
 
     <!-- ═══ 2. SKELETON LOADER (Presisi mencerminkan struktur konten di Desktop & Mobile) ═══ -->
     <main
-      v-if="status === 'loading' && !data"
+      v-if="status === 'loading'"
       class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4 space-y-5 sm:space-y-12 animate-pulse"
       aria-busy="true"
       aria-label="Memuat direktori tokoh"

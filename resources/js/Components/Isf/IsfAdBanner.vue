@@ -58,7 +58,7 @@ const emit = defineEmits(['ad-click']);
                 :href="targetUrl || '#'"
                 :target="isExternal ? '_blank' : undefined"
                 :rel="isExternal ? 'noopener noreferrer' : undefined"
-                class="group block relative overflow-hidden transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red"
+                class="isf-card-hover group block relative overflow-hidden border border-neutral-300 bg-white transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-isf-red"
                 data-testid="ad-placement-banner"
                 @click="emit('ad-click')"
             >
@@ -75,7 +75,7 @@ const emit = defineEmits(['ad-click']);
             <!-- Component Default Bertuliskan ADS jika tidak ada status yang aktif -->
             <div
                 v-else
-                class="w-full aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3] border border-dashed border-neutral-300 bg-neutral-100/70 rounded flex flex-col items-center justify-center p-4 text-center select-none"
+                class="isf-card-hover w-full aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3] border border-neutral-300 bg-neutral-100/70 flex flex-col items-center justify-center p-4 text-center select-none"
                 data-testid="ad-placement-default-ads"
             >
                 <span class="font-ui text-3xl sm:text-4xl tracking-widest text-neutral-400/80 font-bold uppercase">

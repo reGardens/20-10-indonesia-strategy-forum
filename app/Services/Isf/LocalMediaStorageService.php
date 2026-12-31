@@ -112,36 +112,9 @@ class LocalMediaStorageService
         $rawBytes = $realPath ? @file_get_contents($realPath) : false;
 
         if ($rawBytes !== false && $rawBytes !== '' && ! self::isAnimatedGif($rawBytes, $originalExt)) {
-            if ($preferredFormat === 'jpg' && $originalExt === 'jpg' && ($dimensions = @getimagesizefromstring($rawBytes)) && ($dimensions[0] ?? 0) <= self::MAX_IMAGE_WIDTH) {
-                $sizeBytes = strlen($rawBytes);
-                $filename = $baseName . '.jpg';
-                $path = $directory . '/' . $filename;
-                Storage::disk('public')->put($path, $rawBytes);
-
-                return [
-                    'url' => '/storage/' . $path,
-                    'filename' => $filename,
-                    'type' => 'image',
-                    'path' => $path,
-                    'size' => self::formatHumanSize($sizeBytes),
-                    'size_bytes' => $sizeBytes,
-                ];
-            }
-            $optimized = self::optimizeRasterImageToWebp($rawBytes, $originalExt);
-            if ($optimized !== null) {
-                $filename = $baseName . '.webp';
-                $path = $directory . '/' . $filename;
-                Storage::disk('public')->put($path, $optimized);
-                $sizeBytes = strlen($optimized);
-
-                return [
-                    'url' => '/storage/' . $path,
-                    'filename' => $filename,
-                    'type' => 'image',
-                    'path' => $path,
-                    'size' => self::formatHumanSize($sizeBytes),
-                    'size_bytes' => $sizeBytes,
-                ];
+            $stored = self::storeRawImageBytes($rawBytes, $originalExt, $preferredFormat, $baseName);
+            if ($stored !== null) {
+                return $stored;
             }
         }
 
@@ -157,6 +130,57 @@ class LocalMediaStorageService
             'size' => self::formatHumanSize($sizeBytes),
             'size_bytes' => $sizeBytes,
         ];
+    }
+
+    /**
+     * Simpan byte gambar statis ke storage/app/public/uploads/YYYY/MM/ dengan optimasi WebP.
+     *
+     * @return array{url: string, filename: string, type: string, path: string, size: string, size_bytes: int}|null
+     */
+    public static function storeRawImageBytes(
+        string $rawBytes,
+        string $originalExt = 'jpg',
+        ?string $preferredFormat = null,
+        ?string $customBaseName = null
+    ): ?array {
+        $monthPartition = now()->format('Y/m');
+        $directory = 'uploads/' . $monthPartition;
+        $baseName = $customBaseName ?: (time() . '_' . Str::random(10));
+
+        if ($preferredFormat === 'jpg' && $originalExt === 'jpg' && ($dimensions = @getimagesizefromstring($rawBytes)) && ($dimensions[0] ?? 0) <= self::MAX_IMAGE_WIDTH) {
+            $sizeBytes = strlen($rawBytes);
+            $filename = $baseName . '.jpg';
+            $path = $directory . '/' . $filename;
+            Storage::disk('public')->put($path, $rawBytes);
+
+            return [
+                'url' => '/storage/' . $path,
+                'filename' => $filename,
+                'type' => 'image',
+                'path' => $path,
+                'size' => self::formatHumanSize($sizeBytes),
+                'size_bytes' => $sizeBytes,
+            ];
+        }
+
+        $optimized = self::optimizeRasterImageToWebp($rawBytes, $originalExt);
+        if ($optimized !== null) {
+            $filename = $baseName . '.webp';
+            $path = $directory . '/' . $filename;
+            Storage::disk('public')->put($path, $optimized);
+            $sizeBytes = strlen($optimized);
+
+            return [
+                'url' => '/storage/' . $path,
+                'filename' => $filename,
+                'type' => 'image',
+                'path' => $path,
+                'size' => self::formatHumanSize($sizeBytes),
+                'size_bytes' => $sizeBytes,
+            ];
+        }
+
+        return null;
     }
 
     private static function formatHumanSize(int $bytes): string

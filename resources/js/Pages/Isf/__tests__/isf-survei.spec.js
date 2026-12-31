@@ -303,7 +303,7 @@ describe("Survei Opini Publik Components & Views", () => {
         expect(root.querySelector('[data-testid="tokoh-ai-paywall-overlay"]')).toBeTruthy();
         expect(root.querySelector('[data-testid="tokoh-history-paywall-overlay"]')).toBeTruthy();
         expect(root.querySelector('[data-testid="tokoh-vote-lock-overlay"]')).toBeTruthy();
-        expect(mainEl.textContent).toContain("Ambang Batas (Threshold)");
+        expect(mainEl.textContent).toContain("Ambang batas (threshold)");
         expect(mainEl.textContent).toContain("Riwayat Tren Lintas Periode");
         expect(mainEl.textContent).not.toContain("Whitelist Fase 1: Dewan Pers");
 
@@ -656,7 +656,7 @@ describe("Survei Opini Publik Components & Views", () => {
         expect(root.textContent).not.toContain("Laporan PDF");
         expect(root.querySelector('[data-testid="sosok-tab-export-csv-btn"]')).toBeFalsy();
         expect(root.querySelector('[data-testid="sosok-tab-export-pdf-btn"]')).toBeFalsy();
-        expect(root.textContent).toContain("Ambang Batas (Threshold): 10 suara");
+        expect(root.textContent).toContain("Ambang batas (threshold) sampel minimal adalah > 10 suara");
         expect(root.textContent).toContain("Riwayat Tren Lintas Periode");
         expect(root.textContent).toContain("81.5");
         expect(root.textContent).toContain("83.2");

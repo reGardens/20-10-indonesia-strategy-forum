@@ -3,7 +3,6 @@ import { useCmsPagination } from '@/Composables/useCmsPagination'
 import { useFeaturePermission } from '@/Composables/useFeaturePermission'
 import { ref, computed, onMounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
-import Swal from 'sweetalert2'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources, errorMessage } from '@/api/services/isfCmsService'
 import { formatCmsDateTimeParts } from '@/Utils/formatters'
@@ -35,13 +34,10 @@ const loadError = ref('')
 const search = ref('')
 const statusFilter = ref('')
 const platformFilter = ref('')
-const togglingPopularId = ref(null)
 const publishSortDir = ref('desc')
 const currentPage = useCmsPagination()
 const perPage = ref(20)
 let searchTimeout = null
-
-const popularCount = computed(() => items.value.filter((it) => Boolean(it.is_popular)).length)
 
 function isPortraitPlatform(item) {
   const cat = String(item?.category || '').toLowerCase()
@@ -58,14 +54,6 @@ function formatPublishDateTime(item) {
 const sortedItems = computed(() => {
   const dir = publishSortDir.value === 'asc' ? 1 : -1
   return [...items.value].sort((a, b) => {
-    const popA = Boolean(a.is_popular)
-    const popB = Boolean(b.is_popular)
-    if (popA !== popB) return popA ? -1 : 1
-    if (popA && popB) {
-      const ordA = Number(a.popular_order || 999)
-      const ordB = Number(b.popular_order || 999)
-      if (ordA !== ordB) return ordA - ordB
-    }
     const tA = new Date(a.publishedAt || a.published_at || 0).getTime()
     const tB = new Date(b.publishedAt || b.published_at || 0).getTime()
     if (tA !== tB) return (tA - tB) * dir
@@ -124,61 +112,6 @@ function onPlatformChange(platform) {
   platformFilter.value = platform
   currentPage.value = 1
   loadData()
-}
-
-async function handleTogglePopular(item) {
-  if (item.status !== 'terbit' && !item.is_popular) {
-    alertError('Terbitkan media sorotan terlebih dahulu sebelum menandainya sebagai Populer.')
-    return
-  }
-
-  if (item.is_popular) {
-    const { value: choice } = await Swal.fire({
-      title: 'Atur Urutan Tab Popular Beranda',
-      text: item.title,
-      input: 'select',
-      inputOptions: {
-        '1': '1 dipilih',
-        '2': '2 dipilih',
-        off: 'Nonaktifkan / Lepas dari Tab Popular',
-      },
-      inputValue: String(item.popular_order || 1),
-      showCancelButton: true,
-      confirmButtonText: 'Simpan',
-      cancelButtonText: 'Batal',
-      confirmButtonColor: '#d97706',
-    })
-    if (!choice) return
-
-    togglingPopularId.value = item.id
-    try {
-      const payload = choice === 'off' ? { action: 'off' } : { order: parseInt(choice, 10) }
-      const res = await cmsResources.mediaSorotan.togglePopular(item.id, payload)
-      await loadData()
-      alertSuccess(res.message || 'Pilihan Tab Popular Beranda berhasil diperbarui.')
-    } catch (err) {
-      alertError(err?.response?.data?.message || 'Gagal memperbarui pilihan Tab Popular Beranda.')
-    } finally {
-      togglingPopularId.value = null
-    }
-    return
-  }
-
-  if (popularCount.value >= 2) {
-    alertError('Maksimal 2 media sorotan untuk Tab Popular Beranda. Nonaktifkan salah satu terlebih dahulu.')
-    return
-  }
-
-  togglingPopularId.value = item.id
-  try {
-    const res = await cmsResources.mediaSorotan.togglePopular(item.id, {})
-    await loadData()
-    alertSuccess(res.message || 'Pilihan Tab Popular Beranda berhasil diperbarui.')
-  } catch (err) {
-    alertError(err?.response?.data?.message || 'Gagal memperbarui pilihan Tab Popular Beranda.')
-  } finally {
-    togglingPopularId.value = null
-  }
 }
 
 async function handleDelete(item) {
@@ -298,13 +231,12 @@ onMounted(loadData)
               </button>
             </TableHead>
             <TableHead class="w-24 text-center text-xs">Status</TableHead>
-            <TableHead class="text-center whitespace-nowrap text-xs">Tab Popular ({{ popularCount }}/2)</TableHead>
             <TableHead class="w-36 text-center text-xs">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="paginatedItems.length === 0">
-            <TableCell colspan="8" class="text-center py-12 text-xs text-muted-foreground">
+            <TableCell colspan="7" class="text-center py-12 text-xs text-muted-foreground">
               <div class="flex flex-col items-center justify-center gap-2">
                 <IconComponent name="Video" :size="32" class="text-muted-foreground/40" />
                 <p>Belum ada media sorotan yang ditambahkan.</p>
@@ -379,41 +311,6 @@ onMounted(loadData)
             </TableCell>
             <TableCell class="text-center">
               <StatusBadge :status="item.status || 'terbit'" />
-            </TableCell>
-            <TableCell class="text-center whitespace-nowrap">
-              <span v-if="(item.status || 'terbit') !== 'terbit'" class="text-xs text-muted-foreground/60">-</span>
-              <div v-else-if="canEdit" class="inline-flex justify-center">
-                <Button
-                  v-if="item.is_popular"
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  :disabled="togglingPopularId === item.id"
-                  class="h-7 px-2.5 text-[11px] bg-amber-600 text-white font-bold hover:bg-amber-700 border-amber-600 shadow-xs inline-flex items-center cursor-pointer"
-                  @click="handleTogglePopular(item)"
-                >
-                  <IconComponent v-if="togglingPopularId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
-                  <template v-else>
-                    <IconComponent name="Check" :size="12" class="mr-1" />
-                    <span>dipilih</span>
-                  </template>
-                </Button>
-                <Button
-                  v-else
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  :disabled="togglingPopularId === item.id"
-                  class="h-7 px-2.5 text-[11px] border-dashed border-amber-600/60 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 inline-flex items-center font-medium cursor-pointer"
-                  @click="handleTogglePopular(item)"
-                >
-                  <IconComponent v-if="togglingPopularId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
-                  <span v-else>Pilih</span>
-                </Button>
-              </div>
-              <span v-else class="text-xs text-muted-foreground">
-                {{ item.is_popular ? 'Populer' : '-' }}
-              </span>
             </TableCell>
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-1.5">

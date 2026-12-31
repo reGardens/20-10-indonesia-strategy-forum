@@ -95,6 +95,34 @@ vi.mock("@/Composables/useAlert", () => ({
     alertError: vi.fn(),
 }));
 
+const postMock = vi.hoisted(() =>
+    vi.fn(async (_url, body) => {
+        if (body?.preview) {
+            return {
+                data: {
+                    success: true,
+                    preview: true,
+                    preview_url: "data:image/jpeg;base64,PREVIEWDATA",
+                    title: "TikTok Demo Preview",
+                },
+            };
+        }
+        return {
+            data: {
+                success: true,
+                url: "/storage/uploads/2026/12/tt-saved.webp",
+                filename: "tt-saved.webp",
+            },
+        };
+    }),
+);
+
+vi.mock("@/api/http", () => ({
+    default: {
+        post: (...args) => postMock(...args),
+    },
+}));
+
 vi.mock("@/api/services/isfCmsService", () => ({
     cmsResources: {
         mediaSorotan: {
@@ -139,13 +167,13 @@ afterEach(() => {
 });
 
 describe("CMS Media Sorotan Index & Form", () => {
-    it("menampilkan Tab Popular terpilih di paling atas, Tanggal Publish center + jam WIB, filter platform, dan tombol urutkan", async () => {
+    it("menghapus Tab Popular, mengurutkan berdasarkan Tanggal Publish center + jam WIB, filter platform, dan tombol urutkan", async () => {
         await mountComponent(MediaSorotanIndex);
 
         const ths = Array.from(root.querySelectorAll("thead th"));
         const headersText = ths.map((th) => th.textContent.trim());
         expect(headersText.some((t) => t.includes("Tab Latest"))).toBe(false);
-        expect(headersText.some((t) => t.includes("Tab Popular"))).toBe(true);
+        expect(headersText.some((t) => t.includes("Tab Popular"))).toBe(false);
 
         const tanggalTh = ths.find((th) => th.textContent.includes("Tanggal Publish"));
         expect(tanggalTh).toBeDefined();
@@ -155,27 +183,27 @@ describe("CMS Media Sorotan Index & Form", () => {
         const platformFilterEl = root.querySelector("#filter-platform-media");
         expect(platformFilterEl).not.toBeNull();
 
-        // Item Tab Popular muncul paling atas (meski tanggal lebih lama), sisanya urut tanggal desc
+        // Seluruh item terurut langsung berdasarkan Tanggal Publish terbaru (tanpa pin Tab Popular)
         const rowsBefore = Array.from(root.querySelectorAll("tbody tr")).map((tr) =>
             tr.textContent,
         );
-        expect(rowsBefore[0]).toContain("Liputan Populer Lama");
-        expect(rowsBefore[0]).toContain("10 Des 2026");
-        expect(rowsBefore[0]).toContain("09:15 WIB");
-        expect(rowsBefore[1]).toContain("Liputan TikTok Terbaru");
-        expect(rowsBefore[1]).toContain("25 Des 2026");
-        expect(rowsBefore[1]).toContain("14:30 WIB");
-        expect(rowsBefore[2]).toContain("Liputan Instagram Tengah");
+        expect(rowsBefore[0]).toContain("Liputan TikTok Terbaru");
+        expect(rowsBefore[0]).toContain("25 Des 2026");
+        expect(rowsBefore[0]).toContain("14:30 WIB");
+        expect(rowsBefore[1]).toContain("Liputan Instagram Tengah");
+        expect(rowsBefore[2]).toContain("Liputan Populer Lama");
+        expect(rowsBefore[2]).toContain("10 Des 2026");
+        expect(rowsBefore[2]).toContain("09:15 WIB");
 
         // Value Tanggal Publish ter-center
         const firstDateCell = root.querySelectorAll("tbody tr")[0].querySelectorAll("td")[4];
         expect(firstDateCell.className).toContain("text-center");
 
         // Thumbnail TikTok & Instagram di tabel juga object-contain
-        const tiktokThumb = root.querySelectorAll("tbody tr")[1].querySelector("img");
+        const tiktokThumb = root.querySelectorAll("tbody tr")[0].querySelector("img");
         expect(tiktokThumb.className).toContain("object-contain");
 
-        // Sort tanggal membalik urutan non-popular sementara Popular tetap di paling atas
+        // Sort tanggal membalik seluruh urutan terlama ↔ terbaru
         const sortBtn = root.querySelector('[data-testid="sort-published-at-btn"]');
         expect(sortBtn).not.toBeNull();
         sortBtn.click();
@@ -189,7 +217,7 @@ describe("CMS Media Sorotan Index & Form", () => {
         expect(rowsAfter[2]).toContain("Liputan TikTok Terbaru");
     });
 
-    it("menghapus field Urutan Tampil (Order) dan mendukung input jam pada Form Media Sorotan", async () => {
+    it("menghapus field Urutan Tampil (Order), mendukung input jam, dan menampilkan tab YouTube thumbnail importer hanya jika kategori platform YouTube", async () => {
         await mountComponent(MediaSorotanForm, { id: 2 });
 
         expect(root.querySelector("#order")).toBeNull();
@@ -197,5 +225,55 @@ describe("CMS Media Sorotan Index & Form", () => {
         const timeInput = root.querySelector("#publishedTime");
         expect(timeInput).not.toBeNull();
         expect(timeInput.value).toBe("14:30");
+
+        // Record id: 2 bertipe TikTok -> tab Generate YouTube tidak muncul, Generate TikTok muncul
+        const findTab = (label) =>
+            Array.from(root.querySelectorAll("button")).find(
+                (btn) => btn.textContent.trim() === label,
+            );
+        expect(findTab("Generate YouTube")).toBeUndefined();
+        expect(findTab("Generate TikTok")).toBeDefined();
+
+        // Buat baru (default kategori YouTube) -> tab Generate YouTube muncul, Generate TikTok tidak muncul, dan tanpa tombol pilih resolusi manual
+        app.unmount();
+        document.body.innerHTML = "";
+        await mountComponent(MediaSorotanForm, {});
+        const ytTab = findTab("Generate YouTube");
+        expect(ytTab).toBeDefined();
+        expect(findTab("Generate TikTok")).toBeUndefined();
+        ytTab.click();
+        await nextTick();
+        expect(root.textContent).not.toContain("Resolusi:");
+        expect(root.textContent).not.toContain("SD (640×480)");
+        expect(root.textContent).not.toContain("HQ (480×360)");
+    });
+
+    it("menampilkan auto-preview thumbnail TikTok saat URL TikTok valid diisi", async () => {
+        await mountComponent(MediaSorotanForm, { id: 2 });
+
+        const tiktokTabBtn = Array.from(root.querySelectorAll("button")).find(
+            (btn) => btn.textContent.trim() === "Generate TikTok",
+        );
+        expect(tiktokTabBtn).toBeDefined();
+        tiktokTabBtn.click();
+        await nextTick();
+
+        const input = root.querySelector("#tt-thumb-url");
+        expect(input).not.toBeNull();
+        input.value = "https://www.tiktok.com/@scout2015/video/6718335390845095173";
+        input.dispatchEvent(new Event("input"));
+        await nextTick();
+
+        await new Promise((r) => setTimeout(r, 520));
+        await nextTick();
+
+        expect(postMock).toHaveBeenCalledWith("/cms/media/tiktok-thumbnail", {
+            url: "https://www.tiktok.com/@scout2015/video/6718335390845095173",
+            preview: true,
+        });
+
+        const previewImg = root.querySelector('[data-testid="tt-thumb-preview"]');
+        expect(previewImg).not.toBeNull();
+        expect(previewImg.getAttribute("src")).toBe("data:image/jpeg;base64,PREVIEWDATA");
     });
 });

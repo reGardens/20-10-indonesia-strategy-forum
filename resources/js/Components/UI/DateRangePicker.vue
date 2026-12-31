@@ -324,6 +324,25 @@ function clearRange() {
   open.value = false
 }
 
+function applyPresetMonths(months) {
+  let baseStart = startIso.value
+  if (!baseStart) {
+    const now = new Date()
+    baseStart = toIso(now.getFullYear(), now.getMonth(), 1)
+  }
+  const autoEnd = addMonthsEndIso(baseStart, months)
+  startIso.value = baseStart
+  endIso.value = autoEnd
+  const p = parseIsoParts(baseStart)
+  if (p) {
+    viewYear.value = p.year
+    viewMonth.value = p.month
+  }
+  awaitingCustomEnd.value = true
+  activeStep.value = 'end'
+  emitRange(baseStart, autoEnd)
+}
+
 function isRangeEdge(iso) {
   return iso === startIso.value || iso === endIso.value
 }
@@ -513,18 +532,40 @@ function isInRange(iso) {
           </div>
 
           <!-- Footer Aksi -->
-          <div class="flex items-center justify-between pt-2 border-t border-border text-[11px]">
-            <span class="text-muted-foreground truncate pr-2">
-              {{ startIso && !endIso ? 'Pilih tanggal selesai...' : (startIso && endIso ? formatIndonesianRange(startIso, endIso) : 'Pilih tanggal mulai') }}
-            </span>
-            <button
-              v-if="(startIso || endIso || modelValue) && !required"
-              type="button"
-              @click="clearRange"
-              class="font-medium text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-            >
-              Kosongkan
-            </button>
+          <div class="pt-2 border-t border-border space-y-2 text-[11px]">
+            <div v-if="defaultEndMonths > 0" class="flex items-center justify-between gap-1.5">
+              <span class="text-[10px] text-muted-foreground font-medium">Preset Cepat:</span>
+              <div class="flex items-center gap-1">
+                <button
+                  v-for="m in [1, 3, 6]"
+                  :key="m"
+                  type="button"
+                  :data-testid="`daterange-preset-${m}m`"
+                  @click="applyPresetMonths(m)"
+                  :class="[
+                    'px-2 py-0.5 rounded border text-[10px] font-semibold transition-colors cursor-pointer',
+                    m === defaultEndMonths
+                      ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/20'
+                      : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+                  ]"
+                >
+                  {{ m }} Bln
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-muted-foreground truncate pr-2">
+                {{ startIso && !endIso ? 'Pilih tanggal selesai...' : (startIso && endIso ? formatIndonesianRange(startIso, endIso) : 'Pilih tanggal mulai') }}
+              </span>
+              <button
+                v-if="(startIso || endIso || modelValue) && !required"
+                type="button"
+                @click="clearRange"
+                class="font-medium text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+              >
+                Kosongkan
+              </button>
+            </div>
           </div>
         </PopoverContent>
       </PopoverPortal>

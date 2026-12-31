@@ -1,6 +1,8 @@
 <script setup>
 /** Public front page driven by GET /api/isf/beranda (Politico-style 3-column module). */
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { IconUser } from "@tabler/icons-vue";
+import { tokohFocalPosition } from "@/Utils/tokohFocal";
 import { useRoute, useRouter } from "vue-router";
 import {
     BerandaSkeleton,
@@ -31,7 +33,6 @@ import {
 } from "@/api/services/isfPublicService";
 import { useIsfContent } from "@/Composables/useIsfContent";
 import { useIsfPopupQueue } from "@/Composables/useIsfPopupQueue";
-import { useUrlTab } from "@/Composables/useUrlTab";
 import { useLandingContentVisibility } from "@/Composables/useLandingContentVisibility";
 
 const route = useRoute();
@@ -81,11 +82,6 @@ const terkini = computed(() => data.value?.terkini || []);
 const sections = computed(() => data.value?.sections || {});
 const latestNews = computed(() => terkini.value.slice(0, 3));
 const topRankList = computed(() => data.value?.topRank || []);
-const activeMediaTab = useUrlTab("popular", ["popular", "latest"], {
-    param: "media_tab",
-    route,
-    router,
-});
 
 const contentVisibility = computed(() => {
     if (data.value?.contentVisibility && typeof data.value.contentVisibility === "object") {
@@ -272,46 +268,10 @@ const allMediaSorotan = computed(() => {
 });
 
 /**
- * Membatasi tampilan hanya pada 2 kartu:
- * 1. Horizontal: Video / thumbnail YouTube terbaru
- * 2. Vertikal: Video / thumbnail TikTok terbaru
- * Terhubung dengan tab POPULAR (default, 2 kartu besar) & LATEST (daftar kecil, maks. 10).
+ * Media Terbaru: diurutkan murni berdasarkan tanggal publish terbaru (descending).
  */
 const mediaSorotan = computed(() => {
-    const list = [...allMediaSorotan.value];
-
-    if (activeMediaTab.value === "popular") {
-        const selectedPopular = list.filter((it) => Boolean(it.is_popular));
-        if (selectedPopular.length > 0) {
-            return [...selectedPopular]
-                .sort((a, b) => {
-                    const popDiff = (Number(a.popular_order) || 999) - (Number(b.popular_order) || 999);
-                    if (popDiff !== 0) return popDiff;
-                    return (Number(a.order) || 0) - (Number(b.order) || 0);
-                })
-                .slice(0, 2);
-        }
-
-        const popYouTube = list.find((it) => !isVerticalMedia(it.category));
-        const popTikTok = list.find((it) => isVerticalMedia(it.category));
-
-        const cards = [];
-        if (popYouTube) cards.push(popYouTube);
-        if (popTikTok) cards.push(popTikTok);
-
-        if (cards.length < 2) {
-            for (const it of list) {
-                if (!cards.some((c) => c.id === it.id)) {
-                    cards.push(it);
-                    if (cards.length === 2) break;
-                }
-            }
-        }
-        return cards.slice(0, 2);
-    }
-
-    // LATEST: diurutkan murni berdasarkan tanggal publish terbaru (maks. 10 item).
-    return [...list]
+    return [...allMediaSorotan.value]
         .sort((a, b) => {
             const pubB = new Date(b.publishedAt || b.published_at || 0).getTime();
             const pubA = new Date(a.publishedAt || a.published_at || 0).getTime();
@@ -322,6 +282,34 @@ const mediaSorotan = computed(() => {
             return (Number(b.id) || 0) - (Number(a.id) || 0);
         })
         .slice(0, 10);
+});
+
+const mediaGroupedDesktop = computed(() => {
+    const sorted = [...allMediaSorotan.value].sort((a, b) => {
+        const pubB = new Date(b.publishedAt || b.published_at || 0).getTime();
+        const pubA = new Date(a.publishedAt || a.published_at || 0).getTime();
+        if (pubB !== pubA) return pubB - pubA;
+        const createdB = new Date(b.created_at || b.createdAt || 0).getTime();
+        const createdA = new Date(a.created_at || a.createdAt || 0).getTime();
+        if (createdB !== createdA) return createdB - createdA;
+        return (Number(b.id) || 0) - (Number(a.id) || 0);
+    });
+
+    const normalizePlatform = (cat) => {
+        const raw = String(cat || "").trim().toLowerCase();
+        if (raw.includes("instagram")) return "Instagram";
+        if (raw.includes("tiktok")) return "TikTok";
+        return "YouTube";
+    };
+
+    const order = ["YouTube", "Instagram", "TikTok"];
+    return order
+        .map((platform) => ({
+            platform,
+            isPortrait: platform === "Instagram" || platform === "TikTok",
+            items: sorted.filter((it) => normalizePlatform(it.category) === platform).slice(0, 2),
+        }))
+        .filter((g) => g.items.length > 0);
 });
 
 function getMediaLink(item) {
@@ -364,6 +352,55 @@ function getMediaThumbnail(item) {
 }
 const infografik = computed(() => data.value?.infografik || []);
 const pekanIni = computed(() => data.value?.pekanIni || { items: [] });
+const direktoriSosokItems = computed(() =>
+    Array.isArray(pekanIni.value?.items) ? pekanIni.value.items : [],
+);
+const direktoriSosokSlides = computed(() => {
+    const items = direktoriSosokItems.value;
+    if (!items.length) return [];
+    const slides = [];
+    for (let i = 0; i < items.length; i += 4) {
+        slides.push(items.slice(i, i + 4));
+    }
+    return slides;
+});
+const direktoriSlideIdx = ref(0);
+const direktoriHovered = ref(false);
+const activeDirektoriCards = computed(() => {
+    if (!direktoriSosokSlides.value.length) return [];
+    const idx = direktoriSlideIdx.value % direktoriSosokSlides.value.length;
+    return direktoriSosokSlides.value[idx] || [];
+});
+function nextDirektoriSlide() {
+    if (direktoriSosokSlides.value.length <= 1) return;
+    direktoriSlideIdx.value =
+        (direktoriSlideIdx.value + 1) % direktoriSosokSlides.value.length;
+}
+function prevDirektoriSlide() {
+    if (direktoriSosokSlides.value.length <= 1) return;
+    direktoriSlideIdx.value =
+        (direktoriSlideIdx.value - 1 + direktoriSosokSlides.value.length) %
+        direktoriSosokSlides.value.length;
+}
+watch(direktoriSosokSlides, () => {
+    direktoriSlideIdx.value = 0;
+});
+let direktoriTimer = null;
+onMounted(() => {
+    const prefersReduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (!prefersReduced) {
+        direktoriTimer = window.setInterval(() => {
+            if (!direktoriHovered.value && direktoriSosokSlides.value.length > 1) {
+                nextDirektoriSlide();
+            }
+        }, 8000);
+    }
+});
+onBeforeUnmount(() => {
+    if (direktoriTimer) window.clearInterval(direktoriTimer);
+});
 const hotNews = computed(() => data.value?.hotNews || []);
 const bannerSlides = computed(() =>
     data.value?.banners?.length ? data.value.banners : BERANDA_BANNER_DUMMY,
@@ -660,38 +697,40 @@ function showInfografikCategory(item) {
                                     />
                                 </div>
 
-                                <!-- 2 Top News Sekunder (2 kolom di bawah Top News utama: hanya gambar, judul & tanggal publish) -->
+                                <!-- 2 Top News Sekunder (2 kolom di bawah Top News utama: gambar, judul, penulis & tanggal publish) -->
                                 <div
                                     v-if="topNewsSecondary.length > 0"
-                                    class="mt-4 pt-4 border-t border-neutral-300 grid grid-cols-2 gap-3 sm:gap-4"
+                                    class="mt-4 pt-4 border-t border-neutral-300 grid grid-cols-2 gap-4 lg:gap-5"
                                     data-testid="beranda-top-news-secondary"
                                 >
                                     <article
                                         v-for="(item, idx) in topNewsSecondary"
                                         :key="item.slug || item.id || idx"
-                                        class="isf-card-hover group min-w-0 flex flex-col p-2 -m-2"
+                                        class="isf-card-hover group min-w-0 flex flex-col border border-neutral-300 bg-white p-2.5 sm:p-3 overflow-hidden"
                                     >
                                         <IsfLink
                                             :to="item.to || '#'"
-                                            :class="[linkClass, 'block']"
+                                            :class="[linkClass, 'block flex-1 flex flex-col justify-between']"
                                         >
-                                            <div class="w-full overflow-hidden">
-                                                <ImagePlaceholder
-                                                    :label="item.infographicAlt || item.title"
-                                                    :src="item.imageUrl || ''"
-                                                    aspect="photo"
-                                                    bare
-                                                    class="w-full transition-transform duration-300 group-hover:scale-[1.03]"
-                                                />
+                                            <div>
+                                                <div class="w-full overflow-hidden">
+                                                    <ImagePlaceholder
+                                                        :label="item.infographicAlt || item.title"
+                                                        :src="item.imageUrl || ''"
+                                                        aspect="photo"
+                                                        bare
+                                                        class="w-full transition-transform duration-300 group-hover:scale-[1.03]"
+                                                    />
+                                                </div>
+                                                <h2
+                                                    class="isf-headline mt-2.5 pb-0.5 text-[15px] sm:text-[18px] lg:text-[20px] font-bold leading-[1.24] text-[#0a0a0a] group-hover:text-isf-red transition-colors"
+                                                >
+                                                    {{ item.title }}
+                                                </h2>
                                             </div>
-                                            <h2
-                                                class="isf-headline mt-2 text-[15px] sm:text-[18px] lg:text-[20px] font-bold leading-snug text-[#0a0a0a] group-hover:text-isf-red transition-colors line-clamp-3"
-                                            >
-                                                {{ item.title }}
-                                            </h2>
                                             <div
                                                 v-if="item.author?.name || item.publishedAt"
-                                                class="isf-byline mt-1 flex items-center justify-between gap-2 !text-[#525252]"
+                                                class="isf-byline mt-2.5 flex items-center justify-between gap-2 !text-[#525252]"
                                             >
                                                 <span class="min-w-0 truncate font-semibold text-neutral-700">
                                                     {{ item.author?.name || "Redaksi ISF" }}
@@ -710,42 +749,18 @@ function showInfografikCategory(item) {
                             </div>
                         </article>
 
-                        <!-- RIGHT: Media Sorotan (YouTube Horizontal & TikTok Vertikal dengan Tab LATEST & POPULAR) -->
+                        <!-- RIGHT: Media Terbaru (tanpa tab Popular; Desktop dikelompokkan YouTube, Instagram, TikTok) -->
                         <div
                             v-if="showRightCol"
                             class="order-2 min-w-0 border-t border-neutral-300 lg:order-3 lg:border-t-0"
                         >
-                            <!-- Tab Navigation: POPULAR & LATEST (mobile kanan untuk kemudahan jangkauan tangan, desktop kiri) -->
                             <div
                                 :class="[
-                                    'isf-col-head flex items-center justify-end lg:justify-start gap-4',
+                                    'isf-col-head isf-col-head--section flex items-center justify-end lg:justify-start',
                                     cellPad,
                                 ]"
                             >
-                                <button
-                                    type="button"
-                                    @click="activeMediaTab = 'popular'"
-                                    :class="[
-                                        'cursor-pointer py-2 lg:py-2.5 text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px]',
-                                        activeMediaTab === 'popular'
-                                            ? 'border-isf-red text-neutral-900'
-                                            : 'border-transparent text-neutral-500 hover:text-neutral-800',
-                                    ]"
-                                >
-                                    Popular
-                                </button>
-                                <button
-                                    type="button"
-                                    @click="activeMediaTab = 'latest'"
-                                    :class="[
-                                        'cursor-pointer py-2 lg:py-2.5 text-xs sm:text-[13px] font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px]',
-                                        activeMediaTab === 'latest'
-                                            ? 'border-isf-red text-neutral-900'
-                                            : 'border-transparent text-neutral-500 hover:text-neutral-800',
-                                    ]"
-                                >
-                                    Latest
-                                </button>
+                                <p class="isf-label isf-label--section">Media Terbaru</p>
                             </div>
 
                             <section
@@ -756,36 +771,26 @@ function showInfografikCategory(item) {
                                     id="secondary-stories-title"
                                     class="sr-only"
                                 >
-                                    Media Sorotan
+                                    Media Terbaru
                                 </h2>
-                                <ol class="divide-y divide-neutral-300">
+
+                                <!-- Mobile view (< lg): AS IS baris list kompak -->
+                                <ol class="space-y-2.5 lg:hidden">
                                     <li
                                         v-for="item in mediaSorotan"
                                         :key="item.id || item.title"
-                                        :class="
-                                            activeMediaTab === 'latest'
-                                                ? 'isf-card-hover py-2 px-2 -mx-2 first:pt-1.5 last:pb-1.5 lg:py-3'
-                                                : 'isf-card-hover py-2 px-2 -mx-2 first:pt-1.5 last:pb-1.5 lg:py-3.5'
-                                        "
+                                        class="isf-card-hover border border-neutral-300 bg-white overflow-hidden p-2.5"
                                     >
-                                        <!-- LATEST & mobile POPULAR: baris list kompak dengan thumbnail kotak -->
                                         <IsfLink
                                             :to="getMediaLink(item)"
-                                            :class="[
-                                                'group flex items-start gap-3',
-                                                activeMediaTab === 'latest'
-                                                    ? ''
-                                                    : 'lg:hidden',
-                                            ]"
+                                            class="group flex items-start gap-3"
                                         >
                                             <div
-                                                class="relative w-20 shrink-0 aspect-square overflow-hidden lg:w-20 xl:w-24"
+                                                class="relative w-20 shrink-0 aspect-square overflow-hidden"
                                             >
                                                 <ImagePlaceholder
                                                     :label="item.title"
-                                                    :src="
-                                                        getMediaThumbnail(item)
-                                                    "
+                                                    :src="getMediaThumbnail(item)"
                                                     aspect="square"
                                                     bare
                                                 />
@@ -796,117 +801,146 @@ function showInfografikCategory(item) {
                                                     {{ item.duration }}
                                                 </span>
                                             </div>
-                                            <div class="min-w-0 flex-1 flex flex-col">
+                                            <div class="min-w-0 flex-1 flex flex-col self-stretch">
                                                 <span
                                                     v-if="getMediaBadge(item)"
-                                                    class="isf-kicker isf-kicker--compact block leading-none text-isf-red"
+                                                    class="isf-kicker isf-kicker--compact block leading-none text-isf-red mb-0.5"
                                                 >
                                                     {{ getMediaBadge(item) }}
                                                 </span>
                                                 <h3
-                                                    :class="[
-                                                        'isf-headline line-clamp-3 text-[17px] leading-[1.18] transition-colors group-hover:text-isf-red lg:text-[18px]',
-                                                        getMediaBadge(item)
-                                                            ? 'mt-0.5'
-                                                            : '',
-                                                    ]"
+                                                    class="isf-headline line-clamp-3 text-[17px] leading-[1.18] transition-colors group-hover:text-isf-red"
                                                 >
                                                     {{ item.title }}
                                                 </h3>
                                                 <time
-                                                    v-if="
-                                                        item.publishedAt ||
-                                                        item.published_at
-                                                    "
-                                                    :datetime="
-                                                        item.publishedAt ||
-                                                        item.published_at
-                                                    "
-                                                    class="isf-byline isf-date mt-0.5 block text-neutral-500"
+                                                    v-if="item.publishedAt || item.published_at"
+                                                    :datetime="item.publishedAt || item.published_at"
+                                                    class="isf-byline isf-date mt-auto pt-2 block text-neutral-500"
                                                 >
-                                                    {{
-                                                        formatDate(
-                                                            item.publishedAt ||
-                                                                item.published_at,
-                                                        )
-                                                    }}
+                                                    {{ formatDate(item.publishedAt || item.published_at) }}
                                                 </time>
                                             </div>
                                         </IsfLink>
-                                        <!-- Desktop POPULAR: Thumbnail besar horizontal/vertikal -->
-                                        <div
-                                            v-if="activeMediaTab !== 'latest'"
-                                            class="hidden lg:block"
-                                        >
-                                            <IsfLink
-                                                :to="getMediaLink(item)"
-                                                :class="[
-                                                    // Vertikal & horizontal sama lebar (lebar kolom); vertikal tetap 9:16 agar thumbnail tampil utuh.
-                                                    'group relative block w-full overflow-hidden',
-                                                ]"
-                                            >
-                                                <ImagePlaceholder
-                                                    :label="item.title"
-                                                    :src="
-                                                        getMediaThumbnail(item)
-                                                    "
-                                                    :aspect="
-                                                        isVerticalMedia(
-                                                            item.category,
-                                                        )
-                                                            ? 'reel'
-                                                            : 'video'
-                                                    "
-                                                    bare
-                                                />
-
-                                                <!-- Platform Category Badge -->
-                                                <span
-                                                    v-if="getMediaBadge(item)"
-                                                    class="absolute bottom-2 left-2 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-xs select-none pointer-events-none"
-                                                >
-                                                    {{ getMediaBadge(item) }}
-                                                </span>
-                                            </IsfLink>
-
-                                            <div class="mt-2">
-                                                <h3
-                                                    class="isf-headline text-[17px] leading-[1.16] xl:text-[19px]"
-                                                >
-                                                    <IsfLink
-                                                        :to="getMediaLink(item)"
-                                                        class="hover:text-isf-red transition-colors"
-                                                    >
-                                                        {{ item.title }}
-                                                    </IsfLink>
-                                                </h3>
-                                                <time
-                                                    v-if="
-                                                        item.publishedAt ||
-                                                        item.published_at
-                                                    "
-                                                    :datetime="
-                                                        item.publishedAt ||
-                                                        item.published_at
-                                                    "
-                                                    class="isf-byline isf-date mt-1 block text-neutral-500"
-                                                >
-                                                    {{
-                                                        formatDate(
-                                                            item.publishedAt ||
-                                                                item.published_at,
-                                                        )
-                                                    }}
-                                                </time>
-                                            </div>
-                                        </div>
                                     </li>
                                 </ol>
+
+                                <!-- Desktop view (lg+): Dikelompokkan YOUTUBE -> INSTAGRAM -> TIKTOK -->
+                                <div v-if="mediaGroupedDesktop.length" class="hidden lg:block space-y-5 py-3">
+                                    <div
+                                        v-for="group in mediaGroupedDesktop"
+                                        :key="group.platform"
+                                        class="space-y-3"
+                                    >
+                                        <p class="isf-kicker isf-kicker--compact uppercase tracking-wider text-isf-red font-bold leading-none">
+                                            {{ group.platform }}
+                                        </p>
+
+                                        <ol class="space-y-3">
+                                            <li
+                                                v-for="item in group.items"
+                                                :key="item.id || item.title"
+                                                class="isf-card-hover border border-neutral-300 bg-white overflow-hidden p-2.5 sm:p-3"
+                                            >
+                                                <!-- YouTube: Thumbnail 16:9 atas + Judul + Penulis & Tanggal sejajar di bawah tanpa border atas -->
+                                                <IsfLink
+                                                    v-if="!group.isPortrait"
+                                                    :to="getMediaLink(item)"
+                                                    class="group block"
+                                                >
+                                                    <div class="relative aspect-video w-full overflow-hidden bg-neutral-900">
+                                                        <ImagePlaceholder
+                                                            :label="item.title"
+                                                            :src="getMediaThumbnail(item)"
+                                                            aspect="video"
+                                                            fill
+                                                            bare
+                                                            class="absolute inset-0 w-full h-full"
+                                                        />
+                                                        <span
+                                                            v-if="item.duration"
+                                                            class="pointer-events-none absolute bottom-1.5 right-1.5 rounded bg-black/85 px-1.5 py-0.5 font-ui text-[9px] font-semibold text-white"
+                                                        >
+                                                            {{ item.duration }}
+                                                        </span>
+                                                    </div>
+                                                    <h3 class="isf-headline mt-2.5 text-[17px] leading-[1.18] xl:text-[19px] transition-colors group-hover:text-isf-red line-clamp-2">
+                                                        {{ item.title }}
+                                                    </h3>
+                                                    <div class="isf-byline mt-2.5 flex items-center justify-between gap-2 text-neutral-500">
+                                                        <span class="truncate font-semibold text-neutral-700">
+                                                            {{ item.author || "Tim Redaksi ISF" }}
+                                                        </span>
+                                                        <time
+                                                            v-if="item.publishedAt || item.published_at"
+                                                            :datetime="item.publishedAt || item.published_at"
+                                                            class="isf-date shrink-0"
+                                                        >
+                                                            {{ formatDate(item.publishedAt || item.published_at) }}
+                                                        </time>
+                                                    </div>
+                                                </IsfLink>
+
+                                                <!-- Instagram & TikTok: Thumbnail Potret 9:16 lebih kecil + Judul 5 baris, Label warna platform, Penulis & Tanggal paling bawah tanpa border atas -->
+                                                <IsfLink
+                                                    v-else
+                                                    :to="getMediaLink(item)"
+                                                    class="group flex items-start gap-3"
+                                                >
+                                                    <div class="relative w-14 xl:w-16 aspect-[9/16] shrink-0 overflow-hidden bg-neutral-950">
+                                                        <ImagePlaceholder
+                                                            :label="item.title"
+                                                            :src="getMediaThumbnail(item)"
+                                                            aspect="reel"
+                                                            fit="contain"
+                                                            :hover-zoom="false"
+                                                            fill
+                                                            bare
+                                                            class="absolute inset-0 w-full h-full"
+                                                        />
+                                                        <span
+                                                            v-if="item.duration"
+                                                            class="pointer-events-none absolute bottom-1 right-1 rounded bg-black/85 px-1 font-ui text-[9px] font-semibold text-white"
+                                                        >
+                                                            {{ item.duration }}
+                                                        </span>
+                                                    </div>
+                                                    <div class="min-w-0 flex-1 flex flex-col justify-between self-stretch">
+                                                        <div>
+                                                            <span
+                                                                v-if="item.label"
+                                                                class="isf-kicker isf-kicker--compact block leading-none text-isf-red mb-0.5"
+                                                            >
+                                                                {{ item.label }}
+                                                            </span>
+                                                            <h3 class="isf-headline line-clamp-5 text-[16px] leading-[1.2] xl:text-[17px] transition-colors group-hover:text-isf-red">
+                                                                {{ item.title }}
+                                                            </h3>
+                                                        </div>
+                                                        <div class="mt-auto pt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-neutral-500">
+                                                            <span class="isf-byline min-w-0 truncate font-semibold text-neutral-700">
+                                                                {{ item.author || "Tim Redaksi ISF" }}
+                                                            </span>
+                                                            <time
+                                                                v-if="item.publishedAt || item.published_at"
+                                                                :datetime="item.publishedAt || item.published_at"
+                                                                class="isf-byline isf-date shrink-0 text-neutral-500"
+                                                            >
+                                                                {{ formatDate(item.publishedAt || item.published_at) }}
+                                                            </time>
+                                                        </div>
+                                                    </div>
+                                                </IsfLink>
+                                            </li>
+                                        </ol>
+                                    </div>
+                                </div>
+
                                 <p
                                     v-if="mediaSorotan.length === 0"
                                     class="py-4 text-sm text-neutral-600"
                                 >
-                                    Belum ada media sorotan.
+                                    Belum ada media terbaru.
                                 </p>
                             </section>
                         </div>
@@ -1007,7 +1041,7 @@ function showInfografikCategory(item) {
                                 <time
                                     v-if="item.publishedAt"
                                     :datetime="item.publishedAt"
-                                    class="isf-byline isf-date mt-0.5 block text-neutral-500"
+                                    class="isf-byline isf-date mt-2 block text-neutral-500"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
@@ -1057,7 +1091,7 @@ function showInfografikCategory(item) {
                                 <time
                                     v-if="item.publishedAt"
                                     :datetime="item.publishedAt"
-                                    class="isf-byline isf-date mt-1.5 block !text-neutral-200"
+                                    class="isf-byline isf-date mt-2.5 block !text-neutral-200"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
@@ -1105,7 +1139,7 @@ function showInfografikCategory(item) {
                                 <time
                                     v-if="item.publishedAt"
                                     :datetime="item.publishedAt"
-                                    class="isf-byline isf-date mt-1.5 block text-neutral-500"
+                                    class="isf-byline isf-date mt-2.5 block text-neutral-500"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
@@ -1135,70 +1169,146 @@ function showInfografikCategory(item) {
                     :link-class="linkClass"
                 />
 
-                <!-- Below the fold: Pekan Ini (2-up ruled row), dengan bingkai sendiri -->
+                <!-- Below the fold: Direktori Sosok (4 1:1 card carousel acak per kategori) -->
                 <div
-                    v-if="isContentVisible('pekan_ini') && pekanIni.items.length"
+                    v-if="
+                        isContentVisible('pekan_ini') &&
+                        direktoriSosokItems.length
+                    "
                     class="isf-full-layer-section isf-full-layer-section--cream isf-full-layer-section--accent mt-5 lg:mt-12"
                 >
-                    <section aria-labelledby="pekan-ini">
+                    <section
+                        aria-labelledby="pekan-ini"
+                        data-testid="direktori-sosok-section"
+                        @mouseenter="direktoriHovered = true"
+                        @mouseleave="direktoriHovered = false"
+                    >
                         <SectionHeading
                             id="pekan-ini"
-                            title="Pekan Ini"
+                            title="Direktori Sosok"
                             size="lg"
                             class="px-3 md:px-4 xl:px-[30px]"
-                            ><template
-                                v-if="pekanIni.dateStart && pekanIni.dateEnd"
-                                #eyebrow
-                                ><time :datetime="pekanIni.dateStart">{{
-                                    formatDate(pekanIni.dateStart)
-                                }}</time>
-                                –
-                                <time :datetime="pekanIni.dateEnd">{{
-                                    formatDate(pekanIni.dateEnd)
-                                }}</time></template
-                            ></SectionHeading
                         >
-                        <div class="grid grid-cols-1 md:grid-cols-2">
-                            <article
-                                v-for="item in pekanIni.items"
-                                :key="item.to"
-                                class="isf-card-hover border-b border-neutral-300 px-3 py-3.5 last:border-b-0 md:border-b-0 md:px-4 md:py-4 md:[&:first-child]:border-r xl:px-[30px]"
-                            >
-                                <p
-                                    v-if="
-                                        !isRedundantLabel(item.typeLabel, [
-                                            'pekan ini',
-                                        ])
-                                    "
-                                    class="isf-kicker block leading-none"
-                                >
-                                    {{ item.typeLabel }}
-                                </p>
-                                <h3
-                                    :class="[
-                                        'isf-headline text-[22px] leading-[1.14] xl:text-[26px]',
-                                        !isRedundantLabel(item.typeLabel, [
-                                            'pekan ini',
-                                        ])
-                                            ? 'mt-1'
-                                            : '',
-                                    ]"
-                                >
+                            <template #action>
+                                <div class="flex items-center gap-2">
                                     <IsfLink
-                                        :to="item.to"
-                                        :class="[
-                                            linkClass,
-                                            'hover:text-isf-red',
-                                        ]"
-                                        >{{ item.title }}</IsfLink
+                                        to="/sosok"
+                                        class="font-ui text-[11px] sm:text-xs font-semibold text-isf-red hover:underline whitespace-nowrap"
                                     >
-                                </h3>
-                                <p
-                                    class="mt-1.5 md:mt-2 font-serif text-[15px] leading-[1.42] md:leading-[1.5] text-neutral-600 line-clamp-2"
+                                        Lihat semua →
+                                    </IsfLink>
+                                </div>
+                            </template>
+                        </SectionHeading>
+
+                        <div class="relative px-3 pb-4 pt-3 md:px-4 md:pb-5 xl:px-[30px]">
+                            <div class="relative overflow-hidden w-full group/direktori">
+                                <div
+                                    data-testid="direktori-sosok-slider-track"
+                                    class="flex w-full will-change-transform"
+                                    :style="{
+                                        transform: `translateX(-${direktoriSlideIdx * 100}%)`,
+                                        transition: 'transform 450ms cubic-bezier(0.25, 1, 0.5, 1)',
+                                    }"
                                 >
-                                    {{ item.summary }}
-                                </p>
-                            </article>
+                                    <div
+                                        v-for="(slide, sIdx) in direktoriSosokSlides"
+                                        :key="sIdx"
+                                        class="w-full min-w-full flex-shrink-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5"
+                                    >
+                                        <IsfLink
+                                            v-for="(item, idx) in slide"
+                                            :key="item.slug || item.to || `${sIdx}-${idx}`"
+                                            :to="item.to"
+                                            :class="[
+                                                linkClass,
+                                                'isf-card-hover group bg-white border border-neutral-200/80 p-2.5 sm:p-3 flex items-start gap-3 h-full',
+                                            ]"
+                                        >
+                                            <!-- Kiri: Badge Merah di atas Foto 1:1 -->
+                                            <div class="w-24 sm:w-[104px] shrink-0 flex flex-col">
+                                                <span
+                                                    v-if="item.categoryLabel"
+                                                    class="w-full px-1.5 py-1 rounded-none bg-isf-red text-white font-ui text-[9.5px] font-bold tracking-wide leading-none text-center truncate"
+                                                >
+                                                    {{ item.categoryLabel }}
+                                                </span>
+                                                <div class="relative aspect-square w-full overflow-hidden bg-neutral-100 shrink-0">
+                                                    <img
+                                                        v-if="item.photo_url || item.imageUrl"
+                                                        :src="item.photo_url || item.imageUrl"
+                                                        :alt="item.photo_alt || item.title"
+                                                        :style="{ objectPosition: tokohFocalPosition(item) }"
+                                                        class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                                        loading="lazy"
+                                                    />
+                                                    <div
+                                                        v-else
+                                                        class="w-full h-full flex items-center justify-center text-neutral-400"
+                                                    >
+                                                        <IconUser class="w-12 h-12 opacity-40" />
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Kanan: Nama Tokoh & Jabatan -->
+                                            <div class="min-w-0 flex-1 flex flex-col justify-start pt-0.5">
+                                                <h3 class="isf-headline text-[15px] sm:text-[17px] leading-[1.2] text-neutral-950 group-hover:text-isf-red transition-colors line-clamp-3">
+                                                    {{ item.title }}
+                                                </h3>
+                                                <p
+                                                    v-if="item.position"
+                                                    class="mt-1.5 font-ui text-[11px] sm:text-xs leading-snug text-neutral-600 line-clamp-2"
+                                                >
+                                                    {{ item.position }}
+                                                </p>
+                                            </div>
+                                        </IsfLink>
+                                    </div>
+                                </div>
+
+                                <button
+                                    v-if="direktoriSosokSlides.length > 1"
+                                    type="button"
+                                    aria-label="Slide Direktori Sosok sebelumnya"
+                                    class="absolute left-1 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-neutral-900/75 text-white shadow-md hover:bg-isf-red transition-all cursor-pointer opacity-80 sm:opacity-0 sm:group-hover/direktori:opacity-100"
+                                    @click.prevent.stop="prevDirektoriSlide"
+                                >
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                        <polyline points="15 18 9 12 15 6"></polyline>
+                                    </svg>
+                                </button>
+                                <button
+                                    v-if="direktoriSosokSlides.length > 1"
+                                    type="button"
+                                    aria-label="Slide Direktori Sosok berikutnya"
+                                    class="absolute right-1 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-neutral-900/75 text-white shadow-md hover:bg-isf-red transition-all cursor-pointer opacity-80 sm:opacity-0 sm:group-hover/direktori:opacity-100"
+                                    @click.prevent.stop="nextDirektoriSlide"
+                                >
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                        <polyline points="9 18 15 12 9 6"></polyline>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div
+                                v-if="direktoriSosokSlides.length > 1"
+                                class="mt-3.5 flex items-center justify-center gap-1.5"
+                            >
+                                <button
+                                    v-for="(_, sIdx) in direktoriSosokSlides"
+                                    :key="sIdx"
+                                    type="button"
+                                    :aria-label="`Halaman Direktori Sosok ${sIdx + 1}`"
+                                    :class="[
+                                        'h-1.5 rounded-full transition-all cursor-pointer',
+                                        sIdx === direktoriSlideIdx
+                                            ? 'w-5 bg-isf-red'
+                                            : 'w-1.5 bg-neutral-300 hover:bg-neutral-400',
+                                    ]"
+                                    @click="direktoriSlideIdx = sIdx"
+                                />
+                            </div>
                         </div>
                     </section>
                 </div>

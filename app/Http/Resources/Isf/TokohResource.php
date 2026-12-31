@@ -41,15 +41,28 @@ class TokohResource extends JsonResource
     }
 
     /**
-     * Beranda "Pekan Ini" card for the featured tokoh ("Tokoh Pekan Ini").
+     * Beranda "Direktori Sosok" card (1:1 carousel, kategori sosok + nama + jabatan).
      */
-    public function pekanIniItem(): array
+    public function pekanIniItem(array $roleCategoryMap = []): array
     {
+        $categoryLabels = $this->roleCategoryLabels($roleCategoryMap);
+        $primaryCategory = $this->role_category ?: 'tokoh';
+        $categoryLabel = $categoryLabels[0]
+            ?? (Tokoh::ROLE_CATEGORIES[$primaryCategory] ?? ucwords(str_replace('-', ' ', $primaryCategory)));
+
         return [
+            'id' => $this->id,
+            'slug' => $this->slug,
             'type' => 'tokoh',
-            'typeLabel' => 'Tokoh Pekan Ini',
+            'role_category' => $primaryCategory,
+            'categoryLabel' => $categoryLabel,
             'title' => $this->name,
-            'summary' => $this->summary_analysis ?: ($this->teaser ?: ($this->position ?: '')),
+            'position' => $this->position ?: '',
+            'photo_url' => $this->photo_url,
+            'imageUrl' => $this->photo_url,
+            'photo_alt' => $this->photo_alt ?: $this->name,
+            'photo_focal_x' => $this->photo_focal_x,
+            'photo_focal_y' => $this->photo_focal_y,
             'to' => "/sosok/{$this->slug}",
         ];
     }

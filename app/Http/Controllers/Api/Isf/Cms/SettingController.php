@@ -227,18 +227,6 @@ class SettingController extends Controller
 
         $sort = strtolower(trim((string) $request->input('sort', 'published_desc')));
         usort($items, function ($a, $b) use ($sort) {
-            $popA = ! empty($a['is_popular']);
-            $popB = ! empty($b['is_popular']);
-            if ($popA !== $popB) {
-                return $popA ? -1 : 1;
-            }
-            if ($popA && $popB) {
-                $ordA = (int) ($a['popular_order'] ?? 999);
-                $ordB = (int) ($b['popular_order'] ?? 999);
-                if ($ordA !== $ordB) {
-                    return $ordA <=> $ordB;
-                }
-            }
             $pubA = strtotime($a['publishedAt'] ?? ($a['published_at'] ?? '1970-01-01'));
             $pubB = strtotime($b['publishedAt'] ?? ($b['published_at'] ?? '1970-01-01'));
             if ($pubA !== $pubB) {

@@ -117,6 +117,16 @@ const isVertical = computed(() => {
   const cat = (form?.category || '').toLowerCase()
   return cat.includes('instagram') || cat.includes('tiktok')
 })
+
+const isYoutubePlatform = computed(() => {
+  const cat = (form?.category || '').trim().toLowerCase()
+  return cat === 'youtube' || cat.includes('youtube')
+})
+
+const isTiktokPlatform = computed(() => {
+  const cat = (form?.category || '').trim().toLowerCase()
+  return cat === 'tiktok' || cat.includes('tiktok')
+})
 </script>
 
 <template>
@@ -275,6 +285,10 @@ const isVertical = computed(() => {
               :aspect-class="isVertical ? 'aspect-[9/16] max-w-[240px]' : 'aspect-video'"
               placeholder="https://... atau /images/..."
               :hint="isVertical ? 'Rekomendasi ukuran rasio 9:16 vertikal (contoh 720×1280 px), format JPG, PNG, atau WebP (maks. 3 MB).' : 'Rekomendasi ukuran rasio 16:9 horizontal (contoh 1280×720 px), format JPG, PNG, atau WebP (maks. 3 MB).'"
+              :enable-youtube-import="isYoutubePlatform"
+              :youtube-source-url="form.mediaUrl"
+              :enable-tiktok-import="isTiktokPlatform"
+              :tiktok-source-url="form.mediaUrl"
             />
             <p v-if="err('imageUrl')" class="text-xs text-red-400 mt-1">{{ err('imageUrl') }}</p>
           </div>

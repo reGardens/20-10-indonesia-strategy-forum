@@ -659,7 +659,7 @@ const videoData = computed(() => {
                             class="hidden lg:flex mt-1.5"
                         />
                         <div
-                            class="isf-byline isf-byline--compact mt-1.5 lg:mt-auto lg:pt-1.5 flex items-center justify-between gap-2 text-neutral-600"
+                            class="isf-byline isf-byline--compact mt-2.5 lg:mt-auto lg:pt-2.5 flex items-center justify-between gap-2 text-neutral-600"
                         >
                             <span
                                 class="min-w-0 truncate font-semibold text-neutral-700"
@@ -1128,7 +1128,7 @@ const videoData = computed(() => {
                             class="hidden lg:flex mt-1.5"
                         />
                         <div
-                            class="isf-byline isf-byline--compact mt-1.5 lg:mt-auto lg:pt-1.5 flex items-center justify-between gap-2 text-neutral-600"
+                            class="isf-byline isf-byline--compact mt-2.5 lg:mt-auto lg:pt-2.5 flex items-center justify-between gap-2 text-neutral-600"
                         >
                             <span
                                 class="min-w-0 truncate font-semibold text-neutral-700"

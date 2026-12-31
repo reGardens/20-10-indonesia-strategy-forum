@@ -365,6 +365,7 @@ class TokohSurveyCmsController extends Controller
             'ai_status' => ['required', Rule::in(TokohSurvey::AI_STATUSES)],
             'ai_confidence' => ['nullable', 'numeric', 'min:0', 'max:1'],
             'ai_scores' => ['nullable', 'array'],
+            'ai_parameter_statuses' => ['nullable', 'array'],
             'ai_citations' => ['nullable', 'array'],
             'history_records' => ['nullable', 'array'],
             'order' => ['nullable', 'integer', 'min:0'],
@@ -377,6 +378,41 @@ class TokohSurveyCmsController extends Controller
         $validated = $request->validate($rules);
         if (! array_key_exists('min_respondents_threshold', $validated) || $validated['min_respondents_threshold'] === null) {
             $validated['min_respondents_threshold'] = $existing ? (int) $existing->min_respondents_threshold : 0;
+        }
+
+        $paramStatuses = is_array($validated['ai_parameter_statuses'] ?? null) ? $validated['ai_parameter_statuses'] : [];
+        $aiScores = ($request->exists('ai_scores') || array_key_exists('ai_scores', $validated))
+            ? (is_array($validated['ai_scores'] ?? null) ? $validated['ai_scores'] : [])
+            : ($existing && is_array($existing->ai_scores) ? $existing->ai_scores : []);
+        foreach (TokohSurvey::PARAMETERS as $param) {
+            $k = $param['key'];
+            $pStatus = strtolower((string) ($paramStatuses[$k] ?? ''));
+            $pScore = $aiScores[$k] ?? null;
+            if ($pStatus === 'insufficient_evidence' && $pScore !== null && $pScore !== '') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "ai_scores.{$k}" => ["Parameter \"{$param['label']}\" berstatus insufficient_evidence sehingga ai_score wajib null."],
+                ]);
+            }
+        }
+        unset($validated['ai_parameter_statuses']);
+
+        if (($validated['ai_status'] ?? 'auto_draft') === 'published') {
+            $hasAnyScore = count(array_filter($aiScores, fn ($v) => $v !== null && $v !== '' && is_numeric($v))) > 0;
+            $citations = ($request->exists('ai_citations') || array_key_exists('ai_citations', $validated))
+                ? (is_array($validated['ai_citations'] ?? null) ? $validated['ai_citations'] : [])
+                : ($existing && is_array($existing->ai_citations) ? $existing->ai_citations : []);
+            $hasAnyCitation = count(array_filter($citations, function ($c) {
+                if (! is_array($c)) {
+                    return false;
+                }
+                return trim((string) ($c['source'] ?? $c['title'] ?? $c['excerpt_verbatim'] ?? '')) !== '';
+            })) > 0;
+
+            if (! $hasAnyScore && ! $hasAnyCitation) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'ai_status' => ['Status Published tidak dapat disimpan apabila JSON Skor Analisis AI dan bukti sitasi masih kosong.'],
+                ]);
+            }
         }
 
         return $validated;
