@@ -80,6 +80,7 @@ const paginatedList = computed(() => {
 function selectCategory(val) {
     selectedCategory.value = val;
     currentPage.value = 1;
+    load();
 }
 
 function resetFilters() {

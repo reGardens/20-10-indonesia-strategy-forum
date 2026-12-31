@@ -477,7 +477,8 @@ class TokohSurveyController extends Controller
         $primaryCat = $rawCats[0] ?? '';
         $catLabel = $categoryLabelMap[$primaryCat]
             ?? $item->tokoh?->role_category_label
-            ?? ($item->role_label ?: 'Tokoh Nasional');
+            ?? ($primaryCat !== '' ? ucwords(str_replace('-', ' ', $primaryCat)) : ($item->role_label ?: 'Tokoh Nasional'));
+        $tokohPosition = trim((string) ($item->tokoh?->position ?: '')) ?: (trim((string) $item->role_label) ?: null);
 
         $currentHistoryRow = [
             'period' => $item->period_label,
@@ -524,7 +525,9 @@ class TokohSurveyController extends Controller
             'slug' => $item->slug,
             'tokoh_id' => $item->tokoh_id,
             'name' => $item->name,
-            'role_label' => $item->role_label,
+            'role_label' => $catLabel,
+            'tokoh_position' => $tokohPosition,
+            'position' => $tokohPosition,
             'bio' => $item->bio,
             'code_id' => $item->code_id ?: strtoupper(str_replace('-', '', substr($item->slug, 0, 8))) . '-2026',
             'survey_status' => $item->survey_status,

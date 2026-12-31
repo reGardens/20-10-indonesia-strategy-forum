@@ -200,11 +200,11 @@ function handleTouchEnd(e) {
 
         <!-- Mobile: daftar list Top Artikel seperti tab Latest dengan thumbnail kotak -->
         <div :class="cellPad">
-            <ol class="divide-y divide-neutral-300 lg:hidden">
+            <ol class="space-y-2.5 lg:hidden">
                 <li
                     v-for="item in slides"
                     :key="`mob-top-${item.rank}-${item.title}`"
-                    class="py-2 first:pt-1.5 last:pb-1.5"
+                    class="isf-card-hover border border-neutral-300 bg-white overflow-hidden p-2.5"
                 >
                     <IsfLink
                         :to="item.to"
@@ -261,7 +261,7 @@ function handleTouchEnd(e) {
         <div :class="['hidden lg:block py-4', cellPad]">
             <div
                 v-if="currentSlide"
- class="relative w-full aspect-[4/3] overflow-hidden border border-neutral-300 bg-neutral-900 shadow-xs"
+                class="isf-card-hover relative w-full aspect-[4/3] overflow-hidden border border-neutral-300 bg-neutral-900 shadow-xs"
             >
                 <IsfLink
                     :to="currentSlide.to"

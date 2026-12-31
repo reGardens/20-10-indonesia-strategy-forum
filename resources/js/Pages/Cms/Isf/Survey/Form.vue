@@ -166,6 +166,7 @@ watch(aiJsonInput, (rawVal) => {
 
 function buildAiJsonPayload({ forTemplate = false } = {}) {
   const slug = metaTokoh.value.tokoh_slug || `sosok-${props.id}`
+  const dq = defaultQuarterlyPeriod()
   return {
     figure: {
       slug,
@@ -173,9 +174,9 @@ function buildAiJsonPayload({ forTemplate = false } = {}) {
       role_label: metaTokoh.value.role_category_label || 'Eksekutif & Birokrat',
     },
     period: {
-      label: form.value.period_label || 'Desember 2026',
-      period_start: form.value.period_start || '2026-12-01',
-      period_end: form.value.period_end || '2026-12-31',
+      label: form.value.period_label || dq.period_label,
+      period_start: form.value.period_start || dq.period_start,
+      period_end: form.value.period_end || dq.period_end,
     },
     ai_score_summary: {
       moderation_status: forTemplate ? 'editor_checked' : (form.value.ai_status || 'editor_checked'),
@@ -381,6 +382,7 @@ function validateAndParseAiJson(rawInput) {
     paramLabelMap[p.key] = p.label
   }
 
+  const nextStatuses = {}
   if (parsed.parameters !== undefined && !Array.isArray(parsed.parameters)) {
     errors.push('Field "parameters" harus berupa array.')
   } else if (Array.isArray(parsed.parameters)) {
@@ -397,6 +399,7 @@ function validateAndParseAiJson(rawInput) {
       if (evStatusRaw && !VALID_EVIDENCE_STATUSES.includes(evStatus)) {
         errors.push(`Parameter "${itemLabel}" memiliki evidence_status "${evStatusRaw}" yang tidak valid.`)
       }
+      nextStatuses[k] = evStatus
 
       const rawScore = item?.ai_score ?? item?.ai_score_draft ?? item?.score
       const hasScoreValue = rawScore !== null && rawScore !== undefined && rawScore !== ''
@@ -475,6 +478,7 @@ function validateAndParseAiJson(rawInput) {
     ai_status: aiStatus,
     ai_confidence: aiConfidence,
     ai_scores: nextScores,
+    ai_parameter_statuses: nextStatuses,
     ai_citations: nextCitations,
     scoredCount,
   }
@@ -500,15 +504,30 @@ async function submitForm() {
     return
   }
 
+  const cleanedCitations = (aiParsed.ai_citations || []).filter(
+    (c) => String(c.source || c.title || c.excerpt_verbatim).trim() !== ''
+  )
+  const targetAiStatus = form.value.ai_status || aiParsed.ai_status
+  if (targetAiStatus === 'published') {
+    const hasAnyScore = Object.values(aiParsed.ai_scores || {}).some(
+      (v) => v !== null && v !== undefined && v !== ''
+    )
+    if (aiParsed.isEmpty || (!hasAnyScore && cleanedCitations.length === 0)) {
+      alertError('Status Published hanya bisa disimpan apabila JSON Skor Analisis AI dan bukti sitasi sudah terisi dan valid.')
+      return
+    }
+  }
+
   const payload = {
     survey_status: form.value.survey_status,
     period_label: derivedLabel,
     period_start: form.value.period_start || null,
     period_end: form.value.period_end || null,
-    ai_status: form.value.ai_status || aiParsed.ai_status,
+    ai_status: targetAiStatus,
     ai_confidence: aiParsed.ai_confidence,
     ai_scores: aiParsed.ai_scores,
-    ai_citations: (aiParsed.ai_citations || []).filter((c) => String(c.source || c.title || c.excerpt_verbatim).trim() !== ''),
+    ai_parameter_statuses: aiParsed.ai_parameter_statuses || {},
+    ai_citations: cleanedCitations,
   }
 
   saving.value = true
@@ -591,9 +610,9 @@ onMounted(loadData)
               </div>
               <div class="min-w-0">
                 <div class="font-bold text-sm text-foreground truncate">{{ metaTokoh.tokoh_name }}</div>
-                <div class="text-xs text-muted-foreground truncate mt-0.5">{{ metaTokoh.tokoh_position }}</div>
+                <div v-if="metaTokoh.tokoh_position" class="text-xs text-muted-foreground truncate mt-0.5">{{ metaTokoh.tokoh_position }}</div>
                 <div class="text-[11px] text-muted-foreground font-mono mt-0.5 truncate">
-                  {{ metaTokoh.role_category_label }} · /sosok/{{ metaTokoh.tokoh_slug }}
+                  /sosok/{{ metaTokoh.tokoh_slug }}
                 </div>
               </div>
             </div>

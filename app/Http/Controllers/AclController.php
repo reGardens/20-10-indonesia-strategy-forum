@@ -202,9 +202,9 @@ class AclController extends Controller
                 'key' => 'pekan_ini',
                 'group' => 'Beranda',
                 'group_route' => '/beranda',
-                'label' => 'Pekan Ini',
+                'label' => 'Direktori Sosok',
                 'route' => '/beranda',
-                'desc' => 'Blok ringkasan berita pilihan edisi pekan ini di bagian bawah beranda.',
+                'desc' => 'Carousel 4 kartu 1:1 Direktori Sosok acak per kategori di bagian bawah beranda.',
                 'default_visible' => true,
             ],
 

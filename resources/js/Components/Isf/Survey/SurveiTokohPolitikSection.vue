@@ -14,8 +14,6 @@ import {
   IconLock,
   IconTable,
   IconUsers,
-  IconChecks,
-  IconAlertTriangle,
   IconShieldCheck,
   IconLink,
   IconExternalLink,
@@ -380,25 +378,19 @@ onMounted(() => {
             </div>
             <div class="min-w-0">
               <span class="text-[11px] font-bold uppercase tracking-wider text-isf-red">
-                {{ activeCandidate.role_label }}
+                {{ activeCandidate.role_category_label || activeCandidate.role_label }}
               </span>
               <h2 class="font-headline text-lg sm:text-xl font-black text-isf-navy group-hover:text-isf-red transition-colors leading-snug">
                 {{ activeCandidate.name }}
               </h2>
-              <p v-if="activeCandidate.bio" class="text-xs sm:text-sm text-neutral-600 font-serif mt-0.5 line-clamp-2">
-                {{ activeCandidate.bio }}
+              <p
+                v-if="activeCandidate.tokoh_position || activeCandidate.position"
+                class="text-xs sm:text-sm text-neutral-600 font-serif mt-0.5 line-clamp-2"
+              >
+                {{ activeCandidate.tokoh_position || activeCandidate.position }}
               </p>
             </div>
           </RouterLink>
-
-          <div class="flex flex-wrap items-center gap-2 text-xs shrink-0">
-              <Badge variant="outline" class="text-[10px] font-semibold bg-muted/60 text-foreground border-border">
-                Periode: {{ activeCandidate.period_label }}
-              </Badge>
-              <Badge variant="outline" class="text-[10px] font-semibold bg-muted/60 text-foreground border-border">
-                Ambang Batas (Threshold): {{ activeCandidate.min_respondents_threshold }} suara
-              </Badge>
-          </div>
         </div>
       </section>
 
@@ -407,8 +399,23 @@ onMounted(() => {
         <!-- BLOK KIRI: SKOR MEMBER LOGIN (NETIZEN) -->
         <div
           data-testid="tokoh-member-track"
-          class="bg-white border border-neutral-300 border-t border-t-isf-navy overflow-hidden flex flex-col shadow-xs"
+          class="bg-white border border-neutral-300 border-t border-t-isf-red overflow-hidden flex flex-col shadow-xs"
         >
+          <div
+            data-testid="tokoh-member-threshold-alert"
+            class="border-b border-amber-300 bg-amber-100/90 px-4 sm:px-5 py-2.5 text-xs text-amber-950 font-medium flex items-start gap-2 leading-relaxed"
+          >
+            <IconInfoCircle class="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <span>
+              <template v-if="Number(activeCandidate.min_respondents_threshold ?? 0) > 0">
+                Ambang batas (<em>threshold</em>) sampel minimal adalah <strong>&gt; {{ activeCandidate.min_respondents_threshold }} suara</strong> agar rata-rata skor member tampil terkalibrasi penuh.
+              </template>
+              <template v-else>
+                Ambang batas (<em>threshold</em>) minimal saat ini <strong>0 suara</strong> — skor member langsung dihitung dan ditampilkan begitu suara pertama masuk.
+              </template>
+            </span>
+          </div>
+
           <div class="bg-neutral-50 px-4 sm:px-5 py-4 border-b border-neutral-200 flex items-start justify-between gap-3">
             <div>
               <div class="flex items-center gap-2">
@@ -434,31 +441,12 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="px-4 sm:px-5 py-2.5 bg-[#FBF9F4] border-b border-neutral-200 flex flex-col gap-1 text-xs">
+          <div class="px-4 sm:px-5 py-2.5 bg-[#FBF9F4] border-b border-neutral-200 space-y-2 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="font-medium text-neutral-800 inline-flex items-center gap-1.5">
                 <IconUsers class="w-3.5 h-3.5 text-isf-navy" />
                 Responden: <strong class="tabular-nums">{{ Number(activeCandidate.member_track?.count ?? 0).toLocaleString('id-ID') }} suara</strong>
               </span>
-              <Badge
-                variant="outline"
-                :class="[
-                  'text-[10px] font-semibold inline-flex items-center gap-1',
-                  activeCandidate.member_track?.calibrated
-                    ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30'
-                    : 'bg-amber-500/10 text-amber-700 border-amber-500/30',
-                ]"
-              >
-                <IconChecks v-if="activeCandidate.member_track?.calibrated" class="w-3 h-3" />
-                <IconAlertTriangle v-else class="w-3 h-3" />
-                <span>
-                  {{
-                    activeCandidate.member_track?.calibrated
-                      ? `Terkalibrasi (≥ ${activeCandidate.min_respondents_threshold > 0 ? activeCandidate.min_respondents_threshold : 10} suara)`
-                      : `Sampel Awal (< ${activeCandidate.min_respondents_threshold > 0 ? activeCandidate.min_respondents_threshold : 10} suara)`
-                  }}
-                </span>
-              </Badge>
             </div>
             <p
               v-if="Number(activeCandidate.member_track?.count ?? 0) === 0"
@@ -515,6 +503,16 @@ onMounted(() => {
           data-testid="tokoh-ai-track"
           class="bg-white border border-neutral-300 border-t border-t-isf-red overflow-hidden flex flex-col shadow-xs"
         >
+          <div
+            data-testid="tokoh-ai-period-alert"
+            class="border-b border-amber-300 bg-amber-100/90 px-4 sm:px-5 py-2.5 text-xs text-amber-950 font-medium flex items-start gap-2 leading-relaxed"
+          >
+            <IconCalendar class="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <span>
+              Skor Analisis AI dihitung dan dievaluasi berdasarkan bukti publik pada periode <strong>{{ activeCandidate.period_label || '-' }}</strong>.
+            </span>
+          </div>
+
           <div class="bg-neutral-50 px-4 sm:px-5 py-4 border-b border-neutral-200 flex items-start justify-between gap-3">
             <div>
               <div class="flex items-center gap-2">
@@ -540,14 +538,16 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="px-4 sm:px-5 py-2.5 bg-[#FBF9F4] border-b border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span data-testid="tokoh-ai-status-text" class="font-medium text-neutral-800 inline-flex items-center gap-1.5">
-              <IconShieldCheck class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              Status: <strong class="font-semibold">{{ formatAiModerationLabel(activeCandidate.ai_track?.status) }}</strong>
-            </span>
-            <Badge variant="outline" class="text-[10px] font-semibold bg-neutral-100 text-neutral-700 border-neutral-200 tabular-nums">
-              {{ Number(activeCandidate.ai_track?.citations?.length || 0) }} Sumber Terverifikasi
-            </Badge>
+          <div class="px-4 sm:px-5 py-2.5 bg-[#FBF9F4] border-b border-neutral-200 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span data-testid="tokoh-ai-status-text" class="font-medium text-neutral-800 inline-flex items-center gap-1.5">
+                <IconShieldCheck class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                Status: <strong class="font-semibold">{{ formatAiModerationLabel(activeCandidate.ai_track?.status) }}</strong>
+              </span>
+              <Badge variant="outline" class="text-[10px] font-semibold bg-neutral-100 text-neutral-700 border-neutral-200 tabular-nums">
+                {{ Number(activeCandidate.ai_track?.citations?.length || 0) }} Sumber Terverifikasi
+              </Badge>
+            </div>
           </div>
 
           <div class="relative px-3 py-4 sm:px-4 sm:py-5 flex-1">

@@ -118,8 +118,8 @@ describe("Revisi Infografik, Multimedia, dan ISF Insight", () => {
         app.unmount();
         document.body.innerHTML = "";
 
-        const mediaItems = Array.from({ length: 13 }, (_, idx) => {
-            const category = idx === 1 ? "Instagram" : idx === 2 ? "TikTok" : "YouTube";
+        const mediaItems = Array.from({ length: 14 }, (_, idx) => {
+            const category = idx === 12 ? "Instagram" : idx === 13 ? "TikTok" : "YouTube";
             return {
                 id: idx + 1,
                 title: `Liputan Investigasi Tata Kelola Sawit ${idx + 1}`,
@@ -142,20 +142,83 @@ describe("Revisi Infografik, Multimedia, dan ISF Insight", () => {
         expect(root.textContent).not.toContain("Menampilkan");
         expect(root.textContent).not.toContain("Ringkasan video tidak boleh tampil");
         expect(root.textContent).not.toContain("Muat Lebih Banyak");
+        expect(root.textContent).not.toContain("Reset");
         expect(root.querySelector('input[aria-label="Cari judul video atau topik diskusi"]')).not.toBeNull();
         expect(root.querySelector('input[aria-label="Filter tanggal publikasi media"]')).not.toBeNull();
         expect(root.querySelector(".xl\\:grid-cols-4")).not.toBeNull();
         expect(root.querySelectorAll("article").length).toBe(12);
-        // Hanya 1 label YouTube pada thumbnail (tidak ganda di atas judul)
-        const firstCard = root.querySelector("article");
-        expect(firstCard.querySelector("h2")?.previousElementSibling).toBeNull();
-        // Instagram & TikTok (kartu ke-2 & ke-3) pakai object-contain tanpa zoom hover; YouTube pakai object-cover
-        const cardImgs = Array.from(root.querySelectorAll("article img"));
-        expect(cardImgs[0].className).toContain("object-cover");
-        expect(cardImgs[1].className).toContain("object-contain");
-        expect(cardImgs[1].className).not.toContain("group-hover:scale-105");
-        expect(cardImgs[2].className).toContain("object-contain");
-        expect(cardImgs[2].className).not.toContain("group-hover:scale-105");
+        // YouTube default menggunakan object-cover dan tanpa label overlay merah di thumbnail
+        const youtubeCardImg = root.querySelector("article img");
+        expect(youtubeCardImg.className).toContain("object-cover");
+        const mediaTabLabels = Array.from(root.querySelectorAll('[role="tablist"] button')).map((b) => b.textContent.trim());
+        expect(mediaTabLabels).toEqual(["YouTube", "Instagram", "TikTok"]);
+        expect(root.querySelector('[data-testid="media-platform-subscribe-btn"]')?.textContent).toContain("Subscribe");
+
+        const flushAsync = async () => {
+            await nextTick();
+            await new Promise((r) => setTimeout(r, 25));
+            await nextTick();
+        };
+
+        // Beralih ke tab Instagram (9:16) dan TikTok (9:16) untuk memverifikasi card image overlay seragam + tinggi CTA seragam h-8
+        const igTab = Array.from(root.querySelectorAll('[role="tablist"] button')).find((b) => b.textContent.trim() === "Instagram");
+        igTab.click();
+        await flushAsync();
+        const igCard = root.querySelector('[data-testid="media-portrait-overlay-card"]');
+        expect(igCard).not.toBeNull();
+        expect(igCard.querySelector("a")?.className).toContain("aspect-[9/16]");
+        expect(igCard.querySelector("h2")?.className).toContain("!text-white");
+        expect(igCard.querySelector("h2")?.className).not.toContain("group-hover:!text-isf-red");
+        const igImg = igCard.querySelector("img");
+        expect(igImg.className).toContain("object-contain");
+        expect(igImg.className).toContain("group-hover:scale-105");
+        const igBtn = root.querySelector('[data-testid="media-platform-instagram-btn"]');
+        expect(igBtn?.textContent).toContain("Follow us on");
+        expect(igBtn?.className).toContain("h-8");
+
+        const tkTab = Array.from(root.querySelectorAll('[role="tablist"] button')).find((b) => b.textContent.trim() === "TikTok");
+        tkTab.click();
+        await flushAsync();
+        const tkCard = root.querySelector('[data-testid="media-portrait-overlay-card"]');
+        expect(tkCard).not.toBeNull();
+        expect(tkCard.querySelector("a")?.className).toContain("aspect-[9/16]");
+        expect(tkCard.querySelector("h2")?.className).toContain("!text-white");
+        expect(tkCard.querySelector("h2")?.className).not.toContain("group-hover:!text-isf-red");
+        const tkImg = tkCard.querySelector("img");
+        expect(tkImg.className).toContain("object-contain");
+        expect(tkImg.className).toContain("group-hover:scale-105");
+        const tkBtn = root.querySelector('[data-testid="media-platform-tiktok-btn"]');
+        expect(tkBtn?.textContent).toContain("FOLLOW");
+        expect(tkBtn?.className).toContain("h-8");
+
+        // Verifikasi skeleton card saat loading menyesuaikan rasio platform: Instagram & TikTok (9:16), YouTube (16:9)
+        let resolvePending;
+        mockGetMediaSorotan.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    resolvePending = resolve;
+                }),
+        );
+
+        app.unmount();
+        document.body.innerHTML = "";
+        await mountView(MediaView, {}, "/media?platform=instagram");
+        expect(root.querySelectorAll('[data-testid="media-portrait-skeleton-card"]').length).toBe(8);
+        expect(root.querySelector('[data-testid="media-youtube-skeleton-card"]')).toBeNull();
+        expect(root.querySelector('[data-testid="media-portrait-skeleton-card"]')?.className).toContain("aspect-[9/16]");
+
+        app.unmount();
+        document.body.innerHTML = "";
+        await mountView(MediaView, {}, "/media?platform=tiktok");
+        expect(root.querySelectorAll('[data-testid="media-portrait-skeleton-card"]').length).toBe(8);
+        expect(root.querySelector('[data-testid="media-youtube-skeleton-card"]')).toBeNull();
+
+        app.unmount();
+        document.body.innerHTML = "";
+        await mountView(MediaView, {}, "/media");
+        expect(root.querySelectorAll('[data-testid="media-youtube-skeleton-card"]').length).toBe(8);
+        expect(root.querySelector('[data-testid="media-portrait-skeleton-card"]')).toBeNull();
+        if (resolvePending) resolvePending({ data: [] });
     });
 
     it("IsfInsightSlider menampilkan badge Sintesis ISF / Data Eksternal, inisial 2 huruf, dan tombol More Insight rata kanan tanpa border", async () => {

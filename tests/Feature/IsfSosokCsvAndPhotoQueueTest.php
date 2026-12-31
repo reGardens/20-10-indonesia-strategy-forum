@@ -372,13 +372,16 @@ class IsfSosokCsvAndPhotoQueueTest extends TestCase
         $this->actingAs($editor)->postJson("/api/cms/tokoh/{$t3->id}/set-featured")
             ->assertStatus(422);
 
-        // Beranda menampilkan 2 item Sosok Pekan Ini dengan tautan ke Detail Tokoh (/sosok/{slug})
+        // Beranda Direktori Sosok mengembalikan tokoh terbit dengan tautan ke Detail Tokoh (/sosok/{slug}) dan badge kategori
         $beranda = $this->getJson('/api/isf/beranda');
         $beranda->assertOk();
         $pekanIniItems = $beranda->json('pekanIni.items');
-        $this->assertCount(2, $pekanIniItems);
+        $this->assertGreaterThanOrEqual(2, count($pekanIniItems));
+        $this->assertLessThanOrEqual(12, count($pekanIniItems));
         foreach ($pekanIniItems as $item) {
             $this->assertStringStartsWith('/sosok/', (string) ($item['to'] ?? ''));
+            $this->assertArrayHasKey('categoryLabel', $item);
+            $this->assertArrayHasKey('position', $item);
         }
 
         // Toggle OFF salah satu lalu pilih ke-3

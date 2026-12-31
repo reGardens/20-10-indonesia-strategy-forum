@@ -275,13 +275,11 @@ describe("ISF alur E2E (frontend)", () => {
         const pekanIniHeading = root
             .querySelector('h2#pekan-ini')
             ?.closest(".isf-col-head");
-        const pekanIniArticle = root.querySelector(
-            'section[aria-labelledby="pekan-ini"] article',
+        const direktoriCards = root.querySelectorAll(
+            'section[aria-labelledby="pekan-ini"] a',
         );
-        const pekanIniSummary = pekanIniArticle?.querySelector("p:last-of-type");
         expect(pekanIniHeading?.className).toContain("px-3");
-        expect(pekanIniArticle?.className).toContain("px-3");
-        expect(pekanIniSummary?.className).toContain("line-clamp-2");
+        expect(direktoriCards.length).toBeGreaterThanOrEqual(1);
 
         expect(
             root.querySelector('[data-testid="sorotan-line"]').textContent,
@@ -338,7 +336,7 @@ describe("ISF alur E2E (frontend)", () => {
         const sections = [
             ["ad-placement-title", "SPONSOR RESMI"],
             ["infografik-terbaru", "Infografik Terbaru"],
-            ["pekan-ini", "Pekan Ini"],
+            ["pekan-ini", "Direktori Sosok"],
         ];
         for (const [id, heading] of sections) {
             expect(root.querySelector(`h2#${id}`)?.textContent.trim()).toBe(
@@ -521,17 +519,16 @@ describe("ISF alur E2E (frontend)", () => {
         expect(text()).toContain(`Menampilkan ${COUNT_KUNING} alert`);
         expect(menuMerah.getAttribute("aria-current")).toBeNull();
     });
-    it("(6) media sorotan: Beranda menampilkan 2 kartu (YouTube & TikTok) + tab navigasi Latest & Popular", async () => {
+    it("(6) media sorotan: Beranda menampilkan kartu (YouTube & TikTok) dengan judul Media Terbaru tanpa tab Popular", async () => {
         await mountAt("/beranda");
         expect(router.currentRoute.value.name).toBe("isf-beranda");
         await waitFor(
-            () => text().includes("Latest"),
+            () => text().includes("Media Terbaru") || text().includes("MEDIA TERBARU"),
             "Media Sorotan termuat di Beranda",
         );
 
         expect(text()).not.toContain("Media Video");
-        expect(text()).toContain("Latest");
-        expect(text()).toContain("Popular");
+        expect(text()).not.toContain("Popular");
 
         const mediaCards = root.querySelectorAll('a[href^="/media/"]');
         expect(mediaCards.length).toBeGreaterThanOrEqual(2);

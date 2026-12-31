@@ -383,6 +383,14 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware(['role:super-admin|admin|editor|member', 'throttle:30,1'])
         ->name('media.upload');
 
+    Route::post('/media/youtube-thumbnail', [MediaUploadController::class, 'importYoutubeThumbnail'])
+        ->middleware(['role:super-admin|admin|editor|member', 'throttle:30,1'])
+        ->name('media.youtube-thumbnail');
+
+    Route::post('/media/tiktok-thumbnail', [MediaUploadController::class, 'importTiktokThumbnail'])
+        ->middleware(['role:super-admin|admin|editor|member', 'throttle:30,1'])
+        ->name('media.tiktok-thumbnail');
+
     // Aktifitas Pengguna (Role-scoped: member=own, admin=own+members, super-admin=all; ditolak untuk role user)
     Route::middleware('role:super-admin|admin|editor|member')->group(function () {
         Route::get('/aktifitas', [ActivityController::class, 'index'])->name('cms.aktifitas.index');

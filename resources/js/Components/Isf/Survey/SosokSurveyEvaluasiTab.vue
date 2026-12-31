@@ -101,18 +101,12 @@ const visibleCitations = computed(() => {
 
 <template>
   <div data-testid="sosok-survey-evaluasi-tab" class="space-y-5 sm:space-y-6">
-    <!-- Bar Metadata, Ambang Batas (Threshold), & Tautan Policy Matrix (tanpa CTA Ekspor CSV/PDF di page Sosok) -->
-    <section class="bg-white border border-neutral-300 border-t border-t-isf-red p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <Badge variant="outline" class="text-[10px] font-semibold bg-muted/60 text-foreground border-border">
-          Periode: {{ candidate.period_label || '-' }}
-        </Badge>
-        <Badge variant="outline" class="text-[10px] font-semibold bg-muted/60 text-foreground border-border">
-          Ambang Batas (Threshold): {{ candidate.min_respondents_threshold ?? 0 }} suara
-        </Badge>
-      </div>
+    <!-- Tautan Policy Matrix jika tersedia (Periode & Ambang Batas dipindahkan ke panel masing-masing) -->
+    <section
+      v-if="showPolicyMatrixCta && candidate.policy_matrix_url"
+      class="bg-white border border-neutral-300 border-t border-t-isf-red p-4 sm:p-5 flex flex-wrap items-center justify-end gap-3 shadow-xs"
+    >
       <RouterLink
-        v-if="showPolicyMatrixCta && candidate.policy_matrix_url"
         :to="candidate.policy_matrix_url"
         class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white hover:bg-neutral-100 text-isf-navy border border-neutral-300 text-xs font-bold transition"
       >
@@ -123,20 +117,32 @@ const visibleCitations = computed(() => {
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
       <!-- KIRI: SKOR MEMBER (NETIZEN) -->
-      <section class="bg-white border border-neutral-300 border-t-2 border-t-isf-navy p-4 sm:p-5 flex flex-col justify-between shadow-xs">
+      <section class="bg-white border border-neutral-300 border-t-2 border-t-isf-red overflow-hidden flex flex-col justify-between shadow-xs">
         <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-200">
-            <h3 class="font-ui text-xs sm:text-sm font-bold uppercase tracking-wider text-neutral-700 inline-flex items-center gap-2">
-              <IconUsers class="w-4 h-4 text-isf-navy shrink-0" />
-              <span>SKOR MEMBER (NETIZEN)</span>
-            </h3>
-            <Badge variant="outline" class="text-[10px] font-medium bg-neutral-50 border-neutral-200 text-neutral-700 tabular-nums">
-              {{ Number(candidate.member_track?.count || 0).toLocaleString('id-ID') }} suara ·
-              {{ candidate.member_track?.calibrated ? 'Terkalibrasi' : 'Sampel Awal' }}
-            </Badge>
+          <div
+            data-testid="sosok-tab-threshold-alert"
+            class="border-b border-amber-300 bg-amber-100/90 px-4 sm:px-5 py-2.5 text-xs text-amber-950 font-medium leading-relaxed"
+          >
+            <template v-if="Number(candidate.min_respondents_threshold ?? 0) > 0">
+              Ambang batas (<em>threshold</em>) sampel minimal adalah <strong>&gt; {{ candidate.min_respondents_threshold }} suara</strong> agar rata-rata skor member tampil terkalibrasi penuh.
+            </template>
+            <template v-else>
+              Ambang batas (<em>threshold</em>) minimal saat ini <strong>0 suara</strong> — skor member langsung dihitung dan ditampilkan begitu suara pertama masuk.
+            </template>
           </div>
 
-          <div class="mt-4 mb-4">
+          <div class="p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-200">
+              <h3 class="font-ui text-xs sm:text-sm font-bold uppercase tracking-wider text-neutral-700 inline-flex items-center gap-2">
+                <IconUsers class="w-4 h-4 text-isf-navy shrink-0" />
+                <span>SKOR MEMBER (NETIZEN)</span>
+              </h3>
+              <Badge variant="outline" class="text-[10px] font-medium bg-neutral-50 border-neutral-200 text-neutral-700 tabular-nums">
+                {{ Number(candidate.member_track?.count || 0).toLocaleString('id-ID') }} suara
+              </Badge>
+            </div>
+
+            <div class="mt-4 mb-4">
             <div class="flex flex-wrap items-baseline gap-2.5">
               <span class="text-3xl sm:text-4xl font-black text-isf-navy tabular-nums leading-none">
                 {{ formatOverall100(candidate.member_track?.average) }}
@@ -162,15 +168,16 @@ const visibleCitations = computed(() => {
             </p>
           </div>
 
-          <TokohSurveyEChart
-            :parameters="parameters"
-            :scores="candidate.member_track?.scores || {}"
-            track-label="Skor Member"
-            bar-color="#1f3c63"
-          />
+            <TokohSurveyEChart
+              :parameters="parameters"
+              :scores="candidate.member_track?.scores || {}"
+              track-label="Skor Member"
+              bar-color="#1f3c63"
+            />
+          </div>
         </div>
 
-        <div class="mt-6 pt-4 border-t border-neutral-200">
+        <div class="mx-4 sm:mx-5 mb-4 sm:mb-5 pt-4 border-t border-neutral-200">
           <RouterLink
             to="/survei?kategori=sosok"
             class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-neutral-300 bg-neutral-50 hover:bg-neutral-100 text-isf-navy text-xs font-bold transition"
@@ -182,28 +189,36 @@ const visibleCitations = computed(() => {
       </section>
 
       <!-- KANAN: SKOR ANALISIS AI (JEJAK MEDIA) -->
-      <section class="bg-white border border-neutral-300 border-t-2 border-t-isf-red p-4 sm:p-5 flex flex-col justify-between shadow-xs">
+      <section class="bg-white border border-neutral-300 border-t-2 border-t-isf-red overflow-hidden flex flex-col justify-between shadow-xs">
         <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-200">
-            <h3 class="font-ui text-xs sm:text-sm font-bold uppercase tracking-wider text-neutral-700 inline-flex items-center gap-2">
-              <IconCpu class="w-4 h-4 text-isf-navy shrink-0" />
-              <span>SKOR ANALISIS AI (JEJAK MEDIA)</span>
-            </h3>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <Badge
-                v-if="candidate.ai_track?.status"
-                variant="outline"
-                class="text-[10px] font-medium bg-emerald-500/10 border-emerald-500/30 text-emerald-700"
-              >
-                {{ formatAiModerationLabel(candidate.ai_track.status) }}
-              </Badge>
-              <Badge variant="outline" class="text-[10px] font-medium bg-neutral-50 border-neutral-200 text-neutral-700 tabular-nums">
-                Berbasis Bukti · {{ citations.length }} Sumber Terverifikasi
-              </Badge>
-            </div>
+          <div
+            data-testid="sosok-tab-period-alert"
+            class="border-b border-amber-300 bg-amber-100/90 px-4 sm:px-5 py-2.5 text-xs text-amber-950 font-medium leading-relaxed"
+          >
+            Skor Analisis AI dihitung dan dievaluasi berdasarkan bukti publik pada periode <strong>{{ candidate.period_label || '-' }}</strong>.
           </div>
 
-          <div class="mt-4 mb-4">
+          <div class="p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-200">
+              <h3 class="font-ui text-xs sm:text-sm font-bold uppercase tracking-wider text-neutral-700 inline-flex items-center gap-2">
+                <IconCpu class="w-4 h-4 text-isf-navy shrink-0" />
+                <span>SKOR ANALISIS AI (JEJAK MEDIA)</span>
+              </h3>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <Badge
+                  v-if="candidate.ai_track?.status"
+                  variant="outline"
+                  class="text-[10px] font-medium bg-emerald-500/10 border-emerald-500/30 text-emerald-700"
+                >
+                  {{ formatAiModerationLabel(candidate.ai_track.status) }}
+                </Badge>
+                <Badge variant="outline" class="text-[10px] font-medium bg-neutral-50 border-neutral-200 text-neutral-700 tabular-nums">
+                  Berbasis Bukti · {{ citations.length }} Sumber Terverifikasi
+                </Badge>
+              </div>
+            </div>
+
+            <div class="mt-4 mb-4">
             <div class="flex flex-wrap items-baseline gap-2.5">
               <template v-if="candidate.ai_track?.average !== null && candidate.ai_track?.average !== undefined">
                 <span class="text-3xl sm:text-4xl font-black text-isf-navy tabular-nums leading-none">
@@ -233,12 +248,13 @@ const visibleCitations = computed(() => {
             </p>
           </div>
 
-          <TokohSurveyEChart
-            :parameters="parameters"
-            :scores="candidate.ai_track?.scores || {}"
-            track-label="Skor Analisis AI"
-            bar-color="#E10600"
-          />
+            <TokohSurveyEChart
+              :parameters="parameters"
+              :scores="candidate.ai_track?.scores || {}"
+              track-label="Skor Analisis AI"
+              bar-color="#E10600"
+            />
+          </div>
         </div>
 
         <div class="mt-6 bg-neutral-50 border border-neutral-200 p-4 space-y-2.5">

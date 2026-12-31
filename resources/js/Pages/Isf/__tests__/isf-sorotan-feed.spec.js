@@ -102,12 +102,13 @@ async function mountBeranda() {
 }
 
 describe("BerandaView - Section Sorotan & Link Management", () => {
-    it("menampilkan kartu sorotan dengan badge topik, judul tajam, dan timestamp update", async () => {
+    it("menampilkan Media Terbaru tanpa tab Popular/Latest, dengan label platform, judul tajam, dan tanggal publish", async () => {
         await mountBeranda();
 
         expect(root.textContent).toContain("Sorotan");
-        expect(root.textContent).toContain("Popular");
-        expect(root.textContent).toContain("Latest");
+        expect(root.textContent).toContain("Media Terbaru");
+        expect(root.textContent).not.toContain("Popular");
+        expect(root.textContent).not.toContain("Latest");
 
         // Memuat judul berita sorotan dari data API
         expect(root.textContent).toContain("Sorotan Regulasi Terbaru 2026");
@@ -128,23 +129,19 @@ describe("BerandaView - Section Sorotan & Link Management", () => {
         const mediaLink1 = root.querySelector('a[href="/media/101"]');
         expect(mediaLink1).not.toBeNull();
 
-        // Kartu 2 memiliki link detail ke /media/102
-        const mediaLink2 = root.querySelector('a[href="/media/102"]');
-        expect(mediaLink2).not.toBeNull();
+        // Kartu 2 (TikTok) memiliki link detail ke /media/102; di desktop (match ke-2) memakai wadah 9:16 tanpa items-stretch
+        const mediaLinks2 = Array.from(root.querySelectorAll('a[href="/media/102"]'));
+        expect(mediaLinks2.length).toBeGreaterThanOrEqual(2);
+        const desktopLink2 = mediaLinks2[1];
+        expect(desktopLink2.className).toContain("items-start");
+        expect(desktopLink2.className).not.toContain("items-stretch");
+        expect(desktopLink2.querySelector(".aspect-\\[9\\/16\\]")).not.toBeNull();
     });
 
-    it("berpindah ke tab Latest dan menampilkan feed berita update terbaru", async () => {
+    it("menampilkan seluruh item media pada Media Terbaru dengan fallback rute /media/:id", async () => {
         await mountBeranda();
 
-        // Cari tombol tab Latest dan klik
-        const buttons = Array.from(root.querySelectorAll("button"));
-        const latestBtn = buttons.find((b) => b.textContent.trim() === "Latest");
-        expect(latestBtn).toBeDefined();
-
-        latestBtn.click();
-        await nextTick();
-
-        // Memuat item ketiga dalam tab Latest
+        // Memuat item ketiga dalam Media Terbaru
         expect(root.textContent).toContain("Sorotan Ketiga Default Media Path");
 
         // Item tanpa target URL kustom menggunakan fallback /media/:id
@@ -176,7 +173,7 @@ describe("BerandaView - Section Sorotan & Link Management", () => {
         expect(track.style.animationDuration).toMatch(/^\d+s$/);
     });
 
-    it("Tab Latest mengurutkan berdasarkan tanggal publish terbaru bukan toggle CMS, dan klik media selalu mengarah ke /media/:id", async () => {
+    it("Media Terbaru mengurutkan berdasarkan tanggal publish terbaru bukan toggle CMS, dan klik media selalu mengarah ke /media/:id", async () => {
         vi.spyOn(isfPublicService, "getBeranda").mockResolvedValue({
             ...mockBerandaData,
             mediaSorotan: [
@@ -205,20 +202,14 @@ describe("BerandaView - Section Sorotan & Link Management", () => {
 
         await mountBeranda();
 
-        // Tab Popular: klik harus tetap ke /media/201 meskipun ada url eksternal
+        // Klik media harus selalu mengarah ke /media/:id meskipun ada url eksternal
         expect(root.querySelector('a[href="/media/201"]')).not.toBeNull();
+        expect(root.querySelector('a[href="/media/202"]')).not.toBeNull();
         expect(root.querySelector('a[href="https://youtube.com/watch?v=old201"]')).toBeNull();
-
-        // Pindah ke Tab Latest
-        const latestBtn = Array.from(root.querySelectorAll("button")).find(
-            (b) => b.textContent.trim() === "Latest",
-        );
-        latestBtn.click();
-        await nextTick();
-
-        const latestLinks = Array.from(root.querySelectorAll('a[href^="/media/20"]'));
-        expect(latestLinks[0]?.getAttribute("href")).toBe("/media/202");
         expect(root.querySelector('a[href="https://tiktok.com/@isf/video/new202"]')).toBeNull();
+
+        const mediaLinks = Array.from(root.querySelectorAll('a[href^="/media/20"]'));
+        expect(mediaLinks[0]?.getAttribute("href")).toBe("/media/202");
     });
 
     it("syncDynamicRubrikRoutes tidak menimpa rute /media/:id ke PolitikView", async () => {

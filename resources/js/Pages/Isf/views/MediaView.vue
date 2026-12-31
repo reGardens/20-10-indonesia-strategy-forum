@@ -18,24 +18,69 @@ const router = useRouter();
 const items = ref([]);
 const loading = ref(true);
 const error = ref(false);
-const selectedPlatform = ref(String(route.query.platform || "").toLowerCase().replace(/^semua$/, ""));
+const normalizePlatformQuery = (val) => {
+    const clean = String(val || "").toLowerCase().trim();
+    if (["youtube", "tiktok", "instagram"].includes(clean)) return clean;
+    return "youtube";
+};
+const selectedPlatform = ref(normalizePlatformQuery(route.query.platform));
 const searchQuery = ref(String(route.query.q || ""));
 const selectedDate = ref(String(route.query.date || ""));
 const currentPage = ref(1);
 const perPage = 12;
 let searchTimer = null;
 
+const SOCIAL_PLATFORM_LINKS = {
+    youtube: {
+        label: "Subscribe ISF",
+        href: "https://www.youtube.com/@IndonesiaStrategyForum",
+    },
+    instagram: {
+        label: "Follow ISF",
+        href: "https://www.instagram.com/indonesiastrategyforum",
+    },
+    tiktok: {
+        label: "Ikuti ISF",
+        href: "https://www.tiktok.com/@indonesia.strategyforum",
+    },
+};
+
 const PLATFORM_TABS = [
     { value: "youtube", label: "YouTube" },
-    { value: "tiktok", label: "TikTok" },
     { value: "instagram", label: "Instagram" },
+    { value: "tiktok", label: "TikTok" },
 ];
+
+const isPortraitPlatformSelected = computed(
+    () => selectedPlatform.value === "instagram" || selectedPlatform.value === "tiktok",
+);
+
+const sectionHeadingTitle = computed(() => {
+    if (selectedPlatform.value === "youtube") return "Daftar Video YouTube";
+    if (selectedPlatform.value === "instagram") return "Daftar Video Instagram";
+    if (selectedPlatform.value === "tiktok") return "Daftar Video TikTok";
+    return "Media Terbaru";
+});
+
+const sectionFollowLinks = computed(() => {
+    const plat = selectedPlatform.value;
+    if (plat && SOCIAL_PLATFORM_LINKS[plat]) {
+        return [SOCIAL_PLATFORM_LINKS[plat]];
+    }
+    return [
+        SOCIAL_PLATFORM_LINKS.youtube,
+        SOCIAL_PLATFORM_LINKS.instagram,
+        SOCIAL_PLATFORM_LINKS.tiktok,
+    ];
+});
 
 async function fetchMedia() {
     loading.value = true;
     error.value = false;
     try {
-        const res = await getMediaSorotan();
+        const res = await getMediaSorotan(
+            selectedPlatform.value ? { platform: selectedPlatform.value } : {},
+        );
         items.value = Array.isArray(res?.data) ? res.data : [];
     } catch {
         error.value = true;
@@ -48,22 +93,26 @@ onMounted(fetchMedia);
 
 watch(
     () => [route.query.platform, route.query.q],
-    ([plat, q]) => {
-        const cleanPlat = String(plat || "").toLowerCase();
-        selectedPlatform.value = cleanPlat === "semua" ? "" : cleanPlat;
+    ([plat, q], [prevPlat]) => {
+        const nextPlat = normalizePlatformQuery(plat);
+        const platformChanged = nextPlat !== selectedPlatform.value && prevPlat !== undefined;
+        selectedPlatform.value = nextPlat;
         searchQuery.value = String(q || "");
         currentPage.value = 1;
+        if (platformChanged) {
+            fetchMedia();
+        }
     },
 );
 
 function selectPlatform(val) {
-    const nextVal = selectedPlatform.value === val ? "" : val;
+    const nextVal = normalizePlatformQuery(val);
+    if (selectedPlatform.value === nextVal && route.query.platform === nextVal) return;
     selectedPlatform.value = nextVal;
     currentPage.value = 1;
-    const query = { ...route.query };
-    if (!nextVal) delete query.platform;
-    else query.platform = nextVal;
+    const query = { ...route.query, platform: nextVal };
     router.replace({ query });
+    fetchMedia();
 }
 
 function onSearchInput() {
@@ -84,11 +133,12 @@ function clearSearch() {
 }
 
 function resetFilters() {
-    selectedPlatform.value = "";
+    selectedPlatform.value = "youtube";
     searchQuery.value = "";
     selectedDate.value = "";
     currentPage.value = 1;
     router.replace({ query: {} });
+    fetchMedia();
 }
 
 function isPortraitPlatform(item) {
@@ -114,7 +164,7 @@ function getMediaThumbnail(item) {
 const filteredItems = computed(() => {
     const q = searchQuery.value.trim().toLowerCase();
     const targetDate = selectedDate.value.trim();
-    return items.value.filter((item) => {
+    const filtered = items.value.filter((item) => {
         if (
             selectedPlatform.value &&
             selectedPlatform.value !== "semua" &&
@@ -130,10 +180,16 @@ const filteredItems = computed(() => {
             if (!hay.includes(q)) return false;
         }
         if (targetDate) {
-            const pub = String(item.publishedAt || "").slice(0, 10);
+            const pub = String(item.publishedAt || item.published_at || "").slice(0, 10);
             if (pub !== targetDate) return false;
         }
         return true;
+    });
+    return [...filtered].sort((a, b) => {
+        const pubB = new Date(b.publishedAt || b.published_at || 0).getTime();
+        const pubA = new Date(a.publishedAt || a.published_at || 0).getTime();
+        if (pubB !== pubA) return pubB - pubA;
+        return 0;
     });
 });
 
@@ -189,11 +245,11 @@ function onPageChange(page) {
                             :key="tab.value"
                             type="button"
                             @click="selectPlatform(tab.value)"
-                            class="whitespace-nowrap shrink-0 px-3 py-1 sm:py-1.5 rounded text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+                            class="px-3 py-1.5 rounded text-[10px] sm:text-xs font-ui font-bold transition-all shrink-0 cursor-pointer"
                             :class="
                                 selectedPlatform === tab.value
-                                    ? 'bg-isf-red text-white shadow-xs'
-                                    : 'bg-white/10 text-neutral-200 hover:bg-white/20 hover:text-white'
+                                    ? 'bg-isf-red text-white border border-isf-red'
+                                    : 'bg-[#1a2333] text-neutral-300 hover:bg-[#253247] hover:text-white border border-neutral-700/60'
                             "
                         >
                             {{ tab.label }}
@@ -241,7 +297,7 @@ function onPageChange(page) {
                         </div>
 
                         <button
-                            v-if="searchQuery || selectedDate || selectedPlatform"
+                            v-if="searchQuery || selectedDate"
                             type="button"
                             @click="resetFilters"
                             class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
@@ -255,15 +311,57 @@ function onPageChange(page) {
 
         <main class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12 mt-2 sm:mt-4">
             <!-- Loading Skeleton -->
-            <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-pulse">
-                <div v-for="n in 8" :key="n" class="border border-neutral-200 bg-white overflow-hidden">
-                    <div class="aspect-video bg-neutral-200"></div>
-                    <div class="p-4 space-y-2.5">
-                        <div class="h-5 w-full bg-neutral-300"></div>
-                        <div class="h-4 w-3/4 bg-neutral-200"></div>
-                    </div>
+            <section
+                v-if="loading"
+                aria-busy="true"
+                aria-label="Memuat daftar multimedia dan video"
+                class="bg-white border border-neutral-300 border-t border-t-isf-red shadow-xs overflow-hidden animate-pulse"
+            >
+                <div class="border-b border-neutral-200 px-4 sm:px-5 lg:px-6 pt-3 pb-2.5 lg:pt-4 lg:pb-3 flex items-center justify-between gap-3">
+                    <div class="h-6 w-48 bg-neutral-200 rounded"></div>
+                    <div class="h-8 w-28 bg-neutral-200 rounded"></div>
                 </div>
-            </div>
+                <div class="p-4 sm:p-5 lg:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 lg:gap-6">
+                    <template v-if="isPortraitPlatformSelected">
+                        <div
+                            v-for="n in 8"
+                            :key="`portrait-skel-${n}`"
+                            data-testid="media-portrait-skeleton-card"
+                            class="relative aspect-[9/16] border border-neutral-300 bg-neutral-200 overflow-hidden"
+                        >
+                            <div class="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 space-y-2 bg-gradient-to-t from-neutral-300/90 via-neutral-300/40 to-transparent">
+                                <div class="h-4 w-full bg-neutral-300 rounded"></div>
+                                <div class="h-4 w-5/6 bg-neutral-300 rounded"></div>
+                                <div class="h-4 w-2/3 bg-neutral-300 rounded"></div>
+                                <div class="pt-1.5 flex items-center justify-between gap-2">
+                                    <div class="h-3 w-24 bg-neutral-300 rounded"></div>
+                                    <div class="h-3 w-16 bg-neutral-300 rounded"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <template v-else>
+                        <div
+                            v-for="n in 8"
+                            :key="`youtube-skel-${n}`"
+                            data-testid="media-youtube-skeleton-card"
+                            class="border border-neutral-300 bg-white overflow-hidden p-3 sm:p-4 flex flex-col justify-between"
+                        >
+                            <div>
+                                <div class="aspect-video w-full bg-neutral-200"></div>
+                                <div class="pt-3 space-y-2">
+                                    <div class="h-5 w-full bg-neutral-300 rounded"></div>
+                                    <div class="h-5 w-4/5 bg-neutral-300 rounded"></div>
+                                </div>
+                            </div>
+                            <div class="pt-3 flex items-center justify-between gap-2">
+                                <div class="h-3 w-24 bg-neutral-200 rounded"></div>
+                                <div class="h-3 w-16 bg-neutral-200 rounded"></div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </section>
 
             <!-- Error State -->
             <div v-else-if="error" class="py-12 max-w-xl mx-auto">
@@ -283,12 +381,91 @@ function onPageChange(page) {
                 <div class="border-b border-neutral-200">
                     <SectionHeading
                         id="daftar-media-heading"
-                        title="Daftar Multimedia & Video"
+                        :title="sectionHeadingTitle"
                         size="lg"
                         class="px-4 sm:px-5 lg:px-6 pt-3 pb-2.5 lg:pt-4 lg:pb-3"
                     >
-                        <template #eyebrow>
-                            <span>{{ filteredItems.length }} Tayangan</span>
+                        <template #action>
+                            <div class="inline-flex flex-wrap items-center gap-2 min-h-8">
+                                <template v-for="linkItem in sectionFollowLinks" :key="linkItem.href">
+                                    <!-- Gambar 1: YouTube Subscribe Button (fixed height h-8) -->
+                                    <a
+                                        v-if="selectedPlatform === 'youtube'"
+                                        :href="linkItem.href"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        data-testid="media-platform-subscribe-btn"
+                                        aria-label="Subscribe YouTube Indonesia Strategy Forum"
+                                        style="border-radius: 6px; background-color: #FF0000; text-transform: none;"
+                                        class="inline-flex h-8 items-center gap-2 px-3 text-white font-sans text-[13px] font-semibold tracking-normal leading-none shadow-xs hover:brightness-95 transition-all shrink-0 no-underline"
+                                    >
+                                        <span
+                                            style="border-radius: 4px;"
+                                            class="inline-flex items-center justify-center bg-white w-5 h-3.5 shrink-0"
+                                        >
+                                            <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="#FF0000" aria-hidden="true">
+                                                <path d="M8 5v14l11-7z" />
+                                            </svg>
+                                        </span>
+                                        <span>Subscribe</span>
+                                    </a>
+
+                                    <!-- Gambar 2: Follow us on Instagram (fixed height h-8) -->
+                                    <a
+                                        v-else-if="selectedPlatform === 'instagram'"
+                                        :href="linkItem.href"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        data-testid="media-platform-instagram-btn"
+                                        aria-label="Follow Instagram Indonesia Strategy Forum"
+                                        style="border-radius: 6px; background-color: #f8f8f8; text-transform: none;"
+                                        class="inline-flex h-8 items-center gap-2 px-2.5 border border-neutral-200 shadow-xs hover:shadow-sm transition-all shrink-0 no-underline"
+                                    >
+                                        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                            <defs>
+                                                <radialGradient id="isfIgGrad" cx="30%" cy="107%" r="150%">
+                                                    <stop offset="0%" stop-color="#fdf497" />
+                                                    <stop offset="5%" stop-color="#fdf497" />
+                                                    <stop offset="45%" stop-color="#fd5949" />
+                                                    <stop offset="60%" stop-color="#d6249f" />
+                                                    <stop offset="90%" stop-color="#285AEB" />
+                                                </radialGradient>
+                                            </defs>
+                                            <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="url(#isfIgGrad)" />
+                                            <rect x="5" y="5" width="14" height="14" rx="4" fill="none" stroke="#ffffff" stroke-width="1.6" />
+                                            <circle cx="12" cy="12" r="3.4" fill="none" stroke="#ffffff" stroke-width="1.6" />
+                                            <circle cx="16.4" cy="7.6" r="1" fill="#ffffff" />
+                                        </svg>
+                                        <span class="flex flex-col items-start justify-center leading-none">
+                                            <span class="font-sans text-[8.5px] font-bold text-neutral-700 leading-none">Follow us on</span>
+                                            <span
+                                                style="background: linear-gradient(90deg, #f59e0b 0%, #ef4444 45%, #d6249f 75%, #8b5cf6 100%); -webkit-background-clip: text; background-clip: text; color: transparent;"
+                                                class="font-serif italic font-extrabold text-[13.5px] leading-none tracking-tight mt-0.5"
+                                            >Instagram</span>
+                                        </span>
+                                    </a>
+
+                                    <!-- Gambar 3: TikTok + FOLLOW (fixed height h-8) -->
+                                    <a
+                                        v-else
+                                        :href="linkItem.href"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        data-testid="media-platform-tiktok-btn"
+                                        aria-label="Follow TikTok Indonesia Strategy Forum"
+                                        style="border-radius: 9999px; background-color: #000000; box-shadow: -3px -2px 0 #25F4EE, 3px 2px 0 #FE2C55; text-transform: uppercase;"
+                                        class="relative inline-flex h-8 items-center gap-1.5 px-3.5 text-white font-sans text-[11px] font-extrabold tracking-wider leading-none hover:brightness-110 transition-all shrink-0 no-underline mr-1"
+                                    >
+                                        <span
+                                            style="border-radius: 9999px; top: -4px; left: 10px; border: 2px solid #000000; box-shadow: -1.5px -1px 0 #25F4EE;"
+                                            class="absolute w-2.5 h-2.5 bg-white pointer-events-none"
+                                            aria-hidden="true"
+                                        ></span>
+                                        <span class="text-[13px] font-black leading-none">+</span>
+                                        <span>FOLLOW</span>
+                                    </a>
+                                </template>
+                            </div>
                         </template>
                     </SectionHeading>
                 </div>
@@ -299,7 +476,7 @@ function onPageChange(page) {
                         Tidak ada video atau sorotan media yang cocok dengan filter Anda.
                     </p>
                     <button
-                        v-if="searchQuery || selectedDate || selectedPlatform"
+                        v-if="searchQuery || selectedDate"
                         type="button"
                         @click="resetFilters"
                         class="mt-3 text-xs font-bold text-isf-red hover:underline cursor-pointer"
@@ -308,70 +485,106 @@ function onPageChange(page) {
                     </button>
                 </div>
 
-                <!-- Grid Cards (4 kolom desktop seperti kartu artikel, tanpa icon play merah di tengah) -->
+                <!-- Grid Cards: Instagram & TikTok 9:16 overlay; YouTube 16:9 dengan judul/penulis/tanggal di luar thumbnail -->
                 <template v-else>
                     <div class="p-4 sm:p-5 lg:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 lg:gap-6">
-                        <article
-                            v-for="item in visibleItems"
-                            :key="item.id || item.title"
-                            class="isf-card-hover group flex flex-col justify-between bg-white border border-neutral-200/90 overflow-hidden"
-                        >
-                            <IsfLink
-                                :to="item.to || `/media/${item.id}`"
-                                :class="[
-                                    'block relative aspect-video overflow-hidden',
-                                    isPortraitPlatform(item) ? 'bg-neutral-950' : 'bg-neutral-900',
-                                ]"
+                        <template v-for="item in visibleItems" :key="item.id || item.title">
+                            <!-- Instagram & TikTok (9:16): Card Image Penuh dengan Judul + Penulis & Tanggal di dalam thumbnail -->
+                            <article
+                                v-if="isPortraitPlatform(item)"
+                                data-testid="media-portrait-overlay-card"
+                                class="isf-card-hover group relative overflow-hidden border border-neutral-300 bg-neutral-950"
                             >
-                                <ImagePlaceholder
-                                    :src="getMediaThumbnail(item)"
-                                    :label="item.title"
-                                    aspect="video"
-                                    :fit="isPortraitPlatform(item) ? 'contain' : 'cover'"
-                                    :hover-zoom="!isPortraitPlatform(item)"
-                                    fill
-                                    bare
-                                    :class="
-                                        isPortraitPlatform(item)
-                                            ? 'absolute inset-0 w-full h-full'
-                                            : 'absolute inset-0 w-full h-full transition-transform duration-300 group-hover:scale-105'
-                                    "
-                                />
-                                <div
-                                    v-if="!isPortraitPlatform(item)"
-                                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"
-                                ></div>
-                                <span
-                                    v-if="item.category"
-                                    class="pointer-events-none absolute top-2.5 left-2.5 rounded bg-isf-red px-2 py-0.5 font-ui text-[10px] font-bold uppercase tracking-wider text-white"
+                                <IsfLink
+                                    :to="item.to || `/media/${item.id}`"
+                                    class="group relative block w-full aspect-[9/16] overflow-hidden bg-neutral-950"
                                 >
-                                    {{ item.category }}
-                                </span>
-                                <span
-                                    v-if="item.duration"
-                                    class="pointer-events-none absolute bottom-2 right-2 rounded bg-black/85 px-1.5 py-0.5 font-ui text-[10px] font-bold text-white"
-                                >
-                                    {{ item.duration }}
-                                </span>
-                            </IsfLink>
-
-                            <div class="p-4 lg:p-5 flex-1 flex flex-col justify-between space-y-3">
-                                <div>
-                                    <h2 class="isf-headline isf-headline--bold text-[18px] lg:text-[19px] leading-[1.22] text-neutral-900 line-clamp-3">
-                                        <IsfLink :to="item.to || `/media/${item.id}`" class="hover:text-isf-red transition-colors">
+                                    <ImagePlaceholder
+                                        :src="getMediaThumbnail(item)"
+                                        :label="item.title"
+                                        aspect="reel"
+                                        fit="contain"
+                                        :hover-zoom="true"
+                                        fill
+                                        bare
+                                        class="absolute inset-0 w-full h-full transition-transform duration-300 group-hover:scale-105"
+                                    />
+                                    <span
+                                        v-if="item.duration"
+                                        class="pointer-events-none absolute top-2.5 right-2.5 z-10 rounded bg-black/85 px-1.5 py-0.5 font-ui text-[10px] font-bold text-white"
+                                    >
+                                        {{ item.duration }}
+                                    </span>
+                                    <div
+                                        class="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/85 via-black/35 to-transparent p-3.5 sm:p-4"
+                                    >
+                                        <h2
+                                            class="isf-headline isf-headline--bold !text-white text-[16px] sm:text-[17px] leading-[1.24] line-clamp-4"
+                                        >
                                             {{ item.title }}
-                                        </IsfLink>
-                                    </h2>
-                                </div>
+                                        </h2>
+                                        <div class="isf-byline isf-byline--compact mt-2.5 flex flex-wrap items-center justify-between gap-2 !text-neutral-200">
+                                            <span class="min-w-0 truncate font-semibold !text-white">
+                                                {{ item.author || "Tim Redaksi ISF" }}
+                                            </span>
+                                            <time
+                                                v-if="item.publishedAt"
+                                                :datetime="item.publishedAt"
+                                                class="isf-date shrink-0 font-semibold !text-neutral-200"
+                                            >
+                                                {{ formatDate(item.publishedAt) }}
+                                            </time>
+                                        </div>
+                                    </div>
+                                </IsfLink>
+                            </article>
 
-                                <div class="isf-byline isf-byline--compact flex items-center justify-between gap-2 border-t border-neutral-100 pt-3 text-neutral-600 mt-auto">
-                                    <span class="truncate font-semibold text-neutral-700">{{ item.author || "Tim Redaksi ISF" }}</span>
-                                    <time v-if="item.publishedAt" :datetime="item.publishedAt" class="isf-date shrink-0 font-semibold text-neutral-600">
-                                        {{ formatDate(item.publishedAt) }}
-                                    </time>
-                                </div>
-                            </div>
-                        </article>
+                            <!-- YouTube (16:9): Thumbnail di atas + Judul hover merah + Penulis & Tanggal di luar -->
+                            <article
+                                v-else
+                                class="isf-card-hover group bg-white border border-neutral-300 overflow-hidden flex flex-col justify-between p-3 sm:p-4"
+                            >
+                                <IsfLink
+                                    :to="item.to || `/media/${item.id}`"
+                                    class="group flex-1 flex flex-col justify-between min-w-0"
+                                >
+                                    <div>
+                                        <div class="relative aspect-video w-full overflow-hidden bg-neutral-900">
+                                            <ImagePlaceholder
+                                                :src="getMediaThumbnail(item)"
+                                                :label="item.title"
+                                                aspect="video"
+                                                fit="cover"
+                                                :hover-zoom="true"
+                                                fill
+                                                bare
+                                                class="absolute inset-0 w-full h-full transition-transform duration-300 group-hover:scale-105"
+                                            />
+                                            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                                            <span
+                                                v-if="item.duration"
+                                                class="pointer-events-none absolute bottom-2 right-2 rounded bg-black/85 px-1.5 py-0.5 font-ui text-[10px] font-bold text-white"
+                                            >
+                                                {{ item.duration }}
+                                            </span>
+                                        </div>
+
+                                        <h2
+                                            class="isf-headline isf-headline--bold text-neutral-900 group-hover:text-isf-red transition-colors line-clamp-3 text-[18px] lg:text-[19px] leading-[1.24] pt-3"
+                                        >
+                                            {{ item.title }}
+                                        </h2>
+                                    </div>
+
+                                    <div class="isf-byline isf-byline--compact pt-2.5 text-neutral-600 mt-auto flex flex-wrap items-center justify-between gap-2">
+                                        <span class="min-w-0 truncate font-semibold text-neutral-700">{{ item.author || "Tim Redaksi ISF" }}</span>
+                                        <time v-if="item.publishedAt" :datetime="item.publishedAt" class="isf-date shrink-0 font-semibold text-neutral-600">
+                                            {{ formatDate(item.publishedAt) }}
+                                        </time>
+                                    </div>
+                                </IsfLink>
+                            </article>
+                        </template>
                     </div>
 
                     <div

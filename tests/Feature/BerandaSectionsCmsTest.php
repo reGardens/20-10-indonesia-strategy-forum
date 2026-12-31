@@ -169,7 +169,7 @@ class BerandaSectionsCmsTest extends TestCase
         $beranda = $this->getJson('/api/isf/beranda')->assertOk()->json();
         $this->assertSame('/media/' . $created['id'], $beranda['mediaSorotan'][0]['to']);
 
-        // Tambah item TikTok lama dengan is_popular=true: CMS harus memprioritaskannya paling atas & bisa filter platform
+        // Tambah item TikTok lama: CMS mengurutkan murni berdasarkan Tanggal Publish terbaru (tanpa pin Tab Popular) & bisa filter platform
         $tiktokOld = $this->postJson('/api/cms/media-sorotan', [
             'imageUrl' => '/images/test/tt.jpg',
             'mediaUrl' => 'https://www.tiktok.com/@isf/video/1',
@@ -177,20 +177,14 @@ class BerandaSectionsCmsTest extends TestCase
             'publishedAt' => '2020-01-01 08:30',
             'status' => 'terbit',
             'author' => 'Tim Redaksi ISF',
-            'title' => 'TikTok Populer Lama',
+            'title' => 'TikTok Lama',
             'is_popular' => true,
         ])->assertCreated()->json('data');
 
         $cmsAll = $this->getJson('/api/cms/media-sorotan')->assertOk()->json('data');
-        $seenNonPopular = false;
         $foundTiktokPos = null;
         $foundCreatedPos = null;
         foreach ($cmsAll as $pos => $row) {
-            if (empty($row['is_popular'])) {
-                $seenNonPopular = true;
-            } else {
-                $this->assertFalse($seenNonPopular, 'Item populer harus selalu muncul sebelum item non-populer');
-            }
             if (($row['id'] ?? null) === $tiktokOld['id']) {
                 $foundTiktokPos = $pos;
             }
@@ -200,7 +194,7 @@ class BerandaSectionsCmsTest extends TestCase
         }
         $this->assertNotNull($foundTiktokPos);
         $this->assertNotNull($foundCreatedPos);
-        $this->assertLessThan($foundCreatedPos, $foundTiktokPos);
+        $this->assertLessThan($foundTiktokPos, $foundCreatedPos);
 
         $cmsTikTok = $this->getJson('/api/cms/media-sorotan?platform=TikTok')->assertOk()->json('data');
         $this->assertNotEmpty($cmsTikTok);
