@@ -155,8 +155,8 @@ function onPageChange(page) {
         <!-- Search & Date Filter Bar (rata kanan, seragam dengan /politik & /artikel) -->
         <div class="bg-white py-2 sm:py-3.5 border-b border-neutral-200/70 sm:border-b-0">
             <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
-                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
-                    <div class="relative flex-1 min-w-[140px] sm:flex-none sm:w-64 md:w-72">
+                <div class="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center sm:justify-end gap-2 sm:gap-3">
+                    <div class="relative w-full sm:w-64 md:w-72">
                         <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             v-model="searchQuery"
@@ -177,15 +177,15 @@ function onPageChange(page) {
                         </button>
                     </div>
 
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <div class="flex items-center gap-1.5 text-xs text-neutral-600 bg-neutral-50 h-8 pl-2 sm:pl-2.5 pr-1 border border-neutral-200">
-                            <span class="font-medium text-[10px] text-neutral-500 hidden sm:inline">Tanggal:</span>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-1.5 shrink-0">
+                        <div class="flex items-center justify-between sm:justify-start gap-1.5 text-xs text-neutral-600 bg-neutral-50 h-8 pl-2.5 pr-1 border border-neutral-200 w-full sm:w-auto">
+                            <span class="font-medium text-[10px] text-neutral-500">Tanggal:</span>
                             <DatePicker
                                 v-model="selectedDate"
                                 aria-label="Filter tanggal publikasi infografik"
                                 placeholder="dd/mm/yyyy"
                                 @change="currentPage = 1"
-                                class="!h-7 !border-0 !bg-transparent !pl-1 !pr-7 !text-[10px] sm:!text-xs !font-ui !text-neutral-800 !w-[112px] sm:!w-[126px] !ring-0"
+                                class="!h-7 !border-0 !bg-transparent !pl-1 !pr-7 !text-xs !font-ui !text-neutral-800 !w-full sm:!w-[126px] flex-1 sm:flex-none !ring-0"
                             />
                         </div>
 
@@ -193,7 +193,7 @@ function onPageChange(page) {
                             v-if="searchQuery || selectedDate || selectedCategory !== 'semua'"
                             type="button"
                             @click="resetFilters"
-                            class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
+                            class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0 self-end sm:self-auto"
                         >
                             Reset
                         </button>
@@ -284,8 +284,8 @@ function onPageChange(page) {
                                         </IsfLink>
                                     </h2>
                                 </div>
-                                <div class="isf-byline isf-byline--compact pt-3 border-t border-neutral-100 flex items-center justify-between gap-2 text-neutral-600 mt-auto">
-                                    <span class="min-w-0 truncate font-semibold text-neutral-700">
+                                <div class="isf-byline isf-byline--compact pt-3 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-neutral-600 mt-auto">
+                                    <span class="max-w-full truncate font-semibold text-neutral-700">
                                         {{ item.creditTeam || "Tim Editorial ISF" }}
                                     </span>
                                     <time

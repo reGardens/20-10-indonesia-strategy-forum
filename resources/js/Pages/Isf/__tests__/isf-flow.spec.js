@@ -376,9 +376,9 @@ describe("ISF alur E2E (frontend)", () => {
         const factBlocks = root.querySelectorAll('[aria-label^="Fakta Kunci"]');
         expect(factBlocks.length).toBe(0);
 
-        const lihatSemua = Array.from(root.querySelectorAll("a")).find((link) =>
-            link.textContent.includes("Lihat semua"),
-        );
+        const lihatSemua = Array.from(
+            root.querySelectorAll('section[aria-labelledby="infografik-terbaru"] a'),
+        ).find((link) => link.textContent.includes("Lihat semua"));
         expect(lihatSemua.getAttribute("href")).toBe("/infografik");
 
         // (2) klik tautan tokoh dari beranda (pekan ini / sosok) → Detail Tokoh (/sosok/:slug)

@@ -57,6 +57,7 @@ class TokohResource extends JsonResource
             'role_category' => $primaryCategory,
             'categoryLabel' => $categoryLabel,
             'title' => $this->name,
+            'name' => $this->name,
             'position' => $this->position ?: '',
             'photo_url' => $this->photo_url,
             'imageUrl' => $this->photo_url,

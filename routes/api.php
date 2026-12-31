@@ -214,8 +214,6 @@ Route::middleware(['web', 'auth'])->prefix('cms')->name('api.cms.')->group(funct
         ->middleware('feature:tokoh')->name('tokoh.import-csv');
     Route::post('tokoh/batch', [TokohController::class, 'batch'])
         ->middleware('feature:tokoh')->name('tokoh.batch');
-    Route::post('tokoh/{tokoh}/set-featured', [TokohController::class, 'setFeatured'])
-        ->middleware('feature:tokoh')->name('tokoh.set-featured');
     Route::post('tokoh/{tokoh}/toggle-politik', [TokohController::class, 'togglePolitik'])
         ->middleware('feature:tokoh')->name('tokoh.toggle-politik');
     Route::apiResource('tokoh', TokohController::class)

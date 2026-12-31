@@ -38,6 +38,7 @@ import {
     PetaKursiParlemen,
     SectionHeading,
     SectionHeadingSkeleton,
+    SosokCard,
     SosokTerkaitLinks,
     CardSaveLikeActions,
 } from "@/Components/Isf";
@@ -488,11 +489,11 @@ watch(
         >
             <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
                 <div
-                    class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3"
+                    class="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center sm:justify-end gap-2 sm:gap-3"
                 >
                     <!-- Search Input -->
                     <div
-                        class="relative flex-1 min-w-[140px] sm:flex-none sm:w-64 md:w-72"
+                        class="relative w-full sm:w-64 md:w-72"
                     >
                         <IconSearch
                             class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -520,12 +521,12 @@ watch(
                     </div>
 
                     <!-- Date Filter and Reset Button -->
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-1.5 shrink-0">
                         <div
-                            class="flex items-center gap-1.5 text-xs text-neutral-600 bg-neutral-50 h-8 pl-2 sm:pl-2.5 pr-1 border border-neutral-200"
+                            class="flex items-center justify-between sm:justify-start gap-1.5 text-xs text-neutral-600 bg-neutral-50 h-8 pl-2.5 pr-1 border border-neutral-200 w-full sm:w-auto"
                         >
                             <span
-                                class="font-medium text-[10px] text-neutral-500 hidden sm:inline"
+                                class="font-medium text-[10px] text-neutral-500"
                                 >Tanggal:</span
                             >
                             <DatePicker
@@ -533,7 +534,7 @@ watch(
                                 aria-label="Filter tanggal publikasi"
                                 placeholder="dd/mm/yyyy"
                                 @change="onDateChange"
-                                class="!h-7 !border-0 !bg-transparent !pl-1 !pr-7 !text-[10px] sm:!text-xs !font-ui !text-neutral-800 !w-[112px] sm:!w-[126px] !ring-0"
+                                class="!h-7 !border-0 !bg-transparent !pl-1 !pr-7 !text-xs !font-ui !text-neutral-800 !w-full sm:!w-[126px] flex-1 sm:flex-none !ring-0"
                             />
                         </div>
 
@@ -542,7 +543,7 @@ watch(
                             v-if="searchQuery || selectedDate"
                             type="button"
                             @click="resetFilters"
-                            class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
+                            class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0 self-end sm:self-auto"
                         >
                             Reset
                         </button>
@@ -1034,26 +1035,21 @@ watch(
                     </SectionHeading>
                 </div>
 
-                <div
-                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200"
-                >
+                <!-- Mobile View (< sm): layout list awal (foto kiri, SOSOK POLITIK + nama + jabatan, deskripsi + stats) -->
+                <div class="grid grid-cols-1 divide-y divide-neutral-200 sm:hidden">
                     <router-link
                         v-for="tokoh in tokohPolitik"
-                        :key="tokoh.id"
+                        :key="`mobile-${tokoh.id}`"
                         :to="tokoh.to || '/sosok/' + tokoh.slug"
-                        class="isf-card-hover group bg-white p-3 sm:p-5 flex flex-col justify-between transition-all block cursor-pointer"
+                        class="isf-card-hover group bg-white p-3 flex flex-col justify-between transition-all block cursor-pointer"
                     >
                         <div>
-                            <div
-                                class="flex items-start gap-3 sm:block mb-2 sm:mb-3"
-                            >
-                                <div
-                                    class="w-16 aspect-[4/5] sm:w-full sm:h-auto sm:aspect-[4/5] overflow-hidden bg-neutral-200 shrink-0"
-                                >
+                            <div class="flex items-start gap-3 mb-2">
+                                <div class="w-16 aspect-[4/5] overflow-hidden bg-neutral-200 shrink-0">
                                     <img
-                                        v-if="tokoh.photoUrl"
-                                        :src="tokoh.photoUrl"
-                                        :alt="tokoh.photoAlt || tokoh.name"
+                                        v-if="tokoh.photoUrl || tokoh.photo_url"
+                                        :src="tokoh.photoUrl || tokoh.photo_url"
+                                        :alt="tokoh.photoAlt || tokoh.photo_alt || tokoh.name"
                                         :style="{ objectPosition: tokohFocalPosition(tokoh) }"
                                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                         loading="lazy"
@@ -1062,60 +1058,59 @@ watch(
                                         v-else
                                         class="w-full h-full flex items-center justify-center bg-neutral-100 text-neutral-400"
                                     >
-                                        <IconUser
-                                            class="w-8 h-8 sm:w-12 sm:h-12"
-                                        />
+                                        <IconUser class="w-8 h-8" />
                                     </div>
                                 </div>
 
-                                <div class="min-w-0 flex-1 sm:mt-2">
-                                    <span
-                                        class="text-[10px] font-ui font-bold uppercase tracking-wider text-isf-red block"
-                                    >
+                                <div class="min-w-0 flex-1">
+                                    <span class="text-[10px] font-ui font-bold uppercase tracking-wider text-isf-red block">
                                         Sosok Politik
                                     </span>
-                                    <h3
-                                        class="font-ui font-bold text-[15px] sm:text-[17px] text-neutral-900 mt-0.5 line-clamp-1 group-hover:text-isf-red transition-colors"
-                                    >
+                                    <h3 class="font-ui font-bold text-[15px] text-neutral-900 mt-0.5 line-clamp-1 group-hover:text-isf-red transition-colors">
                                         {{ tokoh.name }}
                                     </h3>
-                                    <p
-                                        class="text-xs text-neutral-500 font-medium line-clamp-1 mt-0.5"
-                                    >
+                                    <p class="text-xs text-neutral-500 font-medium line-clamp-1 mt-0.5">
                                         {{ tokoh.position }}
                                     </p>
                                 </div>
                             </div>
 
                             <p
-                                v-if="tokoh.teaser"
+                                v-if="tokoh.teaser || tokoh.summary_analysis"
                                 class="text-xs font-serif text-neutral-600 line-clamp-2 leading-relaxed"
                             >
-                                {{ tokoh.teaser }}
+                                {{ tokoh.teaser || tokoh.summary_analysis }}
                             </p>
 
                             <div
                                 v-if="tokoh.stats?.length"
-                                class="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-neutral-200 grid grid-cols-2 gap-2 text-left"
+                                class="mt-2.5 pt-2 border-t border-neutral-200 grid grid-cols-2 gap-2 text-left"
                             >
                                 <div
                                     v-for="(st, idx) in tokoh.stats.slice(0, 2)"
                                     :key="idx"
                                 >
-                                    <div
-                                        class="text-[10px] text-neutral-400 truncate"
-                                    >
+                                    <div class="text-[10px] text-neutral-400 truncate">
                                         {{ st.label }}
                                     </div>
-                                    <div
-                                        class="text-xs font-bold text-neutral-900 font-ui tabular-nums"
-                                    >
+                                    <div class="text-xs font-bold text-neutral-900 font-ui tabular-nums">
                                         {{ st.value }}
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </router-link>
+                </div>
+
+                <!-- Desktop & Tablet View (>= sm): identik dengan kartu Direktori Sosok Nasional -->
+                <div class="hidden sm:block p-4 sm:p-6 lg:p-8">
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+                        <SosokCard
+                            v-for="tokoh in tokohPolitik"
+                            :key="tokoh.id"
+                            :tokoh="tokoh"
+                        />
+                    </div>
                 </div>
             </section>
 

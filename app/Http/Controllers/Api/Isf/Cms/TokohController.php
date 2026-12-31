@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Isf\Cms;
 
 use App\Http\Requests\Isf\TokohRequest;
 use App\Models\Isf\Tokoh;
+use App\Services\Isf\ActivityLogService;
 use App\Services\Isf\ArticleTokohSyncService;
 use App\Services\Isf\IsfCacheService;
 use App\Services\Isf\TokohCsvService;
@@ -20,11 +21,11 @@ class TokohController extends CmsResourceController
 {
     protected string $model = Tokoh::class;
 
-    protected array $listColumns = ['id', 'slug', 'name', 'position', 'role_category', 'role_categories', 'issues', 'summary_analysis', 'catatan_validasi', 'photo_url', 'photo_focal', 'influence_score', 'is_featured', 'is_influential_weekly', 'show_in_politik', 'status', 'updated_at'];
+    protected array $listColumns = ['id', 'slug', 'name', 'position', 'role_category', 'role_categories', 'issues', 'summary_analysis', 'catatan_validasi', 'photo_url', 'photo_focal', 'influence_score', 'show_in_politik', 'politik_order', 'status', 'updated_at'];
 
     protected array $searchColumns = ['name', 'slug', 'position', 'summary_analysis'];
 
-    protected array $filterColumns = ['status', 'role_category', 'show_in_politik', 'is_influential_weekly', 'photo_queue'];
+    protected array $filterColumns = ['status', 'role_category', 'show_in_politik', 'photo_queue'];
 
     protected function applyFilters(Builder $query, Request $request): void
     {
@@ -55,26 +56,18 @@ class TokohController extends CmsResourceController
         }
     }
 
-    /** Sosok aktif (Pekan Ini & Widget Politik) selalu berada di paling atas daftar */
+    /** Sosok aktif (Profil Sosok Politik) selalu berada di paling atas daftar */
     protected array $order = [
-        'is_featured' => 'desc',
         'show_in_politik' => 'desc',
+        'politik_order' => 'asc',
         'id' => 'desc',
     ];
-
-    /** "Sosok Pekan Ini" currently shown on the public pages. */
-    protected function liveId(): ?int
-    {
-        return Tokoh::currentFeatured()?->id;
-    }
 
     public function index(Request $request): JsonResponse
     {
         $response = parent::index($request);
         $data = $response->getData(true);
         $data['politik_count'] = Tokoh::where('show_in_politik', true)->count();
-        $data['featured_count'] = Tokoh::where('is_featured', true)->count();
-        $data['featured_id'] = Tokoh::where('is_featured', true)->value('id');
         $data['missing_photo_count'] = Tokoh::where(function (Builder $q) {
             $q->whereNull('photo_url')->orWhere('photo_url', '');
         })->count();
@@ -222,37 +215,31 @@ class TokohController extends CmsResourceController
         $policyIds = array_values(array_unique(array_map('intval', $data['policy_ids'] ?? [])));
         unset($data['policy_ids']);
 
-        if (!empty($data['is_featured'])) {
-            $featuredCount = Tokoh::where('is_featured', true)->count();
-            if ($featuredCount >= 2) {
-                $oldestFeatured = Tokoh::where('is_featured', true)->orderBy('updated_at', 'asc')->orderBy('id', 'asc')->first();
-                if ($oldestFeatured) {
-                    $oldestFeatured->update([
-                        'is_featured' => false,
-                        'is_influential_weekly' => false,
-                    ]);
-                }
-            }
-            $data['is_influential_weekly'] = true;
-            IsfCacheService::clearBeranda();
-            IsfCacheService::clearAll();
-            Cache::flush();
-        }
+        $data['is_featured'] = false;
+        $data['is_influential_weekly'] = false;
 
         if (!empty($data['show_in_politik'])) {
             $count = Tokoh::where('show_in_politik', true)->count();
             if ($count >= 4) {
                 $oldest = Tokoh::where('show_in_politik', true)->orderBy('updated_at', 'asc')->orderBy('id', 'asc')->first();
                 if ($oldest) {
-                    $oldest->update(['show_in_politik' => false]);
+                    $oldest->update(['show_in_politik' => false, 'politik_order' => null]);
                 }
             }
+            $data['politik_order'] = !empty($data['politik_order'])
+                ? max(1, min(4, (int) $data['politik_order']))
+                : min(4, Tokoh::where('show_in_politik', true)->count() + 1);
             Cache::flush();
+        } else {
+            $data['politik_order'] = null;
         }
 
         $res = $this->storeModel($data);
         $created = Tokoh::where('slug', $data['slug'])->first();
         if ($created) {
+            if (!empty($data['show_in_politik'])) {
+                $this->resequencePolitik();
+            }
             if ($hasPolicyIds) {
                 $created->relatedPolicies()->sync($policyIds);
             }
@@ -271,43 +258,28 @@ class TokohController extends CmsResourceController
         $policyIds = array_values(array_unique(array_map('intval', $data['policy_ids'] ?? [])));
         unset($data['policy_ids']);
 
-        if (!empty($data['is_featured'])) {
-            $featuredCount = Tokoh::where('id', '!=', $tokoh->id)->where('is_featured', true)->count();
-            if ($featuredCount >= 2) {
-                $oldestFeatured = Tokoh::where('id', '!=', $tokoh->id)
-                    ->where('is_featured', true)
-                    ->orderBy('updated_at', 'asc')
-                    ->orderBy('id', 'asc')
-                    ->first();
-                if ($oldestFeatured) {
-                    $oldestFeatured->update([
-                        'is_featured' => false,
-                        'is_influential_weekly' => false,
-                    ]);
-                }
-            }
-            $data['is_influential_weekly'] = true;
-            IsfCacheService::clearBeranda();
-            IsfCacheService::clearAll();
-            Cache::flush();
-        } elseif (array_key_exists('is_featured', $data) && ! $data['is_featured']) {
-            $data['is_influential_weekly'] = false;
-            IsfCacheService::clearBeranda();
-            IsfCacheService::clearAll();
-        }
+        unset($data['is_featured'], $data['is_influential_weekly']);
 
         if (!empty($data['show_in_politik'])) {
             $count = Tokoh::where('id', '!=', $tokoh->id)->where('show_in_politik', true)->count();
             if ($count >= 4) {
                 $oldest = Tokoh::where('id', '!=', $tokoh->id)->where('show_in_politik', true)->orderBy('updated_at', 'asc')->orderBy('id', 'asc')->first();
                 if ($oldest) {
-                    $oldest->update(['show_in_politik' => false]);
+                    $oldest->update(['show_in_politik' => false, 'politik_order' => null]);
                 }
             }
+            if (!empty($data['politik_order'])) {
+                $data['politik_order'] = max(1, min(4, (int) $data['politik_order']));
+            } elseif (! $tokoh->show_in_politik || empty($tokoh->politik_order)) {
+                $data['politik_order'] = min(4, Tokoh::where('id', '!=', $tokoh->id)->where('show_in_politik', true)->count() + 1);
+            }
             Cache::flush();
+        } elseif (array_key_exists('show_in_politik', $data) && ! $data['show_in_politik']) {
+            $data['politik_order'] = null;
         }
 
         $res = $this->updateModel($tokoh, $data);
+        $this->resequencePolitik();
         $fresh = $tokoh->fresh();
         if ($fresh) {
             if ($hasPolicyIds) {
@@ -325,7 +297,14 @@ class TokohController extends CmsResourceController
 
     public function destroy(Tokoh $tokoh): Response
     {
-        return $this->destroyModel($tokoh);
+        $wasPolitik = (bool) $tokoh->show_in_politik;
+        $res = $this->destroyModel($tokoh);
+        if ($wasPolitik) {
+            $this->resequencePolitik();
+            IsfCacheService::clearAll();
+        }
+
+        return $res;
     }
 
     public function batch(\Illuminate\Http\Request $request): JsonResponse
@@ -379,23 +358,25 @@ class TokohController extends CmsResourceController
     }
 
     /**
-     * Toggle penempatan pada Sosok Pekan Ini (maksimal 2).
+     * Atur penempatan dan urutan (1..4) pada Profil Sosok Politik (/politik).
      */
-    public function setFeatured(Tokoh $tokoh): JsonResponse
+    public function togglePolitik(Request $request, Tokoh $tokoh): JsonResponse
     {
-        if ($tokoh->is_featured) {
-            $tokoh->update([
-                'is_featured' => false,
-                'is_influential_weekly' => false,
-            ]);
+        $action = $request->input('action');
+        $order = $request->input('order');
 
-            IsfCacheService::clearBeranda();
+        if ($action === 'off') {
+            $tokoh->update([
+                'show_in_politik' => false,
+                'politik_order' => null,
+            ]);
+            $this->resequencePolitik();
             IsfCacheService::clearAll();
             Cache::flush();
 
             return response()->json([
                 'success' => true,
-                'message' => 'Sosok berhasil dilepas dari Sosok Pekan Ini.',
+                'message' => 'Sosok berhasil dilepas dari Profil Sosok Politik.',
                 'data' => $tokoh->fresh(),
                 'featured_id' => Tokoh::where('is_featured', true)->value('id'),
                 'featured_count' => Tokoh::where('is_featured', true)->count(),
@@ -403,46 +384,68 @@ class TokohController extends CmsResourceController
             ]);
         }
 
-        $currentCount = Tokoh::where('is_featured', true)->count();
-        if ($currentCount >= 2) {
+        if ($order !== null) {
+            if (! $tokoh->show_in_politik && Tokoh::where('show_in_politik', true)->count() >= 4) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Maksimal 4 Profil Sosok Politik. Harap nonaktifkan salah satu sosok yang dipilih terlebih dahulu.',
+                ], 422);
+            }
+
+            $targetOrder = max(1, min(4, (int) $order));
+            $oldOrder = $tokoh->politik_order;
+
+            if ($oldOrder && $oldOrder !== $targetOrder) {
+                if ($targetOrder < $oldOrder) {
+                    Tokoh::where('id', '!=', $tokoh->id)
+                        ->where('show_in_politik', true)
+                        ->whereBetween('politik_order', [$targetOrder, $oldOrder - 1])
+                        ->increment('politik_order');
+                } else {
+                    Tokoh::where('id', '!=', $tokoh->id)
+                        ->where('show_in_politik', true)
+                        ->whereBetween('politik_order', [$oldOrder + 1, $targetOrder])
+                        ->decrement('politik_order');
+                }
+            } elseif (! $tokoh->show_in_politik) {
+                Tokoh::where('id', '!=', $tokoh->id)
+                    ->where('show_in_politik', true)
+                    ->where('politik_order', '>=', $targetOrder)
+                    ->increment('politik_order');
+            }
+
+            $tokoh->update([
+                'show_in_politik' => true,
+                'politik_order' => $targetOrder,
+            ]);
+            $this->resequencePolitik();
+            IsfCacheService::clearAll();
+            Cache::flush();
+
+            $fresh = $tokoh->fresh();
+
             return response()->json([
-                'success' => false,
-                'message' => 'Maksimal 2 Sosok Pekan Ini. Harap nonaktifkan salah satu sosok yang dipilih terlebih dahulu.',
-            ], 422);
+                'success' => true,
+                'message' => "Urutan Profil Sosok Politik berhasil diubah ke Profil Politik {$fresh->politik_order}.",
+                'data' => $fresh,
+                'featured_id' => Tokoh::where('is_featured', true)->value('id'),
+                'featured_count' => Tokoh::where('is_featured', true)->count(),
+                'politik_count' => Tokoh::where('show_in_politik', true)->count(),
+            ]);
         }
 
-        $tokoh->update([
-            'is_featured' => true,
-            'is_influential_weekly' => true,
-        ]);
-
-        // Bersihkan cache agar langsung update di Beranda
-        IsfCacheService::clearBeranda();
-        IsfCacheService::clearAll();
-        Cache::flush();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Sosok berhasil ditetapkan sebagai Sosok Pekan Ini.',
-            'data' => $tokoh->fresh(),
-            'featured_id' => $tokoh->id,
-            'featured_count' => Tokoh::where('is_featured', true)->count(),
-            'politik_count' => Tokoh::where('show_in_politik', true)->count(),
-        ]);
-    }
-
-    /**
-     * Toggle penempatan pada Profil Tokoh Politik (maksimal 4).
-     */
-    public function togglePolitik(Tokoh $tokoh): JsonResponse
-    {
         if ($tokoh->show_in_politik) {
-            $tokoh->update(['show_in_politik' => false]);
+            $tokoh->update([
+                'show_in_politik' => false,
+                'politik_order' => null,
+            ]);
+            $this->resequencePolitik();
+            IsfCacheService::clearAll();
             Cache::flush();
 
             return response()->json([
                 'success' => true,
-                'message' => 'Sosok berhasil dilepas dari Profil Tokoh Politik.',
+                'message' => 'Sosok berhasil dilepas dari Profil Sosok Politik.',
                 'data' => $tokoh->fresh(),
                 'featured_id' => Tokoh::where('is_featured', true)->value('id'),
                 'featured_count' => Tokoh::where('is_featured', true)->count(),
@@ -454,20 +457,56 @@ class TokohController extends CmsResourceController
         if ($currentCount >= 4) {
             return response()->json([
                 'success' => false,
-                'message' => 'Harap nonaktifkan salah satu sosok yang dipilih terlebih dahulu.',
+                'message' => 'Maksimal 4 Profil Sosok Politik. Harap nonaktifkan salah satu sosok yang dipilih terlebih dahulu.',
             ], 422);
         }
 
-        $tokoh->update(['show_in_politik' => true]);
+        $tokoh->update([
+            'show_in_politik' => true,
+            'politik_order' => $currentCount + 1,
+        ]);
+        $this->resequencePolitik();
+        IsfCacheService::clearAll();
         Cache::flush();
+
+        $fresh = $tokoh->fresh();
 
         return response()->json([
             'success' => true,
-            'message' => 'Sosok berhasil dipilih untuk Profil Tokoh Politik.',
-            'data' => $tokoh->fresh(),
+            'message' => "Sosok berhasil dipilih untuk Profil Politik {$fresh->politik_order}.",
+            'data' => $fresh,
             'featured_id' => Tokoh::where('is_featured', true)->value('id'),
             'featured_count' => Tokoh::where('is_featured', true)->count(),
             'politik_count' => Tokoh::where('show_in_politik', true)->count(),
         ]);
+    }
+
+    /**
+     * Resequence urutan Profil Sosok Politik agar selalu rapi 1..N (maksimal 4) tanpa celah.
+     */
+    protected function resequencePolitik(): void
+    {
+        ActivityLogService::withoutLogging(function () {
+            $items = Tokoh::where('show_in_politik', true)
+                ->orderByRaw('CASE WHEN politik_order IS NULL THEN 99 ELSE politik_order END ASC')
+                ->orderByDesc('updated_at')
+                ->orderBy('id', 'asc')
+                ->get();
+
+            $index = 1;
+            foreach ($items as $item) {
+                if ($index > 4) {
+                    $item->update([
+                        'show_in_politik' => false,
+                        'politik_order' => null,
+                    ]);
+                } else {
+                    if ($item->politik_order !== $index) {
+                        $item->update(['politik_order' => $index]);
+                    }
+                    $index++;
+                }
+            }
+        });
     }
 }

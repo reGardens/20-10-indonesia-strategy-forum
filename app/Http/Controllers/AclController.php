@@ -365,7 +365,7 @@ class AclController extends Controller
                 'key' => 'sosok_direktori',
                 'group' => 'Sosok',
                 'group_route' => '/sosok',
-                'label' => 'Direktori Tokoh Nasional',
+                'label' => 'Direktori Sosok Nasional',
                 'route' => '/sosok',
                 'desc' => 'Section daftar kartu direktori tokoh pada halaman /sosok.',
                 'default_visible' => true,

@@ -443,7 +443,7 @@ class Checkpoint27122026Test extends TestCase
         $tsCurr = strtotime('2026-12-26 16:00:00 Asia/Jakarta');
 
         \Illuminate\Support\Facades\Http::fake([
-            'https://query1.finance.yahoo.com/v8/finance/chart/*' => \Illuminate\Support\Facades\Http::response([
+            'https://query1.finance.yahoo.com/v8/finance/chart/%5EJKSE*' => \Illuminate\Support\Facades\Http::response([
                 'chart' => [
                     'result' => [[
                         'meta' => [
@@ -461,6 +461,24 @@ class Checkpoint27122026Test extends TestCase
                     ]],
                 ],
             ], 200),
+            'https://query1.finance.yahoo.com/v8/finance/chart/IDR%3DX*' => \Illuminate\Support\Facades\Http::response([
+                'chart' => [
+                    'result' => [[
+                        'meta' => [
+                            'symbol' => 'IDR=X',
+                            'regularMarketPrice' => 16245.50,
+                            'regularMarketTime' => $tsCurr,
+                            'chartPreviousClose' => 16180.00,
+                        ],
+                        'timestamp' => [$tsPrev, $tsCurr],
+                        'indicators' => [
+                            'quote' => [[
+                                'close' => [16200.00, 16245.50],
+                            ]],
+                        ],
+                    ]],
+                ],
+            ], 200),
         ]);
 
         $res = $this->getJson('/api/isf/ihsg');
@@ -469,6 +487,7 @@ class Checkpoint27122026Test extends TestCase
             ->assertJsonPath('data.ihsg_trend', 'up')
             ->assertJsonPath('data.ihsg_value', '7.585')
             ->assertJsonPath('data.ihsg_change', '+1.0%')
+            ->assertJsonPath('data.usd_idr_value', '16.246')
             ->assertJsonPath('data.updated_date', '2026-12-26');
 
         // Bersihkan cache agar nilai uji palsu tidak tersisa di runtime aplikasi lokal.

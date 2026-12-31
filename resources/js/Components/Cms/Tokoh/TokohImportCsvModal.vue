@@ -75,7 +75,6 @@ const editForm = ref({
   secondary_tag: '-',
   jabatan_formal: '',
   status_publikasi: 'Draf',
-  sosok_pekan_ini: 'Tidak',
   tampilkan_widget_politik: 'Tidak',
   isu_sektor_list: [],
   isu_sektor_raw: '',
@@ -202,7 +201,6 @@ function openEditRow(row, index) {
     secondary_tag: row.secondary_tag || '-',
     jabatan_formal: row.jabatan_formal || '',
     status_publikasi: row.status_publikasi || 'Draf',
-    sosok_pekan_ini: row.sosok_pekan_ini || 'Tidak',
     tampilkan_widget_politik: row.tampilkan_widget_politik || 'Tidak',
     isu_sektor_list: parsedIssues,
     isu_sektor_raw: row.isu_sektor || '',
@@ -222,7 +220,6 @@ function serializePreviewRow(row) {
     secondary_tag: row.secondary_tag || '-',
     jabatan_formal: row.jabatan_formal || '',
     status_publikasi: row.status_publikasi || 'Draf',
-    sosok_pekan_ini: row.sosok_pekan_ini || 'Tidak',
     tampilkan_widget_politik: row.tampilkan_widget_politik || 'Tidak',
     isu_sektor: row.isu_sektor || '',
     profil_singkat: row.profil_singkat || '',
@@ -283,7 +280,6 @@ async function saveEditRow() {
     secondary_tag: editForm.value.secondary_tag || '-',
     jabatan_formal: editForm.value.jabatan_formal,
     status_publikasi: editForm.value.status_publikasi || 'Draf',
-    sosok_pekan_ini: editForm.value.sosok_pekan_ini || 'Tidak',
     tampilkan_widget_politik: editForm.value.tampilkan_widget_politik || 'Tidak',
     isu_sektor: issuesJoined,
     profil_singkat: editForm.value.profil_singkat,
@@ -419,7 +415,6 @@ async function handleConfirmOk() {
                   <TableHead class="min-w-[160px] text-xs">secondary_tag</TableHead>
                   <TableHead class="min-w-[210px] text-xs">jabatan_formal</TableHead>
                   <TableHead class="text-center text-xs">status_publikasi</TableHead>
-                  <TableHead class="text-center text-xs">sosok_pekan_ini</TableHead>
                   <TableHead class="text-center text-xs">tampilkan_widget_politik</TableHead>
                   <TableHead class="min-w-[190px] text-xs">isu_sektor</TableHead>
                   <TableHead class="min-w-[250px] text-xs">profil_singkat</TableHead>
@@ -477,7 +472,6 @@ async function handleConfirmOk() {
                   <TableCell class="align-top text-xs text-muted-foreground">{{ row.secondary_tag || '-' }}</TableCell>
                   <TableCell class="align-top text-xs text-foreground">{{ row.jabatan_formal || '-' }}</TableCell>
                   <TableCell class="align-top text-center text-xs">{{ row.status_publikasi || '-' }}</TableCell>
-                  <TableCell class="align-top text-center text-xs">{{ row.sosok_pekan_ini || 'Tidak' }}</TableCell>
                   <TableCell class="align-top text-center text-xs">{{ row.tampilkan_widget_politik || 'Tidak' }}</TableCell>
                   <TableCell class="align-top font-mono text-xs text-foreground">{{ row.isu_sektor || '-' }}</TableCell>
                   <TableCell class="align-top whitespace-normal min-w-[250px] text-xs text-foreground">{{ row.profil_singkat || '-' }}</TableCell>
@@ -615,7 +609,7 @@ async function handleConfirmOk() {
         <Input v-model="editForm.jabatan_formal" class="h-8 text-xs" />
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="space-y-1">
           <Label class="text-xs">Status Publikasi</Label>
           <Select v-model="editForm.status_publikasi">
@@ -630,20 +624,7 @@ async function handleConfirmOk() {
         </div>
 
         <div class="space-y-1">
-          <Label class="text-xs">Sosok Pekan Ini</Label>
-          <Select v-model="editForm.sosok_pekan_ini">
-            <SelectTrigger class="h-8 text-xs">
-              <SelectValue placeholder="Tidak" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Tidak">Tidak</SelectItem>
-              <SelectItem value="Ya">Ya</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div class="space-y-1">
-          <Label class="text-xs">Widget Politik</Label>
+          <Label class="text-xs">Profil Sosok Politik</Label>
           <Select v-model="editForm.tampilkan_widget_politik">
             <SelectTrigger class="h-8 text-xs">
               <SelectValue placeholder="Tidak" />

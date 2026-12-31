@@ -238,19 +238,32 @@ function handleTouchEnd(e) {
                             </span>
                         </div>
                         <div class="min-w-0 flex-1 flex flex-col">
-                            <span class="isf-kicker isf-kicker--compact block leading-none text-isf-red truncate">
-                                {{ item.author }}
+                            <span
+                                v-if="item.category"
+                                class="isf-kicker isf-kicker--compact block leading-none text-isf-red truncate"
+                            >
+                                {{ item.category }}
                             </span>
-                            <h3 class="isf-headline mt-0.5 line-clamp-3 text-[17px] leading-[1.18] transition-colors group-hover:text-isf-red">
+                            <h3
+                                :class="[
+                                    'isf-headline line-clamp-3 text-[17px] leading-[1.18] transition-colors group-hover:text-isf-red',
+                                    item.category ? 'mt-0.5' : '',
+                                ]"
+                            >
                                 {{ item.title }}
                             </h3>
-                            <time
-                                v-if="item.publishedAt"
-                                :datetime="item.publishedAt"
-                                class="isf-byline isf-date mt-0.5 block text-neutral-500"
-                            >
-                                {{ formatDate(item.publishedAt) }}
-                            </time>
+                            <div class="isf-byline isf-byline--compact mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-neutral-600">
+                                <span class="max-w-full truncate font-semibold text-neutral-700">
+                                    {{ item.author }}
+                                </span>
+                                <time
+                                    v-if="item.publishedAt"
+                                    :datetime="item.publishedAt"
+                                    class="isf-date shrink-0 font-semibold text-neutral-500"
+                                >
+                                    {{ formatDate(item.publishedAt) }}
+                                </time>
+                            </div>
                         </div>
                     </IsfLink>
                 </li>
@@ -328,8 +341,8 @@ function handleTouchEnd(e) {
                         </p>
 
                         <!-- Nama Penulis dan Tanggal di Dasar Bagian Dalam Image -->
-                        <div class="mt-2 pt-1.5 border-t border-white/20 flex items-center justify-between text-[8px] text-neutral-300 font-ui">
-                            <span class="truncate font-medium max-w-[65%] text-neutral-200">
+                        <div class="mt-2.5 pt-1.5 border-t border-white/20 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[8px] text-neutral-300 font-ui">
+                            <span class="max-w-full truncate font-medium text-neutral-200">
                                 {{ currentSlide.author }}
                             </span>
                             <span v-if="currentSlide.publishedAt" class="shrink-0 text-neutral-400 font-ui tabular-nums text-[8px]">

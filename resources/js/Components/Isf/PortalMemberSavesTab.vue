@@ -166,8 +166,8 @@ onMounted(fetchList);
                 </button>
             </div>
 
-            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-2.5">
-                <div class="relative flex-1 min-w-[160px] sm:flex-none sm:w-64">
+            <div class="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center gap-2 sm:gap-2.5">
+                <div class="relative w-full sm:w-64">
                     <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                         v-model="searchQuery"
@@ -198,7 +198,7 @@ onMounted(fetchList);
                     v-if="searchQuery || actionFilter !== 'semua'"
                     type="button"
                     @click="searchQuery = ''; actionFilter = 'semua'"
-                    class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
+                    class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0 self-end sm:self-auto"
                 >
                     Reset
                 </button>

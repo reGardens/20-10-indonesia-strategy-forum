@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
         <IsfHeader />
 
         <div
-            class="isf-mobile-gutter mx-auto flex w-full max-w-[1920px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:px-8 lg:flex-row xl:px-12"
+            class="isf-mobile-gutter mx-auto flex w-full max-w-[1920px] flex-1 flex-col gap-4 px-4 pt-2 pb-5 sm:gap-6 sm:px-6 sm:py-6 md:px-8 lg:flex-row xl:px-12"
         >
             <nav
                 aria-label="Menu anggota"

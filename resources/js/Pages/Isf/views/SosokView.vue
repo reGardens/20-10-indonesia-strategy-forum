@@ -323,9 +323,9 @@ watch(
     <!-- ═══ FILTER BAR (SELARAS DENGAN HALAMAN RUBRIK LAIN) ═══ -->
     <div class="bg-white py-2 sm:py-3.5 border-b border-neutral-200/70 sm:border-b-0">
       <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
-        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
+        <div class="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center sm:justify-end gap-2 sm:gap-3">
           <!-- Search Input -->
-          <div class="relative flex-1 min-w-[140px] sm:flex-none sm:w-64 md:w-72">
+          <div class="relative w-full sm:w-64 md:w-72">
             <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -347,13 +347,14 @@ watch(
           </div>
 
           <!-- Filter Dropdowns & Reset -->
-          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2 shrink-0">
             <FilterSelect
               :model-value="currentIsu"
               :options="isuSelectOptions"
               :is-dark="false"
               size="sm"
               aria-label="Filter Fokus Isu"
+              class="w-full sm:w-auto"
               @update:model-value="selectIsu"
             />
             <FilterSelect
@@ -362,13 +363,14 @@ watch(
               :is-dark="false"
               size="sm"
               aria-label="Filter Indeks Abjad A-Z"
+              class="w-full sm:w-auto"
               @update:model-value="selectAbjad"
             />
             <button
               v-if="hasActiveFilter"
               type="button"
               @click="resetAllFilters"
-              class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
+              class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0 self-end sm:self-auto"
               title="Reset semua filter pencarian"
             >
               Reset
@@ -436,7 +438,7 @@ watch(
         <div class="border-b border-neutral-200">
           <SectionHeading
             id="direktori-tokoh-title"
-            :title="activeKategoriName ? (activeKategoriName.startsWith('Tokoh') ? `Daftar ${activeKategoriName}` : `Daftar Tokoh ${activeKategoriName}`) : 'Direktori Tokoh Nasional'"
+            :title="activeKategoriName ? (activeKategoriName.startsWith('Tokoh') ? `Daftar ${activeKategoriName}` : `Daftar Tokoh ${activeKategoriName}`) : 'Direktori Sosok Nasional'"
             size="lg"
             :class="sectionPad"
           >

@@ -994,11 +994,11 @@ watch(
                                     </IsfLink>
                                 </h3>
                                 <div
-                                    class="isf-byline isf-byline--compact mt-1.5 flex items-center justify-between gap-2 text-neutral-600"
+                                    class="isf-byline isf-byline--compact mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-neutral-600"
                                 >
                                     <IsfLink
                                         :to="`/penulis/${card.author_slug || generateAuthorSlug(card.author || card.author_name)}`"
-                                        class="flex items-center gap-1.5 min-w-0 hover:opacity-85"
+                                        class="flex items-center gap-1.5 max-w-full min-w-0 hover:opacity-85"
                                     >
                                         <span
                                             class="truncate font-semibold text-neutral-700"

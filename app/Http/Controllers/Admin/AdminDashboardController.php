@@ -85,9 +85,6 @@ class AdminDashboardController extends Controller
         $publicLinks = [
             ['label' => 'Beranda ISF', 'href' => '/'],
         ];
-        if ($tokoh = Tokoh::currentFeatured()) {
-            $publicLinks[] = ['label' => 'Tokoh Pekan Ini', 'href' => "/sosok/{$tokoh->slug}"];
-        }
         $publicLinks[] = ['label' => 'Dasbor Anggota', 'href' => '/anggota'];
         // The public briefing preview 404s without a published briefing.
         if (Briefing::query()->terbit()->exists()) {

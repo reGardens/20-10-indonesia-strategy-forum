@@ -9,6 +9,11 @@ import InsightView from "@/Pages/Isf/views/InsightView.vue";
 import ArticleDetailView from "@/Pages/Isf/views/ArticleDetailView.vue";
 import IsfFullLayerSections from "@/Components/Isf/IsfFullLayerSections.vue";
 import IsfInsightSlider from "@/Components/Isf/IsfInsightSlider.vue";
+import IsfHeader from "@/Components/Isf/IsfHeader.vue";
+import RubrikSearchDateBar from "@/Components/Isf/RubrikSearchDateBar.vue";
+import TokohSurveyDiscoveryStrip from "@/Components/Isf/Survey/TokohSurveyDiscoveryStrip.vue";
+import IsfMemberLayout from "@/Layouts/IsfMemberLayout.vue";
+import { setLandingContentVisibility } from "@/Composables/useLandingContentVisibility";
 
 const mockGetInfografik = vi.hoisted(() => vi.fn());
 const mockGetMediaSorotan = vi.hoisted(() => vi.fn());
@@ -160,12 +165,13 @@ describe("Revisi Infografik, Multimedia, dan ISF Insight", () => {
             await nextTick();
         };
 
-        // Beralih ke tab Instagram (9:16) dan TikTok (9:16) untuk memverifikasi card image overlay seragam + tinggi CTA seragam h-8
+        // Beralih ke tab Instagram (9:16) dan TikTok (9:16) untuk memverifikasi card image overlay seragam tanpa border + tinggi CTA seragam h-6
         const igTab = Array.from(root.querySelectorAll('[role="tablist"] button')).find((b) => b.textContent.trim() === "Instagram");
         igTab.click();
         await flushAsync();
         const igCard = root.querySelector('[data-testid="media-portrait-overlay-card"]');
         expect(igCard).not.toBeNull();
+        expect(igCard.className).not.toContain("border-neutral-300");
         expect(igCard.querySelector("a")?.className).toContain("aspect-[9/16]");
         expect(igCard.querySelector("h2")?.className).toContain("!text-white");
         expect(igCard.querySelector("h2")?.className).not.toContain("group-hover:!text-isf-red");
@@ -174,13 +180,14 @@ describe("Revisi Infografik, Multimedia, dan ISF Insight", () => {
         expect(igImg.className).toContain("group-hover:scale-105");
         const igBtn = root.querySelector('[data-testid="media-platform-instagram-btn"]');
         expect(igBtn?.textContent).toContain("Follow us on");
-        expect(igBtn?.className).toContain("h-8");
+        expect(igBtn?.className).toContain("h-6");
 
         const tkTab = Array.from(root.querySelectorAll('[role="tablist"] button')).find((b) => b.textContent.trim() === "TikTok");
         tkTab.click();
         await flushAsync();
         const tkCard = root.querySelector('[data-testid="media-portrait-overlay-card"]');
         expect(tkCard).not.toBeNull();
+        expect(tkCard.className).not.toContain("border-neutral-300");
         expect(tkCard.querySelector("a")?.className).toContain("aspect-[9/16]");
         expect(tkCard.querySelector("h2")?.className).toContain("!text-white");
         expect(tkCard.querySelector("h2")?.className).not.toContain("group-hover:!text-isf-red");
@@ -189,7 +196,7 @@ describe("Revisi Infografik, Multimedia, dan ISF Insight", () => {
         expect(tkImg.className).toContain("group-hover:scale-105");
         const tkBtn = root.querySelector('[data-testid="media-platform-tiktok-btn"]');
         expect(tkBtn?.textContent).toContain("FOLLOW");
-        expect(tkBtn?.className).toContain("h-8");
+        expect(tkBtn?.className).toContain("h-6");
 
         // Verifikasi skeleton card saat loading menyesuaikan rasio platform: Instagram & TikTok (9:16), YouTube (16:9)
         let resolvePending;
@@ -221,7 +228,7 @@ describe("Revisi Infografik, Multimedia, dan ISF Insight", () => {
         if (resolvePending) resolvePending({ data: [] });
     });
 
-    it("IsfInsightSlider menampilkan badge Sintesis ISF / Data Eksternal, inisial 2 huruf, dan tombol More Insight rata kanan tanpa border", async () => {
+    it("IsfInsightSlider menampilkan badge Sintesis ISF / Data Eksternal, inisial 2 huruf, dan tombol Lihat semua rata kanan tanpa border", async () => {
         await mountView(
             IsfInsightSlider,
             {
@@ -255,7 +262,7 @@ describe("Revisi Infografik, Multimedia, dan ISF Insight", () => {
         expect(root.textContent).toContain("JP");
         const moreBtn = root.querySelector('[data-testid="more-insight-btn"]');
         expect(moreBtn).not.toBeNull();
-        expect(moreBtn.textContent.trim()).toBe("More Insight");
+        expect(moreBtn.textContent.trim()).toBe("Lihat semua");
         expect(moreBtn.getAttribute("href")).toBe("/insight");
         expect(moreBtn.parentElement?.className).toContain("justify-end");
         expect(moreBtn.className).not.toContain("border-neutral-300");
@@ -363,5 +370,73 @@ describe("Revisi Infografik, Multimedia, dan ISF Insight", () => {
         expect(root.textContent).not.toContain("Muat Lebih Banyak");
         expect(root.querySelector('input[aria-label="Filter tanggal publikasi insight"]')).not.toBeNull();
         expect(root.querySelector('nav[aria-label="pagination"]')).not.toBeNull();
+    });
+
+    it("Multimedia memakai object-contain + blur backdrop, Header memfilter submenu tersembunyi tanpa tanggal/IHSG mobile, dan komponen responsif baru sesuai", async () => {
+        await mountView(IsfFullLayerSections, { sections: {}, mediaSorotan: [] }, "/beranda");
+        const videoSection = root.querySelector('section[aria-labelledby="section-video"]');
+        const videoImgs = Array.from(videoSection.querySelectorAll("article img"));
+        expect(videoImgs.some((img) => img.className.includes("object-contain"))).toBe(true);
+        expect(videoImgs.some((img) => img.className.includes("blur-"))).toBe(true);
+
+        app.unmount();
+        document.body.innerHTML = "";
+
+        setLandingContentVisibility({
+            hukum_glosarium: false,
+            kebijakan_policy_brief: false,
+            halaman_media: false,
+            halaman_survei: false,
+        });
+        await mountView(IsfHeader, {}, "/beranda");
+        const headerNavLinks = Array.from(root.querySelectorAll("header nav a")).map((a) =>
+            a.getAttribute("href"),
+        );
+        expect(headerNavLinks).not.toContain("/hukum/glosarium");
+        expect(headerNavLinks).not.toContain("/kebijakan/policy-brief");
+        expect(headerNavLinks).not.toContain("/media");
+        expect(headerNavLinks).not.toContain("/survei");
+        expect(root.querySelector(".sm\\:hidden")?.textContent || "").not.toContain("IHSG");
+        expect(root.querySelector(".isf-nav-row > .hidden.sm\\:block.lg\\:hidden")).not.toBeNull();
+
+        setLandingContentVisibility({
+            hukum_glosarium: true,
+            kebijakan_policy_brief: true,
+            halaman_media: true,
+            halaman_survei: true,
+        });
+
+        app.unmount();
+        document.body.innerHTML = "";
+
+        await mountView(
+            TokohSurveyDiscoveryStrip,
+            {
+                items: Array.from({ length: 4 }, (_, i) => ({
+                    id: i + 1,
+                    slug: `tokoh-${i + 1}`,
+                    name: `Tokoh Uji ${i + 1}`,
+                    role_label: "Menteri",
+                    member_count: 12,
+                    member_average_100: 78,
+                })),
+            },
+            "/politik",
+        );
+        expect(root.querySelector('[data-testid="survei-sosok-slider-track"]')).toBeNull();
+        expect(root.textContent).toContain("Lihat Survei Sosok");
+        expect(root.querySelector(".w-12.h-14")).not.toBeNull();
+
+        app.unmount();
+        document.body.innerHTML = "";
+
+        await mountView(RubrikSearchDateBar, { searchQuery: "", selectedDate: "" }, "/politik");
+        expect(root.querySelector(".flex-col.sm\\:flex-row")).not.toBeNull();
+
+        app.unmount();
+        document.body.innerHTML = "";
+
+        await mountView(IsfMemberLayout, {}, "/anggota");
+        expect(root.querySelector(".isf-mobile-gutter")?.className).toContain("pt-2");
     });
 });
