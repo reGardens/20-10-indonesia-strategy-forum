@@ -526,7 +526,7 @@ function dismissVerificationBanner() {
 </script>
 
 <template>
-    <div class="space-y-6">
+    <div class="space-y-4 sm:space-y-6">
         <AnggotaSkeleton v-if="loading && !data" />
 
         <div
@@ -955,8 +955,8 @@ function dismissVerificationBanner() {
 
                     <!-- Toolbar: search + priority filter (selaras dengan halaman publik) -->
                     <div class="border-y border-neutral-200/80 bg-white py-2.5 sm:py-3">
-                        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
-                            <div class="relative flex-1 min-w-[160px] sm:flex-none sm:w-64 md:w-72">
+                        <div class="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center sm:justify-end gap-2 sm:gap-3">
+                            <div class="relative w-full sm:w-64 md:w-72">
                                 <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 <input
                                     id="cari-alert"
@@ -976,7 +976,7 @@ function dismissVerificationBanner() {
                                     <IconX class="w-3.5 h-3.5" />
                                 </button>
                             </div>
-                            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
                                 <FilterSelect
                                     id="filter-prioritas"
                                     v-model="prioritas"
@@ -984,12 +984,13 @@ function dismissVerificationBanner() {
                                     :is-dark="false"
                                     size="sm"
                                     aria-label="Filter prioritas"
+                                    class="w-full sm:w-auto"
                                 />
                                 <button
                                     v-if="search || prioritas !== 'semua'"
                                     type="button"
                                     @click="search = ''; prioritas = 'semua'"
-                                    class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
+                                    class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0 self-end sm:self-auto"
                                 >
                                     Reset
                                 </button>

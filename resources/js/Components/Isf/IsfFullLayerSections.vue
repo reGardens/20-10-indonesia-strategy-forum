@@ -604,7 +604,7 @@ const videoData = computed(() => {
                         :to="sections?.politik?.to || '/artikel/politik'"
                         :class="[
                             linkClass,
-                            'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark',
+                            'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark whitespace-nowrap',
                         ]"
                     >
                         Lihat semua
@@ -659,10 +659,10 @@ const videoData = computed(() => {
                             class="hidden lg:flex mt-1.5"
                         />
                         <div
-                            class="isf-byline isf-byline--compact mt-2.5 lg:mt-auto lg:pt-2.5 flex items-center justify-between gap-2 text-neutral-600"
+                            class="isf-byline isf-byline--compact mt-2.5 lg:mt-auto lg:pt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-neutral-600"
                         >
                             <span
-                                class="min-w-0 truncate font-semibold text-neutral-700"
+                                class="max-w-full truncate font-semibold text-neutral-700"
                             >
                                 {{ getAuthorName(item) }}
                             </span>
@@ -708,7 +708,7 @@ const videoData = computed(() => {
                         :to="sections?.hukum?.to || '/artikel/hukum'"
                         :class="[
                             linkClass,
-                            'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark',
+                            'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark whitespace-nowrap',
                         ]"
                     >
                         Lihat semua
@@ -873,7 +873,7 @@ const videoData = computed(() => {
                                         {{ item.title }}
                                     </IsfLink>
                                 </h3>
-                                <div class="mt-1 flex items-center justify-between gap-2">
+                                <div class="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                                     <time
                                         :datetime="item.publishedAt"
                                         class="isf-byline isf-date block"
@@ -946,7 +946,7 @@ const videoData = computed(() => {
                                         {{ item.title }}
                                     </IsfLink>
                                 </h3>
-                                <div class="mt-1 flex items-center justify-between gap-2">
+                                <div class="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                                     <time
                                         :datetime="item.publishedAt"
                                         class="isf-byline isf-date block"
@@ -1043,7 +1043,7 @@ const videoData = computed(() => {
                                 <time
                                     v-if="item.publishedAt"
                                     :datetime="item.publishedAt"
-                                    class="isf-byline isf-date mt-2 block border-t border-neutral-200 pt-1.5"
+                                    class="isf-byline isf-date mt-2.5 block border-t border-neutral-200 pt-1.5"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
@@ -1073,7 +1073,7 @@ const videoData = computed(() => {
                         :to="sections?.kebijakan?.to || '/artikel/kebijakan'"
                         :class="[
                             linkClass,
-                            'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark',
+                            'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark whitespace-nowrap',
                         ]"
                     >
                         Lihat semua
@@ -1128,10 +1128,10 @@ const videoData = computed(() => {
                             class="hidden lg:flex mt-1.5"
                         />
                         <div
-                            class="isf-byline isf-byline--compact mt-2.5 lg:mt-auto lg:pt-2.5 flex items-center justify-between gap-2 text-neutral-600"
+                            class="isf-byline isf-byline--compact mt-2.5 lg:mt-auto lg:pt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-neutral-600"
                         >
                             <span
-                                class="min-w-0 truncate font-semibold text-neutral-700"
+                                class="max-w-full truncate font-semibold text-neutral-700"
                             >
                                 {{ getAuthorName(item) }}
                             </span>
@@ -1181,7 +1181,7 @@ const videoData = computed(() => {
                     to="/media"
                     :class="[
                         linkClass,
-                        'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-red-400 transition-colors',
+                        'font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-red-400 transition-colors whitespace-nowrap shrink-0',
                     ]"
                 >
                     Lihat semua
@@ -1201,26 +1201,33 @@ const videoData = computed(() => {
                         :class="[linkClass, 'group block']"
                     >
                         <div
-                            class="relative overflow-hidden aspect-video bg-neutral-900 shadow-sm"
+                            class="relative overflow-hidden aspect-video bg-neutral-950 shadow-sm"
                         >
                             <img
                                 :src="videoData.featured.imageUrl"
+                                alt=""
+                                aria-hidden="true"
+                                class="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-40 pointer-events-none select-none"
+                                loading="lazy"
+                            />
+                            <img
+                                :src="videoData.featured.imageUrl"
                                 :alt="videoData.featured.title"
-                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                class="relative z-10 w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                                 loading="lazy"
                                 @error="(e) => onVideoThumbError(e, 0)"
                             />
                             <div
-                                class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none"
+                                class="absolute inset-0 z-10 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none"
                             />
                             <div
-                                class="absolute bottom-2.5 right-2.5 bg-black/80 text-white text-[10px] font-bold px-2 py-0.5 rounded font-ui"
+                                class="absolute bottom-2.5 right-2.5 z-20 bg-black/80 text-white text-[10px] font-bold px-2 py-0.5 rounded font-ui"
                             >
                                 {{ videoData.featured.duration || "18:45" }}
                             </div>
                             <div
                                 v-if="videoData.featured.displayCategory"
-                                class="absolute top-2.5 left-2.5 bg-isf-red text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded font-ui"
+                                class="absolute top-2.5 left-2.5 z-20 bg-isf-red text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded font-ui"
                             >
                                 {{ videoData.featured.displayCategory }}
                             </div>
@@ -1233,12 +1240,12 @@ const videoData = computed(() => {
                         </h3>
 
                         <div
-                            class="mt-2 lg:mt-3.5 flex items-center justify-between text-[8px] font-semibold text-neutral-400 font-ui"
+                            class="mt-2.5 lg:mt-3.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[8px] font-semibold text-neutral-400 font-ui"
                         >
-                            <span>{{
+                            <span class="max-w-full truncate">{{
                                 videoData.featured.author || "Dewan Pakar ISF"
                             }}</span>
-                            <time :datetime="videoData.featured.publishedAt" class="isf-date font-semibold text-[8px]">{{
+                            <time :datetime="videoData.featured.publishedAt" class="isf-date shrink-0 font-semibold text-[8px]">{{
                                 formatDate(videoData.featured.publishedAt)
                             }}</time>
                         </div>
@@ -1268,17 +1275,24 @@ const videoData = computed(() => {
                             ]"
                         >
                             <div
-                                class="relative w-20 aspect-square lg:w-28 lg:aspect-video shrink-0 overflow-hidden bg-neutral-900"
+                                class="relative w-20 aspect-square lg:w-28 lg:aspect-video shrink-0 overflow-hidden bg-neutral-950"
                             >
                                 <img
                                     :src="item.imageUrl"
+                                    alt=""
+                                    aria-hidden="true"
+                                    class="absolute inset-0 w-full h-full object-cover blur-lg scale-110 opacity-40 pointer-events-none select-none"
+                                    loading="lazy"
+                                />
+                                <img
+                                    :src="item.imageUrl"
                                     :alt="item.title"
-                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                    class="relative z-10 w-full h-full object-contain group-hover:scale-105 transition-transform"
                                     loading="lazy"
                                     @error="(e) => onVideoThumbError(e, idx + 1)"
                                 />
                                 <div
-                                    class="absolute bottom-1 right-1 bg-black/85 text-[9px] text-white px-1 py-0.2 rounded font-ui font-semibold"
+                                    class="absolute bottom-1 right-1 z-20 bg-black/85 text-[9px] text-white px-1 py-0.2 rounded font-ui font-semibold"
                                 >
                                     {{ item.duration }}
                                 </div>
@@ -1300,7 +1314,7 @@ const videoData = computed(() => {
                                 </h4>
                                 <time
                                     :datetime="item.publishedAt"
-                                    class="isf-date font-semibold text-[8px] text-neutral-400 font-ui mt-0.5 lg:mt-1 block"
+                                    class="isf-date font-semibold text-[8px] text-neutral-400 font-ui mt-2 lg:mt-2.5 block"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>

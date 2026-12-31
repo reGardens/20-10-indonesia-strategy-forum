@@ -126,7 +126,6 @@ class IsfSosokCsvAndPhotoQueueTest extends TestCase
             'secondary_tag',
             'jabatan_formal',
             'status_publikasi',
-            'sosok_pekan_ini',
             'tampilkan_widget_politik',
             'isu_sektor',
             'profil_singkat',
@@ -140,8 +139,8 @@ class IsfSosokCsvAndPhotoQueueTest extends TestCase
         $this->assertSame('Hukum & Yudikatif', $row[2]);
         $this->assertSame('Akademisi & Pakar', $row[3]);
         $this->assertSame('Terbit', $row[5]);
-        $this->assertStringContainsString('Hukum', $row[8]);
-        $this->assertSame('Sudah diverifikasi SK.', $row[11]);
+        $this->assertStringContainsString('Hukum', $row[7]);
+        $this->assertSame('Sudah diverifikasi SK.', $row[10]);
 
         // Template CSV export
         $tplRes = $this->actingAs($editor)->get('/api/cms/tokoh/export-csv?template=1');
@@ -185,13 +184,12 @@ class IsfSosokCsvAndPhotoQueueTest extends TestCase
             'rows' => [
                 [
                     'row_number' => 2,
-                    'slug' => 'sri-mulyani-indrawati',
+                    'slug' => 'sri-mulyani-uji-' . uniqid(),
                     'nama_lengkap_gelar' => 'Dr. Sri Mulyani Indrawati, S.E., M.Sc., Ph.D.',
                     'primary_category' => 'Eksekutif & Birokrat',
                     'secondary_tag' => 'Ekonom & Pelaku Usaha',
                     'jabatan_formal' => 'Tokoh Fiskal & Kebijakan Ekonomi',
                     'status_publikasi' => 'Draf',
-                    'sosok_pekan_ini' => 'Tidak',
                     'tampilkan_widget_politik' => 'Tidak',
                     'isu_sektor' => 'Ekonomi|Kebijakan Publik|Politik',
                     'profil_singkat' => 'Ekonom dan teknokrat kebijakan fiskal.',
@@ -202,14 +200,14 @@ class IsfSosokCsvAndPhotoQueueTest extends TestCase
         ]);
         $rowsPreview->assertOk()
             ->assertJsonPath('valid', true)
-            ->assertJsonPath('summary.total', 1)
-            ->assertJsonPath('rows.0.slug', 'sri-mulyani-indrawati');
+            ->assertJsonPath('summary.total', 1);
+        $createdRowSlug = $rowsPreview->json('rows.0.slug');
 
         $rowsExec = $this->actingAs($editor)->postJson('/api/cms/tokoh/import-csv', [
             'rows' => $rowsPreview->json('rows'),
         ]);
         $rowsExec->assertOk()->assertJsonPath('created', 1);
-        $this->assertNotNull(Tokoh::where('slug', 'sri-mulyani-indrawati')->first());
+        $this->assertNotNull(Tokoh::where('slug', $createdRowSlug)->first());
     }
 
     public function test_dry_run_preview_detects_validation_errors_without_writing_to_db(): void
@@ -217,11 +215,11 @@ class IsfSosokCsvAndPhotoQueueTest extends TestCase
         $editor = $this->createTokohEditor();
 
         $csv = implode("\n", [
-            'slug,nama_lengkap_gelar,primary_category,secondary_tag,jabatan_formal,status_publikasi,sosok_pekan_ini,tampilkan_widget_politik,isu_sektor,profil_singkat,biografi_singkat,catatan_validasi',
+            'slug,nama_lengkap_gelar,primary_category,secondary_tag,jabatan_formal,status_publikasi,tampilkan_widget_politik,isu_sektor,profil_singkat,biografi_singkat,catatan_validasi',
             // Valid row
-            'uji-valid-1,Dr. Uji Valid Satu,"Eksekutif & Birokrat",-,Menteri Uji,Draf,Tidak,Tidak,Politik|Hukum,"Profil singkat yang valid.",Biografi,Catatan 1',
+            'uji-valid-1,Dr. Uji Valid Satu,"Eksekutif & Birokrat",-,Menteri Uji,Draf,Tidak,Politik|Hukum,"Profil singkat yang valid.",Biografi,Catatan 1',
             // Invalid primary_category (case mismatch) & invalid secondary_tag (Issue name instead of taxonomy)
-            'uji-error-1,Dr. Uji Error Satu,"eksekutif & birokrat","Digital & Teknologi",Pejabat,Draf,Tidak,Tidak,Politik|Hukum|Ekonomi|Sosial,"Profil singkat.",Biografi,Catatan 2',
+            'uji-error-1,Dr. Uji Error Satu,"eksekutif & birokrat","Digital & Teknologi",Pejabat,Draf,Tidak,Politik|Hukum|Ekonomi|Sosial,"Profil singkat.",Biografi,Catatan 2',
         ]);
 
         $file = UploadedFile::fake()->createWithContent('sosok_master.csv', $csv);
@@ -270,9 +268,9 @@ class IsfSosokCsvAndPhotoQueueTest extends TestCase
         $newSlug = 'tokoh-baru-' . uniqid();
 
         $csv = implode("\n", [
-            'slug,nama_lengkap_gelar,primary_category,secondary_tag,jabatan_formal,status_publikasi,sosok_pekan_ini,tampilkan_widget_politik,isu_sektor,profil_singkat,biografi_singkat,catatan_validasi',
-            "{$existingSlug},\"Prof. Nama Diperbarui, S.H.\",\"Hukum & Yudikatif\",\"Akademisi & Pakar\",Ketua Lembaga Baru,Terbit,Tidak,Tidak,Hukum|Kebijakan Publik,\"Ringkasan terbaru yang netral.\",Biografi baru,Catatan verifikasi baru",
-            "{$newSlug},\"Sri Uji Baru, S.E.\",\"Ekonom & Pelaku Usaha\",-,Ekonom Nasional,,Tidak,Tidak,Ekonomi|Energi & SDA,\"Ekonom senior fokus pada fiskal.\",Draf biografi,Perlu foto",
+            'slug,nama_lengkap_gelar,primary_category,secondary_tag,jabatan_formal,status_publikasi,tampilkan_widget_politik,isu_sektor,profil_singkat,biografi_singkat,catatan_validasi',
+            "{$existingSlug},\"Prof. Nama Diperbarui, S.H.\",\"Hukum & Yudikatif\",\"Akademisi & Pakar\",Ketua Lembaga Baru,Terbit,Tidak,Hukum|Kebijakan Publik,\"Ringkasan terbaru yang netral.\",Biografi baru,Catatan verifikasi baru",
+            "{$newSlug},\"Sri Uji Baru, S.E.\",\"Ekonom & Pelaku Usaha\",-,Ekonom Nasional,,Tidak,Ekonomi|Energi & SDA,\"Ekonom senior fokus pada fiskal.\",Draf biografi,Perlu foto",
         ]);
 
         $res = $this->actingAs($editor)->postJson('/api/cms/tokoh/import-csv', [
@@ -349,47 +347,24 @@ class IsfSosokCsvAndPhotoQueueTest extends TestCase
             ->assertJsonMissing(['slug' => $published->slug]);
     }
 
-    public function test_sosok_pekan_ini_allows_maximum_two_selections_and_syncs_beranda(): void
+    public function test_beranda_direktori_sosok_syncs_published_tokoh_and_set_featured_route_removed(): void
     {
         $editor = $this->createTokohEditor();
 
-        // Reset existing featured flags
-        Tokoh::query()->update(['is_featured' => false, 'is_influential_weekly' => false]);
-
-        $t1 = $this->createTokoh(['slug' => 'pekan-1-' . uniqid(), 'name' => 'Sosok Pekan Satu', 'status' => 'terbit']);
-        $t2 = $this->createTokoh(['slug' => 'pekan-2-' . uniqid(), 'name' => 'Sosok Pekan Dua', 'status' => 'terbit']);
-        $t3 = $this->createTokoh(['slug' => 'pekan-3-' . uniqid(), 'name' => 'Sosok Pekan Tiga', 'status' => 'terbit']);
-
+        $t1 = $this->createTokoh(['slug' => 'direktori-1-' . uniqid(), 'name' => 'Sosok Direktori Satu', 'status' => 'terbit']);
         $this->actingAs($editor)->postJson("/api/cms/tokoh/{$t1->id}/set-featured")
-            ->assertOk()
-            ->assertJsonPath('featured_count', 1);
-
-        $this->actingAs($editor)->postJson("/api/cms/tokoh/{$t2->id}/set-featured")
-            ->assertOk()
-            ->assertJsonPath('featured_count', 2);
-
-        // Ke-3 ditolak karena maks 2
-        $this->actingAs($editor)->postJson("/api/cms/tokoh/{$t3->id}/set-featured")
-            ->assertStatus(422);
+            ->assertStatus(404);
 
         // Beranda Direktori Sosok mengembalikan tokoh terbit dengan tautan ke Detail Tokoh (/sosok/{slug}) dan badge kategori
         $beranda = $this->getJson('/api/isf/beranda');
         $beranda->assertOk();
         $pekanIniItems = $beranda->json('pekanIni.items');
-        $this->assertGreaterThanOrEqual(2, count($pekanIniItems));
+        $this->assertGreaterThanOrEqual(1, count($pekanIniItems));
         $this->assertLessThanOrEqual(12, count($pekanIniItems));
         foreach ($pekanIniItems as $item) {
             $this->assertStringStartsWith('/sosok/', (string) ($item['to'] ?? ''));
             $this->assertArrayHasKey('categoryLabel', $item);
             $this->assertArrayHasKey('position', $item);
         }
-
-        // Toggle OFF salah satu lalu pilih ke-3
-        $this->actingAs($editor)->postJson("/api/cms/tokoh/{$t1->id}/set-featured")
-            ->assertOk()
-            ->assertJsonPath('featured_count', 1);
-        $this->actingAs($editor)->postJson("/api/cms/tokoh/{$t3->id}/set-featured")
-            ->assertOk()
-            ->assertJsonPath('featured_count', 2);
     }
 }

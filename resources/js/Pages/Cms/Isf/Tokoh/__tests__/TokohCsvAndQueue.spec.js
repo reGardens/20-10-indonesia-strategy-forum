@@ -35,7 +35,6 @@ const tokohListMock = vi.hoisted(() =>
         total: 2,
         per_page: 20,
         politik_count: 0,
-        featured_count: 1,
     })),
 );
 
@@ -58,7 +57,6 @@ const previewImportCsvMock = vi.hoisted(() =>
                 secondary_tag: "Akademisi & Pakar",
                 jabatan_formal: "Ketua Komisi",
                 status_publikasi: "Draf",
-                sosok_pekan_ini: "Tidak",
                 tampilkan_widget_politik: "Ya",
                 isu_sektor: "Hukum|Politik",
                 profil_singkat: "Ringkasan profil singkat tokoh.",
@@ -152,7 +150,7 @@ describe("CMS Direktori Sosok CSV, Slug Normalization & Photo Queue", () => {
         expect(generateTokohSlug("Faisal Basri (arsip/legasi)")).toBe("faisal-basri");
     });
 
-    it("Tokoh/Index menampilkan CTA Download Template, Import CSV, tanpa badge antrean foto di kolom status tabel, dan Sosok Pekan Ini (1/2)", async () => {
+    it("Tokoh/Index menampilkan CTA Download Template, Import CSV, tanpa badge antrean foto di kolom status tabel, dan Profil Sosok Politik (0/4)", async () => {
         app = createApp({ render: () => h(TokohIndex) });
         app.mount(root);
         await nextTick();
@@ -165,7 +163,8 @@ describe("CMS Direktori Sosok CSV, Slug Normalization & Photo Queue", () => {
         expect(root.querySelector('[data-testid="photo-queue-missing"]')).toBeNull();
         expect(root.querySelector('[data-testid="photo-queue-review"]')).toBeNull();
 
-        expect(root.textContent).toContain("Sosok Pekan Ini (1/2)");
+        expect(root.textContent).not.toContain("Sosok Pekan Ini");
+        expect(root.textContent).toContain("Profil Sosok Politik (0/4)");
         const tbodyText = root.querySelector("tbody")?.textContent || "";
         const statusCellsText = Array.from(root.querySelectorAll("tbody tr td:nth-child(6)"))
             .map((td) => td.textContent?.trim() || "")
@@ -190,7 +189,6 @@ describe("CMS Direktori Sosok CSV, Slug Normalization & Photo Queue", () => {
                     secondary_tag: "Akademisi & Pakar",
                     jabatan_formal: "Ketua Komisi",
                     status_publikasi: "Draf",
-                    sosok_pekan_ini: "Tidak",
                     tampilkan_widget_politik: "Ya",
                     isu_sektor: "Hukum|Politik",
                     profil_singkat: "Ringkasan profil singkat tokoh.",
@@ -208,7 +206,6 @@ describe("CMS Direktori Sosok CSV, Slug Normalization & Photo Queue", () => {
                     secondary_tag: "-",
                     jabatan_formal: "Pejabat",
                     status_publikasi: "Draf",
-                    sosok_pekan_ini: "Tidak",
                     tampilkan_widget_politik: "Tidak",
                     isu_sektor: "Politik",
                     profil_singkat: "Ringkasan.",

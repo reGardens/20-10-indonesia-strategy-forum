@@ -287,4 +287,41 @@ class IsfPolitikTest extends TestCase
 
         $this->assertTrue((bool) $t['show_in_politik']);
     }
+
+    public function test_cms_toggle_politik_assigns_and_reorders_slots_1_to_4(): void
+    {
+        $admin = $this->createAdminUser(['tokoh']);
+        $t1 = $this->createTokoh(['slug' => 'politik-slot-a-' . uniqid(), 'name' => 'Sosok A', 'show_in_politik' => false]);
+        $t2 = $this->createTokoh(['slug' => 'politik-slot-b-' . uniqid(), 'name' => 'Sosok B', 'show_in_politik' => false]);
+
+        $this->actingAs($admin);
+
+        // Bersihkan slot aktif existing agar test terisolasi pada 2 tokoh uji ini
+        Tokoh::where('show_in_politik', true)->update(['show_in_politik' => false, 'politik_order' => null]);
+
+        $r1 = $this->postJson("/api/cms/tokoh/{$t1->id}/toggle-politik")->assertOk();
+        $this->assertTrue((bool) $r1->json('data.show_in_politik'));
+        $this->assertSame(1, (int) $r1->json('data.politik_order'));
+
+        $r2 = $this->postJson("/api/cms/tokoh/{$t2->id}/toggle-politik")->assertOk();
+        $this->assertTrue((bool) $r2->json('data.show_in_politik'));
+        $this->assertSame(2, (int) $r2->json('data.politik_order'));
+
+        // Pindahkan Sosok B ke urutan 1
+        $rMove = $this->postJson("/api/cms/tokoh/{$t2->id}/toggle-politik", ['order' => 1])->assertOk();
+        $this->assertSame(1, (int) $rMove->json('data.politik_order'));
+        $this->assertSame(2, (int) $t1->fresh()->politik_order);
+
+        // Verifikasi /api/isf/politik mengurutkan sesuai politik_order (Sosok B dulu, lalu Sosok A)
+        $public = $this->getJson('/api/isf/politik')->assertOk();
+        $names = array_column($public->json('tokohPolitik') ?? [], 'name');
+        $this->assertSame('Sosok B', $names[0] ?? null);
+        $this->assertSame('Sosok A', $names[1] ?? null);
+
+        // Lepas Sosok B -> Sosok A otomatis bergeser ke urutan 1
+        $rOff = $this->postJson("/api/cms/tokoh/{$t2->id}/toggle-politik", ['action' => 'off'])->assertOk();
+        $this->assertFalse((bool) $rOff->json('data.show_in_politik'));
+        $this->assertNull($rOff->json('data.politik_order'));
+        $this->assertSame(1, (int) $t1->fresh()->politik_order);
+    }
 }

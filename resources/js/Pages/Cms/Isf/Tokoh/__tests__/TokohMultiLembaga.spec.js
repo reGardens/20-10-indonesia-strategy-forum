@@ -89,7 +89,6 @@ vi.mock("@/api/services/isfCmsService", () => ({
             create: tokohCreateMock,
             update: vi.fn(async () => ({})),
             remove: vi.fn(async () => ({})),
-            setFeatured: vi.fn(async () => ({})),
             togglePolitik: vi.fn(async () => ({})),
             batch: vi.fn(async () => ({})),
         },

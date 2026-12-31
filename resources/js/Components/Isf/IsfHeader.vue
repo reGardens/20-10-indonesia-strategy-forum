@@ -30,6 +30,7 @@ import { logout } from "@/api/services/isfSessionService";
 import { searchContent, getNavigation, getIhsg } from "@/api/services/isfPublicService";
 import { syncDynamicRubrikRoutes } from "@/router/dynamicRubrikRoutes";
 import { useIsfSession } from "@/Composables/useIsfSession";
+import { useLandingContentVisibility } from "@/Composables/useLandingContentVisibility";
 import { useMemberInteractions } from "@/Composables/useMemberInteractions";
 import IsfProfileMenu from "@/Components/Isf/IsfProfileMenu.vue";
 import IsfNotificationMenu from "@/Components/Isf/IsfNotificationMenu.vue";
@@ -59,6 +60,7 @@ const isMemberRoute = computed(() => Boolean(route?.path?.startsWith("/anggota")
 // State bersama (useIsfSession): langsung benar dari data server (window.__ISF_SESSION__),
 // tidak di-reset saat header di-mount ulang ketika pindah halaman → tidak ada "Login" sekejap.
 const { session: sessionUser, isLoggedIn, ensureLoaded: loadSession, updateWhatsApp, clearSession } = useIsfSession();
+const { isContentVisible } = useLandingContentVisibility();
 const { reset: resetMemberInteractions } = useMemberInteractions();
 
 // Issue #42: alert & dialog "perbarui Nomor WhatsApp" untuk user login yang nomornya kosong/belum terverifikasi.
@@ -388,34 +390,81 @@ const DEFAULT_NAV_LINKS = [
 ];
 
 // Menu dari CMS Kategori yang disisipkan server (spa.blade.php) → langsung benar saat refresh.
+const SUBMENU_ROUTE_ACL_MAP = {
+    "/politik": "politik_artikel",
+    "/hukum": "hukum_artikel",
+    "/hukum/glosarium": "hukum_glosarium",
+    "/kebijakan": "kebijakan_artikel",
+    "/kebijakan-publik": "kebijakan_artikel",
+    "/kebijakan/policy-brief": "kebijakan_policy_brief",
+    "/kebijakan-publik/policy-brief": "kebijakan_policy_brief",
+    "/kebijakan/isf-insight": "kebijakan_insight",
+    "/kebijakan-publik/isf-insight": "kebijakan_insight",
+    "/kebijakan/database-peraturan": "kebijakan_database_peraturan",
+    "/kebijakan-publik/database-peraturan": "kebijakan_database_peraturan",
+    "/opini": "opini_sorotan",
+    "/opini-publik": "opini_sorotan",
+    "/opini/polling": "opini_reader_poll",
+    "/opini-publik/polling": "opini_reader_poll",
+    "/opini/kutipan": "opini_kutipan_publik",
+    "/opini-publik/kutipan": "opini_kutipan_publik",
+};
+
+const TOP_LEVEL_ROUTE_ACL_MAP = {
+    "/sosok": "sosok_direktori",
+    "/media": "halaman_media",
+    "/survei": "halaman_survei",
+};
+
 function sanitizeNavigationLinks(links) {
     if (!Array.isArray(links)) return [];
-    return links.map((item) => {
-        if (!item || typeof item !== "object") return item;
-        if (String(item.to || "").toLowerCase() === "/media" && Array.isArray(item.children)) {
+    return links
+        .filter((item) => {
+            if (!item || typeof item !== "object") return false;
+            const to = String(item.to || "").trim().toLowerCase().split("?")[0];
+            if (item.id && !isContentVisible(`kategori_${item.id}`)) return false;
+            const topAcl = TOP_LEVEL_ROUTE_ACL_MAP[to];
+            if (topAcl && !isContentVisible(topAcl)) return false;
+            return true;
+        })
+        .map((item) => {
+            if (!Array.isArray(item.children)) return item;
+            const parentTo = String(item.to || "").trim().toLowerCase();
+            const filteredChildren = item.children.filter((c) => {
+                if (!c || typeof c !== "object") return false;
+                const lbl = String(c.label || "").trim().toLowerCase();
+                const childToRaw = String(c.to || "").trim().toLowerCase();
+                const childPath = childToRaw.split("?")[0];
+                if (parentTo === "/media" && (lbl === "semua media" || childToRaw === "/media")) {
+                    return false;
+                }
+                if (c.id && !isContentVisible(`subkategori_${c.id}`)) {
+                    return false;
+                }
+                const subAcl = SUBMENU_ROUTE_ACL_MAP[childPath];
+                if (subAcl && !isContentVisible(subAcl)) {
+                    return false;
+                }
+                return true;
+            });
             return {
                 ...item,
-                children: item.children.filter((c) => {
-                    const lbl = String(c?.label || "").trim().toLowerCase();
-                    const to = String(c?.to || "").trim().toLowerCase();
-                    return lbl !== "semua media" && to !== "/media";
-                }),
+                children: filteredChildren,
             };
-        }
-        return item;
-    });
+        });
 }
 function serverNavLinks() {
     if (typeof window === "undefined") return null;
     const nav = window.__ISF_NAVIGATION__;
-    return Array.isArray(nav) && nav.length > 0 ? sanitizeNavigationLinks(nav) : null;
+    return Array.isArray(nav) && nav.length > 0 ? nav : null;
 }
-const navLinks = ref(serverNavLinks() || DEFAULT_NAV_LINKS);
+const rawNavLinks = ref(serverNavLinks() || DEFAULT_NAV_LINKS);
+const navLinks = computed(() => sanitizeNavigationLinks(rawNavLinks.value));
 async function loadNavigation() {
     try {
         const res = await getNavigation();
         if (Array.isArray(res?.data) && res.data.length > 0) {
-            navLinks.value = sanitizeNavigationLinks(res.data);
+            rawNavLinks.value = res.data;
             syncDynamicRubrikRoutes(router, res.data);
             await nextTick(updateSpacerHeight);
         }
@@ -484,6 +533,9 @@ const DEFAULT_IHSG = {
     ihsg_value: "7.450",
     ihsg_change: "+0.3%",
     ihsg_trend: "up",
+    usd_idr_value: "15.620",
+    usd_idr_change: "0.0%",
+    usd_idr_trend: "flat",
 };
 
 function serverIhsg() {
@@ -784,7 +836,7 @@ defineExpose({
                         'isf-side-subrow text-[10px] sm:text-[11px] lg:text-[12px] font-semibold text-neutral-300 tracking-[0.04em] whitespace-nowrap leading-tight',
                     ]"
                 >
-                    USD/IDR 15.620
+                    USD/IDR {{ ihsg.usd_idr_value }}
                 </div>
                 <div
                     :class="[
@@ -797,13 +849,6 @@ defineExpose({
                 </div>
             </div>
 
-            <!-- Mobile (<sm) saat scroll ke bawah: tetap tampilkan IHSG ringkas 1 baris -->
-            <div
-                v-if="isScrolled"
-                class="sm:hidden flex items-center justify-end font-ui text-[9.5px] font-semibold text-neutral-200 tracking-[0.03em] whitespace-nowrap leading-none shrink-0"
-            >
-                IHSG {{ ihsg.ihsg_value }}&nbsp;<span :class="[ihsgChangeClass, 'font-bold']">({{ ihsg.ihsg_change }})</span>
-            </div>
         </div>
 
         <!-- Red accent line (4px normal -> 2px saat scroll & mengecil) -->
@@ -814,8 +859,8 @@ defineExpose({
 
         <!-- ═══ NAVIGATION ROW ════════════════════════════════════════════════ -->
         <div ref="navRowRef" class="isf-nav-row border-b border-neutral-800 bg-isf-navy overflow-hidden lg:overflow-visible shrink-0">
-            <!-- Tanggal di bawah garis merah pada mobile/tablet (< lg) -->
-            <div class="lg:hidden border-b border-white/10 px-4 sm:px-6 py-1 text-center font-ui text-[10px] font-bold tracking-[0.08em] text-neutral-300 uppercase">
+            <!-- Tanggal di bawah garis merah pada tablet (< lg), disembunyikan di mobile (< sm) -->
+            <div class="hidden sm:block lg:hidden border-b border-white/10 px-4 sm:px-6 py-1 text-center font-ui text-[10px] font-bold tracking-[0.08em] text-neutral-300 uppercase">
                 {{ currentDateStr }}
             </div>
             <div class="mx-auto w-full max-w-[1920px] flex items-center justify-between gap-3 lg:gap-5 px-4 sm:px-6 md:px-8 xl:px-12 py-1.5">
@@ -1035,15 +1080,17 @@ defineExpose({
                                 @click="toggleSubmenu(link.label)"
                             >
                                 <svg
-                                    class="h-4 w-4 transition-transform duration-200"
+                                    class="h-3.5 w-3.5 transition-transform duration-200"
                                     :class="openSubmenus[link.label] ? 'rotate-180 text-isf-red' : ''"
-                                    viewBox="0 0 24 24"
+                                    viewBox="0 0 20 20"
                                     fill="none"
                                     stroke="currentColor"
-                                    stroke-width="2"
+                                    stroke-width="2.25"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
                                     aria-hidden="true"
                                 >
-                                    <polyline points="6 9 12 15 18 9" />
+                                    <path d="M5.5 8 10 12.5 14.5 8" />
                                 </svg>
                             </button>
                         </div>

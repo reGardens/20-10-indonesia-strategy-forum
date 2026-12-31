@@ -116,6 +116,7 @@ class Tokoh extends Model
         'is_featured',
         'is_influential_weekly',
         'show_in_politik',
+        'politik_order',
         'status',
         'catatan_validasi',
         'is_quick_created',
@@ -148,6 +149,7 @@ class Tokoh extends Model
             'is_featured' => 'boolean',
             'is_influential_weekly' => 'boolean',
             'show_in_politik' => 'boolean',
+            'politik_order' => 'integer',
             'is_quick_created' => 'boolean',
         ];
     }

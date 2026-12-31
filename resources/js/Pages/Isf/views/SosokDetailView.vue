@@ -533,13 +533,6 @@ watch(
                 <div v-else class="w-full h-full flex items-center justify-center text-neutral-600">
                   <IconUser class="w-12 h-12 md:w-20 md:h-20 opacity-30" />
                 </div>
-
-                <div
-                  v-if="tokoh.is_influential_weekly"
-                  class="absolute bottom-1.5 left-1.5 right-1.5 md:bottom-2.5 md:left-2.5 md:right-auto text-center md:text-left px-1.5 py-0.5 md:px-2.5 rounded bg-isf-red text-white text-[8px] md:text-[10px] font-ui tabular-nums font-bold tracking-wider uppercase shadow-xs"
-                >
-                  Tokoh Pekan Ini
-                </div>
               </div>
             </div>
 

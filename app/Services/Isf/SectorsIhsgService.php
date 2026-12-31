@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Layanan sinkronisasi indeks IHSG (^JKSE) secara real-time/harian menggunakan Yahoo Finance Chart API (gratis tanpa API key).
+ * Layanan sinkronisasi indeks IHSG (^JKSE) dan kurs USD/IDR (IDR=X) secara real-time/harian
+ * menggunakan Yahoo Finance Chart API (gratis tanpa API key).
  * Mendukung fallback ke cache terakhir dan nilai bawaan jika koneksi eksternal gagal.
  */
 class SectorsIhsgService
@@ -17,12 +18,17 @@ class SectorsIhsgService
 
     public const YAHOO_CHART_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EJKSE';
 
+    public const YAHOO_USD_IDR_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/IDR%3DX';
+
     public static function defaultData(): array
     {
         return [
             'ihsg_value' => '7.450',
             'ihsg_change' => '+0.3%',
             'ihsg_trend' => 'up',
+            'usd_idr_value' => '15.620',
+            'usd_idr_change' => '0.0%',
+            'usd_idr_trend' => 'flat',
             'updated_date' => null,
             'is_live' => false,
         ];
@@ -31,27 +37,42 @@ class SectorsIhsgService
     public function getLatest(): array
     {
         $cached = Cache::get(self::CACHE_KEY);
-        if (is_array($cached) && isset($cached['ihsg_value'], $cached['ihsg_change'], $cached['ihsg_trend'])) {
+        if (is_array($cached) && isset($cached['ihsg_value'], $cached['ihsg_change'], $cached['ihsg_trend'], $cached['usd_idr_value'])) {
             return $cached;
         }
 
-        $fresh = $this->fetchFromYahooFinance();
-        if ($fresh !== null) {
-            Cache::put(self::CACHE_KEY, $fresh, now()->addMinutes(10));
-            Cache::put(self::CACHE_KEY . ':stale', $fresh, now()->addHours(12));
-
-            return $fresh;
-        }
+        $freshIhsg = $this->fetchFromYahooFinance(self::YAHOO_CHART_URL, 'IHSG (^JKSE)');
+        $freshUsd = $this->fetchFromYahooFinance(self::YAHOO_USD_IDR_URL, 'USD/IDR (IDR=X)');
 
         $stale = Cache::get(self::CACHE_KEY . ':stale');
-        if (is_array($stale) && isset($stale['ihsg_value'], $stale['ihsg_change'], $stale['ihsg_trend'])) {
-            return $stale;
+        $defaults = self::defaultData();
+
+        if ($freshIhsg !== null || $freshUsd !== null) {
+            $merged = [
+                'ihsg_value' => $freshIhsg['ihsg_value'] ?? ($stale['ihsg_value'] ?? $defaults['ihsg_value']),
+                'ihsg_change' => $freshIhsg['ihsg_change'] ?? ($stale['ihsg_change'] ?? $defaults['ihsg_change']),
+                'ihsg_trend' => $freshIhsg['ihsg_trend'] ?? ($stale['ihsg_trend'] ?? $defaults['ihsg_trend']),
+                'usd_idr_value' => $freshUsd['ihsg_value'] ?? ($stale['usd_idr_value'] ?? $defaults['usd_idr_value']),
+                'usd_idr_change' => $freshUsd['ihsg_change'] ?? ($stale['usd_idr_change'] ?? $defaults['usd_idr_change']),
+                'usd_idr_trend' => $freshUsd['ihsg_trend'] ?? ($stale['usd_idr_trend'] ?? $defaults['usd_idr_trend']),
+                'updated_date' => $freshIhsg['updated_date'] ?? $freshUsd['updated_date'] ?? ($stale['updated_date'] ?? null),
+                'is_live' => $freshIhsg !== null || $freshUsd !== null,
+            ];
+
+            Cache::put(self::CACHE_KEY, $merged, now()->addMinutes(10));
+            Cache::put(self::CACHE_KEY . ':stale', $merged, now()->addHours(12));
+
+            return $merged;
         }
 
-        return self::defaultData();
+        if (is_array($stale) && isset($stale['ihsg_value'], $stale['ihsg_change'], $stale['ihsg_trend'])) {
+            return array_merge($defaults, $stale);
+        }
+
+        return $defaults;
     }
 
-    protected function fetchFromYahooFinance(): ?array
+    protected function fetchFromYahooFinance(string $url = self::YAHOO_CHART_URL, string $label = 'IHSG (^JKSE)'): ?array
     {
         try {
             $response = Http::timeout(5)
@@ -59,20 +80,20 @@ class SectorsIhsgService
                 ->withHeaders([
                     'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
                 ])
-                ->get(self::YAHOO_CHART_URL, [
+                ->get($url, [
                     'range' => '5d',
                     'interval' => '1d',
                 ]);
 
             if (! $response->successful()) {
-                Log::warning('Yahoo Finance IHSG (^JKSE) returned HTTP ' . $response->status());
+                Log::warning("Yahoo Finance {$label} returned HTTP " . $response->status());
 
                 return null;
             }
 
             return $this->parseYahooChartPayload($response->json());
         } catch (\Throwable $e) {
-            Log::warning('Yahoo Finance IHSG (^JKSE) fetch failed: ' . $e->getMessage());
+            Log::warning("Yahoo Finance {$label} fetch failed: " . $e->getMessage());
 
             return null;
         }

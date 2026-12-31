@@ -392,4 +392,36 @@ class DefaultAclRoleTest extends TestCase
                 ->where('landingContents', fn ($items) => collect($items)->firstWhere('key', $subKey) === null)
             );
     }
+
+    public function test_hidden_landing_modules_and_pages_are_excluded_from_navigation(): void
+    {
+        $hiddenKeys = [
+            'hukum_glosarium' => false,
+            'kebijakan_policy_brief' => false,
+            'kebijakan_insight' => false,
+            'kebijakan_database_peraturan' => false,
+            'opini_reader_poll' => false,
+            'opini_kutipan_publik' => false,
+            'halaman_media' => false,
+            'halaman_survei' => false,
+            'sosok_direktori' => false,
+        ];
+        Setting::put('landing_content_acl', $hiddenKeys);
+        IsfCacheService::clearAll();
+
+        $nav = collect($this->getJson(route('api.isf.navigation'))->assertOk()->json('data'));
+        $topPaths = $nav->pluck('to')->all();
+        $childPaths = $nav->flatMap(fn ($item) => collect($item['children'] ?? [])->pluck('to'))->all();
+
+        $this->assertNotContains('/media', $topPaths);
+        $this->assertNotContains('/survei', $topPaths);
+        $this->assertNotContains('/sosok', $topPaths);
+
+        $this->assertNotContains('/hukum/glosarium', $childPaths);
+        $this->assertNotContains('/kebijakan-publik/policy-brief', $childPaths);
+        $this->assertNotContains('/kebijakan-publik/isf-insight', $childPaths);
+        $this->assertNotContains('/kebijakan-publik/database-peraturan', $childPaths);
+        $this->assertNotContains('/opini-publik/polling', $childPaths);
+        $this->assertNotContains('/opini-publik/kutipan', $childPaths);
+    }
 }

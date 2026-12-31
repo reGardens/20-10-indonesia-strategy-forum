@@ -693,14 +693,14 @@ const slideModels = computed(() =>
                 ></button>
             </div>
 
-            <!-- Tombol Arsip "More Insight" rata kanan tanpa border & tanpa panah -->
+            <!-- Tombol Arsip "Lihat semua" rata kanan tanpa border & tanpa panah, ukuran seragam -->
             <div v-if="showMoreButton" class="mt-2.5 flex justify-end">
                 <IsfLink
                     :to="moreTo"
                     data-testid="more-insight-btn"
-                    class="inline-flex items-center bg-transparent py-1 font-ui text-[11px] font-bold uppercase tracking-[0.08em] text-isf-red hover:text-isf-red-dark hover:underline transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-isf-red"
+                    class="inline-flex items-center bg-transparent py-1 font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-isf-red whitespace-nowrap"
                 >
-                    <span>More Insight</span>
+                    <span>Lihat semua</span>
                 </IsfLink>
             </div>
         </div>

@@ -207,7 +207,6 @@ class PublicContentController extends Controller
             $roleCategoryMap = $this->lembagaLabelMap();
             $pekanIniItems = Tokoh::query()
                 ->terbit()
-                ->orderByDesc('is_featured')
                 ->orderByDesc('id')
                 ->get()
                 ->map(fn (Tokoh $tokoh) => (new TokohResource($tokoh))->pekanIniItem($roleCategoryMap))
@@ -545,9 +544,6 @@ class PublicContentController extends Controller
             $tautan = [];
             if (Briefing::query()->terbit()->exists()) {
                 $tautan[] = ['label' => 'Pratinjau Email Briefing', 'href' => '/anggota/briefing/preview', 'type' => 'external'];
-            }
-            if ($tokoh = Tokoh::currentFeatured()) {
-                $tautan[] = ['label' => 'Profil Tokoh Pekan Ini', 'to' => "/tokoh/{$tokoh->slug}"];
             }
             $tautan[] = ['label' => 'Beranda ISF', 'to' => '/beranda'];
 
@@ -1269,27 +1265,25 @@ class PublicContentController extends Controller
             ];
         })->values()->all();
 
-        // Tokoh Politik: Tampilkan tokoh yang diaktifkan show_in_politik atau tokoh terbit lainnya (hingga 4 kartu profil)
+        // Profil Sosok Politik: Tampilkan sosok yang diaktifkan show_in_politik sesuai urutan 1..4 (hingga 4 kartu profil)
+        $cardMapper = $this->sosokCardMapper();
         $tokohPolitik = Tokoh::query()
             ->terbit()
             ->orderByDesc('show_in_politik')
+            ->orderByRaw('CASE WHEN politik_order IS NULL THEN 99 ELSE politik_order END ASC')
             ->orderByDesc('updated_at')
             ->take(4)
             ->get()
-            ->map(function (Tokoh $t) {
-                return [
-                    'id' => $t->id,
-                    'slug' => $t->slug,
-                    'name' => $t->name,
-                    'position' => $t->position,
-                    'photoUrl' => $t->photo_url,
-                    'photoFocal' => $t->photo_focal,
-                    'photoAlt' => $t->photo_alt ?: $t->name,
-                    'teaser' => $t->teaser ?: "Profil dan rekam jejak kepemimpinan serta analisis kebijakan {$t->name}.",
-                    'stats' => $t->stats ?: [],
-                    'to' => "/sosok/{$t->slug}",
-                ];
-            })->values()->all();
+            ->map(function (Tokoh $t) use ($cardMapper) {
+                $card = $cardMapper($t);
+                $card['photoUrl'] = $t->photo_url;
+                $card['photoAlt'] = $t->photo_alt ?: $t->name;
+                $card['teaser'] = $t->teaser ?: ($t->summary_analysis ?: "Profil dan rekam jejak kepemimpinan serta analisis kebijakan {$t->name}.");
+                $card['stats'] = $t->stats ?: [];
+                return $card;
+            })
+            ->values()
+            ->all();
 
         $politikTitle = $politikCat?->name ?: ($isTruePolitik ? IsfRubrik::label('politik') : ucwords(str_replace('-', ' ', (string) $requestedKategori)));
         $politikKey = $politikCat?->rubrik_key ?: ($isTruePolitik ? 'politik' : (string) $requestedKategori);
@@ -3208,8 +3202,6 @@ class PublicContentController extends Controller
 
         // Tokoh terbit di database (dibersihkan dari gelar agar ringkas dan cocok saat diklik)
         $tokohKeywords = Tokoh::query()->terbit()
-            ->orderByDesc('is_featured')
-            ->orderByDesc('is_influential_weekly')
             ->orderByDesc('influence_score')
             ->orderByDesc('id')
             ->take(10)
@@ -4629,19 +4621,27 @@ HTML;
             ->limit($limit)
             ->get();
 
-        return $items->map(function (\App\Models\Isf\TokohSurvey $item) {
+        $roleCategoryMap = $this->lembagaLabelMap();
+
+        return $items->map(function (\App\Models\Isf\TokohSurvey $item) use ($roleCategoryMap) {
             $member = $item->computedMemberBreakdown();
             $tokohSlug = $item->tokoh?->slug ?: $item->slug;
             $avg100 = $member['average'] !== null ? round($member['average'] * 10, 1) : null;
+            $roleCategory = $item->tokoh?->role_category ?: 'tokoh';
+            $categoryLabel = $roleCategoryMap[$roleCategory]
+                ?? (Tokoh::ROLE_CATEGORIES[$roleCategory] ?? ucwords(str_replace('-', ' ', (string) $roleCategory)));
 
             return [
                 'id' => $item->id,
                 'slug' => $item->slug,
                 'tokoh_slug' => $tokohSlug,
                 'name' => $item->tokoh?->name ?: $item->name,
+                'category_label' => $categoryLabel,
                 'role_label' => $item->tokoh?->position ?: $item->role_label,
                 'photo_url' => $item->tokoh?->photo_url,
                 'photo_focal' => $item->tokoh?->photo_focal,
+                'photo_focal_x' => $item->tokoh?->photo_focal_x,
+                'photo_focal_y' => $item->tokoh?->photo_focal_y,
                 'period_label' => $item->period_label,
                 'member_count' => (int) ($member['count'] ?? 0),
                 'member_average_100' => $avg100,
@@ -4907,7 +4907,6 @@ HTML;
                 'skor_value' => $t->skor_value ?? 75,
                 'rating_average' => $t->rating_average !== null ? round((float) $t->rating_average, 1) : null,
                 'rating_count' => (int) ($t->rating_count ?? 0),
-                'is_influential_weekly' => (bool) ($t->is_influential_weekly || $t->is_featured),
                 'to' => "/sosok/{$t->slug}",
             ];
         };
@@ -5327,24 +5326,24 @@ HTML;
     public function navigationResult(): array
     {
         return IsfCacheService::rememberWithStatus(IsfCacheService::KEY_NAVIGATION, function () {
-            $parents = Category::query()
-                ->terbit()
+            $allParents = Category::query()
                 ->whereNull('parent_id')
                 ->orderBy('order', 'asc')
                 ->orderBy('id', 'asc')
-                ->get(['id', 'name', 'slug', 'rubrik_key', 'description', 'show_in_menu']);
+                ->get(['id', 'name', 'slug', 'rubrik_key', 'description', 'status', 'show_in_menu']);
+            $parents = $allParents->filter(fn (Category $c) => $c->status === 'terbit')->values();
             $childrenByParent = Category::query()
-                ->terbit()
                 ->whereNotNull('parent_id')
                 ->orderBy('order', 'asc')
                 ->orderBy('id', 'asc')
-                ->get(['id', 'parent_id', 'name', 'slug', 'show_in_menu'])
+                ->get(['id', 'parent_id', 'name', 'slug', 'status', 'show_in_menu'])
                 ->groupBy('parent_id');
 
             $rubrikMeta = [
                 'politik' => [
                     'to' => '/politik',
                     'allLabel' => 'Semua Artikel Politik',
+                    'allAcl' => 'politik_artikel',
                     'prefix' => 'politik',
                     'modules' => [],
                     'retired' => [],
@@ -5352,21 +5351,23 @@ HTML;
                 'hukum' => [
                     'to' => '/hukum',
                     'allLabel' => 'Semua Artikel Hukum',
+                    'allAcl' => 'hukum_artikel',
                     'prefix' => 'hukum',
                     'modules' => [
-                        ['label' => 'Glosarium A–Z', 'to' => '/hukum/glosarium'],
+                        ['label' => 'Glosarium A–Z', 'to' => '/hukum/glosarium', 'acl' => 'hukum_glosarium'],
                     ],
                     'retired' => [],
                 ],
                 'kebijakan' => [
                     'to' => '/kebijakan-publik',
                     'allLabel' => 'Semua Kebijakan',
+                    'allAcl' => 'kebijakan_artikel',
                     'prefix' => 'kebijakan',
                     'modules' => [
-                        ['label' => 'Policy Brief', 'to' => '/kebijakan-publik/policy-brief'],
+                        ['label' => 'Policy Brief', 'to' => '/kebijakan-publik/policy-brief', 'acl' => 'kebijakan_policy_brief'],
                         ['label' => 'Monitoring Kebijakan', 'to' => '/kebijakan-publik/monitoring'],
-                        ['label' => 'ISF Insight', 'to' => '/kebijakan-publik/isf-insight'],
-                        ['label' => 'Database Peraturan', 'to' => '/kebijakan-publik/database-peraturan'],
+                        ['label' => 'ISF Insight', 'to' => '/kebijakan-publik/isf-insight', 'acl' => 'kebijakan_insight'],
+                        ['label' => 'Database Peraturan', 'to' => '/kebijakan-publik/database-peraturan', 'acl' => 'kebijakan_database_peraturan'],
                     ],
                     'retired' => ['kesehatan', 'pertahanan', 'lingkungan'],
                 ],
@@ -5376,10 +5377,11 @@ HTML;
                 'opini' => [
                     'to' => '/opini-publik',
                     'allLabel' => 'Semua Opini',
+                    'allAcl' => 'opini_sorotan',
                     'prefix' => 'opini',
                     'modules' => [
-                        ['label' => 'Jajak Pendapat', 'to' => '/opini-publik/polling'],
-                        ['label' => 'Kutipan Publik', 'to' => '/opini-publik/kutipan'],
+                        ['label' => 'Jajak Pendapat', 'to' => '/opini-publik/polling', 'acl' => 'opini_reader_poll'],
+                        ['label' => 'Kutipan Publik', 'to' => '/opini-publik/kutipan', 'acl' => 'opini_kutipan_publik'],
                     ],
                     'retired' => ['op-ed', 'editorial', 'surat-pembaca'],
                 ],
@@ -5445,19 +5447,26 @@ HTML;
                 $meta = $rubrikMeta[$canonicalKey] ?? null;
                 $baseTo = "/{$slug}";
                 $allLabel = $meta['allLabel'] ?? "Semua {$cat->name}";
-                $children = [['label' => $allLabel, 'to' => $baseTo]];
+                $allAclKey = $meta['allAcl'] ?? null;
+                $children = [];
+                if (! $allAclKey || ($landingVisibility[$allAclKey] ?? true) !== false) {
+                    $children[] = ['label' => $allLabel, 'to' => $baseTo];
+                }
 
                 $dbSubs = $childrenByParent->get($cat->id, collect());
                 $subItems = [];
                 $prefixedWinners = [];
                 $hasHiddenSub = false;
+                $hiddenSubSlugs = [];
                 foreach ($dbSubs as $sub) {
-                    if (! $sub->show_in_menu || ($landingVisibility["subkategori_{$sub->id}"] ?? true) === false) {
-                        $hasHiddenSub = true;
-                        continue;
-                    }
                     $rawSub = strtolower(trim((string) $sub->slug));
                     $cleanSub = $this->normalizeCardSubcategory($rawSub) ?? $rawSub;
+                    if ($sub->status !== 'terbit' || ! $sub->show_in_menu || ($landingVisibility["subkategori_{$sub->id}"] ?? true) === false) {
+                        $hasHiddenSub = true;
+                        $hiddenSubSlugs[$rawSub] = true;
+                        $hiddenSubSlugs[$cleanSub] = true;
+                        continue;
+                    }
                     if ($meta && (in_array($rawSub, $meta['retired'] ?? [], true) || in_array($cleanSub, $meta['retired'] ?? [], true))) {
                         continue;
                     }
@@ -5492,6 +5501,13 @@ HTML;
                 if ($meta && ! empty($meta['modules'])) {
                     foreach ($meta['modules'] as $mod) {
                         $modSlug = basename((string) ($mod['to'] ?? ''));
+                        $modAclKey = $mod['acl'] ?? null;
+                        if ($modAclKey && ($landingVisibility[$modAclKey] ?? true) === false) {
+                            continue;
+                        }
+                        if ($modSlug !== '' && isset($hiddenSubSlugs[$modSlug])) {
+                            continue;
+                        }
                         $children[] = [
                             'label' => $mod['label'],
                             'to' => $modSlug !== '' ? "{$baseTo}/{$modSlug}" : $mod['to'],
@@ -5511,17 +5527,25 @@ HTML;
             }
 
             // Fallback jika database kategori belum memiliki rubrik utama (bukan karena semua
-            // kategori utama disembunyikan lewat checkbox "Tampilkan di menu" di CMS).
-            $hasRubrikCategory = $parents->contains(fn ($c) => ! in_array(strtolower(trim((string) $c->slug)), ["", "survei"], true));
+            // kategori utama disembunyikan lewat checkbox "Tampilkan di menu", status draf, atau ACL).
+            $hasRubrikCategory = $allParents->contains(fn ($c) => ! in_array(strtolower(trim((string) $c->slug)), ["", "survei"], true));
             if (! $hasRubrikCategory) {
                 foreach (['politik' => 'Politik', 'hukum' => 'Hukum', 'kebijakan' => 'Kebijakan Publik', 'opini' => 'Opini Publik'] as $key => $title) {
                     $meta = $rubrikMeta[$key];
-                    $children = [['label' => $meta['allLabel'], 'to' => $meta['to']]];
+                    $allAclKey = $meta['allAcl'] ?? null;
+                    $children = [];
+                    if (! $allAclKey || ($landingVisibility[$allAclKey] ?? true) !== false) {
+                        $children[] = ['label' => $meta['allLabel'], 'to' => $meta['to']];
+                    }
                     foreach ($defaultRubrikSubs[$key] as $dSub) {
                         $children[] = ['label' => $dSub['label'], 'to' => "{$meta['to']}/{$dSub['slug']}"];
                     }
                     foreach ($meta['modules'] as $mod) {
-                        $children[] = $mod;
+                        $modAclKey = $mod['acl'] ?? null;
+                        if ($modAclKey && ($landingVisibility[$modAclKey] ?? true) === false) {
+                            continue;
+                        }
+                        $children[] = ['label' => $mod['label'], 'to' => $mod['to']];
                     }
                     $nav[] = [
                         'label' => $title,
@@ -5532,53 +5556,59 @@ HTML;
                 }
             }
 
-            // Sosok: sinkron dengan Kategori Sosok aktif dari CMS
-            $lembagaChildren = [['label' => 'Semua Tokoh', 'to' => '/sosok']];
-            $lembagas = Schema::hasTable('isf_kategori_lembagas')
-                ? DB::table('isf_kategori_lembagas')
-                    ->where('status', 'terbit')
-                    ->orderBy('urutan', 'asc')
-                    ->orderBy('id', 'asc')
-                    ->get(['nama', 'slug'])
-                : collect();
+            // Sosok: sinkron dengan Kategori Sosok aktif dari CMS & ACL sosok_direktori
+            if (($landingVisibility['sosok_direktori'] ?? true) !== false) {
+                $lembagaChildren = [['label' => 'Semua Tokoh', 'to' => '/sosok']];
+                $lembagas = Schema::hasTable('isf_kategori_lembagas')
+                    ? DB::table('isf_kategori_lembagas')
+                        ->where('status', 'terbit')
+                        ->orderBy('urutan', 'asc')
+                        ->orderBy('id', 'asc')
+                        ->get(['nama', 'slug'])
+                    : collect();
 
-            $canonicalSosokSlugs = array_keys(Tokoh::ROLE_CATEGORIES);
-            if ($lembagas->isNotEmpty()) {
-                foreach ($lembagas as $l) {
-                    $lSlug = strtolower(trim((string) $l->slug));
-                    $lembagaChildren[] = [
-                        'label' => $l->nama,
-                        'to' => in_array($lSlug, $canonicalSosokSlugs, true)
-                            ? "/sosok/{$lSlug}"
-                            : '/sosok?kategori=' . $lSlug,
-                    ];
+                $canonicalSosokSlugs = array_keys(Tokoh::ROLE_CATEGORIES);
+                if ($lembagas->isNotEmpty()) {
+                    foreach ($lembagas as $l) {
+                        $lSlug = strtolower(trim((string) $l->slug));
+                        $lembagaChildren[] = [
+                            'label' => $l->nama,
+                            'to' => in_array($lSlug, $canonicalSosokSlugs, true)
+                                ? "/sosok/{$lSlug}"
+                                : '/sosok?kategori=' . $lSlug,
+                        ];
+                    }
+                } else {
+                    foreach (Tokoh::ROLE_CATEGORIES as $slug => $label) {
+                        $lembagaChildren[] = [
+                            'label' => $label,
+                            'to' => "/sosok/{$slug}",
+                        ];
+                    }
                 }
-            } else {
-                foreach (Tokoh::ROLE_CATEGORIES as $slug => $label) {
-                    $lembagaChildren[] = [
-                        'label' => $label,
-                        'to' => "/sosok/{$slug}",
-                    ];
-                }
+
+                $nav[] = [
+                    'label' => 'Sosok',
+                    'to' => '/sosok',
+                    'group' => 'rubrik',
+                    'children' => $lembagaChildren,
+                ];
             }
-
-            $nav[] = [
-                'label' => 'Sosok',
-                'to' => '/sosok',
-                'group' => 'rubrik',
-                'children' => $lembagaChildren,
-            ];
-            $nav[] = [
-                'label' => 'Media',
-                'to' => '/media',
-                'group' => 'rubrik',
-                'children' => [
-                    ['label' => 'YouTube', 'to' => '/media?platform=youtube'],
-                    ['label' => 'Instagram', 'to' => '/media?platform=instagram'],
-                    ['label' => 'TikTok', 'to' => '/media?platform=tiktok'],
-                ],
-            ];
-            $nav[] = ['label' => 'Survei', 'to' => '/survei', 'group' => 'rubrik'];
+            if (($landingVisibility['halaman_media'] ?? true) !== false) {
+                $nav[] = [
+                    'label' => 'Media',
+                    'to' => '/media',
+                    'group' => 'rubrik',
+                    'children' => [
+                        ['label' => 'YouTube', 'to' => '/media?platform=youtube'],
+                        ['label' => 'Instagram', 'to' => '/media?platform=instagram'],
+                        ['label' => 'TikTok', 'to' => '/media?platform=tiktok'],
+                    ],
+                ];
+            }
+            if (($landingVisibility['halaman_survei'] ?? true) !== false) {
+                $nav[] = ['label' => 'Survei', 'to' => '/survei', 'group' => 'rubrik'];
+            }
             $nav[] = ['label' => 'Member', 'to' => '/anggota', 'group' => 'fitur'];
 
             return ['data' => $nav];

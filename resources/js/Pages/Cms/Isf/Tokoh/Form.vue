@@ -125,7 +125,6 @@ const { form, loading, saving, loadError, err, load, save } = useCmsForm({
     quotes: [],
     controversies: [],
     aliases: [],
-    is_influential_weekly: false,
     photo_alt: '',
     photo_url: '',
     photo_focal: { x: 50, y: 18 },
@@ -140,7 +139,6 @@ const { form, loading, saving, loadError, err, load, save } = useCmsForm({
     calendar_month: 11,
     calendar_events: [],
     teaser: '',
-    is_featured: false,
     show_in_politik: false,
     status: 'draf',
     catatan_validasi: ''
@@ -402,19 +400,7 @@ const policiesModel = computed({
           </div>
 
           <!-- Highlight Checkboxes -->
-          <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-card cursor-pointer hover:border-red-500/50 transition">
-              <input
-                type="checkbox"
-                v-model="form.is_featured"
-                class="mt-0.5 rounded border-input text-red-600 focus:ring-red-500 h-4 w-4"
-              />
-              <div>
-                <div class="text-xs font-semibold text-foreground">Sosok Pekan Ini (Beranda)</div>
-                <div class="text-[11px] text-muted-foreground mt-0.5">Tampilkan pada section "Pekan Ini" halaman depan Beranda (maksimal 2 sosok aktif).</div>
-              </div>
-            </label>
-
+          <div class="pt-2 grid grid-cols-1 gap-3">
             <div class="space-y-1">
               <label class="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-card cursor-pointer hover:border-red-500/50 transition">
                 <input
@@ -423,8 +409,8 @@ const policiesModel = computed({
                   class="mt-0.5 rounded border-input text-red-600 focus:ring-red-500 h-4 w-4"
                 />
                 <div>
-                  <div class="text-xs font-semibold text-foreground">Tampilkan di Widget Politik (/politik)</div>
-                  <div class="text-[11px] text-muted-foreground mt-0.5">Tampilkan kartu profil sosok ini pada section "Profil Tokoh Politik" di halaman publik /politik (maksimal 4 sosok aktif).</div>
+                  <div class="text-xs font-semibold text-foreground">Tampilkan di Profil Sosok Politik (/politik)</div>
+                  <div class="text-[11px] text-muted-foreground mt-0.5">Tampilkan kartu profil sosok ini pada section "Profil Sosok Politik" di halaman publik /politik (maksimal 4 sosok aktif, urutan 1–4 dapat diatur di tabel).</div>
                 </div>
               </label>
               <p v-if="err('show_in_politik')" class="text-xs text-red-500 font-medium px-1">{{ err('show_in_politik') }}</p>

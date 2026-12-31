@@ -19,7 +19,7 @@ class IsfCacheService
     public const KEY_BERANDA = 'isf:public:beranda';
     public const KEY_INFOGRAFIK = 'isf:public:infografik';
     public const KEY_ANGGOTA = 'isf:public:anggota';
-    public const KEY_NAVIGATION = 'isf:public:navigation:v1';
+    public const KEY_NAVIGATION = 'isf:public:navigation:v2';
     public const PREFIX_TOKOH = 'isf:public:tokoh:';
     public const PREFIX_ISU = 'isf:public:isu:';
 

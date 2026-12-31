@@ -57,52 +57,52 @@ const roleCategoryBadges = computed(() => {
       featured ? 'md:flex-row' : ''
     ]"
   >
-    <!-- Photo Area (1:1 square ringkas untuk kartu Sosok dengan focal point wajah) -->
-    <div :class="['relative shrink-0 overflow-hidden bg-neutral-100 dark:bg-neutral-800', featured ? 'md:w-2/5 aspect-square md:aspect-auto' : 'aspect-square']">
-      <router-link :to="targetUrl" class="block w-full h-full">
-        <img
-          v-if="tokoh.photo_url"
-          :src="tokoh.photo_url"
-          :alt="tokoh.photo_alt || tokoh.name"
-          :style="{ objectPosition: tokohFocalPosition(tokoh) }"
-          class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          loading="lazy"
-        />
-        <div v-else class="w-full h-full flex items-center justify-center p-6 text-neutral-400">
-          <IconUser class="w-16 h-16 opacity-40" />
-        </div>
-      </router-link>
+    <!-- Photo + Category Badges wrapper: mobile (< sm) kategori tampil di bawah image, desktop (sm+) overlay kiri atas -->
+    <div :class="['flex flex-col sm:relative shrink-0', featured ? 'md:w-2/5' : '']">
+      <!-- Photo Area (1:1 square ringkas untuk kartu Sosok dengan focal point wajah) -->
+      <div :class="['relative shrink-0 overflow-hidden bg-neutral-100 dark:bg-neutral-800', featured ? 'aspect-square md:aspect-auto md:h-full' : 'aspect-square']">
+        <router-link :to="targetUrl" class="block w-full h-full">
+          <img
+            v-if="tokoh.photo_url"
+            :src="tokoh.photo_url"
+            :alt="tokoh.photo_alt || tokoh.name"
+            :style="{ objectPosition: tokohFocalPosition(tokoh) }"
+            class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            loading="lazy"
+          />
+          <div v-else class="w-full h-full flex items-center justify-center p-6 text-neutral-400">
+            <IconUser class="w-16 h-16 opacity-40" />
+          </div>
+        </router-link>
 
-      <!-- Top Badges Overlay -->
-      <div class="absolute top-2 left-2 right-2 sm:top-2.5 sm:left-2.5 sm:right-2.5 flex items-start justify-between gap-1.5 pointer-events-none">
-        <div class="flex flex-wrap items-center gap-1 max-w-[68%]">
+        <!-- Rating Badge Overlay (top right) -->
+        <div class="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 flex items-start justify-end pointer-events-none">
           <span
-            v-for="badge in roleCategoryBadges"
-            :key="badge.slug"
-            :class="['px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-bold font-ui tabular-nums uppercase tracking-wide border shadow-xs leading-none truncate max-w-full', badge.colorClass]"
+            class="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-[#0B1220]/90 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-ui tabular-nums font-bold flex items-center gap-0.5 sm:gap-1 shadow-xs border border-white/10 shrink-0"
           >
-            {{ badge.label }}
+            <span class="text-amber-400">★</span>
+            <span><span class="hidden sm:inline">Rating </span>{{ ratingDisplay }}/5</span>
           </span>
         </div>
-
-        <span
-          class="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-[#0B1220]/90 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-ui tabular-nums font-bold flex items-center gap-0.5 sm:gap-1 shadow-xs border border-white/10 shrink-0"
-        >
-          <span class="text-amber-400">★</span>
-          <span><span class="hidden sm:inline">Rating </span>{{ ratingDisplay }}/5</span>
-        </span>
       </div>
 
+      <!-- Category Badges: di bawah image pada mobile (< sm), overlay kiri-atas pada desktop (sm+) -->
       <div
-        v-if="tokoh.is_featured || tokoh.is_influential_weekly"
-        class="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-isf-red text-white text-[9px] sm:text-[10px] font-ui tabular-nums font-bold tracking-wider uppercase shadow-xs"
+        v-if="roleCategoryBadges.length"
+        class="flex flex-wrap items-center gap-1 px-2 pt-2 sm:px-0 sm:pt-0 sm:absolute sm:top-2.5 sm:left-2.5 sm:max-w-[64%] sm:pointer-events-none sm:z-10"
       >
-        Sosok Pekan Ini
+        <span
+          v-for="badge in roleCategoryBadges"
+          :key="badge.slug"
+          :class="['px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-bold font-ui tabular-nums uppercase tracking-wide border shadow-xs leading-none truncate max-w-full', badge.colorClass]"
+        >
+          {{ badge.label }}
+        </span>
       </div>
     </div>
 
     <!-- Content Area -->
-    <div class="p-2 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between">
+    <div class="p-2 pt-1.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-between">
       <div>
         <h3 class="font-headline text-[16px] sm:text-[20px] lg:text-[19px] xl:text-[18px] font-bold text-neutral-950 dark:text-white group-hover:text-isf-red transition-colors line-clamp-2 leading-snug sm:min-h-[3rem]">
           <router-link :to="targetUrl">

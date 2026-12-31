@@ -64,9 +64,9 @@ defineProps({
                             </IsfLink>
                         </h3>
                         <div
-                            class="isf-byline isf-byline--compact mt-1.5 flex items-center justify-between gap-2 text-neutral-600"
+                            class="isf-byline isf-byline--compact mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-neutral-600"
                         >
-                            <span class="min-w-0 truncate font-semibold text-neutral-700">
+                            <span class="max-w-full truncate font-semibold text-neutral-700">
                                 {{ item.author || defaultAuthor }}
                             </span>
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -141,8 +141,8 @@ defineProps({
                                 class="mt-2.5"
                             />
                         </div>
-                        <div class="isf-byline isf-byline--compact pt-3 border-t border-neutral-100 flex items-center justify-between gap-2 text-neutral-600 mt-auto">
-                            <span class="min-w-0 truncate font-semibold text-neutral-700">
+                        <div class="isf-byline isf-byline--compact pt-3 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-neutral-600 mt-auto">
+                            <span class="max-w-full truncate font-semibold text-neutral-700">
                                 {{ item.author || defaultAuthor }}
                             </span>
                             <div class="flex items-center gap-1.5 shrink-0">

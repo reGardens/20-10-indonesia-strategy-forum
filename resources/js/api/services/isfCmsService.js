@@ -58,10 +58,8 @@ export const cmsResources = {
     },
     tokoh: {
         ...createCmsResource("tokoh"),
-        setFeatured: (id) =>
-            http.post(`/cms/tokoh/${id}/set-featured`).then((r) => r.data),
-        togglePolitik: (id) =>
-            http.post(`/cms/tokoh/${id}/toggle-politik`).then((r) => r.data),
+        togglePolitik: (id, payload = {}) =>
+            http.post(`/cms/tokoh/${id}/toggle-politik`, payload).then((r) => r.data),
         exportCsv: (params = {}) =>
             http.get("/cms/tokoh/export-csv", { params, responseType: "blob" }),
         previewImportCsv: (file) => {

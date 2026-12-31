@@ -63,6 +63,14 @@ const marqueeLoopItems = computed(() => [
     ...marqueeUnit.value,
     ...marqueeUnit.value,
 ]);
+const isMobileViewport = ref(
+    typeof window !== "undefined" ? window.innerWidth < 1024 : false,
+);
+function updateViewportFlag() {
+    if (typeof window !== "undefined") {
+        isMobileViewport.value = window.innerWidth < 1024;
+    }
+}
 const marqueeDuration = computed(() => {
     const totalChars = marqueeUnit.value.reduce((acc, it) => {
         return (
@@ -73,7 +81,9 @@ const marqueeDuration = computed(() => {
             12
         );
     }, 0);
-    return `${Math.max(10, Math.round(totalChars * 0.1))}s`;
+    const factor = isMobileViewport.value ? 0.16 : 0.1;
+    const minSecs = isMobileViewport.value ? 18 : 10;
+    return `${Math.max(minSecs, Math.round(totalChars * factor))}s`;
 });
 const hero = computed(() => data.value?.hero);
 const topNewsSecondary = computed(() => (data.value?.topNews || []).slice(1, 3));
@@ -382,11 +392,30 @@ function prevDirektoriSlide() {
         (direktoriSlideIdx.value - 1 + direktoriSosokSlides.value.length) %
         direktoriSosokSlides.value.length;
 }
+let direktoriSwipeStartX = null;
+function onDirektoriSwipeStart(x) {
+    direktoriSwipeStartX = x;
+}
+function onDirektoriSwipeEnd(x) {
+    if (direktoriSwipeStartX === null || direktoriSosokSlides.value.length <= 1) {
+        direktoriSwipeStartX = null;
+        return;
+    }
+    const diff = direktoriSwipeStartX - x;
+    direktoriSwipeStartX = null;
+    if (Math.abs(diff) < 36) return;
+    if (diff > 0) nextDirektoriSlide();
+    else prevDirektoriSlide();
+}
 watch(direktoriSosokSlides, () => {
     direktoriSlideIdx.value = 0;
 });
 let direktoriTimer = null;
 onMounted(() => {
+    updateViewportFlag();
+    if (typeof window !== "undefined") {
+        window.addEventListener("resize", updateViewportFlag, { passive: true });
+    }
     const prefersReduced =
         typeof window !== "undefined" &&
         window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
@@ -399,6 +428,9 @@ onMounted(() => {
     }
 });
 onBeforeUnmount(() => {
+    if (typeof window !== "undefined") {
+        window.removeEventListener("resize", updateViewportFlag);
+    }
     if (direktoriTimer) window.clearInterval(direktoriTimer);
 });
 const hotNews = computed(() => data.value?.hotNews || []);
@@ -637,7 +669,7 @@ function showInfografikCategory(item) {
                                                 hero.author?.name ||
                                                 (hero.relatedTokoh && hero.relatedTokoh.length)
                                             "
-                                            class="isf-byline isf-byline--hero mt-1.5 text-left sm:mt-2 !text-[#525252] [&_strong]:!text-[#525252] lg:mt-2 flex items-center justify-between gap-2"
+                                            class="isf-byline isf-byline--hero mt-2 text-left sm:mt-2.5 !text-[#525252] [&_strong]:!text-[#525252] lg:mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
                                         >
                                             <span
                                                 v-if="hero.author?.name"
@@ -730,9 +762,9 @@ function showInfografikCategory(item) {
                                             </div>
                                             <div
                                                 v-if="item.author?.name || item.publishedAt"
-                                                class="isf-byline mt-2.5 flex items-center justify-between gap-2 !text-[#525252]"
+                                                class="isf-byline mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 !text-[#525252]"
                                             >
-                                                <span class="min-w-0 truncate font-semibold text-neutral-700">
+                                                <span class="max-w-full truncate font-semibold text-neutral-700">
                                                     {{ item.author?.name || "Redaksi ISF" }}
                                                 </span>
                                                 <time
@@ -816,7 +848,7 @@ function showInfografikCategory(item) {
                                                 <time
                                                     v-if="item.publishedAt || item.published_at"
                                                     :datetime="item.publishedAt || item.published_at"
-                                                    class="isf-byline isf-date mt-auto pt-2 block text-neutral-500"
+                                                    class="isf-byline isf-date mt-auto pt-2.5 block text-neutral-500"
                                                 >
                                                     {{ formatDate(item.publishedAt || item.published_at) }}
                                                 </time>
@@ -867,8 +899,8 @@ function showInfografikCategory(item) {
                                                     <h3 class="isf-headline mt-2.5 text-[17px] leading-[1.18] xl:text-[19px] transition-colors group-hover:text-isf-red line-clamp-2">
                                                         {{ item.title }}
                                                     </h3>
-                                                    <div class="isf-byline mt-2.5 flex items-center justify-between gap-2 text-neutral-500">
-                                                        <span class="truncate font-semibold text-neutral-700">
+                                                    <div class="isf-byline mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-neutral-500">
+                                                        <span class="max-w-full truncate font-semibold text-neutral-700">
                                                             {{ item.author || "Tim Redaksi ISF" }}
                                                         </span>
                                                         <time
@@ -917,8 +949,8 @@ function showInfografikCategory(item) {
                                                                 {{ item.title }}
                                                             </h3>
                                                         </div>
-                                                        <div class="mt-auto pt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-neutral-500">
-                                                            <span class="isf-byline min-w-0 truncate font-semibold text-neutral-700">
+                                                        <div class="mt-auto pt-2.5 sm:pt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-neutral-500">
+                                                            <span class="isf-byline max-w-full truncate font-semibold text-neutral-700">
                                                                 {{ item.author || "Tim Redaksi ISF" }}
                                                             </span>
                                                             <time
@@ -1041,7 +1073,7 @@ function showInfografikCategory(item) {
                                 <time
                                     v-if="item.publishedAt"
                                     :datetime="item.publishedAt"
-                                    class="isf-byline isf-date mt-2 block text-neutral-500"
+                                    class="isf-byline isf-date mt-2.5 block text-neutral-500"
                                 >
                                     {{ formatDate(item.publishedAt) }}
                                 </time>
@@ -1169,7 +1201,7 @@ function showInfografikCategory(item) {
                     :link-class="linkClass"
                 />
 
-                <!-- Below the fold: Direktori Sosok (4 1:1 card carousel acak per kategori) -->
+                <!-- Below the fold: Direktori Sosok (4 1:1 card carousel acak per kategori, swipe tanpa arrow) -->
                 <div
                     v-if="
                         isContentVisible('pekan_ini') &&
@@ -1190,19 +1222,23 @@ function showInfografikCategory(item) {
                             class="px-3 md:px-4 xl:px-[30px]"
                         >
                             <template #action>
-                                <div class="flex items-center gap-2">
-                                    <IsfLink
-                                        to="/sosok"
-                                        class="font-ui text-[11px] sm:text-xs font-semibold text-isf-red hover:underline whitespace-nowrap"
-                                    >
-                                        Lihat semua →
-                                    </IsfLink>
-                                </div>
+                                <IsfLink
+                                    to="/sosok"
+                                    class="font-ui text-[12px] font-bold uppercase tracking-[0.12em] text-isf-red hover:text-isf-red-dark whitespace-nowrap"
+                                >
+                                    Lihat semua
+                                </IsfLink>
                             </template>
                         </SectionHeading>
 
                         <div class="relative px-3 pb-4 pt-3 md:px-4 md:pb-5 xl:px-[30px]">
-                            <div class="relative overflow-hidden w-full group/direktori">
+                            <div
+                                class="relative overflow-hidden w-full group/direktori select-none touch-pan-y"
+                                @touchstart.passive="onDirektoriSwipeStart($event.changedTouches[0].clientX)"
+                                @touchend.passive="onDirektoriSwipeEnd($event.changedTouches[0].clientX)"
+                                @pointerdown="($event.pointerType === 'mouse') && onDirektoriSwipeStart($event.clientX)"
+                                @pointerup="($event.pointerType === 'mouse') && onDirektoriSwipeEnd($event.clientX)"
+                            >
                                 <div
                                     data-testid="direktori-sosok-slider-track"
                                     class="flex w-full will-change-transform"
@@ -1254,7 +1290,7 @@ function showInfografikCategory(item) {
                                             <!-- Kanan: Nama Tokoh & Jabatan -->
                                             <div class="min-w-0 flex-1 flex flex-col justify-start pt-0.5">
                                                 <h3 class="isf-headline text-[15px] sm:text-[17px] leading-[1.2] text-neutral-950 group-hover:text-isf-red transition-colors line-clamp-3">
-                                                    {{ item.title }}
+                                                    {{ item.name || item.title }}
                                                 </h3>
                                                 <p
                                                     v-if="item.position"
@@ -1270,23 +1306,47 @@ function showInfografikCategory(item) {
                                 <button
                                     v-if="direktoriSosokSlides.length > 1"
                                     type="button"
+                                    data-testid="direktori-sosok-prev-btn"
                                     aria-label="Slide Direktori Sosok sebelumnya"
-                                    class="absolute left-1 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-neutral-900/75 text-white shadow-md hover:bg-isf-red transition-all cursor-pointer opacity-80 sm:opacity-0 sm:group-hover/direktori:opacity-100"
-                                    @click.prevent.stop="prevDirektoriSlide"
+                                    class="hidden sm:flex absolute left-1 md:left-2 top-1/2 -translate-y-1/2 z-20 items-center justify-center p-1.5 text-neutral-800 hover:text-isf-red hover:scale-115 active:scale-95 transition-all duration-200 cursor-pointer select-none bg-transparent border-0"
+                                    style="background: transparent !important; background-color: transparent !important; border: none !important; outline: none !important;"
+                                    @pointerdown.stop
+                                    @click.stop="prevDirektoriSlide"
                                 >
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                        <polyline points="15 18 9 12 15 6"></polyline>
+                                    <svg
+                                        class="w-7 h-7 md:w-8 md:h-8 transition-all duration-200 drop-shadow-[0_1px_4px_rgba(255,255,255,0.95)]"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="3"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="m15 18-6-6 6-6" />
                                     </svg>
                                 </button>
                                 <button
                                     v-if="direktoriSosokSlides.length > 1"
                                     type="button"
+                                    data-testid="direktori-sosok-next-btn"
                                     aria-label="Slide Direktori Sosok berikutnya"
-                                    class="absolute right-1 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-neutral-900/75 text-white shadow-md hover:bg-isf-red transition-all cursor-pointer opacity-80 sm:opacity-0 sm:group-hover/direktori:opacity-100"
-                                    @click.prevent.stop="nextDirektoriSlide"
+                                    class="hidden sm:flex absolute right-1 md:right-2 top-1/2 -translate-y-1/2 z-20 items-center justify-center p-1.5 text-neutral-800 hover:text-isf-red hover:scale-115 active:scale-95 transition-all duration-200 cursor-pointer select-none bg-transparent border-0"
+                                    style="background: transparent !important; background-color: transparent !important; border: none !important; outline: none !important;"
+                                    @pointerdown.stop
+                                    @click.stop="nextDirektoriSlide"
                                 >
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                        <polyline points="9 18 15 12 9 6"></polyline>
+                                    <svg
+                                        class="w-7 h-7 md:w-8 md:h-8 transition-all duration-200 drop-shadow-[0_1px_4px_rgba(255,255,255,0.95)]"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="3"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="m9 18 6-6-6-6" />
                                     </svg>
                                 </button>
                             </div>

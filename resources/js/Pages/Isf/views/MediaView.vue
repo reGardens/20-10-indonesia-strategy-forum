@@ -262,8 +262,8 @@ function onPageChange(page) {
         <!-- Search & Date Filter Bar (rata kanan, seragam dengan /politik & /artikel) -->
         <div class="bg-white py-2 sm:py-3.5 border-b border-neutral-200/70 sm:border-b-0">
             <div class="isf-mobile-gutter mx-auto w-full max-w-[1920px] px-4 sm:px-6 md:px-8 xl:px-12">
-                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
-                    <div class="relative flex-1 min-w-[140px] sm:flex-none sm:w-64 md:w-72">
+                <div class="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center sm:justify-end gap-2 sm:gap-3">
+                    <div class="relative w-full sm:w-64 md:w-72">
                         <IconSearch class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             v-model="searchQuery"
@@ -284,15 +284,15 @@ function onPageChange(page) {
                         </button>
                     </div>
 
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <div class="flex items-center gap-1.5 text-xs text-neutral-600 bg-neutral-50 h-8 pl-2 sm:pl-2.5 pr-1 border border-neutral-200">
-                            <span class="font-medium text-[10px] text-neutral-500 hidden sm:inline">Tanggal:</span>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-1.5 shrink-0">
+                        <div class="flex items-center justify-between sm:justify-start gap-1.5 text-xs text-neutral-600 bg-neutral-50 h-8 pl-2.5 pr-1 border border-neutral-200 w-full sm:w-auto">
+                            <span class="font-medium text-[10px] text-neutral-500">Tanggal:</span>
                             <DatePicker
                                 v-model="selectedDate"
                                 aria-label="Filter tanggal publikasi media"
                                 placeholder="dd/mm/yyyy"
                                 @change="currentPage = 1"
-                                class="!h-7 !border-0 !bg-transparent !pl-1 !pr-7 !text-[10px] sm:!text-xs !font-ui !text-neutral-800 !w-[112px] sm:!w-[126px] !ring-0"
+                                class="!h-7 !border-0 !bg-transparent !pl-1 !pr-7 !text-xs !font-ui !text-neutral-800 !w-full sm:!w-[126px] flex-1 sm:flex-none !ring-0"
                             />
                         </div>
 
@@ -300,7 +300,7 @@ function onPageChange(page) {
                             v-if="searchQuery || selectedDate"
                             type="button"
                             @click="resetFilters"
-                            class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0"
+                            class="text-xs text-isf-red hover:underline font-medium px-1.5 py-1 cursor-pointer shrink-0 self-end sm:self-auto"
                         >
                             Reset
                         </button>
@@ -327,7 +327,7 @@ function onPageChange(page) {
                             v-for="n in 8"
                             :key="`portrait-skel-${n}`"
                             data-testid="media-portrait-skeleton-card"
-                            class="relative aspect-[9/16] border border-neutral-300 bg-neutral-200 overflow-hidden"
+                            class="relative aspect-[9/16] bg-neutral-200 overflow-hidden"
                         >
                             <div class="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 space-y-2 bg-gradient-to-t from-neutral-300/90 via-neutral-300/40 to-transparent">
                                 <div class="h-4 w-full bg-neutral-300 rounded"></div>
@@ -386,9 +386,9 @@ function onPageChange(page) {
                         class="px-4 sm:px-5 lg:px-6 pt-3 pb-2.5 lg:pt-4 lg:pb-3"
                     >
                         <template #action>
-                            <div class="inline-flex flex-wrap items-center gap-2 min-h-8">
+                            <div class="inline-flex flex-wrap items-center gap-2 min-h-6">
                                 <template v-for="linkItem in sectionFollowLinks" :key="linkItem.href">
-                                    <!-- Gambar 1: YouTube Subscribe Button (fixed height h-8) -->
+                                    <!-- Gambar 1: YouTube Subscribe Button (fixed height h-6) -->
                                     <a
                                         v-if="selectedPlatform === 'youtube'"
                                         :href="linkItem.href"
@@ -396,21 +396,21 @@ function onPageChange(page) {
                                         rel="noopener noreferrer"
                                         data-testid="media-platform-subscribe-btn"
                                         aria-label="Subscribe YouTube Indonesia Strategy Forum"
-                                        style="border-radius: 6px; background-color: #FF0000; text-transform: none;"
-                                        class="inline-flex h-8 items-center gap-2 px-3 text-white font-sans text-[13px] font-semibold tracking-normal leading-none shadow-xs hover:brightness-95 transition-all shrink-0 no-underline"
+                                        style="border-radius: 5px; background-color: #FF0000; text-transform: none;"
+                                        class="inline-flex h-6 items-center gap-1.5 px-2.5 text-white font-sans text-[11px] font-semibold tracking-normal leading-none shadow-xs hover:brightness-95 transition-all shrink-0 no-underline"
                                     >
                                         <span
-                                            style="border-radius: 4px;"
-                                            class="inline-flex items-center justify-center bg-white w-5 h-3.5 shrink-0"
+                                            style="border-radius: 3px;"
+                                            class="inline-flex items-center justify-center bg-white w-4 h-3 shrink-0"
                                         >
-                                            <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="#FF0000" aria-hidden="true">
+                                            <svg class="w-2 h-2" viewBox="0 0 24 24" fill="#FF0000" aria-hidden="true">
                                                 <path d="M8 5v14l11-7z" />
                                             </svg>
                                         </span>
                                         <span>Subscribe</span>
                                     </a>
 
-                                    <!-- Gambar 2: Follow us on Instagram (fixed height h-8) -->
+                                    <!-- Gambar 2: Follow us on Instagram (fixed height h-6) -->
                                     <a
                                         v-else-if="selectedPlatform === 'instagram'"
                                         :href="linkItem.href"
@@ -418,10 +418,10 @@ function onPageChange(page) {
                                         rel="noopener noreferrer"
                                         data-testid="media-platform-instagram-btn"
                                         aria-label="Follow Instagram Indonesia Strategy Forum"
-                                        style="border-radius: 6px; background-color: #f8f8f8; text-transform: none;"
-                                        class="inline-flex h-8 items-center gap-2 px-2.5 border border-neutral-200 shadow-xs hover:shadow-sm transition-all shrink-0 no-underline"
+                                        style="border-radius: 5px; background-color: #f8f8f8; text-transform: none;"
+                                        class="inline-flex h-6 items-center gap-1.5 px-2 border border-neutral-200 shadow-xs hover:shadow-sm transition-all shrink-0 no-underline"
                                     >
-                                        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                                             <defs>
                                                 <radialGradient id="isfIgGrad" cx="30%" cy="107%" r="150%">
                                                     <stop offset="0%" stop-color="#fdf497" />
@@ -437,15 +437,15 @@ function onPageChange(page) {
                                             <circle cx="16.4" cy="7.6" r="1" fill="#ffffff" />
                                         </svg>
                                         <span class="flex flex-col items-start justify-center leading-none">
-                                            <span class="font-sans text-[8.5px] font-bold text-neutral-700 leading-none">Follow us on</span>
+                                            <span class="font-sans text-[7px] font-bold text-neutral-700 leading-none">Follow us on</span>
                                             <span
                                                 style="background: linear-gradient(90deg, #f59e0b 0%, #ef4444 45%, #d6249f 75%, #8b5cf6 100%); -webkit-background-clip: text; background-clip: text; color: transparent;"
-                                                class="font-serif italic font-extrabold text-[13.5px] leading-none tracking-tight mt-0.5"
+                                                class="font-serif italic font-extrabold text-[11px] leading-none tracking-tight mt-px"
                                             >Instagram</span>
                                         </span>
                                     </a>
 
-                                    <!-- Gambar 3: TikTok + FOLLOW (fixed height h-8) -->
+                                    <!-- Gambar 3: TikTok + FOLLOW (fixed height h-6) -->
                                     <a
                                         v-else
                                         :href="linkItem.href"
@@ -453,15 +453,15 @@ function onPageChange(page) {
                                         rel="noopener noreferrer"
                                         data-testid="media-platform-tiktok-btn"
                                         aria-label="Follow TikTok Indonesia Strategy Forum"
-                                        style="border-radius: 9999px; background-color: #000000; box-shadow: -3px -2px 0 #25F4EE, 3px 2px 0 #FE2C55; text-transform: uppercase;"
-                                        class="relative inline-flex h-8 items-center gap-1.5 px-3.5 text-white font-sans text-[11px] font-extrabold tracking-wider leading-none hover:brightness-110 transition-all shrink-0 no-underline mr-1"
+                                        style="border-radius: 9999px; background-color: #000000; box-shadow: -2px -1.5px 0 #25F4EE, 2px 1.5px 0 #FE2C55; text-transform: uppercase;"
+                                        class="relative inline-flex h-6 items-center gap-1 px-2.5 text-white font-sans text-[9.5px] font-extrabold tracking-wider leading-none hover:brightness-110 transition-all shrink-0 no-underline mr-0.5"
                                     >
                                         <span
-                                            style="border-radius: 9999px; top: -4px; left: 10px; border: 2px solid #000000; box-shadow: -1.5px -1px 0 #25F4EE;"
-                                            class="absolute w-2.5 h-2.5 bg-white pointer-events-none"
+                                            style="border-radius: 9999px; top: -3px; left: 8px; border: 1.5px solid #000000; box-shadow: -1px -1px 0 #25F4EE;"
+                                            class="absolute w-2 h-2 bg-white pointer-events-none"
                                             aria-hidden="true"
                                         ></span>
-                                        <span class="text-[13px] font-black leading-none">+</span>
+                                        <span class="text-[11px] font-black leading-none">+</span>
                                         <span>FOLLOW</span>
                                     </a>
                                 </template>
@@ -493,7 +493,7 @@ function onPageChange(page) {
                             <article
                                 v-if="isPortraitPlatform(item)"
                                 data-testid="media-portrait-overlay-card"
-                                class="isf-card-hover group relative overflow-hidden border border-neutral-300 bg-neutral-950"
+                                class="isf-card-hover group relative overflow-hidden bg-neutral-950"
                             >
                                 <IsfLink
                                     :to="item.to || `/media/${item.id}`"
@@ -523,8 +523,8 @@ function onPageChange(page) {
                                         >
                                             {{ item.title }}
                                         </h2>
-                                        <div class="isf-byline isf-byline--compact mt-2.5 flex flex-wrap items-center justify-between gap-2 !text-neutral-200">
-                                            <span class="min-w-0 truncate font-semibold !text-white">
+                                        <div class="isf-byline isf-byline--compact mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 !text-neutral-200">
+                                            <span class="max-w-full truncate font-semibold !text-white">
                                                 {{ item.author || "Tim Redaksi ISF" }}
                                             </span>
                                             <time
@@ -576,8 +576,8 @@ function onPageChange(page) {
                                         </h2>
                                     </div>
 
-                                    <div class="isf-byline isf-byline--compact pt-2.5 text-neutral-600 mt-auto flex flex-wrap items-center justify-between gap-2">
-                                        <span class="min-w-0 truncate font-semibold text-neutral-700">{{ item.author || "Tim Redaksi ISF" }}</span>
+                                    <div class="isf-byline isf-byline--compact pt-2.5 text-neutral-600 mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                                        <span class="max-w-full truncate font-semibold text-neutral-700">{{ item.author || "Tim Redaksi ISF" }}</span>
                                         <time v-if="item.publishedAt" :datetime="item.publishedAt" class="isf-date shrink-0 font-semibold text-neutral-600">
                                             {{ formatDate(item.publishedAt) }}
                                         </time>

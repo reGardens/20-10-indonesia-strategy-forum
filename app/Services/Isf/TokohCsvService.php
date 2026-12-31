@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 class TokohCsvService
 {
     /**
-     * 12 kolom baku CSV Master (`sosok_master.csv`) sesuai Brief Teknis Direktori SOSOK ISF.
+     * 11 kolom baku CSV Master (`sosok_master.csv`) sesuai Brief Teknis Direktori SOSOK ISF.
      *
      * @var string[]
      */
@@ -23,7 +23,6 @@ class TokohCsvService
         'secondary_tag',
         'jabatan_formal',
         'status_publikasi',
-        'sosok_pekan_ini',
         'tampilkan_widget_politik',
         'isu_sektor',
         'profil_singkat',
@@ -47,11 +46,11 @@ class TokohCsvService
     ];
 
     /**
-     * Lebar kolom default (karakter) agar seluruh header 12 kolom terbaca utuh di Excel.
+     * Lebar kolom default (karakter) agar seluruh header 11 kolom terbaca utuh di Excel.
      *
      * @var int[]
      */
-    public const XLSX_COL_WIDTHS = [28, 36, 26, 26, 36, 18, 18, 28, 34, 48, 56, 40];
+    public const XLSX_COL_WIDTHS = [28, 36, 26, 26, 36, 18, 28, 34, 48, 56, 40];
 
     /**
      * Susun matriks baris [header, ...data] untuk export CSV/XLSX.
@@ -72,7 +71,6 @@ class TokohCsvService
                 'Ekonom & Pelaku Usaha',
                 'Tokoh Fiskal & Kebijakan Ekonomi (perlu verifikasi jabatan aktif)',
                 'Draf',
-                'Tidak',
                 'Tidak',
                 'Ekonomi|Kebijakan Publik|Politik',
                 'Ekonom dan teknokrat kebijakan fiskal dengan rekam jejak panjang di pengelolaan APBN dan lembaga keuangan internasional.',
@@ -121,7 +119,6 @@ class TokohCsvService
                 $secondaryLabel,
                 $cleanCell((string) $tokoh->position),
                 $tokoh->status === 'terbit' ? 'Terbit' : 'Draf',
-                $tokoh->is_featured ? 'Ya' : 'Tidak',
                 $tokoh->show_in_politik ? 'Ya' : 'Tidak',
                 implode('|', $issueLabels),
                 $cleanCell($tokoh->summary_analysis),
@@ -475,7 +472,6 @@ class TokohCsvService
             $secondaryTag = $get('secondary_tag');
             $jabatanFormal = $get('jabatan_formal');
             $statusPublikasi = $get('status_publikasi');
-            $sosokPekanIni = $get('sosok_pekan_ini');
             $widgetPolitik = $get('tampilkan_widget_politik');
             $isuSektorRaw = $get('isu_sektor');
             $profilSingkat = $get('profil_singkat');
@@ -568,15 +564,7 @@ class TokohCsvService
                 $errors[] = "status_publikasi '{$statusPublikasi}' harus bernilai 'Draf' atau 'Terbit'.";
             }
 
-            // 6. Validasi sosok_pekan_ini (Ya/Tidak, default Tidak)
-            $isFeatured = false;
-            if ($sosokPekanIni !== '' && ! in_array($sosokPekanIni, ['Ya', 'Tidak'], true)) {
-                $errors[] = "sosok_pekan_ini '{$sosokPekanIni}' harus bernilai 'Ya' atau 'Tidak'.";
-            } else {
-                $isFeatured = $sosokPekanIni === 'Ya';
-            }
-
-            // 7. Validasi tampilkan_widget_politik (Ya/Tidak, default Tidak)
+            // 6. Validasi tampilkan_widget_politik (Ya/Tidak, default Tidak)
             $showInPolitik = false;
             if ($widgetPolitik !== '' && ! in_array($widgetPolitik, ['Ya', 'Tidak'], true)) {
                 $errors[] = "tampilkan_widget_politik '{$widgetPolitik}' harus bernilai 'Ya' atau 'Tidak'.";
@@ -619,7 +607,7 @@ class TokohCsvService
             $action = empty($errors) ? ($existingId ? 'update' : 'create') : 'error';
 
             if ($showInPolitik && $action === 'create' && count($activePolitikIds) >= 4) {
-                $warnings[] = 'Widget Politik sudah terisi 4 tokoh; mengaktifkan ini akan menggantikan slot terlama.';
+                $warnings[] = 'Profil Sosok Politik sudah terisi 4 sosok; mengaktifkan ini akan menggantikan slot terlama.';
             }
 
             $roleCategories = array_values(array_filter([$primarySlug, $secondarySlug]));
@@ -634,7 +622,6 @@ class TokohCsvService
                 'secondary_tag' => $secondaryTag !== '' ? $secondaryTag : '-',
                 'jabatan_formal' => $jabatanFormal,
                 'status_publikasi' => $statusValue === 'terbit' ? 'Terbit' : 'Draf',
-                'sosok_pekan_ini' => $isFeatured ? 'Ya' : 'Tidak',
                 'tampilkan_widget_politik' => $showInPolitik ? 'Ya' : 'Tidak',
                 'isu_sektor' => $isuSektorRaw,
                 'profil_singkat' => $profilSingkat,
@@ -649,7 +636,7 @@ class TokohCsvService
                     'role_categories' => $roleCategories ?: ['legislatif-politisi'],
                     'position' => $jabatanFormal,
                     'status' => $statusValue,
-                    'is_featured' => $isFeatured,
+                    'is_featured' => false,
                     'show_in_politik' => $showInPolitik,
                     'issues' => $issueSlugs,
                     'summary_analysis' => mb_substr($profilSingkat, 0, 500),
@@ -713,21 +700,6 @@ class TokohCsvService
                 $payload = $row['payload'];
                 $slug = $payload['slug'];
 
-                if (! empty($payload['is_featured'])) {
-                    $featuredOther = Tokoh::query()
-                        ->where('slug', '!=', $slug)
-                        ->where('is_featured', true);
-                    if ($featuredOther->count() >= 2) {
-                        $oldestFeatured = $featuredOther->orderBy('updated_at', 'asc')->orderBy('id', 'asc')->first();
-                        if ($oldestFeatured) {
-                            $oldestFeatured->update([
-                                'is_featured' => false,
-                                'is_influential_weekly' => false,
-                            ]);
-                        }
-                    }
-                }
-
                 if (! empty($payload['show_in_politik'])) {
                     $activeOther = Tokoh::query()
                         ->where('slug', '!=', $slug)
@@ -735,7 +707,10 @@ class TokohCsvService
                     if ($activeOther->count() >= 4) {
                         $oldest = $activeOther->orderBy('updated_at', 'asc')->orderBy('id', 'asc')->first();
                         if ($oldest) {
-                            $oldest->update(['show_in_politik' => false]);
+                            $oldest->update([
+                                'show_in_politik' => false,
+                                'politik_order' => null,
+                            ]);
                         }
                     }
                 }
@@ -760,18 +735,20 @@ class TokohCsvService
                     if ($payload['catatan_validasi'] !== null) {
                         $updateData['catatan_validasi'] = $payload['catatan_validasi'];
                     }
-                    if ($payload['is_featured']) {
-                        $updateData['is_featured'] = true;
-                        $updateData['is_influential_weekly'] = true;
-                    }
                     if ($payload['show_in_politik']) {
                         $updateData['show_in_politik'] = true;
+                        if (empty($existing->politik_order)) {
+                            $updateData['politik_order'] = min(4, Tokoh::where('show_in_politik', true)->where('id', '!=', $existing->id)->count() + 1);
+                        }
                     }
 
                     $existing->update($updateData);
                     $existing->syncIssuesPivot($payload['issues']);
                     $updated++;
                 } else {
+                    $politikOrder = ! empty($payload['show_in_politik'])
+                        ? min(4, Tokoh::where('show_in_politik', true)->count() + 1)
+                        : null;
                     $tokoh = Tokoh::create([
                         'slug' => $slug,
                         'name' => $payload['name'],
@@ -785,9 +762,10 @@ class TokohCsvService
                         'catatan_validasi' => $payload['catatan_validasi'],
                         'photo_url' => null,
                         'photo_alt' => null,
-                        'is_featured' => (bool) $payload['is_featured'],
-                        'is_influential_weekly' => (bool) $payload['is_featured'],
+                        'is_featured' => false,
+                        'is_influential_weekly' => false,
                         'show_in_politik' => (bool) $payload['show_in_politik'],
+                        'politik_order' => $politikOrder,
                         'influence_score' => 75,
                         'skor_value' => 75,
                         'skor_period' => 'Pekan Ini',

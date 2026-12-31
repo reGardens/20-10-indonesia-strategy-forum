@@ -7,6 +7,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import CmsLayout from '@/Layouts/CmsLayout.vue'
 import { cmsResources } from '@/api/services/isfCmsService'
 import { confirmDelete, alertSuccess, alertError, confirmAction } from '@/Composables/useAlert'
+import Swal from 'sweetalert2'
 import { tokohFocalPosition } from '@/Utils/tokohFocal'
 import CmsBatchToolbar from '@/Pages/Cms/components/shared/CmsBatchToolbar.vue'
 import StatusBadge from '@/Pages/Cms/components/shared/StatusBadge.vue'
@@ -24,6 +25,7 @@ import {
   TableCell,
   FilterSelect,
   MultiSelect,
+  Tooltip,
 } from '@/Components/UI'
 import IconComponent from '@/Components/IconComponent/IconComponent.vue'
 import CmsActionButton from '@/Components/Cms/CmsActionButton.vue'
@@ -36,11 +38,7 @@ const { canCreate, canEdit, canDelete } = useFeaturePermission('tokoh')
 const items = ref([])
 const perPage = ref(20)
 const meta = ref({ current_page: 1, last_page: 1, total: 0, per_page: 20 })
-const liveId = ref(null)
-const featuredId = ref(null)
-const featuredCount = ref(0)
 const politikCount = ref(0)
-const settingFeaturedId = ref(null)
 const togglingPolitikId = ref(null)
 const downloadingTemplate = ref(false)
 const importCsvOpen = ref(false)
@@ -177,9 +175,6 @@ async function loadData() {
       total: res.total || 0,
       per_page: res.per_page || perPage.value
     }
-    liveId.value = res.live_id || null
-    featuredId.value = res.featured_id || null
-    featuredCount.value = res.featured_count ?? items.value.filter((it) => it.is_featured).length
     politikCount.value = res.politik_count ?? 0
   } catch (err) {
     errorMsg.value = err?.response?.data?.message || 'Gagal memuat daftar sosok.'
@@ -209,35 +204,60 @@ async function handleDownloadTemplate() {
   }
 }
 
-async function handleSetFeatured(item) {
-  if (!item.is_featured && featuredCount.value >= 2) {
-    alertError('Maksimal 2 Sosok Pekan Ini. Harap nonaktifkan salah satu yang dipilih terlebih dahulu.')
+async function handleTogglePolitik(item) {
+  if (item.show_in_politik) {
+    const labels = {
+      '1': 'Profil Politik 1 (Kartu ke-1)',
+      '2': 'Profil Politik 2 (Kartu ke-2)',
+      '3': 'Profil Politik 3 (Kartu ke-3)',
+      '4': 'Profil Politik 4 (Kartu ke-4)',
+    }
+    const inputOptions = {}
+    const count = Math.max(politikCount.value, item.politik_order || 1)
+    for (let i = 1; i <= Math.min(4, Math.max(count, 1)); i++) {
+      inputOptions[String(i)] = labels[String(i)]
+    }
+    inputOptions.off = 'Nonaktifkan / Lepas dari Profil Sosok Politik'
+
+    const { value: choice } = await Swal.fire({
+      title: 'Atur Urutan Profil Sosok Politik',
+      text: item.name,
+      input: 'select',
+      inputOptions,
+      inputValue: String(item.politik_order || 1),
+      showCancelButton: true,
+      confirmButtonText: 'Simpan',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#059669',
+    })
+
+    if (!choice) return
+
+    togglingPolitikId.value = item.id
+    try {
+      const payload = choice === 'off' ? { action: 'off' } : { order: parseInt(choice, 10) }
+      const res = await cmsResources.tokoh.togglePolitik(item.id, payload)
+      await loadData()
+      alertSuccess(res.message || 'Status Profil Sosok Politik berhasil diperbarui.')
+    } catch (err) {
+      alertError(err?.response?.data?.message || 'Gagal mengubah status Profil Sosok Politik.')
+    } finally {
+      togglingPolitikId.value = null
+    }
     return
   }
-  settingFeaturedId.value = item.id
-  try {
-    const res = await cmsResources.tokoh.setFeatured(item.id)
-    await loadData()
-    alertSuccess(res.message || 'Status Sosok Pekan Ini berhasil diperbarui.')
-  } catch (err) {
-    alertError(err?.response?.data?.message || 'Gagal mengubah Sosok Pekan Ini.')
-  } finally {
-    settingFeaturedId.value = null
-  }
-}
 
-async function handleTogglePolitik(item) {
-  if (!item.show_in_politik && politikCount.value >= 4) {
-    alertError('Harap nonaktifkan salah satu yang dipilih terlebih dahulu.')
+  if (politikCount.value >= 4) {
+    alertError('Maksimal 4 Profil Sosok Politik. Harap nonaktifkan salah satu yang dipilih terlebih dahulu.')
     return
   }
   togglingPolitikId.value = item.id
   try {
-    const res = await cmsResources.tokoh.togglePolitik(item.id)
+    const res = await cmsResources.tokoh.togglePolitik(item.id, {})
     await loadData()
-    alertSuccess(res.message || 'Status Profil Tokoh Politik berhasil diperbarui.')
+    alertSuccess(res.message || 'Sosok berhasil dipilih untuk Profil Sosok Politik.')
   } catch (err) {
-    alertError(err?.response?.data?.message || 'Gagal mengubah status widget politik.')
+    alertError(err?.response?.data?.message || 'Gagal mengubah status Profil Sosok Politik.')
   } finally {
     togglingPolitikId.value = null
   }
@@ -352,7 +372,7 @@ onMounted(() => {
           </Badge>
         </h1>
         <p class="text-xs sm:text-sm text-muted-foreground mt-1">
-          Kelola profil figur pengambil kebijakan, skor sorotan, policy matrix, sosok pekan ini, dan widget politik.
+          Kelola profil figur pengambil kebijakan, skor sorotan, policy matrix, dan profil sosok politik.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -496,18 +516,27 @@ onMounted(() => {
             <TableHead class="w-40">Kategori Sosok</TableHead>
             <TableHead class="min-w-[150px] w-[18%]">Jabatan / Posisi</TableHead>
             <TableHead class="w-20 text-center">Status</TableHead>
-            <TableHead class="w-36 text-center">
-              Sosok Pekan Ini ({{ featuredCount }}/2)
-            </TableHead>
-            <TableHead class="w-40 text-center">
-              Widget Politik ({{ politikCount }}/4)
+            <TableHead class="w-44 text-center whitespace-nowrap">
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <span>Profil Sosok Politik ({{ politikCount }}/4)</span>
+                <Tooltip
+                  content="Menampilkan hingga 4 sosok pilihan di section Profil Sosok Politik pada halaman publik /politik sesuai urutan 1–4."
+                  side="top"
+                >
+                  <span
+                    class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-muted text-muted-foreground hover:text-foreground text-[10px] font-bold border border-border cursor-help"
+                    tabindex="0"
+                    aria-label="Penjelasan Profil Sosok Politik"
+                  >?</span>
+                </Tooltip>
+              </div>
             </TableHead>
             <TableHead class="w-32 text-right">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="items.length === 0">
-            <TableCell colspan="9" class="text-center py-10 text-muted-foreground text-sm">
+            <TableCell colspan="8" class="text-center py-10 text-muted-foreground text-sm">
               Tidak ada data sosok ditemukan.
             </TableCell>
           </TableRow>
@@ -577,62 +606,43 @@ onMounted(() => {
             <TableCell class="text-center">
               <StatusBadge :status="item.status" />
             </TableCell>
-            <!-- Sosok Pekan Ini CTA (2/2) -->
-            <TableCell class="text-center py-2.5">
+            <!-- Profil Sosok Politik CTA (4/4) -->
+            <TableCell class="text-center py-2.5 whitespace-nowrap">
               <div class="inline-flex flex-col items-center gap-1">
-                <Button
-                  v-if="item.is_featured"
-                  size="sm"
-                  variant="outline"
-                  :disabled="settingFeaturedId === item.id"
-                  class="h-7 px-2.5 text-[11px] bg-red-600 text-white font-bold hover:bg-red-700 border-red-600 shadow-xs inline-flex items-center cursor-pointer"
-                  title="Klik untuk melepas dari Sosok Pekan Ini"
-                  @click="handleSetFeatured(item)"
-                >
-                  <IconComponent v-if="settingFeaturedId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
-                  <span v-else>✓ Aktif Pekan Ini</span>
-                </Button>
-                <Button
-                  v-else
-                  size="sm"
-                  variant="outline"
-                  :disabled="settingFeaturedId === item.id"
-                  class="h-7 px-2.5 text-[11px] border-dashed border-red-600/60 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center font-medium cursor-pointer"
-                  title="Pilih untuk Sosok Pekan Ini (maksimal 2)"
-                  @click="handleSetFeatured(item)"
-                >
-                  <IconComponent v-if="settingFeaturedId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
-                  <span v-else>Pilih Pekan Ini</span>
-                </Button>
-              </div>
-            </TableCell>
-            <!-- Profil Tokoh Politik CTA (4/4) -->
-            <TableCell class="text-center py-2.5">
-              <div class="inline-flex flex-col items-center gap-1">
-                <Button
+                <Tooltip
                   v-if="item.show_in_politik"
-                  size="sm"
-                  variant="outline"
-                  :disabled="togglingPolitikId === item.id"
-                  class="h-7 px-2.5 text-[11px] bg-emerald-600 text-white font-bold hover:bg-emerald-700 border-emerald-600 shadow-xs inline-flex items-center"
-                  @click="handleTogglePolitik(item)"
-                  title="Klik untuk melepas dari Profil Tokoh Politik"
+                  content="Klik untuk mengatur urutan tampil (1–4) atau melepas dari section Profil Sosok Politik di halaman /politik"
+                  side="top"
                 >
-                  <IconComponent v-if="togglingPolitikId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
-                  <span v-else>✓ Aktif Politik</span>
-                </Button>
-                <Button
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    :disabled="togglingPolitikId === item.id"
+                    data-testid="tokoh-toggle-politik-active"
+                    class="h-7 px-2.5 text-[11px] bg-emerald-600 text-white font-bold hover:bg-emerald-700 border-emerald-600 shadow-xs inline-flex items-center cursor-pointer"
+                    @click="handleTogglePolitik(item)"
+                  >
+                    <IconComponent v-if="togglingPolitikId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
+                    <span v-else>✓ Profil Politik {{ item.politik_order || 1 }}</span>
+                  </Button>
+                </Tooltip>
+                <Tooltip
                   v-else
-                  size="sm"
-                  variant="outline"
-                  :disabled="togglingPolitikId === item.id"
-                  class="h-7 px-2.5 text-[11px] border-dashed border-emerald-600/60 text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 inline-flex items-center font-medium"
-                  @click="handleTogglePolitik(item)"
-                  title="Pilih untuk Profil Tokoh Politik"
+                  content="Pilih untuk ditampilkan pada section Profil Sosok Politik di halaman /politik (maksimal 4)"
+                  side="top"
                 >
-                  <IconComponent v-if="togglingPolitikId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
-                  <span v-else>Pilih Politik</span>
-                </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    :disabled="togglingPolitikId === item.id"
+                    data-testid="tokoh-toggle-politik-inactive"
+                    class="h-7 px-2.5 text-[11px] border-dashed border-emerald-600/60 text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 inline-flex items-center font-medium cursor-pointer"
+                    @click="handleTogglePolitik(item)"
+                  >
+                    <IconComponent v-if="togglingPolitikId === item.id" name="Refresh" :size="12" class="mr-1 animate-spin" />
+                    <span v-else>Pilih Profil Politik</span>
+                  </Button>
+                </Tooltip>
               </div>
             </TableCell>
             <TableCell class="text-right">

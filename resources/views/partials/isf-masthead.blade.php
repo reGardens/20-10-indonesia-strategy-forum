@@ -65,7 +65,7 @@
         <!-- Sisi Kanan Masthead (sm+): USD/IDR di atas IHSG rata kiri; saat scroll IHSG tetap tampil -->
         <div class="isf-masthead-right isf-side isf-side--right hidden sm:flex flex-col items-start justify-center sm:w-[145px] lg:w-[205px] xl:w-[240px] text-left font-ui select-none shrink-0">
             <div class="isf-side-subrow text-[10px] sm:text-[11px] lg:text-[12px] font-semibold text-neutral-300 tracking-[0.04em] whitespace-nowrap leading-tight">
-                USD/IDR 15.620
+                USD/IDR {{ $isfIhsgData['usd_idr_value'] ?? '15.620' }}
             </div>
             <div class="text-[10px] sm:text-[11px] lg:text-[12px] font-semibold text-neutral-200 tracking-[0.04em] whitespace-nowrap leading-tight mt-0.5">
                 IHSG {{ $isfIhsgData['ihsg_value'] ?? '7.450' }} <span class="{{ $isfIhsgTrendClass }} font-bold">({{ $isfIhsgData['ihsg_change'] ?? '+0.3%' }})</span>
@@ -78,8 +78,8 @@
 
     <!-- Navigation Menu Bar -->
     <div class="isf-nav-row border-b border-neutral-800 bg-isf-navy shrink-0">
-        <!-- Tanggal di bawah garis merah pada mobile/tablet (< lg) -->
-        <div class="lg:hidden border-b border-white/10 px-4 sm:px-6 py-1 text-center font-ui text-[10px] font-bold tracking-[0.08em] text-neutral-300 uppercase">
+        <!-- Tanggal di bawah garis merah pada tablet (< lg), disembunyikan di mobile (< sm) -->
+        <div class="hidden sm:block lg:hidden border-b border-white/10 px-4 sm:px-6 py-1 text-center font-ui text-[10px] font-bold tracking-[0.08em] text-neutral-300 uppercase">
             {{ strtoupper(\Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM Y')) }}
         </div>
         <div class="mx-auto w-full max-w-[1920px] flex items-center justify-between gap-3 lg:gap-5 px-4 sm:px-6 md:px-8 xl:px-12 py-1.5">
@@ -154,8 +154,8 @@
                         <a href="{{ $isfTo }}" class="inline-flex items-center gap-1 whitespace-nowrap py-1 leading-none border-b-2 {{ $isfIsActive ? '!border-isf-red !text-white font-bold' : 'border-transparent text-neutral-300' }}">
                             <span>{{ $isfLabel }}</span>
                             @if ($isfHasChildren)
-                            <svg class="hidden lg:inline-block h-3.5 w-3.5 opacity-90 shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M6 9l6 6 6-6" />
+                            <svg class="hidden lg:inline-block h-3.5 w-3.5 opacity-90 shrink-0" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5.5 8 10 12.5 14.5 8" />
                             </svg>
                             @endif
                         </a>
